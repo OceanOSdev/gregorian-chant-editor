@@ -59,103 +59,108 @@ const targetNeume = (page: Page) =>
   lyricInput(page).getAttribute('data-target-neume-id');
 
 test.describe('sequential entry', () => {
-  test('L on a focused note starts entry; minus, underscore and Space advance; occupied anchors pause; Greek text, click commit, Tab and invalid navigation', async ({
-    page,
-  }) => {
-    await mountLyrics(page, 14, [word('existing', 'old', 'n4')]);
-    await clickNote(page, 'note0');
-    await expect(scoreNote(page, 'note0')).toBeFocused();
-    await page.keyboard.press('l');
-    await expect(lyricInput(page)).toHaveValue('');
-    await expect(lyricInput(page)).toBeFocused();
-    await expect(lyricsButton(page)).toHaveAttribute('aria-pressed', 'true');
+  test(
+    'L on a focused note starts entry; minus, underscore and Space advance; occupied anchors pause; Greek text, click commit, Tab and invalid navigation',
+    // Hosted CI smoke: the representative lyric-entry workflow at 1440px
+    // (docs/testing.md).
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await mountLyrics(page, 14, [word('existing', 'old', 'n4')]);
+      await clickNote(page, 'note0');
+      await expect(scoreNote(page, 'note0')).toBeFocused();
+      await page.keyboard.press('l');
+      await expect(lyricInput(page)).toHaveValue('');
+      await expect(lyricInput(page)).toBeFocused();
+      await expect(lyricsButton(page)).toHaveAttribute('aria-pressed', 'true');
 
-    // Minus commits Al and continues; underscore on the empty draft skips n1;
-    // Space commits le and starts a word; minus at the occupied n4 pauses.
-    await page.keyboard.type('Al');
-    await page.keyboard.press('-');
-    await expect.poll(() => targetNeume(page)).toBe('n1');
-    await page.keyboard.press('_');
-    await expect.poll(() => targetNeume(page)).toBe('n2');
-    await page.keyboard.type('le');
-    await page.keyboard.press(' ');
-    await expect.poll(() => targetNeume(page)).toBe('n3');
-    await page.keyboard.type('lu');
-    await page.keyboard.press('-');
-    await expect(lyricInput(page), 'n4 is occupied: entry pauses').toHaveCount(
-      0,
-    );
-    await expect(engravedLyrics(page)).toHaveText(['Al', 'le', 'lu', 'old']);
-    await expect(lyricActions(page)).toContainText('Already anchored: old');
+      // Minus commits Al and continues; underscore on the empty draft skips n1;
+      // Space commits le and starts a word; minus at the occupied n4 pauses.
+      await page.keyboard.type('Al');
+      await page.keyboard.press('-');
+      await expect.poll(() => targetNeume(page)).toBe('n1');
+      await page.keyboard.press('_');
+      await expect.poll(() => targetNeume(page)).toBe('n2');
+      await page.keyboard.type('le');
+      await page.keyboard.press(' ');
+      await expect.poll(() => targetNeume(page)).toBe('n3');
+      await page.keyboard.type('lu');
+      await page.keyboard.press('-');
+      await expect(
+        lyricInput(page),
+        'n4 is occupied: entry pauses',
+      ).toHaveCount(0);
+      await expect(engravedLyrics(page)).toHaveText(['Al', 'le', 'lu', 'old']);
+      await expect(lyricActions(page)).toContainText('Already anchored: old');
 
-    // Typing never replaces paused lyrics.
-    await page.keyboard.press('x');
-    await expect(engravedLyrics(page)).toHaveText(['Al', 'le', 'lu', 'old']);
-    // Underscore at the occupied target skips it; insertion starts a word.
-    await page.keyboard.press('_');
-    await expect(lyricInput(page)).toHaveValue('');
-    await expect.poll(() => targetNeume(page)).toBe('n5');
-    await expect(wordBoundary(page)).toHaveValue('word');
+      // Typing never replaces paused lyrics.
+      await page.keyboard.press('x');
+      await expect(engravedLyrics(page)).toHaveText(['Al', 'le', 'lu', 'old']);
+      // Underscore at the occupied target skips it; insertion starts a word.
+      await page.keyboard.press('_');
+      await expect(lyricInput(page)).toHaveValue('');
+      await expect.poll(() => targetNeume(page)).toBe('n5');
+      await expect(wordBoundary(page)).toHaveValue('word');
 
-    // Greek text is ordinary syllable text; clicking another neume commits it
-    // without leaving Lyrics mode.
-    await page.keyboard.type('Κύ');
-    await expect(lyricInput(page)).toHaveValue('Κύ');
-    await clickNoteTarget(page, 'note7');
-    await expect(engravedLyrics(page)).toHaveText([
-      'Al',
-      'le',
-      'lu',
-      'old',
-      'Κύ',
-    ]);
-    await expect(lyricsButton(page)).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => targetNeume(page)).toBe('n7');
+      // Greek text is ordinary syllable text; clicking another neume commits it
+      // without leaving Lyrics mode.
+      await page.keyboard.type('Κύ');
+      await expect(lyricInput(page)).toHaveValue('Κύ');
+      await clickNoteTarget(page, 'note7');
+      await expect(engravedLyrics(page)).toHaveText([
+        'Al',
+        'le',
+        'lu',
+        'old',
+        'Κύ',
+      ]);
+      await expect(lyricsButton(page)).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => targetNeume(page)).toBe('n7');
 
-    // Native Tab leaves the input with its draft retained; Lyrics resumes it.
-    await lyricInput(page).click();
-    await page.keyboard.type('draft');
-    await page.keyboard.press('Tab');
-    await expect(lyricInput(page)).toHaveValue('draft');
-    await expect(lyricInput(page)).not.toBeFocused();
-    await lyricsButton(page).click();
-    await expect(lyricInput(page)).toBeFocused();
-    await expect(lyricInput(page)).toHaveValue('draft');
+      // Native Tab leaves the input with its draft retained; Lyrics resumes it.
+      await lyricInput(page).click();
+      await page.keyboard.type('draft');
+      await page.keyboard.press('Tab');
+      await expect(lyricInput(page)).toHaveValue('draft');
+      await expect(lyricInput(page)).not.toBeFocused();
+      await lyricsButton(page).click();
+      await expect(lyricInput(page)).toBeFocused();
+      await expect(lyricInput(page)).toHaveValue('draft');
 
-    // Nonempty invalid text blocks score navigation without trapping focus.
-    // Text containing a space cannot be typed (Space is the word delimiter)
-    // or pasted; insertText delivers it as IME or autocorrect text would.
-    await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.insertText('two words');
-    await clickNoteTarget(page, 'note8');
-    await expect(lyricInput(page)).toHaveValue('two words');
-    await expect.poll(() => targetNeume(page)).toBe('n7');
-    await expect(lyricInput(page)).toBeFocused();
+      // Nonempty invalid text blocks score navigation without trapping focus.
+      // Text containing a space cannot be typed (Space is the word delimiter)
+      // or pasted; insertText delivers it as IME or autocorrect text would.
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.insertText('two words');
+      await clickNoteTarget(page, 'note8');
+      await expect(lyricInput(page)).toHaveValue('two words');
+      await expect.poll(() => targetNeume(page)).toBe('n7');
+      await expect(lyricInput(page)).toBeFocused();
 
-    // Escape cancels the draft and exits; earlier commits remain.
-    await page.keyboard.press('Escape');
-    await expect(lyricInput(page)).toHaveCount(0);
-    await expect(lyricsButton(page)).toHaveAttribute('aria-pressed', 'false');
-    await expect(engravedLyrics(page)).toHaveText([
-      'Al',
-      'le',
-      'lu',
-      'old',
-      'Κύ',
-    ]);
-    const saved = await savedDocument(page);
-    expect(
-      saved.syllables.map((s) => [s.text, s.startsAtNeumeId]),
-      'exact anchors',
-    ).toEqual([
-      ['Al', 'n0'],
-      ['le', 'n2'],
-      ['lu', 'n3'],
-      ['old', 'n4'],
-      ['Κύ', 'n5'],
-    ]);
-    expect(saved.neumes.map((n) => n.id)).toEqual(neumeIds(14));
-  });
+      // Escape cancels the draft and exits; earlier commits remain.
+      await page.keyboard.press('Escape');
+      await expect(lyricInput(page)).toHaveCount(0);
+      await expect(lyricsButton(page)).toHaveAttribute('aria-pressed', 'false');
+      await expect(engravedLyrics(page)).toHaveText([
+        'Al',
+        'le',
+        'lu',
+        'old',
+        'Κύ',
+      ]);
+      const saved = await savedDocument(page);
+      expect(
+        saved.syllables.map((s) => [s.text, s.startsAtNeumeId]),
+        'exact anchors',
+      ).toEqual([
+        ['Al', 'n0'],
+        ['le', 'n2'],
+        ['lu', 'n3'],
+        ['old', 'n4'],
+        ['Κύ', 'n5'],
+      ]);
+      expect(saved.neumes.map((n) => n.id)).toEqual(neumeIds(14));
+    },
+  );
 
   test('Enter edits a selected lyric with a normal caret; deliberate replacement; the committed syllable stays selected; minus pauses at an occupied anchor', async ({
     page,

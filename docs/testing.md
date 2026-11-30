@@ -175,7 +175,7 @@ The job:
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
 3. Lists the selection and fails if either browser project has fewer than
-   eight `@smoke` tests (the current selection, since M2.8), so a project or
+   nine `@smoke` tests (the current selection, since M2.9), so a project or
    a tagged test cannot be dropped silently. This is a count, not a check of
    which tests are tagged.
 4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
@@ -220,10 +220,16 @@ The `@smoke` tests, each in Chromium and Firefox:
   final division through the contextual Insert, a remembered Epiphonus with T
   and I, whole-neume movement and lyric entry, checked against the exact
   saved document at 1440px (M2.8, the real-transcription representative).
+- `continuous-lyrics.spec.ts`: L on a focused note, then sequential lyric
+  entry with minus, underscore and Space, an occupied-anchor pause, Greek
+  text, click commit, native Tab, a blocked invalid draft and Escape, checked
+  against the exact saved anchors at 1440px (M2.9, the lyric-entry
+  representative).
 
-That is eight tests per browser project: M2.3 started with four, M2.6 added
-two, M2.7 added the neume-palette placement test and M2.8 the
-real-transcription workflow. The CI count check follows this number.
+That is nine tests per browser project: M2.3 started with four, M2.6 added
+two, M2.7 added the neume-palette placement test, M2.8 the
+real-transcription workflow and M2.9 the lyric-entry workflow. The CI count
+check follows this number.
 
 Selection rules: tag with `{ tag: '@smoke' }` only representative, fast tests
 that are not sensitive to fonts or to large geometry matrices, and none with a
