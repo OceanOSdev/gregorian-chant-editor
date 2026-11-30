@@ -850,7 +850,7 @@ test('deleting an anchored note removes its syllable atomically; Undo/Redo resto
   await expect(scoreNote(page, anchoredNote)).toBeFocused();
   expect(await selectedLyricIds(page)).toEqual([]);
   await expect(noteProperties(page)).toBeVisible();
-  await scoreNote(page, anchoredNote).press('Delete');
+  await page.keyboard.press('Delete');
   const afterDeletion = await semantic();
   expect(afterDeletion).toEqual({ neumes: [survivor], syllables: [] });
   expect(await renderedNeumeIds(page)).toEqual([survivor?.id]);
