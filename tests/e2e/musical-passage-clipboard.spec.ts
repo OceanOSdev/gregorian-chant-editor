@@ -192,95 +192,98 @@ async function copyN1ToN3(page: Page) {
 }
 
 for (const width of [1440, 390]) {
-  test(`copy rejects a partial neume; keyboard paste after a note repeats with fresh IDs, ignores key repeat and undoes exactly, at ${width}px`, async ({
-    page,
-  }) => {
-    await mount(page, structural, width);
-    expect(
-      await page
-        .locator('[data-system-index]')
-        .evaluateAll(
-          (systems) =>
-            new Set(systems.map((s) => s.getAttribute('data-system-index')))
-              .size,
-        ),
-    ).toBeGreaterThan(1);
-    await expect(pasteButton(page)).toHaveAccessibleName(
-      'Paste (clipboard empty)',
-    );
-    await expect(pasteButton(page)).toBeDisabled();
-    await expect(copyButton(page)).toBeDisabled();
+  test(
+    `copy rejects a partial neume; keyboard paste after a note repeats with fresh IDs, ignores key repeat and undoes exactly, at ${width}px`,
+    // Hosted CI smoke: the representative clipboard workflow at 1440px.
+    { tag: width === 1440 ? ['@smoke'] : [] },
+    async ({ page }) => {
+      await mount(page, structural, width);
+      expect(
+        await page
+          .locator('[data-system-index]')
+          .evaluateAll(
+            (systems) =>
+              new Set(systems.map((s) => s.getAttribute('data-system-index')))
+                .size,
+          ),
+      ).toBeGreaterThan(1);
+      await expect(pasteButton(page)).toHaveAccessibleName(
+        'Paste (clipboard empty)',
+      );
+      await expect(pasteButton(page)).toBeDisabled();
+      await expect(copyButton(page)).toBeDisabled();
 
-    // A note selection cannot copy part of a neume: claimed, explained,
-    // and the clipboard stays empty.
-    await clickNote(page, 'n1-0');
-    await copyKey(page);
-    expect(await lastKey(page)).toMatchObject({ key: 'c', prevented: true });
-    await expectVisibleFeedback(page, /^Nothing copied/);
-    await expect(pasteButton(page)).toBeDisabled();
+      // A note selection cannot copy part of a neume: claimed, explained,
+      // and the clipboard stays empty.
+      await clickNote(page, 'n1-0');
+      await copyKey(page);
+      expect(await lastKey(page)).toMatchObject({ key: 'c', prevented: true });
+      await expectVisibleFeedback(page, /^Nothing copied/);
+      await expect(pasteButton(page)).toBeDisabled();
 
-    await copyN1ToN3(page);
-    await expect(feedback(page)).toHaveCount(0);
-    expect(await cachedText(page), 'copy saved the document').toBeNull();
-    await expect(pasteButton(page)).toBeEnabled();
-    await expect(pasteButton(page)).toHaveAccessibleName(pasteLabel(3));
+      await copyN1ToN3(page);
+      await expect(feedback(page)).toHaveCount(0);
+      expect(await cachedText(page), 'copy saved the document').toBeNull();
+      await expect(pasteButton(page)).toBeEnabled();
+      await expect(pasteButton(page)).toHaveAccessibleName(pasteLabel(3));
 
-    // Ctrl+V after a selected note pastes after its neume (n5).
-    await clickNote(page, 'n5-0');
-    await pasteKey(page);
-    expect(await lastKey(page)).toMatchObject({ key: 'v', prevented: true });
-    await expect.poll(() => neumeCount(page)).toBe(31);
-    let doc = await chant(page);
-    let ids = doc.neumes.map((n) => n.id);
-    expect(ids.slice(0, 6)).toEqual(['n0', 'n1', 'n2', 'n3', 'n4', 'n5']);
-    expect(ids[9]).toBe('n6');
-    expect(doc.neumes.slice(6, 9).map(withoutIds)).toEqual(
-      neumes.slice(1, 4).map(withoutIds),
-    );
-    for (const pasted of doc.neumes.slice(6, 9))
-      for (const id of [pasted.id, ...pasted.notes.map((n) => n.id)])
-        expect(sourceIds.has(id), `reused ID ${id}`).toBe(false);
-    expect(doc.syllables).toEqual(structural.syllables);
-    await expect(announcement(page)).toHaveText('Pasted 3 neumes.');
-    await expectRange(page, 3);
-    await expectFocusedNoteVisible(page, doc.neumes[8].notes[0].id);
+      // Ctrl+V after a selected note pastes after its neume (n5).
+      await clickNote(page, 'n5-0');
+      await pasteKey(page);
+      expect(await lastKey(page)).toMatchObject({ key: 'v', prevented: true });
+      await expect.poll(() => neumeCount(page)).toBe(31);
+      let doc = await chant(page);
+      let ids = doc.neumes.map((n) => n.id);
+      expect(ids.slice(0, 6)).toEqual(['n0', 'n1', 'n2', 'n3', 'n4', 'n5']);
+      expect(ids[9]).toBe('n6');
+      expect(doc.neumes.slice(6, 9).map(withoutIds)).toEqual(
+        neumes.slice(1, 4).map(withoutIds),
+      );
+      for (const pasted of doc.neumes.slice(6, 9))
+        for (const id of [pasted.id, ...pasted.notes.map((n) => n.id)])
+          expect(sourceIds.has(id), `reused ID ${id}`).toBe(false);
+      expect(doc.syllables).toEqual(structural.syllables);
+      await expect(announcement(page)).toHaveText('Pasted 3 neumes.');
+      await expectRange(page, 3);
+      await expectFocusedNoteVisible(page, doc.neumes[8].notes[0].id);
 
-    // A held Ctrl+V pastes once after the new passage; its repeated keydown
-    // is claimed but never pastes again.
-    await page.keyboard.down('Control');
-    await page.keyboard.down('v');
-    await expect.poll(() => neumeCount(page)).toBe(34);
-    await page.keyboard.down('v');
-    await page.keyboard.up('v');
-    await page.keyboard.up('Control');
-    expect(await lastKey(page)).toEqual({
-      key: 'v',
-      prevented: true,
-      repeat: true,
-    });
-    doc = await chant(page);
-    ids = doc.neumes.map((n) => n.id);
-    expect(ids).toHaveLength(34);
-    expect(ids[12]).toBe('n6');
-    expect(new Set(ids).size).toBe(34);
-    await expectFocusedNoteVisible(page, doc.neumes[11].notes[0].id);
-    const afterTwo = await cachedText(page);
+      // A held Ctrl+V pastes once after the new passage; its repeated keydown
+      // is claimed but never pastes again.
+      await page.keyboard.down('Control');
+      await page.keyboard.down('v');
+      await expect.poll(() => neumeCount(page)).toBe(34);
+      await page.keyboard.down('v');
+      await page.keyboard.up('v');
+      await page.keyboard.up('Control');
+      expect(await lastKey(page)).toEqual({
+        key: 'v',
+        prevented: true,
+        repeat: true,
+      });
+      doc = await chant(page);
+      ids = doc.neumes.map((n) => n.id);
+      expect(ids).toHaveLength(34);
+      expect(ids[12]).toBe('n6');
+      expect(new Set(ids).size).toBe(34);
+      await expectFocusedNoteVisible(page, doc.neumes[11].notes[0].id);
+      const afterTwo = await cachedText(page);
 
-    // Undo by key and by button removes whole insertions and the range;
-    // Redo restores the exact bytes without resurrecting selection.
-    await page.keyboard.press('Control+z');
-    await expect.poll(() => neumeCount(page)).toBe(31);
-    await expect(rangeStatus(page)).toHaveCount(0);
-    await undo(page).click();
-    await expect
-      .poll(async () => (await chant(page)).neumes.map((n) => n.id))
-      .toEqual(neumes.map((n) => n.id));
-    await redo(page).click();
-    await redo(page).click();
-    await expect.poll(() => cachedText(page)).toBe(afterTwo);
-    await expect(rangeStatus(page)).toHaveCount(0);
-    await expect(pasteButton(page)).toHaveAccessibleName(pasteLabel(3));
-  });
+      // Undo by key and by button removes whole insertions and the range;
+      // Redo restores the exact bytes without resurrecting selection.
+      await page.keyboard.press('Control+z');
+      await expect.poll(() => neumeCount(page)).toBe(31);
+      await expect(rangeStatus(page)).toHaveCount(0);
+      await undo(page).click();
+      await expect
+        .poll(async () => (await chant(page)).neumes.map((n) => n.id))
+        .toEqual(neumes.map((n) => n.id));
+      await redo(page).click();
+      await redo(page).click();
+      await expect.poll(() => cachedText(page)).toBe(afterTwo);
+      await expect(rangeStatus(page)).toHaveCount(0);
+      await expect(pasteButton(page)).toHaveAccessibleName(pasteLabel(3));
+    },
+  );
 
   test(`with no selection, Ctrl+V and the Paste button append at the end with visible focus, at ${width}px`, async ({
     page,

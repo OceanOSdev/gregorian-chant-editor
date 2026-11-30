@@ -228,53 +228,56 @@ test.describe('70-neume multi-system fixture', () => {
     }
   });
 
-  test('keyboard contraction, Tab focus browsing and editing guards keep the range and the saved bytes', async ({
-    page,
-  }) => {
-    await selectN3ToN30(page);
-    // Lyrics and Insert need a single target and say why.
-    for (const name of [/^Lyrics/, /^Insert/]) {
-      const control = page.getByRole('button', { name });
-      await expect(control).toBeDisabled();
-      await expect(control).toHaveAccessibleDescription(
-        /^28 neumes selected · Escape clears\. Select one target for insertion or lyrics\.$/,
-      );
-    }
+  test(
+    'keyboard contraction, Tab focus browsing and editing guards keep the range and the saved bytes',
+    // Hosted CI smoke: the representative range workflow (docs/testing.md).
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await selectN3ToN30(page);
+      // Lyrics and Insert need a single target and say why.
+      for (const name of [/^Lyrics/, /^Insert/]) {
+        const control = page.getByRole('button', { name });
+        await expect(control).toBeDisabled();
+        await expect(control).toHaveAccessibleDescription(
+          /^28 neumes selected · Escape clears\. Select one target for insertion or lyrics\.$/,
+        );
+      }
 
-    // Shift+Left contracts by one neume and focuses the endpoint's first note.
-    await page.keyboard.press('Shift+ArrowLeft');
-    await expectRange(page, 27);
-    await expect(note(page, 'a29')).toBeFocused();
-    await expectFocusedNoteVisible(page, 'a29');
+      // Shift+Left contracts by one neume and focuses the endpoint's first note.
+      await page.keyboard.press('Shift+ArrowLeft');
+      await expectRange(page, 27);
+      await expect(note(page, 'a29')).toBeFocused();
+      await expectFocusedNoteVisible(page, 'a29');
 
-    // Tab and Shift+Tab browse focus without changing membership.
-    await page.keyboard.press('Tab');
-    await expect(note(page, 'a29')).not.toBeFocused();
-    await expectRange(page, 27);
-    await page.keyboard.press('Shift+Tab');
-    await expect(note(page, 'a29')).toBeFocused();
-    await expectRange(page, 27);
+      // Tab and Shift+Tab browse focus without changing membership.
+      await page.keyboard.press('Tab');
+      await expect(note(page, 'a29')).not.toBeFocused();
+      await expectRange(page, 27);
+      await page.keyboard.press('Shift+Tab');
+      await expect(note(page, 'a29')).toBeFocused();
+      await expectRange(page, 27);
 
-    // Membership never enables single-note editing: deletion, pitch arrows
-    // and I do nothing. Nothing was saved before, and nothing is now.
-    for (const key of ['Delete', 'Backspace', 'ArrowUp', 'ArrowDown', 'i'])
-      await page.keyboard.press(key);
-    await expectRange(page, 27);
-    expect(await cachedText(page)).toBeNull();
-
-    // I on a focused division or clef change is rejected before retargeting,
-    // and division contextual controls stay suppressed.
-    for (const target of [
-      page.locator('[data-division-id="D"]'),
-      page.locator('[data-clef-change-id="C"]'),
-    ]) {
-      await target.focus();
-      await page.keyboard.press('i');
+      // Membership never enables single-note editing: deletion, pitch arrows
+      // and I do nothing. Nothing was saved before, and nothing is now.
+      for (const key of ['Delete', 'Backspace', 'ArrowUp', 'ArrowDown', 'i'])
+        await page.keyboard.press(key);
       await expectRange(page, 27);
       expect(await cachedText(page)).toBeNull();
-      await expect(page.locator('.division-controls')).toHaveCount(0);
-    }
-  });
+
+      // I on a focused division or clef change is rejected before retargeting,
+      // and division contextual controls stay suppressed.
+      for (const target of [
+        page.locator('[data-division-id="D"]'),
+        page.locator('[data-clef-change-id="C"]'),
+      ]) {
+        await target.focus();
+        await page.keyboard.press('i');
+        await expectRange(page, 27);
+        expect(await cachedText(page)).toBeNull();
+        await expect(page.locator('.division-controls')).toHaveCount(0);
+      }
+    },
+  );
 
   test('Shift+Enter, Shift+Arrows and Shift+Space extend, contract, reverse and survive viewport reflow; Escape clears', async ({
     page,
@@ -562,3 +565,115 @@ test.describe('bundled Kyrie XI', () => {
     }
   });
 });
+
+// Compact one-neume syllables (the opening of Kyrie XI under C4): the
+// ownership boundary between neighbouring neumes lies closer to the ink than
+// the band's 3-unit padding, so the band's left edge must be clamped to its
+// first member's ownership interval.
+const compactSyllables: [string, number[], string][] = [
+  ['podatus', [4, 5], 'Ky'],
+  ['clivis', [4, 3], 'ri'],
+  ['clivis', [4, 0], 'e'],
+  ['scandicus', [2, 3, 4], 'e'],
+  ['punctum', [5], 'le'],
+  ['punctum', [4], 'i'],
+];
+for (const width of [1440, 320]) {
+  test(`a range after an unselected compact neighbour keeps its band inside the first member's ownership, at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1100 });
+    await mount(page, {
+      title: 'Compact band ownership',
+      lyricLanguage: 'la',
+      clef: { type: 'c', staffLine: 4 },
+      divisions: [],
+      clefChanges: [],
+      accidentals: [],
+      neumes: compactSyllables.map(([kind, positions], i) => ({
+        id: `k${i}`,
+        kind,
+        notes: positions.map((staffPosition, j) => ({
+          id: `k${i}-${j}`,
+          staffPosition,
+        })),
+      })),
+      syllables: compactSyllables.map(([, , text], i) => ({
+        id: `s${i}`,
+        text,
+        startsAtNeumeId: `k${i}`,
+        boundaryBefore: i === 0 || i === 3 ? 'word' : 'continuation',
+      })),
+    });
+    // Ranges k2–k3 and k4–k5 each begin right after an unselected neume.
+    for (const [first, neighbour] of [
+      ['k2', 'k1'],
+      ['k4', 'k3'],
+    ]) {
+      await page.keyboard.press('Escape');
+      await note(page, `${first}-0`).focus();
+      await page.keyboard.press('Shift+Enter');
+      await page.keyboard.press('Shift+ArrowRight');
+      await expectRange(page, 2);
+      await expect(rangeOverlays(page)).toHaveCount(1);
+      // Ownership intervals are the neumes' rendered hit clip rectangles, in
+      // the same user units as the band.
+      const geometry = await page.evaluate(
+        ([firstId, neighbourId]) => {
+          const neume = (id: string) =>
+            document.querySelector<SVGGElement>(
+              `.score [data-neume-id="${id}"]`,
+            );
+          const owned = (id: string) => {
+            const rect = neume(id)?.querySelector(
+              ':scope > defs clipPath rect',
+            );
+            if (!rect) throw Error(`No ownership interval for ${id}`);
+            const x = Number(rect.getAttribute('x'));
+            return { left: x, right: x + Number(rect.getAttribute('width')) };
+          };
+          const ink = (id: string) => {
+            const element = neume(id)?.querySelector<SVGGraphicsElement>(
+              ':scope > .score__ink',
+            );
+            if (!element) throw Error(`No ink for ${id}`);
+            return element;
+          };
+          const band = document.querySelector<SVGRectElement>(
+            '.score__range-selection',
+          );
+          const matrix = band?.getScreenCTM();
+          if (!band || !matrix) throw Error('No band');
+          const bandLeft = band.x.baseVal.value;
+          return {
+            bandLeft,
+            bandScreenLeft: matrix.a * bandLeft + matrix.e,
+            firstOwnedLeft: owned(firstId).left,
+            firstInkLeft: ink(firstId).getBBox().x,
+            neighbourOwnedRight: owned(neighbourId).right,
+            neighbourInkScreenRight:
+              ink(neighbourId).getBoundingClientRect().right,
+          };
+        },
+        [first, neighbour] as const,
+      );
+      // The fixture exercises the boundary: less room than the padding.
+      expect(
+        geometry.firstInkLeft - geometry.firstOwnedLeft,
+        `${first} has room for the full padding`,
+      ).toBeLessThan(3);
+      // The band starts inside its first member's ownership, never in the
+      // unselected neighbour's interval or over its ink.
+      expect(geometry.bandLeft).toBeGreaterThanOrEqual(
+        geometry.firstOwnedLeft - 0.01,
+      );
+      expect(geometry.bandLeft).toBeGreaterThanOrEqual(
+        geometry.neighbourOwnedRight - 0.01,
+      );
+      expect(geometry.bandScreenLeft).toBeGreaterThanOrEqual(
+        geometry.neighbourInkScreenRight - 0.05,
+      );
+      expect(geometry.bandLeft).toBeLessThanOrEqual(geometry.firstInkLeft);
+    }
+  });
+}
