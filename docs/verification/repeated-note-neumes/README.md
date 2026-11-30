@@ -290,6 +290,22 @@ worktree was removed afterwards.
 | M7. The note pointer target loses its ownership clip (`NeumeControl.tsx`)                     | 4: C3 at both widths in both browsers (the centre of `tr-2` belongs to `pf-0`). The P4 ownership checks still pass without the clip.                             |
 | M8. Escape and choosing an item no longer return focus to the chevron (`NeumeFamilyMenu.tsx`) | 16: R1, P1, C1 and C2 at both widths in both browsers                                                                                                            |
 
+### Retirement verification (M2.7, 2026-11-30)
+
+Retirement commit `72b84ae` with a clean tree, in the same environment as
+above. It includes the `@smoke` tag (`fa61ee9`) and the seven-test CI minimum
+(`b08a613`).
+
+| Check                                                                                 | Result                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `format:check`, `lint`, `test` (118 files / 2,703 tests), `build`, `git diff --check` | All passed (existing large-chunk build warning)                                                                                                                                                              |
+| `npm run test:verify-runner`                                                          | 28/28 passed. `full` now has 34 runnable and 6 unsupported pairs.                                                                                                                                            |
+| `npm run verify:browser -- --list`                                                    | 20 drivers; smoke = `vowel-alignment`, `audio-playback` (unchanged)                                                                                                                                          |
+| Legacy smoke `--browser both`                                                         | `vowel-alignment` Chromium and `audio-playback` Chromium and Firefox passed; `vowel-alignment` Firefox reported unsupported (19.8 s wall clock)                                                              |
+| `npm run test:e2e`                                                                    | 375 passed, 1 skipped (the Chromium-only IME test in Firefox)                                                                                                                                                |
+| The three M2.7 specs, `--repeat-each=10`                                              | 600 passed, 0 failed, 0 flaky (4.4 min)                                                                                                                                                                      |
+| `@smoke` selection                                                                    | 7 tests per browser project (`--list`: 14). With `--workers=2` (the hosted runner's default), 10 repeats gave 140/140, and `npm run test:e2e:smoke` gave 14/14 in 16.0 s. The new test took 2.1 s and 2.6 s. |
+
 ### Browser-specific findings and test-design notes (M2.7)
 
 1. **Ink geometry is compared with `getBBox`, not client rectangles.**
