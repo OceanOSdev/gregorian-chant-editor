@@ -607,6 +607,24 @@ worktree was removed afterwards.
 | N8. Exact v9 readers accept the liquescence field (`native-document.ts`)                                 | 4: Q7 (the v9 rejection)                                                                                                   |
 | N9. Test side: `staffPoint` restores the legacy hover (centre the whole score, then use the fixed point) | 8: X2 and X3 at both widths, on "the score is the pointer target". The tall-score scenario still detects the #123 problem. |
 
+### Retirement verification (M2.8, 2026-11-30)
+
+Retirement commit `6fe702d` with a clean tree, in the same environment as
+above. It includes the `@smoke` tag (`1970347`) and the eight-test CI minimum
+(`4e1e6c1`).
+
+| Check                                                                                 | Result                                                                                                                                          |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format:check`, `lint`, `test` (118 files / 2,703 tests), `build`, `git diff --check` | All passed (existing large-chunk build warning)                                                                                                 |
+| `npm run test:verify-runner`                                                          | 28/28 passed. `full` now has 30 runnable and 6 unsupported pairs.                                                                               |
+| `npm run verify:browser -- --list`                                                    | 18 drivers; smoke = `vowel-alignment`, `audio-playback` (unchanged)                                                                             |
+| Legacy smoke `--browser both`                                                         | `vowel-alignment` Chromium and `audio-playback` Chromium and Firefox passed; `vowel-alignment` Firefox reported unsupported (19.6 s wall clock) |
+| `npm run test:e2e`                                                                    | 431 passed, 1 skipped (the Chromium-only IME test in Firefox)                                                                                   |
+| The two M2.8 specs, `--repeat-each=10`                                                | 640 passed, 0 failed, 0 flaky (4.7 min)                                                                                                         |
+| `@smoke` selection                                                                    | 8 tests per browser project (`--list`: 16). `npm run test:e2e:smoke -- --workers=2` (the hosted runner's default) gave 16/16 in 19.7 s.         |
+
+No intermittent failure occurred in any of these runs; nothing was rerun.
+
 ### Browser-specific findings and test-design notes (M2.8)
 
 1. No browser-specific skip or `test.fail()` was needed, and no product
