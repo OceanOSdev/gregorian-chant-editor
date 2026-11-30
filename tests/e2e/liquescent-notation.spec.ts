@@ -219,137 +219,141 @@ for (const width of [1440, 320]) {
       expect(await pageContained(page)).toBe(true);
     });
 
-    test('the Dominican Salve Regina WIP hydrates unchanged and continues with "Ad te" after the final division through contextual Insert, I and lyrics', async ({
-      page,
-    }) => {
-      const bytes = await wipBytes();
-      await hydrateBytes(page, bytes);
-      const wip = (JSON.parse(bytes) as SavedFile).document;
-      const finalBar = wip.divisions.find((d) => d.beforeNeumeId === null);
-      if (!finalBar) throw Error('The WIP has no final division');
+    test(
+      'the Dominican Salve Regina WIP hydrates unchanged and continues with "Ad te" after the final division through contextual Insert, I and lyrics',
+      // Hosted CI smoke: the representative real-transcription workflow at
+      // 1440px (docs/testing.md).
+      { tag: width === 1440 ? ['@smoke'] : [] },
+      async ({ page }) => {
+        const bytes = await wipBytes();
+        await hydrateBytes(page, bytes);
+        const wip = (JSON.parse(bytes) as SavedFile).document;
+        const finalBar = wip.divisions.find((d) => d.beforeNeumeId === null);
+        if (!finalBar) throw Error('The WIP has no final division');
 
-      // Punctum is the remembered insertion kind; Escape returns to Select.
-      await primary(page, 'Punctum').click();
-      await page.keyboard.press('Escape');
-      // Setup: focus the final division (keyboard path), Enter selects it.
-      await page.locator(`[data-division-id="${finalBar.id}"]`).focus();
-      await page.keyboard.press('Enter');
-      await page
-        .getByRole('button', { name: 'Insert Punctum after division' })
-        .click();
-      await expect
-        .poll(async () => added(wip, await savedDocument(page)).length)
-        .toBe(1);
-      let now = await savedDocument(page);
-      const [ad] = added(wip, now);
-      expect(ad.kind).toBe('punctum');
-      expect(
-        now.divisions.find((d) => d.id === finalBar.id)?.beforeNeumeId,
-        'Ad follows the final division',
-      ).toBe(ad.id);
-      await clickNote(page, ad.notes[0].id);
-      await moveTo(page, ad.id, [0]);
-
-      // Remember Epiphonus from its family, then insert it after Ad with I.
-      await chooseVariant(page, 'Podatus', 'Epiphonus');
-      await page.keyboard.press('Escape');
-      await clickNote(page, ad.notes[0].id);
-      // T focuses the remembered family without arming it; I still inserts
-      // after the selected note.
-      await page.keyboard.press('t');
-      await expect(chevron(page, 'Podatus')).toBeFocused();
-      await expect(pressedTools(page)).toHaveAccessibleName('Select');
-      let before = await savedDocument(page);
-      await page.keyboard.press('i');
-      await expect
-        .poll(async () => added(before, await savedDocument(page)).length)
-        .toBe(1);
-      const [epiphonus] = added(before, await savedDocument(page));
-      expect(epiphonus).toMatchObject({
-        kind: 'podatus',
-        liquescence: 'diminutive',
-      });
-      await clickNote(page, epiphonus.notes[0].id);
-      await page.keyboard.press('Shift+Enter');
-      await expect(wholeSelection(page, epiphonus.id)).toHaveCount(1);
-      await moveTo(page, epiphonus.id, [2, 3]);
-      await expect(announcement(page)).not.toBeEmpty();
-
-      // Punctum again, inserted after the Epiphonus with I.
-      await primary(page, 'Punctum').click();
-      await page.keyboard.press('Escape');
-      await clickNote(page, epiphonus.notes[1].id);
-      before = await savedDocument(page);
-      await page.keyboard.press('i');
-      await expect
-        .poll(async () => added(before, await savedDocument(page)).length)
-        .toBe(1);
-      const [te] = added(before, await savedDocument(page));
-      await clickNote(page, te.notes[0].id);
-      await moveTo(page, te.id, [4]);
-
-      // Lyrics: "Ad" on its punctum (the Epiphonus continues it), "te".
-      for (const [id, text] of [
-        [ad.notes[0].id, 'Ad'],
-        [te.notes[0].id, 'te'],
-      ]) {
-        await clickNote(page, id);
-        await page.keyboard.press('l');
-        const syllable = page.getByRole('textbox', { name: 'New syllable' });
-        await expect(syllable).toBeFocused();
-        await page.keyboard.type(text);
+        // Punctum is the remembered insertion kind; Escape returns to Select.
+        await primary(page, 'Punctum').click();
+        await page.keyboard.press('Escape');
+        // Setup: focus the final division (keyboard path), Enter selects it.
+        await page.locator(`[data-division-id="${finalBar.id}"]`).focus();
         await page.keyboard.press('Enter');
-        await page.getByRole('button', { name: 'Done', exact: true }).click();
-      }
-      await expect
-        .poll(async () => (await savedDocument(page)).syllables.length)
-        .toBe(wip.syllables.length + 2);
+        await page
+          .getByRole('button', { name: 'Insert Punctum after division' })
+          .click();
+        await expect
+          .poll(async () => added(wip, await savedDocument(page)).length)
+          .toBe(1);
+        let now = await savedDocument(page);
+        const [ad] = added(wip, now);
+        expect(ad.kind).toBe('punctum');
+        expect(
+          now.divisions.find((d) => d.id === finalBar.id)?.beforeNeumeId,
+          'Ad follows the final division',
+        ).toBe(ad.id);
+        await clickNote(page, ad.notes[0].id);
+        await moveTo(page, ad.id, [0]);
 
-      now = await savedDocument(page);
-      expect(JSON.parse((await cachedText(page)) ?? 'null').version).toBe(10);
-      // The 35 WIP neumes are unchanged and in order, followed by Ad te.
-      expect(now.neumes.slice(0, wip.neumes.length)).toEqual(wip.neumes);
-      expect(now.neumes.slice(wip.neumes.length).map((n) => n.id)).toEqual([
-        ad.id,
-        epiphonus.id,
-        te.id,
-      ]);
-      expect(
-        now.neumes
-          .slice(wip.neumes.length)
-          .map((n) => [n.kind, n.liquescence ?? null, pitches(n)]),
-      ).toEqual([
-        ['punctum', null, [0]],
-        ['podatus', 'diminutive', [2, 3]],
-        ['punctum', null, [4]],
-      ]);
-      // The WIP's own syllables are kept; Ad and te are added.
-      const lyric = (id: string) =>
-        now.syllables.find((s) => s.startsAtNeumeId === id);
-      expect(now.syllables.slice(0, wip.syllables.length)).toEqual(
-        wip.syllables,
-      );
-      expect(lyric(ad.id)?.text).toBe('Ad');
-      expect(lyric(epiphonus.id), 'the Epiphonus belongs to Ad').toBe(
-        undefined,
-      );
-      expect(lyric(te.id)?.text).toBe('te');
+        // Remember Epiphonus from its family, then insert it after Ad with I.
+        await chooseVariant(page, 'Podatus', 'Epiphonus');
+        await page.keyboard.press('Escape');
+        await clickNote(page, ad.notes[0].id);
+        // T focuses the remembered family without arming it; I still inserts
+        // after the selected note.
+        await page.keyboard.press('t');
+        await expect(chevron(page, 'Podatus')).toBeFocused();
+        await expect(pressedTools(page)).toHaveAccessibleName('Select');
+        let before = await savedDocument(page);
+        await page.keyboard.press('i');
+        await expect
+          .poll(async () => added(before, await savedDocument(page)).length)
+          .toBe(1);
+        const [epiphonus] = added(before, await savedDocument(page));
+        expect(epiphonus).toMatchObject({
+          kind: 'podatus',
+          liquescence: 'diminutive',
+        });
+        await clickNote(page, epiphonus.notes[0].id);
+        await page.keyboard.press('Shift+Enter');
+        await expect(wholeSelection(page, epiphonus.id)).toHaveCount(1);
+        await moveTo(page, epiphonus.id, [2, 3]);
+        await expect(announcement(page)).not.toBeEmpty();
 
-      const engraved = page.locator(`g[data-neume-id="${epiphonus.id}"]`);
-      await expect(engraved).toHaveAttribute(
-        'data-liquescent-figure',
-        'epiphonus',
-      );
-      await expect(note(page, epiphonus.notes[0].id)).toHaveAttribute(
-        'aria-label',
-        /^Select lower note of epiphonus(\.|$)/,
-      );
-      await expect(note(page, epiphonus.notes[1].id)).toHaveAttribute(
-        'aria-label',
-        /^Select upper liquescent note of epiphonus(\.|$)/,
-      );
-      expect(await pageContained(page)).toBe(true);
-    });
+        // Punctum again, inserted after the Epiphonus with I.
+        await primary(page, 'Punctum').click();
+        await page.keyboard.press('Escape');
+        await clickNote(page, epiphonus.notes[1].id);
+        before = await savedDocument(page);
+        await page.keyboard.press('i');
+        await expect
+          .poll(async () => added(before, await savedDocument(page)).length)
+          .toBe(1);
+        const [te] = added(before, await savedDocument(page));
+        await clickNote(page, te.notes[0].id);
+        await moveTo(page, te.id, [4]);
+
+        // Lyrics: "Ad" on its punctum (the Epiphonus continues it), "te".
+        for (const [id, text] of [
+          [ad.notes[0].id, 'Ad'],
+          [te.notes[0].id, 'te'],
+        ]) {
+          await clickNote(page, id);
+          await page.keyboard.press('l');
+          const syllable = page.getByRole('textbox', { name: 'New syllable' });
+          await expect(syllable).toBeFocused();
+          await page.keyboard.type(text);
+          await page.keyboard.press('Enter');
+          await page.getByRole('button', { name: 'Done', exact: true }).click();
+        }
+        await expect
+          .poll(async () => (await savedDocument(page)).syllables.length)
+          .toBe(wip.syllables.length + 2);
+
+        now = await savedDocument(page);
+        expect(JSON.parse((await cachedText(page)) ?? 'null').version).toBe(10);
+        // The 35 WIP neumes are unchanged and in order, followed by Ad te.
+        expect(now.neumes.slice(0, wip.neumes.length)).toEqual(wip.neumes);
+        expect(now.neumes.slice(wip.neumes.length).map((n) => n.id)).toEqual([
+          ad.id,
+          epiphonus.id,
+          te.id,
+        ]);
+        expect(
+          now.neumes
+            .slice(wip.neumes.length)
+            .map((n) => [n.kind, n.liquescence ?? null, pitches(n)]),
+        ).toEqual([
+          ['punctum', null, [0]],
+          ['podatus', 'diminutive', [2, 3]],
+          ['punctum', null, [4]],
+        ]);
+        // The WIP's own syllables are kept; Ad and te are added.
+        const lyric = (id: string) =>
+          now.syllables.find((s) => s.startsAtNeumeId === id);
+        expect(now.syllables.slice(0, wip.syllables.length)).toEqual(
+          wip.syllables,
+        );
+        expect(lyric(ad.id)?.text).toBe('Ad');
+        expect(lyric(epiphonus.id), 'the Epiphonus belongs to Ad').toBe(
+          undefined,
+        );
+        expect(lyric(te.id)?.text).toBe('te');
+
+        const engraved = page.locator(`g[data-neume-id="${epiphonus.id}"]`);
+        await expect(engraved).toHaveAttribute(
+          'data-liquescent-figure',
+          'epiphonus',
+        );
+        await expect(note(page, epiphonus.notes[0].id)).toHaveAttribute(
+          'aria-label',
+          /^Select lower note of epiphonus(\.|$)/,
+        );
+        await expect(note(page, epiphonus.notes[1].id)).toHaveAttribute(
+          'aria-label',
+          /^Select upper liquescent note of epiphonus(\.|$)/,
+        );
+        expect(await pageContained(page)).toBe(true);
+      },
+    );
 
     test('the acceptance fixture engraves its six liquescent figures with labels, a score description count and the documented width relations', async ({
       page,
@@ -380,7 +384,9 @@ for (const width of [1440, 320]) {
         'augmentative-pes': [
           'Select lower note of augmentative pes (Dominican)',
           // Only the diminutive figures name a liquescent constituent
-          // (note-accessible-label.ts).
+          // (note-accessible-label.ts): the Epiphonus and Cephalicus end in
+          // a reduced liquescent terminal, while the augmentative pes keeps
+          // two full-pitch heads (ADR 0027), so its upper note is plain.
           'Select upper note of augmentative pes (Dominican)',
         ],
         cephalicus: [
