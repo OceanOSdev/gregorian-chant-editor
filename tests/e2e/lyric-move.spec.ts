@@ -94,16 +94,16 @@ async function chooseDestination(page: Page, neumeId: string) {
   await destination(page, neumeId).click();
 }
 
-// Every move target's visible (ownership-clipped) rectangle in score units,
-// with its system, screen CTM and whether the drawn cue has the same bounds.
-// Measurement only: clicks are native. The clip rectangle is read from its
-// attributes (clipPathUnits are userSpaceOnUse): Firefox returns a 0×0
-// getBBox() for an unrendered <rect> inside <clipPath>.
+// Every neume's move pointer target and drawn cue (the highlighted
+// rectangle) as ownership-clipped bounds in score units, with its system and
+// screen CTM. Measurement only: clicks are native. Clip rectangles are read
+// from their attributes (clipPathUnits are userSpaceOnUse): Firefox returns a
+// 0×0 getBBox() for an unrendered <rect> inside <clipPath>.
 const moveTargets = (page: Page) =>
-  page.locator('.score__move-hit-target').evaluateAll((rects) =>
-    rects.map((rect) => {
-      const box = (rect as SVGGraphicsElement).getBBox();
-      const id = rect.getAttribute('clip-path')?.match(/#([^)]*)/)?.[1];
+  page.locator('.score__move-hit-target').evaluateAll((rects) => {
+    const clipped = (shape: SVGGraphicsElement) => {
+      const box = shape.getBBox();
+      const id = shape.getAttribute('clip-path')?.match(/#([^)]*)/)?.[1];
       const clipRect = id
         ? document.getElementById(id)?.querySelector('rect')
         : null;
@@ -115,27 +115,35 @@ const moveTargets = (page: Page) =>
             height: Number(clipRect.getAttribute('height')),
           }
         : box;
-      const ctm = (rect as SVGGraphicsElement).getScreenCTM();
-      const neume = rect.closest<HTMLElement>('[data-neume-id]');
-      const cue = neume?.querySelector('.score__move-target');
       return {
-        neumeId: neume?.dataset.neumeId,
-        system: rect.closest<HTMLElement>('[data-system-index]')?.dataset
-          .systemIndex,
         left: Math.max(box.x, clip.x),
         right: Math.min(box.x + box.width, clip.x + clip.width),
         top: Math.max(box.y, clip.y),
         bottom: Math.min(box.y + box.height, clip.y + clip.height),
+      };
+    };
+    return rects.map((rect) => {
+      const neume = rect.closest<HTMLElement>('[data-neume-id]');
+      const cue = neume?.querySelector<SVGGraphicsElement>(
+        '.score__move-target',
+      );
+      const ctm = (rect as SVGGraphicsElement).getScreenCTM();
+      return {
+        neumeId: neume?.dataset.neumeId,
+        system: rect.closest<HTMLElement>('[data-system-index]')?.dataset
+          .systemIndex,
+        hit: clipped(rect as SVGGraphicsElement),
+        cue: cue ? clipped(cue) : null,
         ctm: ctm ? [ctm.a, ctm.b, ctm.c, ctm.d, ctm.e, ctm.f] : null,
         cueMatches: ['x', 'y', 'width', 'height', 'rx'].every(
           (a) => cue?.getAttribute(a) === rect.getAttribute(a),
         ),
       };
-    }),
-  );
+    });
+  });
 
 // A client point 0.5 units inside an edge (or at the centre) of a neume's
-// visible move rectangle, and the neume that owns the element there.
+// highlighted rectangle as drawn, and the neume owning the element there.
 async function clippedPoint(
   page: Page,
   neumeId: string,
@@ -143,8 +151,9 @@ async function clippedPoint(
 ) {
   await revealCentered(destination(page, neumeId));
   const target = (await moveTargets(page)).find((t) => t.neumeId === neumeId);
-  if (!target?.ctm) throw Error(`No move target for ${neumeId}`);
-  const { left, right, top, bottom } = target;
+  if (!target?.ctm || !target.cue)
+    throw Error(`No highlighted destination for ${neumeId}`);
+  const { left, right, top, bottom } = target.cue;
   expect(right - left, 'a visible clipped width').toBeGreaterThan(1);
   expect(bottom - top, 'a visible clipped height').toBeGreaterThan(1);
   const x =
@@ -186,6 +195,20 @@ test.describe('pointer', () => {
     await clickNote(page, 'note3');
     await expect(movePanel(page)).toHaveCount(0);
     await expect(noteProperties(page)).toBeVisible();
+    // Precondition: the open panel really covers the lyric's centre, so a
+    // pointer click cannot reach it until the panel is closed.
+    await revealCentered(lyric(page, 'middle'));
+    expect(
+      await lyric(page, 'middle').evaluate((text) => {
+        const r = text.getBoundingClientRect();
+        return Boolean(
+          document
+            .elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+            ?.closest('.note-context-toolbar'),
+        );
+      }),
+      'note properties cover the middle lyric',
+    ).toBe(true);
     await noteProperties(page).click();
     await expect(noteProperties(page)).toHaveCount(0);
     await expect(scoreNote(page, 'note3')).toHaveAttribute(
@@ -329,7 +352,7 @@ test.describe('pointer', () => {
         expect(b.cueMatches, `mix${i} cue and target bounds`).toBe(true);
         const previous = bounds[i - 1];
         if (previous?.system === b.system)
-          expect(previous.right).toBeLessThanOrEqual(b.left + 0.001);
+          expect(previous.hit.right).toBeLessThanOrEqual(b.hit.left + 0.001);
       }
       const point = await clippedPoint(page, `mix${index}`, 'centre');
       expect(point.owner).toBe(`mix${index}`);
