@@ -175,7 +175,7 @@ The job:
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
 3. Lists the selection and fails if either browser project has fewer than
-   six `@smoke` tests (the current selection, since M2.6), so a project or
+   seven `@smoke` tests (the current selection, since M2.7), so a project or
    a tagged test cannot be dropped silently. This is a count, not a check of
    which tests are tagged.
 4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
@@ -210,8 +210,15 @@ The `@smoke` tests, each in Chromium and Firefox:
 - `musical-passage-clipboard.spec.ts`: a rejected partial-neume copy, then
   keyboard copy, paste after a note, a held-key repeat paste and Undo/Redo
   at 1440px (M2.6).
+- `pes-subpunctis.spec.ts`: Pes subbipunctis and Pes subtripunctis chosen
+  from the real Podatus family menu, each with its exact placement ghost,
+  native pointer placement with exact saved kind and contours, Undo/Redo of
+  a placement and T/I recall at 1440px (M2.7, the neume-palette placement
+  representative).
 
-That is six tests per browser project.
+That is seven tests per browser project: M2.3 started with four, M2.6 added
+two and M2.7 added the neume-palette placement test. The CI count check
+follows this number.
 
 Selection rules: tag with `{ tag: '@smoke' }` only representative, fast tests
 that are not sensitive to fonts or to large geometry matrices, and none with a
