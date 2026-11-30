@@ -1,5 +1,10 @@
 # Stage 9B-3: Compound directional neumes — reference and decision record
 
+> **Retired in Playwright M2.7.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m27). Driver commands and
+> results below are historical; recover the script with
+> `git show 9d5906c:docs/verification/compound-directional-neumes/browser-check.mjs`.
+
 Status: **owner Gates A–C approved (2026-11-14); implemented with focused
 verification; implementation acceptance pending owner review** (PR #80).
 Follows the committed
@@ -454,15 +459,16 @@ limits. Stage 9C is the next major feature.
 
 ## Playwright migration (M2.7)
 
-Status: **proposed; awaiting owner approval.** The driver stays in the runner
-manifest until the owner accepts this crosswalk and its removals. Each
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Each
 scenario in `browser-check.mjs` maps to a test in
 [`tests/e2e/compound-directional-neumes.spec.ts`](../../../tests/e2e/compound-directional-neumes.spec.ts),
 to Vitest, or to a justified removal. The spec runs on the production preview
 in Chromium and Firefox, at 1440px and 320px, with the shared
 [`tests/e2e/helpers/palette.ts`](../../../tests/e2e/helpers/palette.ts).
 Removals A–G are the same as in the
-[repeated-note record](../repeated-note-neumes/README.md#removals-and-replacements-proposed)
+[repeated-note record](../repeated-note-neumes/README.md#removals-and-replacements-approved)
 (A screenshots, C stubs, D transport and pauses, E programmatic note focus
 and select changes, F the fixed hover point, G one session per width).
 

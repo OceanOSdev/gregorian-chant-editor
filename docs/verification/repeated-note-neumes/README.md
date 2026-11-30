@@ -1,5 +1,10 @@
 # Stage 9A: Bistropha and Tristropha implementation record
 
+> **Retired in Playwright M2.7.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m27). Driver commands and
+> results below are historical; recover the script with
+> `git show 9d5906c:docs/verification/repeated-note-neumes/browser-check.mjs`.
+
 Status: **implementation-complete and owner-accepted (2026-11-13)** in PR #74,
 under the committed [plan](../../plans/stage-9a-repeated-note-neumes.md) and
 [ADR 0022](../../adrs/0022-explicit-repeated-note-neumes.md). See
@@ -170,8 +175,9 @@ The following checks were **not performed**; no claim is made that they passed:
 
 ## Playwright migration (M2.7)
 
-Status: **proposed; awaiting owner approval.** The driver stays in the runner
-manifest until the owner accepts this crosswalk and its removals. Under the
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
 `browser-check.mjs` maps to a test in
 [`tests/e2e/repeated-note-neumes.spec.ts`](../../../tests/e2e/repeated-note-neumes.spec.ts),
@@ -218,7 +224,7 @@ Spec tests (each "at 1440px" and "at 320px"):
 | 19  | Interaction screenshot (561)                                                                                                                                                               | Removal A.                                                                                                                                                                                                                                                                                        |
 | 20  | Specimens (line and space, both lengths, signs): screenshot; no horizontal page overflow; one palette Tab stop; every neume has a nonzero width (562–599)                                  | R5. Stronger: each group must render its kind and exact head count. The screenshot is removal A.                                                                                                                                                                                                  |
 
-### Removals and replacements (proposed)
+### Removals and replacements (approved)
 
 - **A. Review screenshots and SVG/CSS snapshots** were written to a
   temporary directory and never asserted. The committed review images in this
@@ -266,7 +272,7 @@ Chromium 157.0.8103.38 and Firefox 146.0.
 | Legacy `npm run verify:browser -- --driver repeated-note-neumes,pes-subpunctis,compound-directional-neumes --browser both -j 2`, at `17cf07b` and at `8a9a5e4` | All 6 jobs passed both times. `repeated-note-neumes` 23.6–23.9 s in Chromium and 27.9–28.0 s in Firefox; `pes-subpunctis` 31.8–32.0 s and 36.7–37.0 s; `compound-directional-neumes` 49.0–49.7 s and 55.4–55.5 s.                                                                                                   |
 | The three specs, `--repeat-each=10` at `bf4c37e` (30 tests per repeat)                                                                                         | 600 passed, 0 failed, 0 flaky (4.4 min)                                                                                                                                                                                                                                                                             |
 | `npm run test:e2e`, 2 runs at `8a9a5e4`                                                                                                                        | Both: 375 passed, 1 skipped (the Chromium-only IME test in Firefox). Per test: repeated-note 0.5–2.0 s in Chromium and 1.2–4.1 s in Firefox; Pes subpunctis 0.6–3.8 s and 1.3–7.1 s; compound directional 0.6–5.2 s and 1.3–8.7 s. The #127 Firefox double-click test passed in both runs; nothing here changes it. |
-| The proposed smoke test (below), `--repeat-each=20` at `8a9a5e4`                                                                                               | 40 passed: Chromium 2.8–3.4 s (median 3.1 s), Firefox 4.4–5.4 s (median 5.1 s)                                                                                                                                                                                                                                      |
+| The smoke test (below), `--repeat-each=20` at `8a9a5e4`                                                                                                        | 40 passed: Chromium 2.8–3.4 s (median 3.1 s), Firefox 4.4–5.4 s (median 5.1 s)                                                                                                                                                                                                                                      |
 | `format:check`, `lint`, `test` (118 files / 2,703 tests), `build`, `git diff --check`, `test:verify-runner` (28/28)                                            | All passed                                                                                                                                                                                                                                                                                                          |
 
 Negative controls: each changed a single production line in a temporary
@@ -308,7 +314,7 @@ worktree was removed afterwards.
 4. No browser-specific skip or `test.fail()` was needed, and no product
    defect was found. Issues #123 and #127 are unaffected.
 
-### Proposed hosted smoke test (not yet tagged)
+### Hosted smoke test
 
 `tests/e2e/pes-subpunctis.spec.ts` › "at 1440px" › "each variant previews its
 ink, places its exact contour with Undo and Redo, stays armed and is recalled
@@ -317,5 +323,18 @@ the real Podatus family menu, sees the exact ghost (path count, and ink
 matching the committed neume), places each twice with native pointer input,
 checks the saved kind, notes and contours, undoes and redoes the second
 placement, and recalls the variant with T and I. It reads no font metrics.
-Timing and stability are in the results table above. The smoke selection and
-its six-test minimum are unchanged until the owner approves the candidate.
+Timing and stability are in the results table above. It is tagged `@smoke`
+(`fa61ee9`), and the CI selection minimum rose from six to seven tests per
+browser project (`b08a613`; see the
+[testing guide](../../testing.md#e2e-smoke-playwright)).
+
+### Owner decisions (2026-11-30)
+
+1. The three M2.7 crosswalks and removals A–G are approved as described.
+2. The 1440px Pes subpunctis placement test above is the hosted
+   neume-palette placement smoke test, and the CI minimum is seven per
+   browser. The job stays non-required with zero retries.
+3. M2.7 stays one PR, with the test and crosswalk commits separate from the
+   retirement.
+4. The ghost-versus-committed ink check and its negative control (M2) are
+   kept.

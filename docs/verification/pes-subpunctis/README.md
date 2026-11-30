@@ -1,5 +1,10 @@
 # Stage 9B-1: Pes subpunctis implementation record
 
+> **Retired in Playwright M2.7.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m27). Driver commands and
+> results below are historical; recover the script with
+> `git show 9d5906c:docs/verification/pes-subpunctis/browser-check.mjs`.
+
 Status: **implementation-complete and owner-accepted (2026-11-13)** in PR #75
 at `0e521b6`, under the committed
 [plan](../../plans/stage-9b1-pes-subpunctis.md) and
@@ -262,15 +267,16 @@ maintenance work.
 
 ## Playwright migration (M2.7)
 
-Status: **proposed; awaiting owner approval.** The driver stays in the runner
-manifest until the owner accepts this crosswalk and its removals. Each
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Each
 scenario in `browser-check.mjs` maps to a test in
 [`tests/e2e/pes-subpunctis.spec.ts`](../../../tests/e2e/pes-subpunctis.spec.ts),
 to Vitest, or to a justified removal. The spec runs on the production preview
 in Chromium and Firefox, at 1440px and 320px, with the shared
 [`tests/e2e/helpers/palette.ts`](../../../tests/e2e/helpers/palette.ts).
 Removals A–G are the same as in the
-[repeated-note record](../repeated-note-neumes/README.md#removals-and-replacements-proposed)
+[repeated-note record](../repeated-note-neumes/README.md#removals-and-replacements-approved)
 (A screenshots, C stubs, D transport and pauses, E programmatic note focus
 and select changes, F the fixed hover point, G one session per width).
 
@@ -339,4 +345,5 @@ both browsers (31.8–32.0 s in Chromium, 36.7–37.0 s in Firefox). The spec's
 1.3–7.1 s in Firefox). Controls M1 (dismissal-only score click), M2 (ghost
 offset), M3 (the Stage 9B-2 amendment), M6 (primary closes the menu) and M8
 (chevron focus) each fail this spec in both browsers at both widths. P2 at
-1440px is the proposed hosted smoke test.
+1440px is the hosted `@smoke` test (see the
+[owner decisions](../repeated-note-neumes/README.md#owner-decisions-2026-11-30)).

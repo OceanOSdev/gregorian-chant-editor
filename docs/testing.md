@@ -356,6 +356,13 @@ record. M2.6 retired the `contiguous-selection` and
 [contiguous selection record](verification/contiguous-selection/README.md#playwright-migration-m26)
 and the
 [clipboard record](verification/musical-passage-clipboard/README.md#playwright-migration-m26).
+M2.7 retired the `repeated-note-neumes`, `pes-subpunctis` and
+`compound-directional-neumes` drivers; see the
+[repeated-note record](verification/repeated-note-neumes/README.md#playwright-migration-m27),
+which also holds the shared results and negative controls, the
+[Pes subpunctis record](verification/pes-subpunctis/README.md#playwright-migration-m27)
+and the
+[compound directional record](verification/compound-directional-neumes/README.md#playwright-migration-m27).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -383,9 +390,12 @@ M2.4 investigated the issue #123 driver failures with focused specs
 - Shared helpers: `dev-fixture.ts` (open the fixture, mount a document),
   `punctum-score.ts` (plain punctum scores with divisions and lyrics),
   `score.ts` (rendered order, centring, waiting two frames, page containment)
-  and `preview-document.ts` (the production preview's Document header: cache
+  `preview-document.ts` (the production preview's Document header: cache
   reads, `openWithCache` setup, native dialogs, file input/chooser and
-  downloads).
+  downloads), `passage.ts` (selection and clipboard) and `palette.ts`
+  (neume-family menus and variants, a visible staff point, placement with a
+  ghost-versus-committed ink check, native note selection, pointer-target
+  ownership and rendered group geometry, M2.7).
   The helper `revealCentered` also centres the horizontally scrolled score
   viewport, because Firefox's `scrollIntoView` does not scroll it for an SVG
   group.
@@ -454,7 +464,7 @@ committed.
 
 ### Limits
 
-The specs replace the drivers retired in M2.1, M2.2, M2.5 and M2.6.
+The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6 and M2.7.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -474,6 +484,17 @@ and consult the owning record for feature-specific assertions and manual checks.
 - [Stage 9C intra-syllable grouping](verification/intra-syllable-grouping/README.md), including checkpoint-specific evidence and acceptance status.
 - [Browser verification runner](verification/runner/README.md) for commands, selection, isolation and outputs; [verification index](verification/README.md) for evidence policy.
 
+- Neume palette A: [repeated-note neumes](verification/repeated-note-neumes/README.md),
+  [Pes subpunctis](verification/pes-subpunctis/README.md) and
+  [compound directional neumes](verification/compound-directional-neumes/README.md):
+  `repeated-notes.test.ts`, `pes-subpunctis.test.ts`,
+  `pes-subpunctis-geometry.test.ts`, `compound-directional.test.ts` and
+  `compound-directional-geometry.test.ts`, plus
+  `tests/e2e/repeated-note-neumes.spec.ts`, `pes-subpunctis.spec.ts` and
+  `compound-directional-neumes.spec.ts` (family menus, placement ghosts,
+  native placement, contextual editing, normalization and persistence at
+  1440px and 320px in Chromium and Firefox). The legacy drivers were retired
+  in M2.7.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired

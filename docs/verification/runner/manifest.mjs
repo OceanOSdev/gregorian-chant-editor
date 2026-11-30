@@ -93,26 +93,8 @@ export const DRIVERS = [
     browsers: ['chromium', 'firefox'],
   },
   {
-    id: 'compound-directional-neumes',
-    script: 'compound-directional-neumes/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'extended-scandicus-climacus',
     script: 'extended-scandicus-climacus/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
-    id: 'pes-subpunctis',
-    script: 'pes-subpunctis/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
-    id: 'repeated-note-neumes',
-    script: 'repeated-note-neumes/browser-check.mjs',
     server: 'preview',
     browsers: ['chromium', 'firefox'],
   },
