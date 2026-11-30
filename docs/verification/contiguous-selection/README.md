@@ -1,5 +1,10 @@
 # Contiguous selection verification
 
+> **Retired in Playwright M2.6.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m26). Driver commands and
+> results below are historical; recover the script with
+> `git show 9421608:docs/verification/contiguous-selection/browser-check.mjs`.
+
 The [interaction guide](../../editor-interactions.md#active-syllable-and-selection)
 owns the contract. Implementation follows the approved selection-only scope;
 no new ADR, dependency, persistence schema or engraving geometry was introduced.
@@ -177,3 +182,161 @@ keyboard usability and focus under real browser/OS zoom, horizontal overflow,
 IME/draft recovery, native menus and spoken screen-reader feedback. Headless
 runs do not establish those behaviors or final visual approval. Clipboard,
 range deletion/movement/transposition and non-contiguous selection stay deferred.
+
+## Playwright migration (M2.6)
+
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Under the
+[M2 plan](../../plans/playwright-m2-migration.md), this crosswalk maps each
+scenario in `browser-check.mjs` to the Playwright test that now protects it:
+[`tests/e2e/contiguous-selection.spec.ts`](../../../tests/e2e/contiguous-selection.spec.ts),
+in Chromium and Firefox. The synthetic fixtures run on the development fixture
+page; bundled Kyrie XI runs on the production preview. Shared helpers are in
+[`tests/e2e/helpers/passage.ts`](../../../tests/e2e/helpers/passage.ts). Pure
+invariants stay in Vitest (item V).
+
+| #   | Legacy scenario (lines)                                                                                                                                                                                                                                                    | Playwright                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | 70-neume fixture: click `a3`, ArrowUp edit, Shift-click `b3` promotes to one whole-neume outline (383–390)                                                                                                                                                                 | "70-neume multi-system fixture" › "Shift-click promotes within a neume, then extends across systems …". Adds: the note was selected first, "Whole neume selected." is announced and no range status appears.                                                                                                                                                                                                 |
+| 2   | Shift-click `a30`: 28 neumes; Undo keeps 28 and changes the bytes; Redo keeps 28 and restores the exact bytes (391–399)                                                                                                                                                    | Same test. Adds: the "28 neumes selected. Escape clears selection." announcement.                                                                                                                                                                                                                                                                                                                            |
+| 3   | No native text selection after Shift-click; more than one band; no note or whole-neume outline; every band has `pointer-events="none"` and `aria-hidden` (400–415)                                                                                                         | Same test. The attribute check becomes a hit test (item B). Adds: member notes (including both notes of `n3`) are described as "Member of selected passage…" with `aria-pressed="false"`, and the first non-member is not.                                                                                                                                                                                   |
+| 4   | Shift+Left contracts to 27 and focuses `a29`; Tab and Shift+Tab keep 27; Delete, Backspace, ArrowUp, ArrowDown and I change no bytes (417–426)                                                                                                                             | "keyboard contraction, Tab focus browsing and editing guards …". Stronger: Tab must actually move focus off `a29` and Shift+Tab must return it, and `a29` must be visible below the sticky tools. Adds: Lyrics and Insert are disabled and described by the visible "28 neumes selected · Escape clears. Select one target …" hint ([contract](../../editor-interactions.md#active-syllable-and-selection)). |
+| 5   | I on the focused division `D`, then on the focused clef change `C`: still 27, no bytes, no `.division-controls` (427–438)                                                                                                                                                  | Same test.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 6   | Shift+Enter on `a3`; Shift+Left → 2; Shift+Right twice → 2 (reversal through the anchor) (439–451)                                                                                                                                                                         | "Shift+Enter, Shift+Arrows and Shift+Space extend, contract, reverse …". Stronger: the intermediate equal-endpoint step normalizes to one whole-neume outline with no range status, and each Arrow focuses the endpoint's first note.                                                                                                                                                                        |
+| 7   | Shift+Space on `a8` → 6; 320px and back to 1440px keep 6; Escape removes every band (452–461)                                                                                                                                                                              | Same test. Adds: focus stays on `a8`, a band still renders at each width, and Escape announces "Passage selection cleared."                                                                                                                                                                                                                                                                                  |
+| 8   | Range `n3`–`n30`, then L on the focused member `a7` leaves the range (462–472)                                                                                                                                                                                             | "explicit L, explicit selection and placement-tool arming leave the range". Stronger: the new-syllable input is focused and Lyrics is pressed. Adds: a plain click on a member replaces the range with that note, and arming Punctum clears the range; both announce "Passage selection cleared." and save nothing.                                                                                          |
+| 9   | 48-punctum fixture with three wide lyrics: `r1`–`r44`; Delete on the focused `wide0` lyric moves selected neumes earlier; one band per system covering exactly its members; Undo restores membership and band `x`/`width` exactly; Redo restores bytes and bands (478–573) | "deleting a wrapping lyric repartitions a selected passage across systems; Undo/Redo restore each layout exactly". Same snapshot (system of each neume; each system's band attributes and covered neume centres) and the same assertions.                                                                                                                                                                    |
+| 10  | 12-neume compact melismas: Shift+Enter on `m3`, `m4`, `m5`; each outline unclipped, encloses its ink, does not reach neighbouring ink; restricted padding (575–606)                                                                                                        | "whole-neume outlines in compact melismas are complete and stay inside their ownership". Same geometry read (attributes through the screen CTM, displayed stroke half-width). Adds: an explicit failure if the stroke is `non-scaling-stroke` (the driver threw).                                                                                                                                            |
+| 11  | Navigate to the dev root, wait 200 ms, stub `window.confirm`, set the Load example value and dispatch `change`, wait 600 ms (608–615)                                                                                                                                      | Replaced (item C, issue [#131](https://github.com/OceanOSdev/gregorian-chant-editor/issues/131)): `loadKyrieXI` opens the production preview, waits for the enabled **Load example** control, chooses Kyrie XI with `selectOption`, answers the real confirmation, and waits until the saved score is the 40-neume example and 40 neumes render.                                                             |
+| 12  | Every Kyrie XI neume: complete outline; the tightest right padding is under 5 units; the flatted neume's outline (616–635)                                                                                                                                                 | "bundled Kyrie XI" › "every whole-neume outline is complete at 1440px and at a genuinely narrow 320px scale …". The flatted neume is checked in the same 40-neume loop, and the test asserts one exists.                                                                                                                                                                                                     |
+| 13  | Kyrie range `ids[3]`–`ids[30]` (28); Shift+Right → 29, focus on `ids[31]` visible below the sticky tools; 320px keeps 29 and the bytes (636–656)                                                                                                                           | Same test. Adds: more than one band (the range crosses systems), and the saved document still equals the loaded example.                                                                                                                                                                                                                                                                                     |
+| 14  | At 320px, every Kyrie outline again, with a score scale below 0.625 (657–676)                                                                                                                                                                                              | Same test.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 15  | Screenshots (`cross-system`, `repartitioned`, `compact-whole-neume`, `kyrie-*`), the 8× Chromium crop and console summaries (throughout)                                                                                                                                   | Dropped (item A).                                                                                                                                                                                                                                                                                                                                                                                            |
+
+Every ported scenario runs in both browsers, as the driver did.
+
+### Removals and replacements (approved)
+
+- **A. Review screenshots and console summaries.** They were never asserted.
+  They were local diagnostics for the visual inspection recorded in the
+  sections above. The geometry they illustrated is asserted in items 10,
+  12 and 14. The logged narrow scale and stroke width become the asserted
+  `scale < 0.625` bound.
+- **B. `pointer-events="none"` becomes a hit test.** For every band, the
+  test finds a point inside it that is clear of notes and asserts that
+  `document.elementFromPoint` does not return the band. `aria-hidden="true"`
+  stays asserted. This is the behaviour the
+  [contract](../../editor-interactions.md#active-syllable-and-selection) names
+  ("pointer-inert bands"). Item 8's native click on a member note inside a
+  band, which must select that note, exercises the same thing.
+- **C. Fixed waits, the `window.confirm` stub and programmatic `change`.**
+  These become Playwright readiness and locator assertions, a real dialog and
+  `selectOption` (item 11). This resolves the cause of #131 for the migrated
+  coverage. The driver itself was not changed. Like the M2.5 port,
+  `selectOption` sets the value programmatically and does not open the native
+  popup.
+- **D. Kyrie XI moves from the dev server root to the production preview.**
+  Both serve the same application. The preview is the shipped bundle, and
+  `bundled-example.spec.ts` already loads examples there. The synthetic
+  fixtures still use the dev fixture page.
+- **V. Pure invariants stay in Vitest, unchanged:** `range-selection.test.ts`
+  (directional promotion and extension, contraction and reversal, clamping,
+  reconciliation and stale endpoints, interior insertion, history and redo
+  identity, resolver and reducer guards, explicit L, lyric deletion, clef
+  transactions, recovery Retry targeting and the history-clearing
+  announcements), `range-selection-bounds.test.ts` (per-system band coverage,
+  neighbour ownership and lyric clearance) and `neume-selection-bounds.test.ts`
+  (compact outline fitting, stroke narrowing and the inside-ink fallback).
+
+DOM `focus()` setup on a note, division or clef change is kept, as in the
+driver, as `locator.focus()`. Tab and Shift+Tab are native key presses.
+
+### Results (M2.6, 2026-11-25)
+
+Implementation commit `6eca585`, clean tree. Linux x64, Node 24.12.0.
+Playwright 1.65.1 (Chromium `chromium-1255`, Firefox 159.0 `firefox-1572`).
+The runner used installed Chromium 157.0.8103.38 and Firefox 146.0.
+
+| Check                                                                                                                  | Result                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Legacy `npm run verify:browser -- --driver contiguous-selection,musical-passage-clipboard --browser both -j 2`, 4 runs | Run 1 (`02-51-35-924Z-E4p7hm`): Chromium `contiguous-selection` **failed** after 12.3 s with the #131 signature (`Cannot read properties of null (reading 'options')`), outside the smoke preset. Runs 2–4 (`6byfdf`, `msp5TJ`, `z18Oce`): all 4 pairs passed. `contiguous-selection` took 47–48 s in Chromium and 54–56 s in Firefox. |
+| `npx playwright test tests/e2e/contiguous-selection.spec.ts` (7 tests per browser)                                     | 14 passed. Per test: 2.6–4.8 s in Chromium and 4.6–7.9 s in Firefox, except the Kyrie XI outline matrix (16.3 s and 18.5 s)                                                                                                                                                                                                            |
+| Both M2.6 specs, `--repeat-each=10` (34 tests)                                                                         | 340 passed, 0 failed, 0 flaky (4.3 min)                                                                                                                                                                                                                                                                                                |
+| `npm run test:e2e`, 2 runs                                                                                             | Run 1: 310 passed, 1 skipped, 1 failed: the Firefox #121 fast double-click test (known issue [#127](https://github.com/OceanOSdev/gregorian-chant-editor/issues/127), not in scope). Run 2: 311 passed, 1 skipped. The skip is the Chromium-only IME test in Firefox.                                                                  |
+| `format:check`, `lint`, `test` (118 files / 2,703 tests), `build`, `git diff --check`, `test:verify-runner` (28/28)    | All passed                                                                                                                                                                                                                                                                                                                             |
+
+Negative controls were run in a temporary detached worktree at `6eca585`.
+Each one changed a single production line, and the worktree was removed
+afterwards:
+
+| Mutation                                                                                      | Result                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remove `pointerEvents="none"` from the band (`ScoreSvg.tsx`)                                  | The Shift-click test fails in both browsers (`band` instead of `beneath`)                                                                                                                                                                                                                                                                                               |
+| Ignore the right ownership clearance of the whole-neume outline (`neume-selection-bounds.ts`) | The compact-melisma and Kyrie XI tests fail in both browsers ("reaches neighbouring ink")                                                                                                                                                                                                                                                                               |
+| Drop the Shift-click `preventDefault` that blocks native text selection (`NeumeControl.tsx`)  | Fails in **Chromium only** (selection `"-"`). The legacy driver behaves identically under the same mutation: Chromium fails at its `getSelection()` check and Firefox passes. Firefox does not extend a text selection on this SVG Shift-click even without the guard, so the Chromium project is the effective protection in both suites (browser-specific finding 1). |
+| Ignore the band's left ownership bound (`paddedOwnedExtent` hitClip clamp)                    | At first not detected by any test (the band is padded only 3 units past the ink). After the owner's review, the band ownership test below was added; it now fails in both browsers at both widths (see [Band ownership after a compact neighbour](#band-ownership-after-a-compact-neighbour-m26-review)).                                                               |
+
+### Retirement verification (M2.6, 2026-11-30)
+
+Retirement commit `e57eac9` with a clean tree, in the same environment as
+above. It includes the band ownership test and the two `@smoke` tags
+(`9421608`).
+
+| Check                                                                                 | Result                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format:check`, `lint`, `test` (118 files / 2,703 tests), `build`, `git diff --check` | All passed (existing large-chunk build warning)                                                                                                                                                                                                                           |
+| `npm run test:verify-runner`                                                          | 28/28 passed. The smoke test now requires the dev fixture in Chromium, the production preview in both browsers, no Firefox dev-fixture job and `vowel-alignment:firefox` reported as unsupported. `full` has 40 runnable and 6 unsupported pairs.                         |
+| `npm run verify:browser -- --list`                                                    | 23 drivers; smoke = `vowel-alignment`, `audio-playback`                                                                                                                                                                                                                   |
+| Legacy smoke `--browser both`, 3 runs                                                 | 3/3: `vowel-alignment` Chromium, `audio-playback` Chromium and Firefox passed; `vowel-alignment` Firefox reported unsupported (about 20 s wall clock)                                                                                                                     |
+| `npm run test:e2e`                                                                    | 315 passed, 1 skipped (the Chromium-only IME test in Firefox). The #127 Firefox double-click failure seen once at `6eca585` did not recur.                                                                                                                                |
+| Both M2.6 specs (38 tests across both browsers), `--repeat-each=10`                   | 380 passed, 0 failed, 0 flaky                                                                                                                                                                                                                                             |
+| `@smoke` selection                                                                    | 6 tests per browser project (`--list`). With `--workers=2` (the hosted runner's default), 10 repeats at `9421608` gave 120/120, and a single run at `e57eac9` gave 12/12 in 14.1 s. New tests: selection 1.8 s (Chromium) and 3.1 s (Firefox); clipboard 2.4 s and 3.0 s. |
+
+### Browser-specific findings
+
+1. Firefox never creates a native text selection on a Shift-click of an SVG
+   note, with or without the product guard (see the negative controls). The
+   assertion runs in both browsers; only Chromium can fail it.
+2. Firefox keeps focus on a note after a score-background click, while
+   Chromium moves it to `<body>`. This only affects the clipboard spec (see
+   the clipboard record). The selection spec uses explicit selection and
+   Escape.
+3. No browser-specific skip or `test.fail()` was needed.
+
+### Owner decisions (2026-11-30)
+
+1. Removals A–D are approved as described, with the equivalence decisions
+   above.
+2. The band ownership gap must be covered before retirement. The test below
+   was added.
+3. The 1440px "keyboard contraction, Tab focus browsing and editing guards …"
+   test is tagged `@smoke` (see the
+   [testing guide](../../testing.md#e2e-smoke-playwright)).
+
+### Band ownership after a compact neighbour (M2.6 review)
+
+Test: "a range after an unselected compact neighbour keeps its band inside the
+first member's ownership, at 1440px / 320px" (2 per browser).
+
+- **Fixture.** Six one-neume syllables under C4, taken from the opening of
+  Kyrie XI: Podatus `Ky`, Clivis `ri`, Clivis `e`, Scandicus `e`, Punctum `le`
+  and Punctum `i`. Consecutive syllables share a midpoint ownership boundary
+  very close to the ink. The left room of `k2` is 1.00 unit and that of `k4`
+  about 1.6 units, in both browsers and at both widths, less than the band's
+  3-unit padding. Each range is selected by keyboard: `k2`–`k3` after the
+  unselected `k1`, then `k4`–`k5` after the unselected `k3`.
+- **Invariant.** The first member's ownership interval is its rendered
+  hit-clip rectangle, in the band's user units. The band's left edge must lie
+  at or right of that interval's left edge and of the neighbour's interval's
+  right edge. Measured on screen through the CTM, it must not reach the
+  neighbour's ink, and it must still cover the first member's ink. The test
+  also asserts that the fixture really has less than 3 units of room, so it
+  cannot silently stop exercising the clamp.
+- **Negative control.** In a temporary detached worktree, the left
+  `hitClip` clamp in `paddedOwnedExtent` was removed (as in the earlier
+  control). The 4 new tests failed (Chromium and Firefox, 1440px and 320px);
+  for example, the band started at 188.12 against an ownership edge of
+  190.11. The other 14 selection tests passed. The worktree was removed. The
+  product passes the test, so no defect was found and production code is
+  unchanged.

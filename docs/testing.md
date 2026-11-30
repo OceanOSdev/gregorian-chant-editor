@@ -175,7 +175,9 @@ The job:
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
 3. Lists the selection and fails if either browser project has fewer than
-   four `@smoke` tests, so a project cannot be dropped silently.
+   six `@smoke` tests (the current selection, since M2.6), so a project or
+   a tagged test cannot be dropped silently. This is a count, not a check of
+   which tests are tagged.
 4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
 --project=chromium --project=firefox --retries=0`). Both web servers start
    as in local runs: the dev fixture and a fresh production build served by
@@ -202,6 +204,14 @@ The `@smoke` tests, each in Chromium and Firefox:
   must not move the score before the click).
 - `local-persistence.spec.ts`: nothing saved on first load; a committed edit
   survives refresh with fresh history; Undo/Redo persist.
+- `contiguous-selection.spec.ts`: a native Shift-click range across systems,
+  then keyboard contraction, Tab focus browsing and editing guards at 1440px
+  (M2.6).
+- `musical-passage-clipboard.spec.ts`: a rejected partial-neume copy, then
+  keyboard copy, paste after a note, a held-key repeat paste and Undo/Redo
+  at 1440px (M2.6).
+
+That is six tests per browser project.
 
 Selection rules: tag with `{ tag: '@smoke' }` only representative, fast tests
 that are not sensitive to fonts or to large geometry matrices, and none with a
@@ -334,7 +344,15 @@ M2.2 retired the local-persistence driver; see the
 [local persistence record](verification/local-persistence/README.md#playwright-migration-m22).
 M2.5 retired the `bundled-example`, `editor-toolbar`,
 `score-focus-reparenting` and `css-zoom-toolbars` drivers; see each driver's
-record. M2.4 investigated the issue #123 driver failures with focused specs
+record. M2.6 retired the `contiguous-selection` and
+`musical-passage-clipboard` drivers; see the
+[contiguous selection record](verification/contiguous-selection/README.md#playwright-migration-m26)
+and the
+[clipboard record](verification/musical-passage-clipboard/README.md#playwright-migration-m26).
+After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
+cross-browser interaction smoke coverage is the hosted
+[`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
+M2.4 investigated the issue #123 driver failures with focused specs
 (`extended-scandicus-climacus`, `word-composition`, `note-modifiers`); see the
 [investigation record](verification/issue-123/README.md).
 
@@ -429,7 +447,7 @@ committed.
 
 ### Limits
 
-The specs replace the retired divisions and local-persistence drivers.
+The specs replace the drivers retired in M2.1, M2.2, M2.5 and M2.6.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -450,7 +468,9 @@ and consult the owning record for feature-specific assertions and manual checks.
 - [Browser verification runner](verification/runner/README.md) for commands, selection, isolation and outputs; [verification index](verification/README.md) for evidence policy.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
-  copy/paste commands, session guards and the native clipboard driver.
+  copy/paste commands, session guards and
+  `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired
+  in M2.6).
 - [Liquescent notation](verification/liquescent-notation/README.md):
   `liquescence.test.ts` (domain/commands/clipboard/session),
   `persistence/liquescence.test.ts` (v10 and the owner's v9 WIP) and
@@ -498,11 +518,15 @@ and consult the owning record for feature-specific assertions and manual checks.
 stable reconciliation/history, range-transition announcements, recovery Retry
 targeting and operation guards. `range-selection-bounds.test.ts` covers
 per-system overlays over lyric-bearing compact melismas: member coverage,
-neighbour ownership boundaries and lyric clearance. The runner's
-`contiguous-selection` driver exercises real pointer/keyboard inputs in Chromium
-and Firefox with a multi-system fixture, lyric-deletion system repartitioning
-with Undo/Redo, and bundled Kyrie XI. See [verification](verification/contiguous-selection/README.md)
-for actual results and remaining foreground acceptance.
+neighbour ownership boundaries and lyric clearance.
+`neume-selection-bounds.test.ts` covers compact whole-neume outlines.
+`tests/e2e/contiguous-selection.spec.ts` exercises real pointer and keyboard
+input in Chromium and Firefox: a multi-system fixture, inert connected bands,
+editing guards, lyric-deletion system repartitioning with Undo/Redo, compact
+whole-neume outlines, band ownership after a compact unselected neighbour, and
+bundled Kyrie XI at 1440px and 320px. The legacy driver was retired in M2.6.
+See [verification](verification/contiguous-selection/README.md) for results
+and remaining foreground acceptance.
 
 ## Musical passage clipboard
 
@@ -514,6 +538,9 @@ anchor invalidation, lyric preservation in encoded bytes and every bundled
 example round trip. `passage-clipboard.test.ts` covers session atomicity,
 history/selection/focus, repeat paste, Undo/Redo identity, replacement
 survival, exclusive-mode guards, visible failure-feedback lifecycle and the
-shortcut predicate. The runner's
-`musical-passage-clipboard` driver uses native input in Chromium and Firefox; see
+shortcut predicate. `tests/e2e/musical-passage-clipboard.spec.ts` uses native
+keys and buttons in Chromium and Firefox for the in-app clipboard (never the
+operating-system clipboard). It covers native text targets, accidental
+rejection, clef contexts, Kyrie XI, and survival across New, example loading
+and Import but not a refresh. The legacy driver was retired in M2.6; see
 [verification](verification/musical-passage-clipboard/README.md).
