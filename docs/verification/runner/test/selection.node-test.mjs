@@ -37,7 +37,7 @@ describe('parseCliArgs', () => {
       '--driver',
       'clefs,word-composition',
       '--driver',
-      'lyric-move',
+      'vowel-alignment',
       '-j',
       '1',
     ]);
@@ -45,7 +45,7 @@ describe('parseCliArgs', () => {
     assert.deepEqual(options.driverIds, [
       'clefs',
       'word-composition',
-      'lyric-move',
+      'vowel-alignment',
     ]);
     assert.equal(options.preset, null);
     assert.equal(options.concurrency, 1);
@@ -105,12 +105,7 @@ describe('selectJobs', () => {
     assert.throws(
       () =>
         selectJobs(
-          parseCliArgs([
-            '--driver',
-            'continuous-lyrics',
-            '--browser',
-            'firefox',
-          ]),
+          parseCliArgs(['--driver', 'vowel-alignment', '--browser', 'firefox']),
         ),
       /does not support firefox/,
     );
@@ -130,13 +125,13 @@ describe('selectJobs', () => {
     const selection = selectJobs(
       parseCliArgs([
         '--driver',
-        'continuous-lyrics,word-composition',
+        'vowel-alignment,word-composition',
         '--browser',
         'both',
       ]),
     );
     assert.deepEqual(pairs(selection), [
-      'continuous-lyrics:chromium',
+      'vowel-alignment:chromium',
       'word-composition:chromium',
       'word-composition:firefox',
     ]);
@@ -144,7 +139,7 @@ describe('selectJobs', () => {
       selection.unsupported.map(
         ({ driver, browser }) => `${driver.id}:${browser}`,
       ),
-      ['continuous-lyrics:firefox'],
+      ['vowel-alignment:firefox'],
     );
   });
 
@@ -170,8 +165,8 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    assert.equal(selection.runnable.length, 30);
-    assert.equal(selection.unsupported.length, 6);
+    assert.equal(selection.runnable.length, 28);
+    assert.equal(selection.unsupported.length, 4);
   });
 
   // After M2.6 the legacy smoke preset has no Firefox dev-fixture job;

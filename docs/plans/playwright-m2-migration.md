@@ -177,6 +177,12 @@ its diff becomes hard to review.
 | M2.16 | Diagnostic-script audit            | non-routine scripts (see below)                                               | superseded scripts                      |
 | M2.17 | Runner removal and relocation      | runner, launcher, fixture                                                     | runner                                  |
 
+Progress: each completed milestone's retirements and crosswalk links are
+listed in the [testing guide](../testing.md#playwright-end-to-end-tests-m1-pilot)
+and the [verification index](../verification/README.md). M2.9 (Lyrics A)
+retires `continuous-lyrics` and `lyric-move`, both now run in Chromium and
+Firefox, and adds the lyric-entry workflow to hosted smoke (9 per browser).
+
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
 reuse helpers. The groups that depend most on fonts and geometry come late,

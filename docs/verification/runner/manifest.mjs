@@ -24,18 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'continuous-lyrics',
-    script: 'continuous-lyrics/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium'],
-  },
-  {
-    id: 'lyric-move',
-    script: 'lyric-move/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium'],
-  },
-  {
     id: 'vowel-alignment',
     script: 'vowel-alignment/browser-check.mjs',
     server: 'dev',
