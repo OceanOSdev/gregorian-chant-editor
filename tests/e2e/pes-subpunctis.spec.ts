@@ -179,7 +179,7 @@ for (const width of [1440, 320]) {
         .toEqual([]);
     });
 
-    test('each variant previews its ink, places its exact contour, stays armed and is recalled by I and T', async ({
+    test('each variant previews its ink, places its exact contour with Undo and Redo, stays armed and is recalled by I and T', async ({
       page,
     }) => {
       await hydrate(page, file());
@@ -206,6 +206,21 @@ for (const width of [1440, 320]) {
         expect(distinctIds((await savedDocument(page)).neumes)).toBe(true);
         expect((await saved(page)).version).toBe(10);
         await expectActiveVariant(page, Podatus, name);
+
+        // Each placement is one history entry: Undo removes exactly the
+        // second group and its ink; Redo restores it with its IDs.
+        const placed = await savedDocument(page);
+        await undo(page).click();
+        await expect
+          .poll(async () => (await savedDocument(page)).neumes.map((n) => n.id))
+          .toEqual(
+            placed.neumes.filter((n) => n.id !== second.id).map((n) => n.id),
+          );
+        await expect(
+          page.locator(`[data-neume-id="${second.id}"]`),
+        ).toHaveCount(0);
+        await redo(page).click();
+        await expect.poll(() => savedDocument(page)).toEqual(placed);
 
         await primary(page, 'Select').click();
         await clickNote(page, first.notes[0].id);
