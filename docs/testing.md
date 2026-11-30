@@ -175,7 +175,9 @@ The job:
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
 3. Lists the selection and fails if either browser project has fewer than
-   four `@smoke` tests, so a project cannot be dropped silently.
+   six `@smoke` tests (the current selection, since M2.6), so a project or
+   a tagged test cannot be dropped silently. This is a count, not a check of
+   which tests are tagged.
 4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
 --project=chromium --project=firefox --retries=0`). Both web servers start
    as in local runs: the dev fixture and a fresh production build served by
