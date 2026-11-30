@@ -175,7 +175,7 @@ The job:
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
 3. Lists the selection and fails if either browser project has fewer than
-   seven `@smoke` tests (the current selection, since M2.7), so a project or
+   eight `@smoke` tests (the current selection, since M2.8), so a project or
    a tagged test cannot be dropped silently. This is a count, not a check of
    which tests are tagged.
 4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
@@ -215,10 +215,15 @@ The `@smoke` tests, each in Chromium and Firefox:
   native pointer placement with exact saved kind and contours, Undo/Redo of
   a placement and T/I recall at 1440px (M2.7, the neume-palette placement
   representative).
+- `liquescent-notation.spec.ts`: the owner's Dominican Salve Regina work in
+  progress hydrated without a write, then continued with "Ad te" after its
+  final division through the contextual Insert, a remembered Epiphonus with T
+  and I, whole-neume movement and lyric entry, checked against the exact
+  saved document at 1440px (M2.8, the real-transcription representative).
 
-That is seven tests per browser project: M2.3 started with four, M2.6 added
-two and M2.7 added the neume-palette placement test. The CI count check
-follows this number.
+That is eight tests per browser project: M2.3 started with four, M2.6 added
+two, M2.7 added the neume-palette placement test and M2.8 the
+real-transcription workflow. The CI count check follows this number.
 
 Selection rules: tag with `{ tag: '@smoke' }` only representative, fast tests
 that are not sensitive to fonts or to large geometry matrices, and none with a
@@ -363,12 +368,18 @@ which also holds the shared results and negative controls, the
 [Pes subpunctis record](verification/pes-subpunctis/README.md#playwright-migration-m27)
 and the
 [compound directional record](verification/compound-directional-neumes/README.md#playwright-migration-m27).
+M2.8 retired the `extended-scandicus-climacus` and `liquescent-notation`
+drivers; see the
+[extended Scandicus and Climacus record](verification/extended-scandicus-climacus/README.md#playwright-migration-m28),
+which also holds the shared results and negative controls, and the
+[liquescent notation record](verification/liquescent-notation/README.md#playwright-migration-m28).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
 M2.4 investigated the issue #123 driver failures with focused specs
 (`extended-scandicus-climacus`, `word-composition`, `note-modifiers`); see the
-[investigation record](verification/issue-123/README.md).
+[investigation record](verification/issue-123/README.md). M2.8 absorbed the
+`extended-scandicus-climacus` reproduction into the full port.
 
 ### Layout and division of labour
 
@@ -464,7 +475,8 @@ committed.
 
 ### Limits
 
-The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6 and M2.7.
+The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7 and
+M2.8.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -499,10 +511,17 @@ and consult the owning record for feature-specific assertions and manual checks.
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired
   in M2.6).
-- [Liquescent notation](verification/liquescent-notation/README.md):
-  `liquescence.test.ts` (domain/commands/clipboard/session),
-  `persistence/liquescence.test.ts` (v10 and the owner's v9 WIP) and
-  `liquescent-geometry.test.ts`; runner driver `liquescent-notation`.
+- Neume palette B: [extended Scandicus and Climacus](verification/extended-scandicus-climacus/README.md)
+  and [liquescent notation](verification/liquescent-notation/README.md):
+  `extended-scandicus-climacus.test.ts`,
+  `extended-scandicus-climacus-geometry.test.ts`, `liquescence.test.ts`
+  (domain/commands/clipboard/session), `persistence/liquescence.test.ts` (v10
+  and the owner's v9 WIP) and `liquescent-geometry.test.ts`, plus
+  `tests/e2e/extended-scandicus-climacus.spec.ts` (including the issue #123
+  tall-score placement) and `liquescent-notation.spec.ts` (family menus,
+  placement ghosts, contextual editing, the Ad te continuation and
+  persistence at 1440px and 320px in Chromium and Firefox). The legacy
+  drivers were retired in M2.8.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

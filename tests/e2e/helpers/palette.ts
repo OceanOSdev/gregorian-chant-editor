@@ -14,17 +14,19 @@ export interface SavedNote {
   episema?: boolean;
   verticalEpisema?: boolean;
   mora?: number;
+  form?: string;
 }
 export interface SavedNeume {
   id: string;
   kind: string;
+  liquescence?: string;
   notes: SavedNote[];
 }
 export interface SavedDocument {
   title: string;
   neumes: SavedNeume[];
-  syllables: { id: string; startsAtNeumeId: string }[];
-  divisions: { id: string }[];
+  syllables: { id: string; text: string; startsAtNeumeId: string }[];
+  divisions: { id: string; beforeNeumeId: string | null }[];
   clefChanges: { id: string; beforeNeumeId: string | null }[];
   accidentals: { id: string; kind: string; ownerNoteId: string }[];
 }

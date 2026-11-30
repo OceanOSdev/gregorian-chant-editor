@@ -92,7 +92,10 @@ These tests distinguish the three outcomes the plan asked about: a failure to
 arm (`aria-pressed` or `data-active-variant`), a failure to display (ghost
 paths) and a failure to commit (cached neumes).
 
-**Recommended next action.** In M2.8, port the driver with this approach:
+**Recommended next action** (done in M2.8: the full port absorbed these
+tests as X2 and X3; see the
+[crosswalk](../extended-scandicus-climacus/README.md#playwright-migration-m28)).
+In M2.8, port the driver with this approach:
 target a visible staff point and assert it is the hit target. Do not centre
 the whole score and hover a fixed coordinate.
 

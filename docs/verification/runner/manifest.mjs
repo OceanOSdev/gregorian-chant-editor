@@ -75,12 +75,6 @@ export const DRIVERS = [
       '(Stage 9B-2 investigation). Run unchanged; a failure is reported, not waived.',
   },
   {
-    id: 'liquescent-notation',
-    script: 'liquescent-notation/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'neume-ledger-lines',
     script: 'neume-ledger-lines/browser-check.mjs',
     server: 'preview',
@@ -89,12 +83,6 @@ export const DRIVERS = [
   {
     id: 'dynamic-vertical-layout',
     script: 'dynamic-vertical-layout/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
-    id: 'extended-scandicus-climacus',
-    script: 'extended-scandicus-climacus/browser-check.mjs',
     server: 'preview',
     browsers: ['chromium', 'firefox'],
   },
