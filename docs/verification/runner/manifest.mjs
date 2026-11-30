@@ -24,18 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'contiguous-selection',
-    script: 'contiguous-selection/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
-    id: 'musical-passage-clipboard',
-    script: 'musical-passage-clipboard/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'continuous-lyrics',
     script: 'continuous-lyrics/browser-check.mjs',
     server: 'dev',
@@ -179,17 +167,16 @@ export const DRIVERS = [
 ];
 
 // Presets name driver IDs; each is paired with every requested browser it
-// supports. The smoke preset is small and fast: dev-fixture lyric editing
-// (vowel-alignment, Chromium/CDP only; no current passing Firefox lyric
-// driver exists), a dev-fixture driver for both browsers (contiguous-
-// selection: native pointer/keyboard range selection, replacing the divisions
-// driver retired to Playwright in M2.1 until the Playwright smoke CI job of
-// M2.3) and a real production preview driver with storage clearing in each
-// requested browser (audio-playback: Audio 1 playback on a bundled score, the
-// last preview driver scheduled to retire (M2.15); it replaced bundled-example,
-// which replaced local-persistence, both retired to Playwright).
+// supports. The smoke preset is small and fast: dev-fixture lyric editing in
+// Chromium (vowel-alignment, CDP only) and a real production preview driver
+// with storage clearing in each requested browser (audio-playback: Audio 1
+// playback on a bundled score, the last preview driver scheduled to retire,
+// M2.15). There is deliberately no Firefox dev-fixture job: contiguous-
+// selection held that role until it was retired to Playwright in M2.6, and
+// cross-browser interaction smoke coverage now belongs to the hosted
+// Playwright `@smoke` job (npm run test:e2e:smoke).
 export const PRESETS = {
-  smoke: ['vowel-alignment', 'contiguous-selection', 'audio-playback'],
+  smoke: ['vowel-alignment', 'audio-playback'],
   full: DRIVERS.map((driver) => driver.id),
 };
 

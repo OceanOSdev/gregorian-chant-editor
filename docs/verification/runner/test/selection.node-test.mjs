@@ -35,7 +35,7 @@ describe('parseCliArgs', () => {
       '--browser',
       'both',
       '--driver',
-      'clefs,contiguous-selection',
+      'clefs,word-composition',
       '--driver',
       'lyric-move',
       '-j',
@@ -44,7 +44,7 @@ describe('parseCliArgs', () => {
     assert.deepEqual(options.browsers, ['chromium', 'firefox']);
     assert.deepEqual(options.driverIds, [
       'clefs',
-      'contiguous-selection',
+      'word-composition',
       'lyric-move',
     ]);
     assert.equal(options.preset, null);
@@ -83,14 +83,14 @@ describe('selectJobs', () => {
     const selection = selectJobs(
       parseCliArgs([
         '--driver',
-        'contiguous-selection,audio-playback',
+        'word-composition,audio-playback',
         '--browser',
         'both',
       ]),
     );
     assert.deepEqual(pairs(selection), [
-      'contiguous-selection:chromium',
-      'contiguous-selection:firefox',
+      'word-composition:chromium',
+      'word-composition:firefox',
       'audio-playback:chromium',
       'audio-playback:firefox',
     ]);
@@ -130,15 +130,15 @@ describe('selectJobs', () => {
     const selection = selectJobs(
       parseCliArgs([
         '--driver',
-        'continuous-lyrics,contiguous-selection',
+        'continuous-lyrics,word-composition',
         '--browser',
         'both',
       ]),
     );
     assert.deepEqual(pairs(selection), [
       'continuous-lyrics:chromium',
-      'contiguous-selection:chromium',
-      'contiguous-selection:firefox',
+      'word-composition:chromium',
+      'word-composition:firefox',
     ]);
     assert.deepEqual(
       selection.unsupported.map(
@@ -170,29 +170,45 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    assert.equal(selection.runnable.length, 44);
+    assert.equal(selection.runnable.length, 40);
     assert.equal(selection.unsupported.length, 6);
   });
 
-  it('smoke covers dev lyrics and preview storage in each browser', () => {
-    for (const browser of ['chromium', 'firefox']) {
-      const selection = selectJobs(parseCliArgs(['--browser', browser]));
-      const servers = selection.runnable.map(({ driver }) => driver.server);
-      assert.ok(
-        servers.includes('dev') && servers.includes('preview'),
-        browser,
-      );
-      assert.ok(pairs(selection).includes(`audio-playback:${browser}`));
-    }
+  // After M2.6 the legacy smoke preset has no Firefox dev-fixture job;
+  // cross-browser interaction smoke coverage is the hosted Playwright job.
+  it('smoke runs the dev fixture in Chromium and the production preview in both browsers', () => {
+    const chromium = selectJobs(parseCliArgs(['--browser', 'chromium']));
+    assert.deepEqual(pairs(chromium), [
+      'vowel-alignment:chromium',
+      'audio-playback:chromium',
+    ]);
+    assert.deepEqual(
+      chromium.runnable.map(({ driver }) => driver.server),
+      ['dev', 'preview'],
+    );
+    assert.deepEqual(chromium.unsupported, []);
+
+    // Firefox gets only the preview job; the CDP-only lyric driver is
+    // reported as unsupported, not invented and not an error.
+    const firefox = selectJobs(parseCliArgs(['--browser', 'firefox']));
+    assert.deepEqual(pairs(firefox), ['audio-playback:firefox']);
+    assert.deepEqual(
+      firefox.runnable.map(({ driver }) => driver.server),
+      ['preview'],
+    );
+    assert.deepEqual(
+      firefox.unsupported.map(
+        ({ driver, browser }) => `${driver.id}:${browser}`,
+      ),
+      ['vowel-alignment:firefox'],
+    );
+
     const both = selectJobs(parseCliArgs(['--browser', 'both']));
     assert.deepEqual(pairs(both), [
       'vowel-alignment:chromium',
-      'contiguous-selection:chromium',
-      'contiguous-selection:firefox',
       'audio-playback:chromium',
       'audio-playback:firefox',
     ]);
-    // The CDP-only lyric driver is reported, not invented for Firefox.
     assert.deepEqual(
       both.unsupported.map(({ driver, browser }) => `${driver.id}:${browser}`),
       ['vowel-alignment:firefox'],

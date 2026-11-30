@@ -1,5 +1,10 @@
 # Contiguous selection verification
 
+> **Retired in Playwright M2.6.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m26). Driver commands and
+> results below are historical; recover the script with
+> `git show 9421608:docs/verification/contiguous-selection/browser-check.mjs`.
+
 The [interaction guide](../../editor-interactions.md#active-syllable-and-selection)
 owns the contract. Implementation follows the approved selection-only scope;
 no new ADR, dependency, persistence schema or engraving geometry was introduced.
@@ -180,8 +185,9 @@ range deletion/movement/transposition and non-contiguous selection stay deferred
 
 ## Playwright migration (M2.6)
 
-Status: **proposed; awaiting owner approval.** The legacy driver is still in
-the runner manifest and is not deleted. Under the
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), this crosswalk maps each
 scenario in `browser-check.mjs` to the Playwright test that now protects it:
 [`tests/e2e/contiguous-selection.spec.ts`](../../../tests/e2e/contiguous-selection.spec.ts),
@@ -210,7 +216,7 @@ invariants stay in Vitest (item V).
 
 Every ported scenario runs in both browsers, as the driver did.
 
-### Proposed removals and replacements
+### Removals and replacements (approved)
 
 - **A. Review screenshots and console summaries.** They were never asserted.
   They were local diagnostics for the visual inspection recorded in the
@@ -269,7 +275,7 @@ afterwards:
 | Remove `pointerEvents="none"` from the band (`ScoreSvg.tsx`)                                  | The Shift-click test fails in both browsers (`band` instead of `beneath`)                                                                                                                                                                                                                                                                                               |
 | Ignore the right ownership clearance of the whole-neume outline (`neume-selection-bounds.ts`) | The compact-melisma and Kyrie XI tests fail in both browsers ("reaches neighbouring ink")                                                                                                                                                                                                                                                                               |
 | Drop the Shift-click `preventDefault` that blocks native text selection (`NeumeControl.tsx`)  | Fails in **Chromium only** (selection `"-"`). The legacy driver behaves identically under the same mutation: Chromium fails at its `getSelection()` check and Firefox passes. Firefox does not extend a text selection on this SVG Shift-click even without the guard, so the Chromium project is the effective protection in both suites (browser-specific finding 1). |
-| Ignore the band's left ownership bound (`paddedOwnedExtent` hitClip clamp)                    | Not detected by this spec, `range-selection-bounds.test.ts` or (by inspection) the driver. The band is padded only 3 units past the ink, so the clamp matters only where a neighbour's ownership starts closer than that, which no fixture produces. This is a pre-existing gap, not a migration loss (open question 2).                                                |
+| Ignore the band's left ownership bound (`paddedOwnedExtent` hitClip clamp)                    | At first not detected by any test (the band is padded only 3 units past the ink). After the owner's review, the band ownership test below was added; it now fails in both browsers at both widths (see [Band ownership after a compact neighbour](#band-ownership-after-a-compact-neighbour-m26-review)).                                                               |
 
 ### Browser-specific findings
 
@@ -282,13 +288,39 @@ afterwards:
    Escape.
 3. No browser-specific skip or `test.fail()` was needed.
 
-### Open questions for the owner
+### Owner decisions (2026-11-30)
 
-1. Approve the removals A–D above.
-2. Band ownership (fourth negative control): add a browser or Vitest case
-   whose neighbour sits within 3 units of a band edge? That would be new
-   coverage, not a port, so it is left out unless requested.
-3. Hosted `@smoke` candidate: "keyboard contraction, Tab focus browsing and
-   editing guards …" at 1440px (4.1 s in Chromium, 6.2 s in Firefox; 20/20
-   in the repeat run). It is representative and not font-metric sensitive.
-   The proposal is not applied.
+1. Removals A–D are approved as described, with the equivalence decisions
+   above.
+2. The band ownership gap must be covered before retirement. The test below
+   was added.
+3. The 1440px "keyboard contraction, Tab focus browsing and editing guards …"
+   test is tagged `@smoke` (see the
+   [testing guide](../../testing.md#e2e-smoke-playwright)).
+
+### Band ownership after a compact neighbour (M2.6 review)
+
+Test: "a range after an unselected compact neighbour keeps its band inside the
+first member's ownership, at 1440px / 320px" (2 per browser).
+
+- **Fixture.** Six one-neume syllables under C4, taken from the opening of
+  Kyrie XI: Podatus `Ky`, Clivis `ri`, Clivis `e`, Scandicus `e`, Punctum `le`
+  and Punctum `i`. Consecutive syllables share a midpoint ownership boundary
+  very close to the ink. The left room of `k2` is 1.00 unit and that of `k4`
+  about 1.6 units, in both browsers and at both widths, less than the band's
+  3-unit padding. Each range is selected by keyboard: `k2`–`k3` after the
+  unselected `k1`, then `k4`–`k5` after the unselected `k3`.
+- **Invariant.** The first member's ownership interval is its rendered
+  hit-clip rectangle, in the band's user units. The band's left edge must lie
+  at or right of that interval's left edge and of the neighbour's interval's
+  right edge. Measured on screen through the CTM, it must not reach the
+  neighbour's ink, and it must still cover the first member's ink. The test
+  also asserts that the fixture really has less than 3 units of room, so it
+  cannot silently stop exercising the clamp.
+- **Negative control.** In a temporary detached worktree, the left
+  `hitClip` clamp in `paddedOwnedExtent` was removed (as in the earlier
+  control). The 4 new tests failed (Chromium and Firefox, 1440px and 320px);
+  for example, the band started at 188.12 against an ownership edge of
+  190.11. The other 14 selection tests passed. The worktree was removed. The
+  product passes the test, so no defect was found and production code is
+  unchanged.

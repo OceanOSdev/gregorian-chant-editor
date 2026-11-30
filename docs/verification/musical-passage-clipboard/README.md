@@ -1,5 +1,10 @@
 # Musical passage clipboard verification
 
+> **Retired in Playwright M2.6.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m26). Driver commands and
+> results below are historical; recover the script with
+> `git show 9421608:docs/verification/musical-passage-clipboard/browser-check.mjs`.
+
 The [interaction guide](../../editor-interactions.md#musical-passage-clipboard)
 owns the contract and [commands and history](../../commands-and-history.md#musical-passage-copy-and-paste)
 owns the command boundary. Implementation follows the owner-approved
@@ -162,8 +167,9 @@ Run `npm run dev`, then in a normal browser window at real zoom:
 
 ## Playwright migration (M2.6)
 
-Status: **proposed; awaiting owner approval.** The legacy driver is still in
-the runner manifest and is not deleted. Under the
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), this crosswalk maps each
 scenario in `browser-check.mjs` to the Playwright test that now protects it:
 [`tests/e2e/musical-passage-clipboard.spec.ts`](../../../tests/e2e/musical-passage-clipboard.spec.ts),
@@ -217,7 +223,7 @@ Added coverage that the driver did not have:
   Import through the file input with its confirmation, Paste keeps the copy.
   After `page.reload()`, it is "Paste (clipboard empty)" and disabled.
 
-### Proposed removals and replacements
+### Removals and replacements (approved)
 
 - **A. Review screenshots and console summaries.** They were never asserted.
   The visual feedback they captured is asserted geometrically in items 2 and 14.
@@ -291,11 +297,9 @@ detached worktree at `6eca585`, which was removed afterwards:
 3. A held key in Playwright delivers `repeat: true` in both browsers.
 4. No browser-specific skip or `test.fail()` was needed.
 
-### Open questions for the owner
+### Owner decisions (2026-11-30)
 
-1. Approve the removals A–F above.
-2. Hosted `@smoke` candidate: "copy rejects a partial neume; keyboard paste
-   after a note repeats with fresh IDs, ignores key repeat and undoes
-   exactly, at 1440px" (4.9 s in Chromium, 6.0 s in Firefox; 20/20 in the
-   repeat run). It covers Copy, Paste, Undo and Redo through native keys. The
-   proposal is not applied.
+1. Removals A–F are approved as described.
+2. The 1440px "copy rejects a partial neume; keyboard paste after a note …"
+   test is tagged `@smoke` (see the
+   [testing guide](../../testing.md#e2e-smoke-playwright)).

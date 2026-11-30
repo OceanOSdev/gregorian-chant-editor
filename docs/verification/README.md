@@ -76,14 +76,16 @@ a non-default DevTools endpoint).
 Under the [M2 plan](../plans/playwright-m2-migration.md), a driver is deleted
 once the owner accepts its Playwright crosswalk. Its record and evidence stay.
 
-| Former driver                               | Retired | Replacement and crosswalk                                                                                                                                                                   |
-| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `divisions/browser-check.mjs`               | M2.1    | `tests/e2e/divisions.spec.ts`, `division-layout.spec.ts`, `focus-reveal.spec.ts` and `pointer-activation.spec.ts`; see the [migration record](divisions/README.md#playwright-migration-m21) |
-| `local-persistence/browser-check.mjs`       | M2.2    | `tests/e2e/local-persistence.spec.ts`, `document-title.spec.ts` and `document-header.spec.ts`; see the [migration record](local-persistence/README.md#playwright-migration-m22)             |
-| `bundled-example/browser-check.mjs`         | M2.5    | `tests/e2e/bundled-example.spec.ts`; see the [migration record](bundled-example/README.md#playwright-migration-m25)                                                                         |
-| `editor-toolbar/browser-check.mjs`          | M2.5    | `tests/e2e/editor-toolbar.spec.ts`; see the [migration record](editor-toolbar/README.md#playwright-migration-m25)                                                                           |
-| `score-focus-reparenting/browser-check.mjs` | M2.5    | `tests/e2e/score-focus-reparenting.spec.ts`; see the [migration record](score-focus-reparenting/README.md#playwright-migration-m25)                                                         |
-| `css-zoom-toolbars/browser-check.mjs`       | M2.5    | `tests/e2e/css-zoom-toolbars.spec.ts`; see the [migration record](css-zoom-toolbars/README.md#playwright-migration-m25)                                                                     |
+| Former driver                                 | Retired | Replacement and crosswalk                                                                                                                                                                   |
+| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `divisions/browser-check.mjs`                 | M2.1    | `tests/e2e/divisions.spec.ts`, `division-layout.spec.ts`, `focus-reveal.spec.ts` and `pointer-activation.spec.ts`; see the [migration record](divisions/README.md#playwright-migration-m21) |
+| `local-persistence/browser-check.mjs`         | M2.2    | `tests/e2e/local-persistence.spec.ts`, `document-title.spec.ts` and `document-header.spec.ts`; see the [migration record](local-persistence/README.md#playwright-migration-m22)             |
+| `bundled-example/browser-check.mjs`           | M2.5    | `tests/e2e/bundled-example.spec.ts`; see the [migration record](bundled-example/README.md#playwright-migration-m25)                                                                         |
+| `editor-toolbar/browser-check.mjs`            | M2.5    | `tests/e2e/editor-toolbar.spec.ts`; see the [migration record](editor-toolbar/README.md#playwright-migration-m25)                                                                           |
+| `score-focus-reparenting/browser-check.mjs`   | M2.5    | `tests/e2e/score-focus-reparenting.spec.ts`; see the [migration record](score-focus-reparenting/README.md#playwright-migration-m25)                                                         |
+| `css-zoom-toolbars/browser-check.mjs`         | M2.5    | `tests/e2e/css-zoom-toolbars.spec.ts`; see the [migration record](css-zoom-toolbars/README.md#playwright-migration-m25)                                                                     |
+| `contiguous-selection/browser-check.mjs`      | M2.6    | `tests/e2e/contiguous-selection.spec.ts`; see the [migration record](contiguous-selection/README.md#playwright-migration-m26)                                                               |
+| `musical-passage-clipboard/browser-check.mjs` | M2.6    | `tests/e2e/musical-passage-clipboard.spec.ts`; see the [migration record](musical-passage-clipboard/README.md#playwright-migration-m26)                                                     |
 
 ### Historical drivers (not current checks)
 
