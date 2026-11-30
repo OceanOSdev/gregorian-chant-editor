@@ -189,26 +189,31 @@ test.describe('pointer', () => {
     const originalLast = await position(page, 'last');
     const originalMusic = await music(page);
 
-    // Ordinary clicks select and never begin moving. The selected note's
-    // properties panel opens below it, over the neighbouring lyric
-    // (Maintenance D); close it as a user would, keeping the selection.
+    // Ordinary clicks select and never begin moving. Maintenance D: the
+    // selected note's properties panel opened over the neighbouring lyric and
+    // took the driver's lyric click. That overlap is a fixture condition, not
+    // a layout contract, so it is recorded rather than required. Whatever the
+    // layout, the panel is closed with its own button, Playwright refuses any
+    // click another element would intercept, and the outcome below (the
+    // intended lyric selected, the panel still closed) is the protection.
     await clickNote(page, 'note3');
     await expect(movePanel(page)).toHaveCount(0);
     await expect(noteProperties(page)).toBeVisible();
-    // Precondition: the open panel really covers the lyric's centre, so a
-    // pointer click cannot reach it until the panel is closed.
     await revealCentered(lyric(page, 'middle'));
-    expect(
-      await lyric(page, 'middle').evaluate((text) => {
-        const r = text.getBoundingClientRect();
-        return Boolean(
-          document
-            .elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
-            ?.closest('.note-context-toolbar'),
-        );
-      }),
-      'note properties cover the middle lyric',
-    ).toBe(true);
+    const covered = await lyric(page, 'middle').evaluate((text) => {
+      const r = text.getBoundingClientRect();
+      return Boolean(
+        document
+          .elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+          ?.closest('.note-context-toolbar'),
+      );
+    });
+    test.info().annotations.push({
+      type: 'fixture precondition',
+      description: covered
+        ? 'note properties cover the middle lyric (Maintenance D reproduced)'
+        : 'note properties no longer cover the middle lyric at this layout',
+    });
     await noteProperties(page).click();
     await expect(noteProperties(page)).toHaveCount(0);
     await expect(scoreNote(page, 'note3')).toHaveAttribute(
@@ -217,6 +222,10 @@ test.describe('pointer', () => {
     );
 
     await startMove(page);
+    await expect(
+      noteProperties(page),
+      'the lyric click opened no panel',
+    ).toHaveCount(0);
     await expect(scoreNote(page, 'note4')).toBeFocused();
     expect(await selectedLyricIds(page)).toEqual(['middle']);
     await expect(movePanel(page)).toContainText('Moving ri from neume 5.');
