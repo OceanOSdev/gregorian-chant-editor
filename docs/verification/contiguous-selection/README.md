@@ -277,6 +277,22 @@ afterwards:
 | Drop the Shift-click `preventDefault` that blocks native text selection (`NeumeControl.tsx`)  | Fails in **Chromium only** (selection `"-"`). The legacy driver behaves identically under the same mutation: Chromium fails at its `getSelection()` check and Firefox passes. Firefox does not extend a text selection on this SVG Shift-click even without the guard, so the Chromium project is the effective protection in both suites (browser-specific finding 1). |
 | Ignore the band's left ownership bound (`paddedOwnedExtent` hitClip clamp)                    | At first not detected by any test (the band is padded only 3 units past the ink). After the owner's review, the band ownership test below was added; it now fails in both browsers at both widths (see [Band ownership after a compact neighbour](#band-ownership-after-a-compact-neighbour-m26-review)).                                                               |
 
+### Retirement verification (M2.6, 2026-11-30)
+
+Retirement commit `e57eac9` with a clean tree, in the same environment as
+above. It includes the band ownership test and the two `@smoke` tags
+(`9421608`).
+
+| Check                                                                                 | Result                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format:check`, `lint`, `test` (118 files / 2,703 tests), `build`, `git diff --check` | All passed (existing large-chunk build warning)                                                                                                                                                                                                                           |
+| `npm run test:verify-runner`                                                          | 28/28 passed. The smoke test now requires the dev fixture in Chromium, the production preview in both browsers, no Firefox dev-fixture job and `vowel-alignment:firefox` reported as unsupported. `full` has 40 runnable and 6 unsupported pairs.                         |
+| `npm run verify:browser -- --list`                                                    | 23 drivers; smoke = `vowel-alignment`, `audio-playback`                                                                                                                                                                                                                   |
+| Legacy smoke `--browser both`, 3 runs                                                 | 3/3: `vowel-alignment` Chromium, `audio-playback` Chromium and Firefox passed; `vowel-alignment` Firefox reported unsupported (about 20 s wall clock)                                                                                                                     |
+| `npm run test:e2e`                                                                    | 315 passed, 1 skipped (the Chromium-only IME test in Firefox). The #127 Firefox double-click failure seen once at `6eca585` did not recur.                                                                                                                                |
+| Both M2.6 specs (38 tests across both browsers), `--repeat-each=10`                   | 380 passed, 0 failed, 0 flaky                                                                                                                                                                                                                                             |
+| `@smoke` selection                                                                    | 6 tests per browser project (`--list`). With `--workers=2` (the hosted runner's default), 10 repeats at `9421608` gave 120/120, and a single run at `e57eac9` gave 12/12 in 14.1 s. New tests: selection 1.8 s (Chromium) and 3.1 s (Firefox); clipboard 2.4 s and 3.0 s. |
+
 ### Browser-specific findings
 
 1. Firefox never creates a native text selection on a Shift-click of an SVG

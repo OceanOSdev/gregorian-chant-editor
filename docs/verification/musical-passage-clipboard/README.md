@@ -284,6 +284,14 @@ detached worktree at `6eca585`, which was removed afterwards:
 | Repeat the paste on a held key (`editor-shortcuts.ts`)                                            | 4 failures: the keyboard-paste test at both widths, in both browsers                                                     |
 | Make the feedback line a live region (`EditorActionBar.tsx`)                                      | 8 failures: the partial-copy test at both widths, the non-musical selection test and the conflict test, in both browsers |
 
+### Retirement verification (M2.6, 2026-11-30)
+
+See the
+[contiguous selection record](../contiguous-selection/README.md#retirement-verification-m26-2026-11-30),
+which covers both drivers' retirement commit `e57eac9`. The 20 clipboard
+tests per repeat passed in every run, and the tagged 1440px test passed in
+every `@smoke` run.
+
 ### Browser-specific findings
 
 1. After a score-background click, Chromium focuses `<body>` and Firefox
