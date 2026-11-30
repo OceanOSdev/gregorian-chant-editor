@@ -179,69 +179,75 @@ for (const width of [1440, 320]) {
         .toEqual([]);
     });
 
-    test('each variant previews its ink, places its exact contour with Undo and Redo, stays armed and is recalled by I and T', async ({
-      page,
-    }) => {
-      await hydrate(page, file());
-      for (const { name, count } of variants) {
-        await chooseVariant(page, Podatus, name);
-        // A Podatus body and one diamond per later note.
-        const first = await placeAt(page, 2, count - 1);
-        const second = await placeAt(page, 3, count - 1);
-        expect([first.kind, second.kind]).toEqual([
-          'pes-subpunctis',
-          'pes-subpunctis',
-        ]);
-        expect(contours([first, second])).toEqual(
-          count === 4
-            ? [
-                [2, 3, 2, 1],
-                [3, 4, 3, 2],
-              ]
-            : [
-                [2, 3, 2, 1, 0],
-                [3, 4, 3, 2, 1],
-              ],
-        );
-        expect(distinctIds((await savedDocument(page)).neumes)).toBe(true);
-        expect((await saved(page)).version).toBe(10);
-        await expectActiveVariant(page, Podatus, name);
-
-        // Each placement is one history entry: Undo removes exactly the
-        // second group and its ink; Redo restores it with its IDs.
-        const placed = await savedDocument(page);
-        await undo(page).click();
-        await expect
-          .poll(async () => (await savedDocument(page)).neumes.map((n) => n.id))
-          .toEqual(
-            placed.neumes.filter((n) => n.id !== second.id).map((n) => n.id),
+    test(
+      'each variant previews its ink, places its exact contour with Undo and Redo, stays armed and is recalled by I and T',
+      // Hosted CI smoke: the representative neume-palette placement
+      // workflow at 1440px (docs/testing.md).
+      { tag: width === 1440 ? ['@smoke'] : [] },
+      async ({ page }) => {
+        await hydrate(page, file());
+        for (const { name, count } of variants) {
+          await chooseVariant(page, Podatus, name);
+          // A Podatus body and one diamond per later note.
+          const first = await placeAt(page, 2, count - 1);
+          const second = await placeAt(page, 3, count - 1);
+          expect([first.kind, second.kind]).toEqual([
+            'pes-subpunctis',
+            'pes-subpunctis',
+          ]);
+          expect(contours([first, second])).toEqual(
+            count === 4
+              ? [
+                  [2, 3, 2, 1],
+                  [3, 4, 3, 2],
+                ]
+              : [
+                  [2, 3, 2, 1, 0],
+                  [3, 4, 3, 2, 1],
+                ],
           );
-        await expect(
-          page.locator(`[data-neume-id="${second.id}"]`),
-        ).toHaveCount(0);
-        await redo(page).click();
-        await expect.poll(() => savedDocument(page)).toEqual(placed);
+          expect(distinctIds((await savedDocument(page)).neumes)).toBe(true);
+          expect((await saved(page)).version).toBe(10);
+          await expectActiveVariant(page, Podatus, name);
 
-        await primary(page, 'Select').click();
-        await clickNote(page, first.notes[0].id);
-        await page.keyboard.press('t');
-        await expect(chevron(page, Podatus)).toBeFocused();
-        await expectActiveVariant(page, Podatus, null);
-        const before = new Set(
-          (await savedDocument(page)).neumes.map((n) => n.id),
-        );
-        await page.keyboard.press('i');
-        await expect
-          .poll(async () =>
-            (await savedDocument(page)).neumes
-              .filter((n) => !before.has(n.id))
-              .map((n) => [n.kind, n.notes.length]),
-          )
-          .toEqual([['pes-subpunctis', count]]);
-        await primary(page, Podatus).click();
-        await expectActiveVariant(page, Podatus, 'Podatus');
-      }
-    });
+          // Each placement is one history entry: Undo removes exactly the
+          // second group and its ink; Redo restores it with its IDs.
+          const placed = await savedDocument(page);
+          await undo(page).click();
+          await expect
+            .poll(async () =>
+              (await savedDocument(page)).neumes.map((n) => n.id),
+            )
+            .toEqual(
+              placed.neumes.filter((n) => n.id !== second.id).map((n) => n.id),
+            );
+          await expect(
+            page.locator(`[data-neume-id="${second.id}"]`),
+          ).toHaveCount(0);
+          await redo(page).click();
+          await expect.poll(() => savedDocument(page)).toEqual(placed);
+
+          await primary(page, 'Select').click();
+          await clickNote(page, first.notes[0].id);
+          await page.keyboard.press('t');
+          await expect(chevron(page, Podatus)).toBeFocused();
+          await expectActiveVariant(page, Podatus, null);
+          const before = new Set(
+            (await savedDocument(page)).neumes.map((n) => n.id),
+          );
+          await page.keyboard.press('i');
+          await expect
+            .poll(async () =>
+              (await savedDocument(page)).neumes
+                .filter((n) => !before.has(n.id))
+                .map((n) => [n.kind, n.notes.length]),
+            )
+            .toEqual([['pes-subpunctis', count]]);
+          await primary(page, Podatus).click();
+          await expectActiveVariant(page, Podatus, 'Podatus');
+        }
+      },
+    );
 
     test('keyboard-only variant choice inserts with I; refresh, Export and Import keep the bytes; a version-6 file is rejected', async ({
       page,
