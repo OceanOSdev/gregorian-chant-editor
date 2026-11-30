@@ -1,5 +1,11 @@
 # Stage 9B-2: Extended Scandicus and Climacus implementation record
 
+> **Retired in Playwright M2.8.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m28). Driver commands and
+> results below are historical; recover the script with
+> `git show 4e1e6c1:docs/verification/extended-scandicus-climacus/browser-check.mjs`.
+> The `three-note-baseline.mjs` and `five-note-baseline.mjs` scripts stay.
+
 Status: **completed and owner-accepted (2026-11-13)** in PR #76; the verified
 implementation revision is `e859f3b`. ADR 0024 is Accepted. It follows the committed
 [plan](../../plans/stage-9b2-extended-scandicus-climacus.md) and
@@ -445,8 +451,9 @@ compatibility or benchmark runs.
 
 ## Playwright migration (M2.8)
 
-Status: **proposed; awaiting owner review.** The driver is not retired yet.
-Under the [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Under the [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
 `browser-check.mjs` maps to a test in
 [`tests/e2e/extended-scandicus-climacus.spec.ts`](../../../tests/e2e/extended-scandicus-climacus.spec.ts),
 to Vitest, or to a justified removal. The spec runs on the production preview
@@ -530,7 +537,7 @@ Spec tests (each "at 1440px" and "at 320px"):
 | 29  | Specimens (Fig. 34, Demetria p. 40, skips, marks, morae, a B, lyrics, 12 wrapping groups): screenshot; no horizontal overflow; one palette Tab stop; 31 Scandicus/Climacus groups, each whole (3+ notes, width > 0, height < 200); more than one system (1012–1110)                                     | X9. Stronger: each group has 3–5 rendered notes. The screenshot is removal A.                                                                                                                                                                                                                                                                                      |
 | 30  | M2.4 reproduction tests (both widths)                                                                                                                                                                                                                                                                   | X2 and X3, as described above. M2.4's `data-active-variant` and `data-tool` reads become the chevron's accessible name and the pressed tool's name (removal H).                                                                                                                                                                                                    |
 
-### Removals and replacements (proposed)
+### Removals and replacements (approved)
 
 These are the M2.7 removals, applied the same way, plus H:
 
@@ -623,15 +630,31 @@ worktree was removed afterwards.
    which shifts both sides of each comparison alike; both browsers pass and
    N4 fails them.
 
-### Optional hosted smoke candidate (not added)
+### Hosted smoke test
 
-The smoke selection and its seven-test minimum are unchanged. One candidate,
-if the owner wants a real-transcription workflow in hosted CI:
+Proposed at the review checkpoint and approved by the owner (below):
 `tests/e2e/liquescent-notation.spec.ts` › "at 1440px" › "the Dominican Salve
 Regina WIP hydrates unchanged and continues with "Ad te" …" (Q2). It covers
-what the current seven do not: hydrating a real v9 file without a write, a
+what the earlier seven did not: hydrating a real v9 file without a write, a
 contextual Insert after a division, T and I with a remembered liquescent
 variant, whole-neume movement and lyric entry, checked against exact saved
 bytes. It reads no font metrics. With `--repeat-each=20 --workers=2` at
 `bc04fe5`: 40 passed; Chromium 2.9–3.4 s (median 3.2 s), Firefox 5.0–5.5 s
-(median 5.2 s).
+(median 5.2 s). It is tagged `@smoke`, and the CI selection minimum rose from
+seven to eight tests per browser project (see the
+[testing guide](../../testing.md#e2e-smoke-playwright)).
+
+### Owner decisions (2026-11-30)
+
+1. Both M2.8 crosswalks and removals A–H and K are approved as described,
+   including keeping the M2.4 tall-score scenarios as X2 and X3 and the N9
+   control. The unchanged legacy driver's #123 failure stays recorded apart
+   from the temporarily corrected diagnostic run.
+2. The augmentative pes upper-note label ("upper note", not "upper
+   liquescent note") is accepted as is: the figure keeps two full-pitch
+   heads, while the Epiphonus ends in a reduced liquescent terminal. Recorded
+   in the Q3 crosswalk row and the spec; no production change.
+3. Q2 at 1440px is the eighth hosted `@smoke` test per browser. The job stays
+   non-required with zero retries.
+4. M2.8 stays one PR, with the test and crosswalk commits separate from the
+   retirement.
