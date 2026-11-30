@@ -113,7 +113,7 @@ test.describe('sequential entry', () => {
     await expect.poll(() => targetNeume(page)).toBe('n7');
 
     // Native Tab leaves the input with its draft retained; Lyrics resumes it.
-    await lyricInput(page).focus();
+    await lyricInput(page).click();
     await page.keyboard.type('draft');
     await page.keyboard.press('Tab');
     await expect(lyricInput(page)).toHaveValue('draft');
@@ -220,7 +220,7 @@ test.describe('sequential entry', () => {
     await expect(undo(page)).toBeEnabled();
     // A dirty draft on the next neume: semantic Undo would ask to resolve it.
     await clickNoteTarget(page, 'note1');
-    await lyricInput(page).focus();
+    await lyricInput(page).click();
     await page.keyboard.type('ri');
     await page.keyboard.press('ControlOrMeta+z');
     await expect(
