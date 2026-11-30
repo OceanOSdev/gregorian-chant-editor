@@ -48,9 +48,10 @@ both` for a final regression run.
   retire (M2.15). M2.7 retired `repeated-note-neumes`, `pes-subpunctis` and
   `compound-directional-neumes` without changing the preset, and M2.8 retired
   `extended-scandicus-climacus` and `liquescent-notation`, also without
-  changing it. The runner itself stays until M2.17.
+  changing it, as did M2.9 when it retired `continuous-lyrics` and
+  `lyric-move`. The runner itself stays until M2.17.
 - An unknown ID or preset, a driver with no requested browser (for example
-  `--driver continuous-lyrics --browser firefox`), or an empty selection exits
+  `--driver vowel-alignment --browser firefox`), or an empty selection exits
   with status 2 before launching anything.
 
 ## Execution and isolation

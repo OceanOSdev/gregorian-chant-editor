@@ -379,6 +379,10 @@ drivers; see the
 [extended Scandicus and Climacus record](verification/extended-scandicus-climacus/README.md#playwright-migration-m28),
 which also holds the shared results and negative controls, and the
 [liquescent notation record](verification/liquescent-notation/README.md#playwright-migration-m28).
+M2.9 retired the `continuous-lyrics` and `lyric-move` drivers; see the
+[continuous lyrics record](verification/continuous-lyrics/README.md#playwright-migration-m29),
+which also holds the shared results and negative controls, and the
+[lyric move record](verification/lyric-move/README.md#playwright-migration-m29).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -481,8 +485,8 @@ committed.
 
 ### Limits
 
-The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7 and
-M2.8.
+The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8
+and M2.9.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -528,6 +532,16 @@ and consult the owning record for feature-specific assertions and manual checks.
   placement ghosts, contextual editing, the Ad te continuation and
   persistence at 1440px and 320px in Chromium and Firefox). The legacy
   drivers were retired in M2.8.
+- Lyrics A: [continuous lyric entry](verification/continuous-lyrics/README.md)
+  and [lyric anchor correction](verification/lyric-move/README.md):
+  `syllable-workflow.test.ts`, `lyric-entry-keyboard.test.ts`,
+  `lyric-anchors.test.ts`, `lyric-focus-cue.test.ts` and `lyric-move.test.ts`,
+  plus `tests/e2e/continuous-lyrics.spec.ts` (sequential entry, focus versus
+  selection, keyboard scope, deletion, recovery, history prompts and anchored
+  music deletion) and `lyric-move.spec.ts` (pointer and keyboard moves,
+  rejections, drafts, history and padded destination hit testing for seven
+  kinds), in Chromium and Firefox at 1440px and 320px. The legacy drivers
+  were retired in M2.9.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

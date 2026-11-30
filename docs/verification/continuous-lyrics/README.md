@@ -1,5 +1,10 @@
 # Continuous lyric entry (Stage 2)
 
+> **Driver retired in Playwright M2.9.** `browser-check.mjs` was deleted after
+> the owner accepted its [crosswalk](#playwright-migration-m29). Driver
+> commands and results below are historical; recover the script with
+> `git show 263fbc7:docs/verification/continuous-lyrics/browser-check.mjs`.
+
 Verified against the real StrictMode React editor with Chromium DevTools and the
 Vite development server. Run `npm run dev`, start Chromium with remote debugging
 on port 9230, then run:
@@ -104,8 +109,10 @@ Owner-accepted 2026-11-13 in PR #77 (verified implementation revision
 
 ## Playwright migration (M2.9)
 
-Status: **awaiting owner review of this crosswalk; the driver is not yet
-retired.** Under the [M2 plan](../../plans/playwright-m2-migration.md), each
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals (A, C, E, G, I and J) on 2026-11-30, together with C1 at 1440px as a
+hosted `@smoke` test; the driver was removed from the runner manifest and
+deleted. Under the [M2 plan](../../plans/playwright-m2-migration.md), each
 scenario in `browser-check.mjs` maps below to a test in
 [`tests/e2e/continuous-lyrics.spec.ts`](../../../tests/e2e/continuous-lyrics.spec.ts),
 to Vitest, or to a justified removal. The spec runs on the development fixture
@@ -280,6 +287,17 @@ test in Firefox). With owner approval, C1 at 1440px joined the hosted
 `@smoke` selection (9 per project; the CI minimum was raised from 8 to 9).
 Alone it passed 20 of 20 runs in each browser (about 1.9s in Chromium and
 3.2s in Firefox).
+
+**After retirement** (both drivers removed from the manifest; same
+production code): `format:check`, `lint`, `test` (2,703), `build`,
+`test:verify-runner` (28 tests; the full preset now selects 28 runnable and 4
+unsupported pairs) and `git diff --check` passed. The legacy runner's smoke
+preset (`vowel-alignment` in Chromium, `audio-playback` in both browsers)
+passed, and `vowel-alignment` in Firefox is reported as unsupported. The full
+`npm run test:e2e` passed (554 passed, 2 skipped). Both M2.9 specs with
+`--repeat-each=10` in both projects: 1,230 passed, 10 skipped (C7 in
+Firefox), 0 failed. The hosted smoke selection lists 9 tests per project, and
+`npm run test:e2e:smoke` passed all 18 locally.
 
 **Negative controls.** Each was a temporary one-line change, run against the
 named tests in both browsers, then discarded (`git checkout`, or a manual

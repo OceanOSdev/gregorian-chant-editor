@@ -1,5 +1,10 @@
 # Lyric anchor correction (Stage 3)
 
+> **Driver retired in Playwright M2.9.** `browser-check.mjs` was deleted after
+> the owner accepted its [crosswalk](#playwright-migration-m29). Driver
+> commands and results below are historical; recover the script with
+> `git show 263fbc7:docs/verification/lyric-move/browser-check.mjs`.
+
 Run Vite with `npm run dev` and Chromium with remote debugging on port 9230,
 then run `node docs/verification/lyric-move/browser-check.mjs`. Set
 `CHANT_EDITOR_URL` when using a port other than 5173. The driver mounts the real
@@ -112,8 +117,10 @@ outstanding as described above.
 
 ## Playwright migration (M2.9)
 
-Status: **awaiting owner review of this crosswalk; the driver is not yet
-retired.** Under the [M2 plan](../../plans/playwright-m2-migration.md), each
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals (A–E) on 2026-11-30, including the NC2 clarification that the panel
+overlap is a recorded fixture precondition, not a layout contract; the driver
+was removed from the runner manifest and deleted. Under the [M2 plan](../../plans/playwright-m2-migration.md), each
 scenario in `browser-check.mjs` maps below to a test in
 [`tests/e2e/lyric-move.spec.ts`](../../../tests/e2e/lyric-move.spec.ts), to
 Vitest, or to a justified removal. The spec runs on the development fixture in
