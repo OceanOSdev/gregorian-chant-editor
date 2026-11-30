@@ -273,6 +273,7 @@ for (const width of [1440, 320]) {
       await page.keyboard.press('Shift+Enter');
       await expect(wholeSelection(page, epiphonus.id)).toHaveCount(1);
       await moveTo(page, epiphonus.id, [2, 3]);
+      await expect(announcement(page)).not.toBeEmpty();
 
       // Punctum again, inserted after the Epiphonus with I.
       await primary(page, 'Punctum').click();
@@ -428,9 +429,17 @@ for (const width of [1440, 320]) {
         'data-note-context-for',
         'eia-0',
       );
-      await expect(
-        page.getByRole('group', { name: 'Selected note properties' }),
-      ).toBeInViewport();
+      // The toolbar is visible and lies across the window's width.
+      const noteToolbar = page.getByRole('group', {
+        name: 'Selected note properties',
+      });
+      await expect(noteToolbar).toBeInViewport();
+      const box = await noteToolbar.evaluate((t) => {
+        const r = t.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      });
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width + 1);
       await expect(appearance(page)).toHaveValue('augmentative-descending');
       await expect(property(page, 'Mora scope').locator('option')).toHaveText([
         'None',
