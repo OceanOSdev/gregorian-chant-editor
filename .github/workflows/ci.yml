@@ -156,7 +156,7 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium firefox
 
-      # Fails if either browser project would run fewer than the six current
+      # Fails if either browser project would run fewer than the seven current
       # @smoke tests (a count, not a check of which tests are tagged).
       - name: Verify smoke selection
         run: |
@@ -164,8 +164,8 @@ jobs:
           echo "$list"
           for project in chromium firefox; do
             count="$(grep -c "\[$project\] ›" <<< "$list" || true)"
-            if [ "$count" -lt 6 ]; then
-              echo "::error::Expected at least 6 @smoke tests in $project, found $count"
+            if [ "$count" -lt 7 ]; then
+              echo "::error::Expected at least 7 @smoke tests in $project, found $count"
               exit 1
             fi
           done

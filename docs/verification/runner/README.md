@@ -45,7 +45,9 @@ both` for a final regression run.
   `@smoke` job (`npm run test:e2e:smoke`, M2.3). The preview job was
   `local-persistence` (retired in M2.2), then `bundled-example` (retired in
   M2.5), and is now `audio-playback`, the last preview driver scheduled to
-  retire (M2.15). The runner itself stays until M2.17.
+  retire (M2.15). M2.7 retired `repeated-note-neumes`, `pes-subpunctis` and
+  `compound-directional-neumes` without changing the preset. The runner itself
+  stays until M2.17.
 - An unknown ID or preset, a driver with no requested browser (for example
   `--driver continuous-lyrics --browser firefox`), or an empty selection exits
   with status 2 before launching anything.

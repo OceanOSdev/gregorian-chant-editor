@@ -1,5 +1,10 @@
 # Stage 9B-1: Pes subpunctis implementation record
 
+> **Retired in Playwright M2.7.** `browser-check.mjs` was deleted after the owner
+> accepted its [crosswalk](#playwright-migration-m27). Driver commands and
+> results below are historical; recover the script with
+> `git show 9d5906c:docs/verification/pes-subpunctis/browser-check.mjs`.
+
 Status: **implementation-complete and owner-accepted (2026-11-13)** in PR #75
 at `0e521b6`, under the committed
 [plan](../../plans/stage-9b1-pes-subpunctis.md) and
@@ -259,3 +264,86 @@ maintenance work.
   work.
 - Native v7: exact v1–v6 readers reject the new kind, and older builds cannot
   read v7 files, including files without the new kind.
+
+## Playwright migration (M2.7)
+
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals on 2026-11-30; the driver was removed from the runner manifest and
+deleted. Each
+scenario in `browser-check.mjs` maps to a test in
+[`tests/e2e/pes-subpunctis.spec.ts`](../../../tests/e2e/pes-subpunctis.spec.ts),
+to Vitest, or to a justified removal. The spec runs on the production preview
+in Chromium and Firefox, at 1440px and 320px, with the shared
+[`tests/e2e/helpers/palette.ts`](../../../tests/e2e/helpers/palette.ts).
+Removals A–G are the same as in the
+[repeated-note record](../repeated-note-neumes/README.md#removals-and-replacements-approved)
+(A screenshots, C stubs, D transport and pauses, E programmatic note focus
+and select changes, F the fixed hover point, G one session per width).
+
+Spec tests (each "at 1440px" and "at 320px"):
+
+- **P1** "the Podatus menu browses, dismisses, resets to the primary and
+  switches menus without editing the score"
+- **P2** "each variant previews its ink, places its exact contour with Undo
+  and Redo, stays armed and is recalled by I and T"
+- **P3** "keyboard-only variant choice inserts with I; refresh, Export and
+  Import keep the bytes; a version-6 file is rejected"
+- **P4** "constituents own their pointer targets and marks; invalid moves and
+  deletions are rejected; deletion normalizes with history"
+- **P5** "the clef-boundary Insert controls insert a five-note group before
+  and after the clef with fresh IDs"
+- **P6** "engraved specimens keep every group whole across systems in a
+  contained page with one palette Tab stop"
+
+| #   | Legacy scenario (lines)                                                                                                                                                                                                                                                           | Coverage                                                                                                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Hydrate an empty v8 file: no write, the fixture's title decodes (226–237, 361–362)                                                                                                                                                                                                | Every test, through `hydrate`.                                                                                                                                                                         |
+| 2   | Pointer opens exactly the Podatus menu, `aria-expanded`, Podatus focused; ArrowDown → Pes subbipunctis; the menu lies inside the viewport; screenshot; Escape restores chevron focus, closes, writes nothing, arms nothing (363–391)                                              | P1. The screenshot is removal A.                                                                                                                                                                       |
+| 3   | Choose Pes subtripunctis: plain Podatus not pressed; the chevron is named "Podatus family variants, active Pes subtripunctis"; screenshot (392–398)                                                                                                                               | P1 (through `chooseVariant`, which asserts that name).                                                                                                                                                 |
+| 4   | With the menu open, Pes subtripunctis is `aria-checked`; the primary closes the menu, arms Podatus, keeps primary focus, writes nothing; the next chevron press opens the menu (399–414)                                                                                          | P1.                                                                                                                                                                                                    |
+| 5   | Cross-menu: the Punctum chevron replaces the Podatus menu; the Podatus chevron by pointer, or at 320px (where the Punctum menu covers it) Escape, programmatic focus and Enter; at most one menu; no write (415–440)                                                              | P1. The 320px fallback reaches the Podatus chevron with **Right Arrow** through the roving toolbar instead of programmatic focus. It ran at 320px in both browsers; at 1440px the pointer path runs.   |
+| 6   | Tab out of the open menu closes it without writing (441–445)                                                                                                                                                                                                                      | P1.                                                                                                                                                                                                    |
+| 7   | A score click with the menu open only dismisses and focuses the chevron; I inserts a five-note Pes subpunctis; T focuses the chevron; Undo empties the score (446–461)                                                                                                            | P1.                                                                                                                                                                                                    |
+| 8   | For each variant: `count − 1` ghost paths (Podatus body and diamonds); placements at 2 and 3 give the exact contours; both kind `pes-subpunctis`; all IDs distinct; v10; the variant stays armed (462–494)                                                                        | P2. Adds: committed ink matches the ghost's size and vertical position; Undo removes exactly the second group and its ink, and Redo restores the same document.                                        |
+| 9   | Select; focus a note; T focuses the chevron without arming Podatus; I adds exactly one group of the remembered count; primary resets (495–509)                                                                                                                                    | P2, with a native note click (removal E).                                                                                                                                                              |
+| 10  | Keyboard only: Right Arrow from the focused primary, Enter, End reaches "Augmentative pes (Dominican)", ArrowUp twice reaches Pes subtripunctis, Home, ArrowDown, Enter chooses Pes subbipunctis without writing; Escape → Select; I inserts four notes (510–540)                 | P3.                                                                                                                                                                                                    |
+| 11  | Refresh keeps the bytes; Export equals them and is v10; Import restores the document (541–556)                                                                                                                                                                                    | P3 with a real download, file chooser and confirmation (removal C). Adds: the refreshed page renders the group.                                                                                        |
+| 12  | A v6 file containing the kind is rejected and leaves the cache (557–561)                                                                                                                                                                                                          | P3. Adds: the import alert is visible. Vitest `pes-subpunctis.test.ts` "round trips both counts and rejects the kind under every exact v1–v6 reader without touching cache bytes" covers every reader. |
+| 13  | Fixture `k` [6,7,6,4,3], `p` [2,4,3,2], `b` [5,6,5,4] with lyrics: the centre of each of the 13 pointer targets belongs to its own note (562–587)                                                                                                                                 | P4 (`ownerAtCentre`, the same `elementFromPoint` check).                                                                                                                                               |
+| 14  | Pointer selection of `k-3`; its label names the "fourth note of pes subtripunctis"; Mora scope offers exactly None and Final note and is enabled (588–614)                                                                                                                        | P4.                                                                                                                                                                                                    |
+| 15  | Vertical and horizontal episema on `k-3`; a flat on `b-2` is owned by `b-0` (615–622)                                                                                                                                                                                             | P4.                                                                                                                                                                                                    |
+| 16  | `k-2` ArrowUp is rejected and announced ("strictly descend"); `k-4` ArrowDown is accepted; Undo (623–633)                                                                                                                                                                         | P4. Stronger: the accepted move must give exactly [6,7,6,4,2].                                                                                                                                         |
+| 17  | Whole-group transposition of `p` to [3,5,4,3]; Undo (634–644)                                                                                                                                                                                                                     | P4.                                                                                                                                                                                                    |
+| 18  | Deleting `p-0` gives a Climacus `[p-1, p-2, p-3]`; Undo; Redo; Undo (645–661)                                                                                                                                                                                                     | P4.                                                                                                                                                                                                    |
+| 19  | **Stage 9B-2 amendment:** deleting `k-0` gives a four-note Climacus `[k-1…k-4]` keeping the ictus marks on `k-3`; Undo (662–677)                                                                                                                                                  | P4.                                                                                                                                                                                                    |
+| 20  | Deleting the apex `k-1` (equal survivors) is rejected and announced ("two equal adjacent pitches") (678–683)                                                                                                                                                                      | P4.                                                                                                                                                                                                    |
+| 21  | Final-note mora on `p`; deleting `p-0` keeps it on `p-3` in a Climacus; Undo; Redo; Undo; deleting `p-3` gives a Torculus without a mora; Undo (684–718)                                                                                                                          | P4.                                                                                                                                                                                                    |
+| 22  | Final mora on `k` with the ictus marks; the bytes are v10; refresh keeps them and the document; interaction screenshot (719–741)                                                                                                                                                  | P4 (the refresh must write nothing). The screenshot is removal A.                                                                                                                                      |
+| 23  | Remembered Pes subtripunctis; Select; with clef change `C` selected, "Insert Pes subtripunctis after clef" and "… before clef" each add one five-note group with distinct IDs, anchored correctly (742–794)                                                                       | P5. The clef is selected with a native click and the Insert buttons are found by role and name instead of a text scan and programmatic `click()`.                                                      |
+| 24  | Specimens (both counts, line and space, a wide interval, signs and morae, Kyrie XI fragments, lyrics, neighbours, a flat, 10 wrapping groups): screenshot; no page overflow; one Tab stop; 21 groups, each nonzero width and under 160 units tall; more than one system (795–868) | P6. Adds: each group renders four or five notes. The screenshot is removal A.                                                                                                                          |
+
+Pure logic stays in Vitest, unchanged: `pes-subpunctis.test.ts` (accepted
+contours, cardinality names, the none/final matrix, final-mora survival
+through movement, deletion, history and v10, every-constituent episemata,
+valid individual moves and transposition, survivor normalization, B
+ownership, v1–v6 rejection, malformed files, insertion at every mixed
+boundary, exact recall and rejected-edit announcements),
+`pes-subpunctis-geometry.test.ts` (component reuse, nonoverlapping pointer
+regions, every episema and mora combination, ghost and committed geometry,
+whole groups across systems) and `extended-scandicus-climacus.test.ts` ("normalizes Pes subtripunctis to a
+four-note Climacus when the survivors strictly descend (ADR 0023
+amendment)").
+
+### Results (M2.7, 2026-11-30)
+
+The environment, legacy runs, repeat runs, full-suite runs and negative
+controls for all three M2.7 specs are in the
+[repeated-note record](../repeated-note-neumes/README.md#results-m27-2026-11-30).
+For this driver: legacy `pes-subpunctis` passed at `17cf07b` and `8a9a5e4` in
+both browsers (31.8–32.0 s in Chromium, 36.7–37.0 s in Firefox). The spec's
+12 tests per browser passed in every run (0.6–3.8 s per test in Chromium,
+1.3–7.1 s in Firefox). Controls M1 (dismissal-only score click), M2 (ghost
+offset), M3 (the Stage 9B-2 amendment), M6 (primary closes the menu) and M8
+(chevron focus) each fail this spec in both browsers at both widths. P2 at
+1440px is the hosted `@smoke` test (see the
+[owner decisions](../repeated-note-neumes/README.md#owner-decisions-2026-11-30)).
