@@ -442,3 +442,196 @@ layout limits and the unrelated Firefox mid-score-clefs intermittency remain.
 The owner-acceptance closeout changes documentation only; formatting, diff
 and applicable link checks were performed, with no additional test, browser,
 compatibility or benchmark runs.
+
+## Playwright migration (M2.8)
+
+Status: **proposed; awaiting owner review.** The driver is not retired yet.
+Under the [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
+`browser-check.mjs` maps to a test in
+[`tests/e2e/extended-scandicus-climacus.spec.ts`](../../../tests/e2e/extended-scandicus-climacus.spec.ts),
+to Vitest, or to a justified removal. The spec runs on the production preview
+in Chromium and Firefox, and every test runs at 1440px and 320px (1100px
+high), as the driver did. It uses the M2.7 helpers in
+[`tests/e2e/helpers/palette.ts`](../../../tests/e2e/helpers/palette.ts).
+
+**Issue #123 (M2.4) incorporated, not duplicated.** M2.4 added two
+reproduction tests to this same spec file; the port replaces them rather than
+adding beside them:
+
+- M2.4 "each extended variant chosen from its menu previews its ink and places
+  its exact contour" becomes **X2**. X2 keeps the M2.4 tall 60-Punctum score
+  (more than one system), so the scenario that exposed the fixed hover point
+  still runs, and adds the driver's repeated placement, fresh IDs, version,
+  T/I recall and primary reset.
+- M2.4 "Quilisma figure Scandicus arms, previews and places a quilismatic
+  Scandicus" becomes **X3**, on the same tall score, with the driver's primary
+  reset added.
+- The M2.4 local `visibleStaffPoint` helper is the M2.7 `staffPoint` helper
+  (same computation, extracted in M2.7). `placeAt` asserts that the score, not
+  the sticky tools, is the hit target before every placement, and the
+  dismissal click in X1 asserts it too. Negative control N9 (below) shows that
+  restoring the legacy hover makes X2 and X3 fail on that precondition.
+
+Spec tests (each "at 1440px" and "at 320px"):
+
+- **X1** "the Scandicus and Climacus menus browse, dismiss, reset to the
+  primary and switch among four family menus; a dismissal-only score click
+  leaves I and T working"
+- **X2** "on a tall multi-system score each extended variant previews its ink,
+  places its exact contour twice with fresh IDs, stays armed and is recalled
+  by I and T"
+- **X3** "on a tall multi-system score the Quilisma figure places the ordinary
+  quilismatic Scandicus and the primary resets to the default form"
+- **X4** "keyboard-only variant choice inserts with I; refresh, Export and
+  Import keep the bytes; a version-7 file with a longer group is rejected"
+- **X5** "constituents own their pointer targets; longer groups offer exactly
+  None and Final note with no form; marks, rejected and valid moves,
+  transposition and deletion keep IDs with history"
+- **X6** "a vertical episema authored on the crowded five-note Scandicus is
+  drawn, undone, redone and kept across a refresh"
+- **X7** "deleting a Pes subtripunctis note that leaves four descending notes
+  makes a four-note Climacus that keeps marks, B, lyrics and labels across a
+  refresh; equal survivors are rejected"
+- **X8** "the clef-boundary Insert controls insert five-note groups before and
+  after the clef with fresh IDs"
+- **X9** "engraved specimens keep every group whole across systems in a
+  contained page with one palette Tab stop"
+
+| #   | Legacy scenario (lines)                                                                                                                                                                                                                                                                                 | Coverage                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Hydrate a v8 file through the cache: loading writes nothing and the score shows the fixture's title, not a fallback (226–238, 377–386)                                                                                                                                                                  | Every test, through the `hydrate` helper (the same two assertions). X2 and X3 hydrate the M2.4 tall v10 score instead.                                                                                                                                                                                                                                             |
+| 2   | Each family: the chevron opens one menu, `aria-expanded`, focus on the ordinary item, ArrowDown twice to the 4- and 5-note items, menu inside the viewport; Escape restores chevron focus, closes, writes nothing and arms nothing (388–421)                                                            | X1, for both families.                                                                                                                                                                                                                                                                                                                                             |
+| 3   | Choose the 5-note variant by pointer; no primary pressed; the chevron's name says "active … (5 notes)"; menu screenshot (422–428)                                                                                                                                                                       | X1. The screenshot is removal A.                                                                                                                                                                                                                                                                                                                                   |
+| 4   | Primary with the menu open: the 5-note item is `aria-checked`; the menu closes, the ordinary figure is armed and pressed, focus stays on the primary, nothing is written (429–442)                                                                                                                      | X1.                                                                                                                                                                                                                                                                                                                                                                |
+| 5   | Tab out of the open menu closes it without writing (443–447)                                                                                                                                                                                                                                            | X1.                                                                                                                                                                                                                                                                                                                                                                |
+| 6   | Switching around Punctum, Podatus, Scandicus and Climacus never leaves two menus open; where an open menu covers the next chevron, Escape and the keyboard switch instead (449–472)                                                                                                                     | X1, same exposure rule. At 1440px every hop is by pointer; at 320px three hops use the keyboard and Climacus → Punctum uses the pointer, in both browsers (checked during the port).                                                                                                                                                                               |
+| 7   | A score click with the 5-note menu open only dismisses: no write, no menu, chevron focused; I inserts a 5-note group; T focuses the chevron; Undo empties the score (473–492)                                                                                                                           | X1. The click is at a visible staff point asserted to be on the score (removal F). Adds: the variant stays armed after the dismissal.                                                                                                                                                                                                                              |
+| 8   | Each of the four variants: ghost path count (2, 3, 4, 5); two placements at the entry pitch and one higher; exact stepwise contours; fresh IDs; v10; the variant stays armed (493–523)                                                                                                                  | X2, on the tall score. Stronger: each placement must add exactly one neume, and the committed ink must have the ghost's size and vertical position (fill geometry in score units, the M2.7 check).                                                                                                                                                                 |
+| 9   | Select; focus the first note; T focuses the chevron without arming; I inserts exactly one group of the remembered count; the primary resets to the ordinary figure (524–538)                                                                                                                            | X2. The note is selected with a native click (removal E).                                                                                                                                                                                                                                                                                                          |
+| 10  | Keyboard only, each family: from the focused primary, Right Arrow, Enter, End (the compound figure), Home, ArrowDown, Enter choose the 4-note variant without writing; Escape leaves Select pressed; I inserts it (539–567)                                                                             | X4. Focusing the primary stays programmatic setup, as in the driver.                                                                                                                                                                                                                                                                                               |
+| 11  | Quilisma figure → Scandicus presses Quilisma; placement at pitch 1 (**line 573, the #123 failure**) commits `[null, 'quilisma', null]`; the primary resets to the ordinary Scandicus (568–585)                                                                                                          | X3, on the tall score at a visible staff point (removal F). Stronger: the exact contour `[1, 2, 3]`, the ghost (one path) and its committed ink match, and Quilisma stays pressed after the commit (from M2.4).                                                                                                                                                    |
+| 12  | Refresh keeps the bytes; Export (stubbed `createObjectURL`) equals them at v10; Import (stubbed `confirm`, synthetic file `change`) restores the document; a v7 copy is rejected and the cache is unchanged (586–605)                                                                                   | X4, with a real download, the native file chooser and the real confirmation (removal C). Adds: the refreshed page renders the groups and the rejection shows the Import alert. Vitest `extended-scandicus-climacus.test.ts` "%s round trips four and five notes and rejects them under every exact v1–v7 reader without touching cache bytes" covers every reader. |
+| 13  | The centre of every constituent's pointer target in 4- and 5-note groups and the quilismatic Scandicus belongs to that note (606–642)                                                                                                                                                                   | X5 (`ownerAtCentre`).                                                                                                                                                                                                                                                                                                                                              |
+| 14  | Pointer select `s5-3`; label "fourth note of five-note scandicus"; Mora scope offers exactly None and Final note, enabled; Form is disabled (643–674)                                                                                                                                                   | X5. Option labels are compared, which also fixes their values' order.                                                                                                                                                                                                                                                                                              |
+| 15  | Vertical and horizontal episema on `s5-3` (675–676, 692–694)                                                                                                                                                                                                                                            | X5, with `selectOption` (removal E). Stronger: no other constituent carries an episema.                                                                                                                                                                                                                                                                            |
+| 16  | `q-1`: the three-note matrix (none/final/final-two) and Form = quilisma remain (677–688)                                                                                                                                                                                                                | X5.                                                                                                                                                                                                                                                                                                                                                                |
+| 17  | A flat on `c4-1` (staff position 5 is B) is owned by `c4-1` (689–698)                                                                                                                                                                                                                                   | X5.                                                                                                                                                                                                                                                                                                                                                                |
+| 18  | ArrowUp on `s5-2` and on `c4-1` is rejected unchanged and announced ("… must be strictly higher/lower") (699–713)                                                                                                                                                                                       | X5.                                                                                                                                                                                                                                                                                                                                                                |
+| 19  | ArrowUp on `s5-4` moves it to 7; Undo restores (714–719)                                                                                                                                                                                                                                                | X5. Stronger: the moved note keeps its ID and gains no field.                                                                                                                                                                                                                                                                                                      |
+| 20  | Shift+Enter on `c5-0`, ArrowDown transposes all five notes; Undo restores (720–730)                                                                                                                                                                                                                     | X5.                                                                                                                                                                                                                                                                                                                                                                |
+| 21  | Delete `s5-0`, `s5-4`, `s5-2`: Scandicus 5 → 4 (IDs, mark kept) → 3 → Podatus; Undo ×3; Redo; Climacus `c5-3` deletion keeps the family and IDs; Undo (731–765)                                                                                                                                         | X5.                                                                                                                                                                                                                                                                                                                                                                |
+| 22  | Final-note mora on `c5`: kept on `c5-4` when `c5-1` is deleted, Undo/Redo exact; removed, not transferred, when `c5-4` is deleted (766–802)                                                                                                                                                             | X5.                                                                                                                                                                                                                                                                                                                                                                |
+| 23  | Moving the marked note keeps the mark on it (803–819)                                                                                                                                                                                                                                                   | X5.                                                                                                                                                                                                                                                                                                                                                                |
+| 24  | Final note on `s4`; v10; a refresh keeps the bytes and document (820–831)                                                                                                                                                                                                                               | X5 (byte equality implies document equality).                                                                                                                                                                                                                                                                                                                      |
+| 25  | Interaction screenshot (832)                                                                                                                                                                                                                                                                            | Removal A.                                                                                                                                                                                                                                                                                                                                                         |
+| 26  | Crowded `[-2,-1,0,2,3]` Scandicus: author a vertical episema on note 2 through the control; only that note changes; the tick renders with height 7; Undo/Redo; refresh keeps it (833–872)                                                                                                               | X6. Kept the rendered tick height (7 score units, shared geometry). Stronger: Undo removes the tick and the refreshed page renders it with the same bytes. Screenshot: removal A.                                                                                                                                                                                  |
+| 27  | ADR 0023 amendment: marked first-note deletion of `pf` → four-note Climacus keeping marks, B ownership, syllables and the count-aware label; v10 refresh keeps the bytes; a refresh resets history; Undo/Redo; unmarked apex deletion of `pa`; equal survivors of `pe` rejected and announced (873–955) | X7. "A refresh resets history" is asserted as Undo being disabled after the refresh (the driver pressed Undo and saw no change). Undo/Redo run before the refresh instead of after rehydrating. Screenshot: removal A.                                                                                                                                             |
+| 28  | Clef-boundary Insert before/after for the five-note variants: one new five-note group of the family, fresh IDs, clef anchor before/after (956–1011)                                                                                                                                                     | X8, with native clicks on the clef and the Insert button (the driver clicked the button by script, removal C).                                                                                                                                                                                                                                                     |
+| 29  | Specimens (Fig. 34, Demetria p. 40, skips, marks, morae, a B, lyrics, 12 wrapping groups): screenshot; no horizontal overflow; one palette Tab stop; 31 Scandicus/Climacus groups, each whole (3+ notes, width > 0, height < 200); more than one system (1012–1110)                                     | X9. Stronger: each group has 3–5 rendered notes. The screenshot is removal A.                                                                                                                                                                                                                                                                                      |
+| 30  | M2.4 reproduction tests (both widths)                                                                                                                                                                                                                                                                   | X2 and X3, as described above. M2.4's `data-active-variant` and `data-tool` reads become the chevron's accessible name and the pressed tool's name (removal H).                                                                                                                                                                                                    |
+
+### Removals and replacements (proposed)
+
+These are the M2.7 removals, applied the same way, plus H:
+
+- **A. Review screenshots and SVG/CSS snapshots** were written to a temporary
+  directory and never asserted. The committed review images in this record
+  stay as historical evidence.
+- **C. Stubs** (`URL.createObjectURL`, anchor `click`, `window.confirm`, a
+  synthetic file-input `change`, programmatic Export and Insert clicks)
+  become Playwright's download, file chooser and dialog APIs and native
+  clicks.
+- **D. The CDP/BiDi transport, key synthesis and fixed 100 ms pauses** become
+  native Playwright input and web-first assertions.
+- **E. Programmatic note focus plus Enter, and programmatic select changes,**
+  become a native click on the note's pointer target and `selectOption`.
+- **F. The fixed hover point** (score x = 300 after centring the whole score)
+  becomes `staffPoint`, which centres that score point in the window and
+  asserts the score is the hit target. This is the issue #123 root cause; see
+  the [investigation](../issue-123/README.md#extended-scandicus-and-climacus).
+- **G. One long session per width** becomes nine independent tests per width.
+  No scenario depended on earlier state except through the score, which each
+  test now sets up.
+- **H. Implementation attributes** (`data-active-variant`, `data-tool`,
+  `.neume-palette [aria-pressed]`) become the chevron's accessible name
+  ("… family variants, active …") and pressed buttons by role and name.
+
+No assertion is dropped without a replacement. Pure logic stays in Vitest,
+unchanged: `extended-scandicus-climacus.test.ts` (bounded tuples and
+cardinality names, count-aware forms and mora, final mora through movement,
+deletion, history and persistence, independent episemata, single-note moves
+and whole-group transposition, 5 → 4 → 3 deletion, the ADR 0023 amendment, B
+ownership, v8 round trip and v1–v7 rejection, entry variants at every
+boundary, I/T recall and rejection announcements) and
+`extended-scandicus-climacus-geometry.test.ts` (the Fig. 34 staircase, the
+Climacus tail, ghost/committed geometry, whole groups across systems and
+lyric anchors). The `three-note-baseline.mjs` and `five-note-baseline.mjs`
+comparison scripts are not browser drivers and are unaffected.
+
+### Results (M2.8, 2026-11-30)
+
+These results cover both M2.8 specs; the liquescent record links here. Spec
+commits `54c2d24` (port) and `bc04fe5` (two added liquescent checks), no
+production changes since `5e7d726`. Linux x64, Node 24.12.0. Playwright
+1.65.1 (Chromium `chromium-1255`, Firefox `firefox-1572`). The runner used
+installed Chromium 157.0.8103.38 and Firefox 146.0.
+
+| Check                                                                                                                                          | Result                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Legacy `npm run verify:browser -- --driver extended-scandicus-climacus,liquescent-notation --browser both -j 2`, at `54c2d24` and at `bc04fe5` | Both times: **`extended-scandicus-climacus` failed in Chromium (19.0 s) and Firefox (22.2–22.3 s)** with `AssertionError: ghost visible` in `placeAt` (line 312), called from line 573, the issue #123 failure. `liquescent-notation` passed: 33.4–33.5 s in Chromium, 38.3–38.4 s in Firefox. The unchanged legacy extended driver does **not** pass. |
+| Legacy extended driver with the M2.4 diagnostic (not committed), at `54c2d24`                                                                  | Only `placeAt` changed temporarily, to centre the target system's top staff line instead of the whole score. The whole driver then **passed** in Chromium (61.6 s) and Firefox (69.8 s), including the later steps that the failure hides (contextual editing, normalization, clef Insert, specimens, persistence). The change was reverted.           |
+| Both specs, `--repeat-each=10`, at `54c2d24` and at `bc04fe5` (32 tests per repeat)                                                            | 640 passed, 0 failed, 0 flaky, each time (4.8 min)                                                                                                                                                                                                                                                                                                     |
+| `npm run test:e2e` at `bc04fe5`                                                                                                                | 431 passed, 1 skipped (the Chromium-only IME test in Firefox)                                                                                                                                                                                                                                                                                          |
+| `format:check`, `lint`, `test` (118 files / 2,703 tests), `build`, `git diff --check`, `test:verify-runner` (28/28)                            | All passed (existing large-chunk build warning)                                                                                                                                                                                                                                                                                                        |
+
+Negative controls: each changed one behaviour in a temporary detached
+worktree at `54c2d24` and ran both specs in both browsers (64 tests). The
+worktree was removed afterwards.
+
+| Mutation                                                                                                 | Result (failing tests, of 64)                                                                                              |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| N1. A rejected appearance edit also writes the polite live region (`editor-session.ts`)                  | 4: Q5 at both widths in both browsers (the live-duplicate check)                                                           |
+| N2. The whole-neume toolbar no longer records its entry constituent (`ChantEditor.tsx`)                  | 4: Q6 ("Escape returns focus")                                                                                             |
+| N3. Four- and five-note Scandicus and Climacus offer "Final two notes" (`mora.ts`)                       | 4: X5 (the exact None/Final note options)                                                                                  |
+| N4. Liquescent figures are engraved with the ordinary geometry (`neumes/shared.ts`)                      | 8: Q1 (committed ink no longer matches the liquescent ghost) and Q3 (the width relations)                                  |
+| N5. The Epiphonus upper note loses "liquescent" in its label (`note-accessible-label.ts`)                | 8: Q2 and Q3                                                                                                               |
+| N6. The Pes subtripunctis to four-note Climacus candidate is removed (`neume.ts`)                        | 4: X7                                                                                                                      |
+| N7. The placement ghost is drawn one staff line (12 units) low (`ScoreSvg.tsx`)                          | 12: X2, X3 and Q1 (the ghost-versus-committed ink check)                                                                   |
+| N8. Exact v9 readers accept the liquescence field (`native-document.ts`)                                 | 4: Q7 (the v9 rejection)                                                                                                   |
+| N9. Test side: `staffPoint` restores the legacy hover (centre the whole score, then use the fixed point) | 8: X2 and X3 at both widths, on "the score is the pointer target". The tall-score scenario still detects the #123 problem. |
+
+### Browser-specific findings and test-design notes (M2.8)
+
+1. No browser-specific skip or `test.fail()` was needed, and no product
+   defect was found. Every result above is the same in Chromium and Firefox.
+2. **Re-serialized bytes after Undo.** After I and Undo the empty score is
+   saved again at v10, so the second family's dismissal check in X1 compares
+   with the bytes read just before it, as the driver did ("An earlier undo
+   may have re-serialized the same document"). This is not a write by the
+   dismissal click.
+3. **Ghost path counts** are exact in the port: 2/3/4/5 for the extended
+   variants, 1 for the quilismatic Scandicus, and 1/2/1 for the Epiphonus,
+   augmentative pes and Cephalicus. The drivers only required at least one
+   path for the Quilisma and liquescent ghosts.
+4. **Accessible labels.** Only the diminutive figures name a liquescent
+   constituent ("upper liquescent note of epiphonus", "lower liquescent note
+   of cephalicus"); the augmentative pes is "upper note of augmentative pes
+   (Dominican)". This is an explicit branch in `note-accessible-label.ts`
+   and matches the guide's examples; the spec records it as is.
+5. **Width relations** compare client rectangles of the ink in the same
+   browser. Firefox includes stroke in SVG client rectangles (M2.7 finding 1),
+   which shifts both sides of each comparison alike; both browsers pass and
+   N4 fails them.
+
+### Optional hosted smoke candidate (not added)
+
+The smoke selection and its seven-test minimum are unchanged. One candidate,
+if the owner wants a real-transcription workflow in hosted CI:
+`tests/e2e/liquescent-notation.spec.ts` › "at 1440px" › "the Dominican Salve
+Regina WIP hydrates unchanged and continues with "Ad te" …" (Q2). It covers
+what the current seven do not: hydrating a real v9 file without a write, a
+contextual Insert after a division, T and I with a remembered liquescent
+variant, whole-neume movement and lyric entry, checked against exact saved
+bytes. It reads no font metrics. With `--repeat-each=20 --workers=2` at
+`bc04fe5`: 40 passed; Chromium 2.9–3.4 s (median 3.2 s), Firefox 5.0–5.5 s
+(median 5.2 s).
