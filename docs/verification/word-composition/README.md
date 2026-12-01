@@ -144,8 +144,9 @@ crosswalk awaits owner review under the
 both map below to
 [`tests/e2e/word-composition.spec.ts`](../../../tests/e2e/word-composition.spec.ts),
 to Vitest, or to a proposed removal. The spec runs on the development fixture
-in **Chromium and Firefox**, like the driver. Shared results, negative
-controls and findings for all four M2.10 drivers are in the
+in **Chromium and Firefox**, like the driver. Results, negative
+controls and findings are [below](#m210b-results-negative-controls-and-findings);
+the M2.10A drivers' are in the
 [lyric spacing record](../lyric-spacing/README.md#m210-results-negative-controls-and-browser-findings).
 
 **The M2.4 spec was expanded, not duplicated.** Its 14 compact-neighbour
@@ -249,13 +250,13 @@ historical coordinates or print scans.
 
 ### Issue #123 assumptions
 
-| #   | Outdated assumption                                 | Legacy location               | Corrected contract and protection                                                                                                                                                                  |
-| --- | --------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | The whole-neume outline requires an ownership clip  | `browser-check.mjs` 448       | Fitted inside the interval, never clipped (layout guide, Stage 4C). W1 × 14 and W12 × 2. Negative control NC6.                                                                                     |
-| 2   | The accidental click at unscrolled coordinates      | `browser-review.mjs` 80–93    | A click selects an accidental (Stage 8D). W2 uses actionability-checked locator clicks. Negative controls NC7a and NC7b.                                                                           |
-| 3   | Firefox `scrollIntoView` on an SVG group reveals it | `browser-review.mjs` 55–79    | Every constituent has a reachable owned point (Stage 4C ownership). W12 centres the viewport explicitly and requires an owned point. Negative control NC8.                                         |
-| 4   | The bistropha outline "is clipped"                  | `browser-review.mjs` 223–230  | As 1. W12. Negative control NC6.                                                                                                                                                                   |
-| 5   | Native cache version is 9                           | `browser-review.mjs` 317, 367 | The app writes its current native format consistently; exact v10 round trips are Vitest. W15 and W16 assert consistency and exact documents. Negative control NC9 (inconclusive; see the results). |
+| #   | Outdated assumption                                 | Legacy location               | Corrected contract and protection                                                                                                                                                                   |
+| --- | --------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | The whole-neume outline requires an ownership clip  | `browser-check.mjs` 448       | Fitted inside the interval, never clipped (layout guide, Stage 4C). W1 × 14 and W12 × 2. Negative control NC6.                                                                                      |
+| 2   | The accidental click at unscrolled coordinates      | `browser-review.mjs` 80–93    | A click selects an accidental (Stage 8D). W2 uses actionability-checked locator clicks. Negative controls NC7a and NC7b.                                                                            |
+| 3   | Firefox `scrollIntoView` on an SVG group reveals it | `browser-review.mjs` 55–79    | Every constituent has a reachable owned point (Stage 4C ownership). W12 centres the viewport explicitly and requires an owned point. Negative control NC8.                                          |
+| 4   | The bistropha outline "is clipped"                  | `browser-review.mjs` 223–230  | As 1. W12. Negative control NC6.                                                                                                                                                                    |
+| 5   | Native cache version is 9                           | `browser-review.mjs` 317, 367 | The app writes its current native format consistently; exact v10 round trips are Vitest. W15 and W16 assert consistency and exact documents. Negative control NC9 is inconclusive; see the results. |
 
 ### Proposed removals
 
@@ -286,3 +287,74 @@ M2.16 owns the non-routine script audit. `intra-syllable-grouping/fixtures.ts`
 is **not** driver-only: `intra-syllable-spacing.test.ts` imports it, so it
 must stay. `corpus-browser.mjs` and the corpus `.ts` tools are also M2.16
 (`word-corpus.test.ts` and `et-lux.test.ts` import the corpus modules).
+
+### M2.10B results, negative controls and findings
+
+**Established before the A/B split** (one working tree on `master`
+`956aae7`, 2026-11-30, with no production change):
+
+- **Unchanged legacy driver.** `word-composition` failed in Chromium and
+  Firefox at `browser-check.mjs:448`, "punctum selected whole-neume cue must
+  be clipped" (issue #123, assumption 1).
+- **Issue #123 diagnostic run, kept separate.** With all five assumptions
+  corrected temporarily (outline required unclipped; the accidental scrolled
+  to the middle of the window; `selectNote` centring the page and the score
+  viewport; the bistropha outline required unclipped; version 10), the
+  legacy driver passed in Chromium (68.3s) and Firefox (75.8s). A first
+  attempt that centred only the score viewport still failed in Firefox with
+  "No painted pointer region for b25dac1c…": Firefox's `scrollIntoView` on
+  the SVG group also misplaces the page's own vertical scroll. Both scripts
+  were restored with `git checkout`; nothing diagnostic is committed.
+- **New spec.** `word-composition.spec.ts` passed 33 tests per browser (16
+  unchanged M2.4 tests and 17 new), in Chromium and Firefox.
+- **Repeat runs.** `--repeat-each=10` together with the M2.10A specs: 1,200
+  passed, 0 failed, 0 flaky.
+- **Negative controls.** Each was a temporary change, run in both browsers,
+  then restored with `git checkout`; `src/` was verified clean afterwards.
+
+| #    | Deliberate regression                                                                                                                    | Detected by                                                                                                                                                                                                                                         |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NC2  | Painted clearance: advance-only measurement and no same-word precision clearance (shared with M2.10A)                                    | W3 fails at both widths in both browsers ("s1/s2 occupied gap −1.12").                                                                                                                                                                              |
+| NC5  | Focus through reflow: no restoration of the focused ID (shared with M2.10A)                                                              | W14 fails in both browsers.                                                                                                                                                                                                                         |
+| NC6  | Issue #123 assumptions 1 and 4: the whole-neume outline clipped to ownership again (`NeumeControl.tsx`)                                  | W1 (14) and W12 (2) fail in both browsers, 32 of 32: "outline is not clipped".                                                                                                                                                                      |
+| NC7a | Issue #123 assumption 2, product: clicking an accidental does not select it                                                              | W2 fails in both browsers (4 of 4).                                                                                                                                                                                                                 |
+| NC7b | Issue #123 assumption 2, spec: W2 replaced by the legacy click at the accidental's client centre with the score scrolled under the tools | W2 fails in both browsers (4 of 4): the press lands on the sticky tools.                                                                                                                                                                            |
+| NC8  | Issue #123 assumption 3, spec: `selectOwnedNote` without its reveal, the page scrolled to the end                                        | W14 and W15 fail in both browsers (4 of 4) with "n25-note has a painted pointer region": the owned-point precondition fails loudly instead of clicking elsewhere. On the short fourteen-kind score it passed, because the notes were still visible. |
+| NC9  | Issue #123 assumption 5: `currentSchemaVersion` raised from 10 to 11                                                                     | **Inconclusive; not a successful control.** See below.                                                                                                                                                                                              |
+| NC10 | Compact pointer ownership: note hit targets no longer clipped to ownership (`NeumeControl.tsx`)                                          | W1 fails for the Torculus and Porrectus pairs, where padded targets overlap a neighbour's constituent: 7 of 32 runs (Firefox Torculus at 320px still hit its own note).                                                                             |
+
+**NC9 is inconclusive.** Raising only the constant does not produce a
+coherent newer format: the app then writes no cache at all, so W15 and W16
+fail on "nothing saved" rather than on any version check, and the run cannot
+show whether a test hard-codes a version. What it does show: the Vitest test
+that owns the version contract fails as intended. That test is
+`intra-syllable-spacing.test.ts` › "keeps the $id browser specimen valid and
+exactly readable as the current native version (v10)", which encodes the
+same long-melisma and fourteen-kind specimens the legacy review used and
+asserts version 10 and exact decoding. `liquescence.test.ts` › "hydrates the
+v9 cache without writing, then continues at Ad te and saves v10" protects the
+browser-storage save path writing the current version.
+
+No Playwright version assertion is needed for this migration. The legacy
+check (`edited.version === 9`) asserted a serialization constant, which is a
+pure encoder contract owned by Vitest; it broke only because the constant
+moved. The browser behaviour the review exercised is that native edits,
+Undo and Redo write the exact document, which W15 and W16 assert, together
+with one consistent version through each sequence. No M2.10 test names a
+native version (checked by search). Preview-cache version handling and
+rejection stay with `local-persistence.spec.ts` (M2.2) and the cross-build
+analysis in M2.13.
+
+**Findings.** No product defect was found; nothing was filed.
+
+- **Compound ink.** Rendered `getBBox` ink of the compound flexus shapes
+  differs from the layout bounds by up to about 0.33 units in both browsers,
+  so W12 allows the documented half-unit precision; punctum gaps (W11, W13)
+  match 6 within 0.1. Exact arithmetic is Vitest.
+- **Firefox reveal.** Firefox's `scrollIntoView` on an SVG group misplaces
+  both the page and the score viewport. W12–W16 centre explicitly and require
+  an owned point before every native click.
+- **Firefox focus.** Native focus assertions (W12, W14) pass in Playwright
+  Firefox; the WebDriver BiDi `hasFocus()` limitation does not apply.
+- **Hosted smoke.** W2 at 1440px passed 20 of 20 runs per browser before the
+  split (median 1.9s in Chromium, 3.4s in Firefox; maximum 2.1s and 3.8s).
