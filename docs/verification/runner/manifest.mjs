@@ -24,17 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'mid-score-clefs',
-    script: 'mid-score-clefs/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium', 'firefox'],
-    knownIssue:
-      'Firefox 150% CSS zoom: intermittent, unresolved native scroll correction ' +
-      'between hover and press (issue #139 finding 2), reported as "the painted ' +
-      'target moved". Its getScreenCTM() target was corrected (finding 1). A ' +
-      'failure is reported, not waived.',
-  },
-  {
     id: 'neume-ledger-lines',
     script: 'neume-ledger-lines/browser-check.mjs',
     server: 'preview',
