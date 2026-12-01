@@ -916,18 +916,12 @@ for (const width of widths)
     expect((await committedScore(page)).syllables).toEqual([]);
   });
 
-// Reproduction of issue #140 (product defect; fix in its own PR): the fixed
-// modal prompt (z-index 20) opens under the sticky editor tools (z-index
-// 30), which then receive the pointer over its buttons. The keyboard path
-// above still works. Temporary test.fail(): remove it once #140 is fixed.
+// Issue #140: the modal prompt paints above the sticky editor tools, so its
+// buttons receive the pointer as well as the keyboard (fixed by PR #142).
 for (const width of widths)
   test(`at ${width}px every button of the conditional deletion prompt receives the pointer`, async ({
     page,
   }) => {
-    test.fail(
-      true,
-      'Issue #140: the deletion prompt opens under the sticky tools',
-    );
     await mount(page, width, deletion());
     await clickClef(authoredClef(page, 'X'));
     await page.keyboard.press('Delete');
@@ -1254,17 +1248,10 @@ for (const width of widths)
 for (const width of widths)
   test(`at ${width}px and 150% CSS zoom the displayed slot receives the pointer, shows the ghost and inserts F4 before n1 once`, async ({
     page,
-    browserName,
   }) => {
-    // Reproduction of issue #139 (product defect; fix in its own PR): in
-    // Firefox, SVG getScreenCTM() omits the CSS zoom that painted rects and
-    // hit-testing include, so pointer conversion resolves another slot and
-    // line than the one displayed. Temporary test.fail(): remove it once
-    // #139 is fixed.
-    test.fail(
-      browserName === 'firefox',
-      'Issue #139: Firefox CSS-zoom pointer conversion',
-    );
+    // Issue #139: pointer conversion resolves the painted point under CSS
+    // zoom, although Firefox's getScreenCTM() omits that zoom (fixed by
+    // PR #143).
     const chant = clefScore(3);
     await mount(page, width, chant);
     // Fixture setup: CSS zoom on the application, as in the legacy driver
