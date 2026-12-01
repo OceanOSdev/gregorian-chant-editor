@@ -1,5 +1,10 @@
 # Stage 6A initial clef verification
 
+> **Driver retired in Playwright M2.11A.** `browser-check.mjs` was deleted after
+> the owner accepted its [crosswalk](#playwright-migration-m211a). Driver
+> commands and results below are historical; recover the script with
+> `git show 3432bb5:docs/verification/clefs/browser-check.mjs`.
+
 Latest production design: [owner-approved shared-C-body F adoption](shared-body-adoption.md).
 Latest checks: [conventions follow-up](conventions-follow-up.md).
 
@@ -108,3 +113,137 @@ clef-driver run; temporary diagnostics and earlier runs are not committed.
 | F3, desktop, repeated systems                        | [F3 desktop](f3-desktop.png)      |
 | C4, simultaneous selection and native keyboard focus | [C4 cues](c4-selection-focus.png) |
 | F4, narrow 320px editor                              | [F4 narrow](f4-narrow.png)        |
+
+## Playwright migration (M2.11A)
+
+Status: **retired.** The owner provisionally approved this crosswalk and its
+removal on 2026-11-30 and split M2.11 into M2.11A (this initial clef driver)
+and M2.11B (`mid-score-clefs`, which follows the fixes for issues #139 and
+#140). The driver was removed from the runner manifest and deleted. Under the [M2 plan](../../plans/playwright-m2-migration.md),
+each scenario in `browser-check.mjs` maps below to a test in
+[`tests/e2e/clefs.spec.ts`](../../../tests/e2e/clefs.spec.ts), to Vitest, or
+to a justified removal. The spec runs on the development fixture in
+**Chromium and Firefox**; the driver ran in Chromium only (CDP). It reuses
+`dev-fixture.ts`, `score.ts`, `preview-document.ts` (the autosaved cache) and
+`lyrics.ts`, and adds
+[`tests/e2e/helpers/clefs.ts`](../../../tests/e2e/helpers/clefs.ts) (clef
+fixtures, the ADR offset formula, the autosaved document and rendered
+pitches), which M2.11B extends. Results and negative controls are
+[below](#m211a-results-and-negative-controls).
+
+**Input methods.** The driver used CDP mouse and key events, but changed the
+type/line selects by setting `value` and dispatching `change`, and clicked
+after `scrollIntoView`. The spec uses native clicks, keys and Tab, and
+`selectOption` for the two native selects (Playwright selects the option and
+fires the input/change events; the OS popup is still not exercised).
+`page.evaluate` only mounts fixtures, reads the autosaved document, reads
+painted geometry (`getBBox`, client rects, `elementFromPoint`) and computed
+focus-cue styles.
+
+**Expected geometry.** The driver compared each clef's `getBBox()` with the
+production `layoutChant()` it imported into the page, so a layout regression
+moved both sides. The spec instead compares the painted ink with the
+documented metrics in
+[engraving metrics, "Clefs (Stage 6A)"](../../engraving-metrics.md#clefs-stage-6a)
+(anchor x=100; C −0.48s…0.45s, F −1.30s…0.65s, ±1.62s about the reference
+line; s/2 hit padding; ordinary leading gaps 38.6/36.2), and reads expected
+pitches from ADR 0014/0015's offset formula written in the test helper.
+
+Spec tests (Chromium and Firefox; "both widths" means 1440 × 1100 and
+320 × 1100):
+
+- **K1** "C/F clefs on lines 1–4 at {1440, 320}px: one interactive initial
+  clef, decorative repeats on the reference line, documented ink and leading
+  clearance" (four tests)
+- **K2** "a native click selects the initial clef; ArrowUp moves C3 to C4 two
+  steps up, edges are no-ops and keyboard and toolbar Undo/Redo are exact"
+  (both widths)
+- **K3** "the type and line selects move C3 to F3 three steps down and keep
+  the clef selected" (both widths)
+- **K4** "Tab focuses the initial clef without selecting it; Space selects,
+  modifier chords and Delete leave it unchanged, Escape clears selection,
+  with a focus cue distinct from selection" (both widths)
+- **K5** "an initial clef ArrowUp that would overflow a safe-integer pitch
+  changes nothing" (both widths; new)
+- **K6** "an initial clef change keeps a dirty lyric draft and its target"
+  (both widths)
+- **K7** "an empty score keeps one initial clef; a placement tool disables
+  clef targeting, survives an initial clef change, places a Podatus, and
+  Escape restores Select" (both widths)
+
+| #   | Legacy scenario (lines)                                                                                                           | Coverage                                                                                                                                                                                                                                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 16 specimens (C/F × lines 1–4 × 1440/320) with a 50-neume multi-system score: clef ink per system, more than one system (124–146) | K1. Stronger: each system's opening clef, not just the count.                                                                                                                                                                                                                                                                                                  |
+| 2   | One `[data-initial-clef]` control with `tabindex="0"` (131–143)                                                                   | K1, plus its accessible name. Stronger: decorative repetitions are `aria-hidden` and pointer-inert.                                                                                                                                                                                                                                                            |
+| 3   | Each clef's `getBBox()` equals the production layout's occupied bounds within 0.001 (131–145)                                     | K1 against the documented metrics (2-decimal precision), including vertical centring on the reference line on every system. The exact production-bounds identity is pure and stays in `clef-geometry.test.ts` ("encloses Bézier controls with extrema reached by the contour", "retains the approved C contour and adopts the reviewed F attachment exactly"). |
+| 4   | Page containment (146)                                                                                                            | K1, K7.                                                                                                                                                                                                                                                                                                                                                        |
+| 5   | Score summary names type and line (147–150)                                                                                       | K1 (`#score-description`).                                                                                                                                                                                                                                                                                                                                     |
+| 6   | Screenshots of lines 3/4, C4 selection, empty F1 (151, 174, 272)                                                                  | **Removal A** below.                                                                                                                                                                                                                                                                                                                                           |
+| 7   | Pointer click selects the clef (155–161)                                                                                          | K2, native click on its target. Stronger: focus moves to it.                                                                                                                                                                                                                                                                                                   |
+| 8   | ArrowUp: line 4 and every note 24 units higher (C3→C4, +2 steps) (162–172)                                                        | K2: the line select, the saved clef and exact saved positions (+2 for every note, IDs kept) and the rendered steps of every note. Exhaustive pairs: `update-clef.test.ts` "preserves every degree, contour and ID on … → …" (64 pairs).                                                                                                                        |
+| 9   | Focus stays on the clef after the edit (175–178)                                                                                  | K2.                                                                                                                                                                                                                                                                                                                                                            |
+| 10  | Ctrl+Z and Ctrl+Shift+Z restore exactly; focus kept (179–186)                                                                     | K2, with the saved document as well as rendered pitches.                                                                                                                                                                                                                                                                                                       |
+| 11  | ArrowUp at line 4 records nothing; toolbar Undo/Redo (187–191)                                                                    | K2. Stronger: the lower edge (ArrowDown at line 1) is also checked.                                                                                                                                                                                                                                                                                            |
+| 12  | Selects F, then line 3: every note 36 units lower (C3→F3, −3 steps); still selected (192–203)                                     | K3, with the saved clef and positions, the accessible name, and one history entry.                                                                                                                                                                                                                                                                             |
+| 13  | Click, Escape clears selection (204–212)                                                                                          | K4 (Space selection, then Escape). K2 covers pointer selection.                                                                                                                                                                                                                                                                                                |
+| 14  | Shift+ArrowUp does not edit (214–220)                                                                                             | K4, with Shift, Control, Alt and Meta.                                                                                                                                                                                                                                                                                                                         |
+| 15  | Native Tab from Keyboard help reaches the clef, then a note (221–236)                                                             | K4. Stronger: focus alone leaves `aria-pressed="false"`, Shift+Tab returns, and the dashed focus cue and the selection fill are independent.                                                                                                                                                                                                                   |
+| 16  | Space selects (237–243)                                                                                                           | K4.                                                                                                                                                                                                                                                                                                                                                            |
+| 17  | Delete leaves the clef and pitches (244–251)                                                                                      | K4, with Backspace as well, and nothing saved.                                                                                                                                                                                                                                                                                                                 |
+| 18  | A dirty lyric draft (Ky on n1) survives an initial clef type change (252–264)                                                     | K6. Stronger: the draft is not committed, while the clef change is saved.                                                                                                                                                                                                                                                                                      |
+| 19  | Empty score: F1 draws one clef (265–271)                                                                                          | K7, with the saved clef.                                                                                                                                                                                                                                                                                                                                       |
+| 20  | Podatus armed: clef `tabindex="-1"` (274–281)                                                                                     | K7. Stronger: `aria-disabled` and the hit test at the clef centre belongs to the score, not the clef.                                                                                                                                                                                                                                                          |
+| 21  | Changing the initial clef keeps Podatus armed (282–287)                                                                           | K7.                                                                                                                                                                                                                                                                                                                                                            |
+| 22  | Clicking the score places a neume (288–292)                                                                                       | K7. Stronger: a native click on the staff and the saved kind is `podatus`; the clef change is kept.                                                                                                                                                                                                                                                            |
+| 23  | Escape restores the clef's `tabindex="0"` (293–300)                                                                               | K7, with the tool no longer pressed.                                                                                                                                                                                                                                                                                                                           |
+| 24  | Everything at 1440px and 320px (`for (const width …)`)                                                                            | Every K test runs at both widths.                                                                                                                                                                                                                                                                                                                              |
+
+New in the spec: K5 (overflow rejection of an initial-clef edit, which the
+driver did not exercise), and Firefox for every scenario.
+
+### Removals
+
+- **A. Review screenshots.** The driver wrote screenshots to a temporary
+  directory for human review; nothing compared them. Under the
+  [verification artifact policy](../../testing.md#verification-artifact-policy)
+  they are not golden images, and the committed specimens above remain the
+  approved review evidence. The geometry they illustrated is asserted
+  numerically by K1.
+
+No other assertion is dropped. Pure clef-pair arithmetic, contour identity,
+invalid input and atomic history stay in `update-clef.test.ts`,
+`clef-geometry.test.ts`, `clef.test.ts` and `clef-editing.test.ts`.
+
+### Browser support
+
+| Browser  | Legacy driver   | Playwright spec         |
+| -------- | --------------- | ----------------------- |
+| Chromium | supported (CDP) | supported               |
+| Firefox  | unsupported     | supported (newly added) |
+
+All K tests passed in Firefox at first enrolment; no Firefox-specific skip or
+expected failure was needed.
+
+### M2.11A results and negative controls
+
+The legacy driver and the spec ran against the same production code
+(`3432bb5`; M2.11A changes only tests and documentation). Playwright 1.65.1
+(Chromium 159.0.8154.6, Firefox 159.0), Node 24.12.0, Linux x64.
+
+- Legacy, before retirement (runner, `3432bb5`): `clefs` Chromium pass
+  (14.0 s, all 16 specimens); Firefox unsupported.
+- `clefs.spec.ts`: 16 tests per browser, all passing in Chromium and Firefox.
+- `--repeat-each=10`, both browsers: **320 expected results, 0 unexpected, 0 flaky** (2.7 min).
+- Full Playwright suite on the M2.11A branch: 674 passed, 2 skipped (the existing Chromium-only IME tests in Firefox), 0 failed (3.7 min); the issue #127 double-click test passed in this run.
+- `npm run format:check`, `npm run lint`, `npm test`, `npm run build`,
+  `git diff --check` and `npm run test:verify-runner`: passed (118 files, 2,703 Vitest tests; 28 runner tests). The manifest lists 11 drivers, 22 runnable pairs and none unsupported; the legacy smoke preset is `audio-playback` and hosted smoke stays at 10 tests per browser.
+
+Negative controls: each was a temporary production change, run against the
+named tests in Chromium, then discarded with `git checkout` (verified clean).
+
+| Control (temporary change)                                         | Detected by                            | Result   |
+| ------------------------------------------------------------------ | -------------------------------------- | -------- |
+| Initial clef edits skip melody preservation (`update-clef.ts`)     | K2, K3 ("every note keeps its pitch")  | 4 failed |
+| Focusing the clef selects it (`ClefControl.tsx` `onFocus`)         | K4 ("focus alone does not select")     | 2 failed |
+| Clef anchor one unit right (`staff-metrics.ts` `clefX = 101`)      | K1 (documented left/right ink extents) | 4 failed |
+| The clef stays pointer-active during placement (`ClefControl.tsx`) | K7 (hit test at the clef centre)       | 2 failed |

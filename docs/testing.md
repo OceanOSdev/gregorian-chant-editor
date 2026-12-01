@@ -400,6 +400,11 @@ historical record until the M2.16 audit; see the
 [word composition record](verification/word-composition/README.md#playwright-migration-m210),
 which holds its crosswalk, the five corrected issue #123 assumptions, the
 results and the negative controls.
+M2.11A retired the Chromium-only `clefs` driver; `tests/e2e/clefs.spec.ts`
+covers the required initial clef in Chromium and Firefox; see the
+[initial clef record](verification/clefs/README.md#playwright-migration-m211a).
+Every remaining runner driver supports both browsers. The `mid-score-clefs`
+migration is M2.11B.
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -504,7 +509,7 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9, M2.10A and M2.10B.
+M2.9, M2.10A, M2.10B and M2.11A.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -582,6 +587,15 @@ and consult the owning record for feature-specific assertions and manual checks.
   bundled Kyrie XI, focus through reflow, exact history and division-slot
   placement), in Chromium and Firefox at 1440px and 320px. The legacy driver
   was retired in M2.10B.
+- [Initial clef](verification/clefs/README.md): `update-clef.test.ts` (every
+  clef pair, exact references, atomic history), `clef-geometry.test.ts`,
+  `clef.test.ts` and `clef-editing.test.ts`, plus `tests/e2e/clefs.spec.ts`
+  (C/F on every line with documented painted ink, reference-line alignment,
+  hit padding and leading clearance; the singleton control and decorative
+  repetitions; melody preservation with exact saved pitches; Tab focus versus
+  selection, modifier and Delete guards; history; dirty lyric drafts; empty
+  scores and placement ownership), in Chromium and Firefox at 1440px and
+  320px. The legacy driver was retired in M2.11A.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

@@ -189,7 +189,11 @@ smoke stays at 9 per browser. M2.10B retires `word-composition`, now run in
 Chromium and Firefox with the five issue #123 assumptions corrected, and adds
 the Kyrie XI accidental selection to hosted smoke (10 per browser). The
 legacy runner keeps 12 drivers; issue #123 stays open for `note-modifiers`
-(M2.12).
+(M2.12). M2.11 is split into two PRs. M2.11A retires the Chromium-only
+`clefs` driver, now run in Chromium and Firefox, leaving 11 drivers (22
+runnable pairs, none unsupported); hosted smoke stays at 10 per browser.
+M2.11B (`mid-score-clefs`) follows the fixes for issues #139 and #140, which
+its checkpoint found.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
