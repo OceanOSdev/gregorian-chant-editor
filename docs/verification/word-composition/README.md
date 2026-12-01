@@ -369,3 +369,29 @@ analysis in M2.13.
   Firefox; the WebDriver BiDi `hasFocus()` limitation does not apply.
 - **Hosted smoke.** W2 at 1440px passed 20 of 20 runs per browser before the
   split (median 1.9s in Chromium, 3.4s in Firefox; maximum 2.1s and 3.8s).
+
+**Verified on the rebased M2.10B branch after retirement** (`8d12c28`, on
+`master` `39974b1`; the following commit records only these results; Node
+24.12.0, Playwright 1.65.1 with `chromium-1255` and `firefox-1572`). The
+results above were established before the A/B split on `956aae7`; the two
+M2.10B commits were rebased onto the M2.10A merge unchanged (`git
+range-diff` reports both patches identical), so the negative controls and
+the W2 stability runs were not repeated. Same production code:
+
+- `npm run format:check`, `lint`, `test` (118 files, 2,703 tests), `build`,
+  `git diff --check` and `test:verify-runner` (28 tests) passed. The full
+  preset selects 23 runnable and 1 unsupported pair (`clefs` in Firefox)
+  from 12 drivers.
+- The legacy smoke preset with `--browser both` ran `audio-playback` alone
+  and passed in Chromium (8.7s) and Firefox (10.7s).
+- `word-composition.spec.ts` with `--repeat-each=10` in both projects: 660
+  passed, 0 failed, 0 flaky.
+- The full `npm run test:e2e`: 641 passed, 2 skipped (the existing Firefox
+  IME skips) and **1 failed**: Firefox `pointer-activation.spec.ts` › "a
+  fast double-click never moves the score inside its second press", the
+  open intermittent
+  [#127](https://github.com/OceanOSdev/gregorian-chant-editor/issues/127)
+  under parallel load. That spec is unchanged here and is not in the smoke
+  selection; run alone in Firefox with `--repeat-each=10` it passed 10 of 10. It was not skipped, retried or weakened.
+- The hosted smoke selection lists 10 tests per project (the 1440px W2 is
+  the only addition) and `npm run test:e2e:smoke` passed 20 of 20.
