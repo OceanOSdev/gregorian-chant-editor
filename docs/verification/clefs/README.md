@@ -118,7 +118,7 @@ clef-driver run; temporary diagnostics and earlier runs are not committed.
 
 Status: **retired.** The owner provisionally approved this crosswalk and its
 removal on 2026-11-30 and split M2.11 into M2.11A (this initial clef driver)
-and M2.11B (`mid-score-clefs`, which follows the fixes for issues #139 and
+and M2.11B (`mid-score-clefs`, retired after the fixes for issues #139 and
 #140). The driver was removed from the runner manifest and deleted. Under the [M2 plan](../../plans/playwright-m2-migration.md),
 each scenario in `browser-check.mjs` maps below to a test in
 [`tests/e2e/clefs.spec.ts`](../../../tests/e2e/clefs.spec.ts), to Vitest, or

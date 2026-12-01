@@ -192,8 +192,12 @@ legacy runner keeps 12 drivers; issue #123 stays open for `note-modifiers`
 (M2.12). M2.11 is split into two PRs. M2.11A retires the Chromium-only
 `clefs` driver, now run in Chromium and Firefox, leaving 11 drivers (22
 runnable pairs, none unsupported); hosted smoke stays at 10 per browser.
-M2.11B (`mid-score-clefs`) follows the fixes for issues #139 and #140, which
-its checkpoint found.
+M2.11B retires `mid-score-clefs` after the fixes for issues #139 (finding 1,
+PR #143) and #140 (PR #142), which its checkpoint found. The fixes' own
+specs replace the two reproductions, leaving 10 drivers (20 runnable pairs,
+all preview; no dev-fixture driver remains); hosted smoke stays at 10 per
+browser. The Firefox CSS-zoom scroll-timing intermittent (issue #139,
+finding 2) stays open and recorded.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
