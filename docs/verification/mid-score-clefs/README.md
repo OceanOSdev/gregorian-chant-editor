@@ -493,13 +493,15 @@ does not establish a fix. After the change, one run in each browser passed
 
 ## Playwright migration (M2.11)
 
-Status: **M2.11B, pending.** The owner provisionally approved this
-crosswalk and its removals on 2026-11-30 and classified both findings below
-as product defects ([#139](https://github.com/OceanOSdev/gregorian-chant-editor/issues/139)
-and [#140](https://github.com/OceanOSdev/gregorian-chant-editor/issues/140)),
-to be fixed in separate PRs. The driver stays in the runner manifest, with
-its known issue, until those fixes turn M19 and M25 into ordinary passing
-tests and the owner authorizes retirement. The initial clef driver was
+Status: **M2.11B, pending retirement authorization.** The owner
+provisionally approved this crosswalk and its removals on 2026-11-30 and
+classified both findings below as product defects
+([#139](https://github.com/OceanOSdev/gregorian-chant-editor/issues/139) and
+[#140](https://github.com/OceanOSdev/gregorian-chant-editor/issues/140)),
+fixed in separate PRs (#143 and #142). M19 and M25 are now ordinary passing
+tests ([recovery results](#m211b-recovery-onto-06c7159)). The driver stays in
+the runner manifest, with its known issue, until the owner authorizes
+retirement. The initial clef driver was
 retired separately in M2.11A. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
 `browser-check.mjs` maps to a test in
@@ -590,7 +592,7 @@ Spec tests (Chromium and Firefox; "both widths" means 1440 × 1100 and
 - **M18** "clef arming, insertion and an Escaped edit draft keep a dirty
   native lyric draft" (both widths)
 - **M19** "every button of the conditional deletion prompt receives the
-  pointer" (both widths; **expected failure**, see
+  pointer" (both widths; new; see
   [finding 2](#m211-finding-2-the-deletion-prompt-opens-under-the-sticky-tools))
 - **M20** "wrapped scores › both displayed copies of the boundary before a
   system-leading clef insert before it" (both widths)
@@ -604,8 +606,7 @@ Spec tests (Chromium and Firefox; "both widths" means 1440 × 1100 and
 - **M24** "on an oversized system a displayed slot inserts and reveals the
   clef; the following system keeps its own slots" (both widths; new)
 - **M25** "150% CSS zoom: the displayed slot receives the pointer, shows the
-  ghost and inserts F4 before n1 once" (both widths; **expected failure in
-  Firefox**, see
+  ghost and inserts F4 before n1 once" (both widths; see
   [finding 1](#m211-finding-1-firefox-150-css-zoom-pointer-conversion))
 - **M26** "150% page zoom › the displayed slot receives the pointer, shows the
   ghost and inserts F4 before n1 once" (320 × 733 at device pixel ratio 1.5;
@@ -613,33 +614,33 @@ Spec tests (Chromium and Firefox; "both widths" means 1440 × 1100 and
 
 | #   | Legacy scenario (lines)                                                                                                                                                                                                                                                                                | Coverage                                                                                                                                                                                                                                                                                                                                                          |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | C/F × lines 1–4 × both modes × both widths: arm, Keep pitches is the default, choose the mode, hover a slot: ghost type and line, caret at `slot.x`, ghost `pointer-events="none"`; hover edits nothing (351–390)                                                                                      | M1. The slot is the displayed gap between n0 and n1, and the caret must lie inside it (see "Expected targets"). Stronger: the score owns the point, and nothing is saved on hover.                                                                                                                                                                                |
-| 2   | No insertion form (`[aria-label="Clef insertion boundary"]` absent) (358–363)                                                                                                                                                                                                                          | M11: the Selected clef group has no combobox, which is the current contract (no global clef picker or boundary dropdown). The superseded form-first control name itself is not looked for.                                                                                                                                                                        |
-| 3   | One click inserts with no dialog; one clef named with its type and line (391–399)                                                                                                                                                                                                                      | M1, with the saved clef, its anchors and the derived and rendered order.                                                                                                                                                                                                                                                                                          |
-| 4   | n0 unchanged; n1 and n2 move by the ADR offset under Keep pitches, stay under Keep note positions (400–406)                                                                                                                                                                                            | M1, exact saved positions and rendered steps for every note. Exhaustive pairs and policies: `clef-changes.test.ts` "effective passage transformations" and `graphical-clef-placement.test.ts` (both policies).                                                                                                                                                    |
-| 5   | Tool stays armed; Ctrl+Z / Ctrl+Shift+Z exact; no dialog; Escape returns to Select (407–428)                                                                                                                                                                                                           | M1. Stronger: focus returns to the score, the ghost clears, the saved document is restored exactly by Undo and Redo.                                                                                                                                                                                                                                              |
-| 6   | Keep note positions persists across C, F, C tools and three affected insertions without a dialog (429–459)                                                                                                                                                                                             | M2, with the exact final order and unchanged positions.                                                                                                                                                                                                                                                                                                           |
-| 7   | Seven boundaries around C1, D1, D2, C2 at one neume boundary insert at the matching place in the rendered order (460–508)                                                                                                                                                                              | M3 (eight displayed gaps, including n1 \| n2), each checked against the authored order and the saved anchors. Every slot and reanchoring rule: `clef-changes.test.ts` "splits and reanchors mixed events at every insertion slot", `graphical-clef-placement.test.ts` "preserves every mixed semantic slot through preview and commit".                           |
-| 8   | Wrapped score: the boundary before the system-leading clef C inserts a second clef (509–532)                                                                                                                                                                                                           | M20, at both displayed copies (end of system 0 and before C on system 1), each inserting before C. Stronger: exact order, score focus and the inserted glyph revealed.                                                                                                                                                                                            |
-| 9   | Selected clef group; Edit clef change; draft selects change only the preview; committed ink unchanged; Cancel restores ink and focus (533–553)                                                                                                                                                         | M11. Stronger: the clef's accessible name reports the draft, a Pitch handling change, Tab and Shift+Tab keep the draft pending, nothing is saved, and the mode persists after Cancel.                                                                                                                                                                             |
-| 10  | ArrowDown on a selected clef opens the draft; Keep note positions; Apply without a dialog keeps ink; focus on the clef (554–568)                                                                                                                                                                       | M12 (arrow entry), M13 (Apply with Keep note positions).                                                                                                                                                                                                                                                                                                          |
-| 11  | Per mode: the shared mode is shown for a selected clef and enabled during a draft; Apply moves only the edited passage (n1, n2 by 60 units under Keep pitches); exact Undo/Redo (569–624)                                                                                                              | M13, with the saved positions and the later clef bounding the passage.                                                                                                                                                                                                                                                                                            |
-| 12  | A draft away and back then Apply adds no history (625–633)                                                                                                                                                                                                                                             | M13 (one Undo returns to the original).                                                                                                                                                                                                                                                                                                                           |
-| 13  | The mode persists into the C clef tool (634–640)                                                                                                                                                                                                                                                       | M13.                                                                                                                                                                                                                                                                                                                                                              |
-| 14  | Delete clef change asks "Choose pitch preservation"; Cancel leaves the notes; page contained (641–652)                                                                                                                                                                                                 | M13 (asks; mode controls disabled; Cancel closes the prompt and changes nothing). The driver never asserted that its Cancel click closed the prompt; in Firefox that click landed on the sticky tools (finding 2). M16 and M17 cover the deletion outcomes.                                                                                                       |
-| 15  | Hover outside the band shows no ghost and a click there inserts nothing; switching to Punctum removes the ghost (653–670)                                                                                                                                                                              | M9, with nothing saved.                                                                                                                                                                                                                                                                                                                                           |
-| 16  | Dirty lyric draft (Ky) through arming, an affected insertion, an edit draft, Escape from the lyric field, re-arming and Escape (671–710)                                                                                                                                                               | M18. Stronger: the draft stays uncommitted and the committed clef line is checked.                                                                                                                                                                                                                                                                                |
-| 17  | Arrow drafts for both modes × pointer/keyboard selection: focus kept, draft line, preview 24 units per line (0.001), committed ink unchanged, Left/Right inert, Apply, n1 by 48 units under Keep pitches, n2 under the later clef unchanged, Undo/Redo, Up Up Escape cancels with focus kept (711–828) | M12 (both widths), with the saved positions and nothing saved before Apply.                                                                                                                                                                                                                                                                                       |
-| 18  | A line change reflows only after Apply; focus kept; Undo restores the systems (829–864)                                                                                                                                                                                                                | M14. Stronger: neume IDs are unchanged.                                                                                                                                                                                                                                                                                                                           |
-| 19  | Roving toolbar End and ArrowLeft to F then C; Enter (Chromium) or pointer (Firefox) arms C; Tab to Place clef with keyboard; Enter; End, ArrowDown twice gives line 1; Enter inserts; score focus kept (865–915)                                                                                       | M5, with native Enter in both browsers. Stronger: the caret is past the last neume, nothing is saved before Enter, and the saved clef is trailing on line 1. The palette's tool order is `editor-toolbar.spec.ts` and the palette Vitest tests.                                                                                                                   |
-| 20  | I inserts the remembered neume, not a clef (916–928)                                                                                                                                                                                                                                                   | M8, with the saved kind `podatus`.                                                                                                                                                                                                                                                                                                                                |
-| 21  | Radio ArrowRight selects Keep note positions; keyboard insertion keeps noteheads (929–949)                                                                                                                                                                                                             | M6. Stronger: the clef is inserted before n1, so n1 and n2 are affected notes.                                                                                                                                                                                                                                                                                    |
-| 22  | A synthetic `click` with `detail: 2` inserts nothing more (950–954)                                                                                                                                                                                                                                    | M7, with a native double click (one clef, one history entry) and a held Enter (key repeat). Vitest: `graphical-clef-placement.test.ts` "commits trailing/redundant placements directly".                                                                                                                                                                          |
-| 23  | Unsafe Keep pitches insertion: no dialog, no clef, mode unchanged, status mentions overflow; Keep note positions then inserts (955–982)                                                                                                                                                                | M10. Stronger: nothing saved, the tool stays armed, and one history entry for the retry.                                                                                                                                                                                                                                                                          |
-| 24  | Unsafe Apply: the draft and its overflow status stay; the clef's label reports draft line 4; committed path unchanged; Keep note positions then applies (983–1033)                                                                                                                                     | M15, with the saved document and no silent fallback.                                                                                                                                                                                                                                                                                                              |
-| 25  | 150% CSS zoom on `main`, both widths: F tool, Keep note positions, hover the slot before n1 on line 4, click: one clef, before n1, F on line 4 (1034–1058)                                                                                                                                             | M25 at the displayed target, which fails in Firefox (finding 1), and M26 for emulated page zoom. The known intermittent failure at this step is investigated [below](#m211-the-legacy-firefox-150-zoom-intermittency).                                                                                                                                            |
-| 26  | Custos matrix (15 guide positions × both widths): position, path and ink against the production layout, ledger count and run geometry, inert ledgers, canvas containment (1059–1114)                                                                                                                   | M22 against the documented ledger rules (custos-ledgers.md) and placement invariants: one mid-staff guide between n0 and the new clef at the ADR position, ink reaching that position inside its music band and the canvas, ledger count and run y/height/16-unit width overhanging the glyph, inert group. The exact path identity is `custos-geometry.test.ts`. |
-| 27  | Approximate excerpt: guides 0, 7, 8; one ledger run; page contained (1115–1167)                                                                                                                                                                                                                        | M23.                                                                                                                                                                                                                                                                                                                                                              |
+| 1   | C/F × lines 1–4 × both modes × both widths: arm, Keep pitches is the default, choose the mode, hover a slot: ghost type and line, caret at `slot.x`, ghost `pointer-events="none"`; hover edits nothing (373–412)                                                                                      | M1. The slot is the displayed gap between n0 and n1, and the caret must lie inside it (see "Expected targets"). Stronger: the score owns the point, and nothing is saved on hover.                                                                                                                                                                                |
+| 2   | No insertion form (`[aria-label="Clef insertion boundary"]` absent) (380–385)                                                                                                                                                                                                                          | M11: the Selected clef group has no combobox, which is the current contract (no global clef picker or boundary dropdown). The superseded form-first control name itself is not looked for.                                                                                                                                                                        |
+| 3   | One click inserts with no dialog; one clef named with its type and line (413–421)                                                                                                                                                                                                                      | M1, with the saved clef, its anchors and the derived and rendered order.                                                                                                                                                                                                                                                                                          |
+| 4   | n0 unchanged; n1 and n2 move by the ADR offset under Keep pitches, stay under Keep note positions (422–428)                                                                                                                                                                                            | M1, exact saved positions and rendered steps for every note. Exhaustive pairs and policies: `clef-changes.test.ts` "effective passage transformations" and `graphical-clef-placement.test.ts` (both policies).                                                                                                                                                    |
+| 5   | Tool stays armed; Ctrl+Z / Ctrl+Shift+Z exact; no dialog; Escape returns to Select (429–450)                                                                                                                                                                                                           | M1. Stronger: focus returns to the score, the ghost clears, the saved document is restored exactly by Undo and Redo.                                                                                                                                                                                                                                              |
+| 6   | Keep note positions persists across C, F, C tools and three affected insertions without a dialog (451–481)                                                                                                                                                                                             | M2, with the exact final order and unchanged positions.                                                                                                                                                                                                                                                                                                           |
+| 7   | Seven boundaries around C1, D1, D2, C2 at one neume boundary insert at the matching place in the rendered order (482–530)                                                                                                                                                                              | M3 (eight displayed gaps, including n1 \| n2), each checked against the authored order and the saved anchors. Every slot and reanchoring rule: `clef-changes.test.ts` "splits and reanchors mixed events at every insertion slot", `graphical-clef-placement.test.ts` "preserves every mixed semantic slot through preview and commit".                           |
+| 8   | Wrapped score: the boundary before the system-leading clef C inserts a second clef (531–554)                                                                                                                                                                                                           | M20, at both displayed copies (end of system 0 and before C on system 1), each inserting before C. Stronger: exact order, score focus and the inserted glyph revealed.                                                                                                                                                                                            |
+| 9   | Selected clef group; Edit clef change; draft selects change only the preview; committed ink unchanged; Cancel restores ink and focus (555–575)                                                                                                                                                         | M11. Stronger: the clef's accessible name reports the draft, a Pitch handling change, Tab and Shift+Tab keep the draft pending, nothing is saved, and the mode persists after Cancel.                                                                                                                                                                             |
+| 10  | ArrowDown on a selected clef opens the draft; Keep note positions; Apply without a dialog keeps ink; focus on the clef (576–590)                                                                                                                                                                       | M12 (arrow entry), M13 (Apply with Keep note positions).                                                                                                                                                                                                                                                                                                          |
+| 11  | Per mode: the shared mode is shown for a selected clef and enabled during a draft; Apply moves only the edited passage (n1, n2 by 60 units under Keep pitches); exact Undo/Redo (591–646)                                                                                                              | M13, with the saved positions and the later clef bounding the passage.                                                                                                                                                                                                                                                                                            |
+| 12  | A draft away and back then Apply adds no history (647–655)                                                                                                                                                                                                                                             | M13 (one Undo returns to the original).                                                                                                                                                                                                                                                                                                                           |
+| 13  | The mode persists into the C clef tool (656–662)                                                                                                                                                                                                                                                       | M13.                                                                                                                                                                                                                                                                                                                                                              |
+| 14  | Delete clef change asks "Choose pitch preservation"; Cancel leaves the notes; page contained (663–674)                                                                                                                                                                                                 | M13 (asks; mode controls disabled; Cancel closes the prompt and changes nothing). The driver never asserted that its Cancel click closed the prompt; in Firefox that click landed on the sticky tools (finding 2). M16 and M17 cover the deletion outcomes.                                                                                                       |
+| 15  | Hover outside the band shows no ghost and a click there inserts nothing; switching to Punctum removes the ghost (675–692)                                                                                                                                                                              | M9, with nothing saved.                                                                                                                                                                                                                                                                                                                                           |
+| 16  | Dirty lyric draft (Ky) through arming, an affected insertion, an edit draft, Escape from the lyric field, re-arming and Escape (693–732)                                                                                                                                                               | M18. Stronger: the draft stays uncommitted and the committed clef line is checked.                                                                                                                                                                                                                                                                                |
+| 17  | Arrow drafts for both modes × pointer/keyboard selection: focus kept, draft line, preview 24 units per line (0.001), committed ink unchanged, Left/Right inert, Apply, n1 by 48 units under Keep pitches, n2 under the later clef unchanged, Undo/Redo, Up Up Escape cancels with focus kept (733–850) | M12 (both widths), with the saved positions and nothing saved before Apply.                                                                                                                                                                                                                                                                                       |
+| 18  | A line change reflows only after Apply; focus kept; Undo restores the systems (851–886)                                                                                                                                                                                                                | M14. Stronger: neume IDs are unchanged.                                                                                                                                                                                                                                                                                                                           |
+| 19  | Roving toolbar End and ArrowLeft to F then C; Enter (Chromium) or pointer (Firefox) arms C; Tab to Place clef with keyboard; Enter; End, ArrowDown twice gives line 1; Enter inserts; score focus kept (887–937)                                                                                       | M5, with native Enter in both browsers. Stronger: the caret is past the last neume, nothing is saved before Enter, and the saved clef is trailing on line 1. The palette's tool order is `editor-toolbar.spec.ts` and the palette Vitest tests.                                                                                                                   |
+| 20  | I inserts the remembered neume, not a clef (938–950)                                                                                                                                                                                                                                                   | M8, with the saved kind `podatus`.                                                                                                                                                                                                                                                                                                                                |
+| 21  | Radio ArrowRight selects Keep note positions; keyboard insertion keeps noteheads (951–971)                                                                                                                                                                                                             | M6. Stronger: the clef is inserted before n1, so n1 and n2 are affected notes.                                                                                                                                                                                                                                                                                    |
+| 22  | A synthetic `click` with `detail: 2` inserts nothing more (972–976)                                                                                                                                                                                                                                    | M7, with a native double click (one clef, one history entry) and a held Enter (key repeat). Vitest: `graphical-clef-placement.test.ts` "commits trailing/redundant placements directly".                                                                                                                                                                          |
+| 23  | Unsafe Keep pitches insertion: no dialog, no clef, mode unchanged, status mentions overflow; Keep note positions then inserts (977–1004)                                                                                                                                                               | M10. Stronger: nothing saved, the tool stays armed, and one history entry for the retry.                                                                                                                                                                                                                                                                          |
+| 24  | Unsafe Apply: the draft and its overflow status stay; the clef's label reports draft line 4; committed path unchanged; Keep note positions then applies (1005–1055)                                                                                                                                    | M15, with the saved document and no silent fallback.                                                                                                                                                                                                                                                                                                              |
+| 25  | 150% CSS zoom on `main`, both widths: F tool, Keep note positions, hover the slot before n1 on line 4, click: one clef, before n1, F on line 4 (1056–1092)                                                                                                                                             | M25 at the displayed target (finding 1, fixed by PR #143), and M26 for emulated page zoom. The known intermittent failure at this step is investigated [below](#m211-the-legacy-firefox-150-zoom-intermittency).                                                                                                                                                  |
+| 26  | Custos matrix (15 guide positions × both widths): position, path and ink against the production layout, ledger count and run geometry, inert ledgers, canvas containment (1093–1148)                                                                                                                   | M22 against the documented ledger rules (custos-ledgers.md) and placement invariants: one mid-staff guide between n0 and the new clef at the ADR position, ink reaching that position inside its music band and the canvas, ledger count and run y/height/16-unit width overhanging the glyph, inert group. The exact path identity is `custos-geometry.test.ts`. |
+| 27  | Approximate excerpt: guides 0, 7, 8; one ledger run; page contained (1149–1201)                                                                                                                                                                                                                        | M23.                                                                                                                                                                                                                                                                                                                                                              |
 | 28  | Review screenshots throughout                                                                                                                                                                                                                                                                          | **Removal A**.                                                                                                                                                                                                                                                                                                                                                    |
 | 29  | Transport, `scrollIntoView` with a page-scroll fallback, `data-test-button` marking, fixed 100 ms pauses                                                                                                                                                                                               | **Removal B**.                                                                                                                                                                                                                                                                                                                                                    |
 
@@ -672,16 +673,18 @@ referenced clef is removed").
 
 ### Browser support
 
-| Browser  | Legacy driver                                                                | Playwright spec                                                    |
-| -------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Chromium | supported (CDP), including keyboard HTML activation                          | supported                                                          |
-| Firefox  | supported (BiDi); two HTML activations by pointer; intermittent at 150% zoom | supported, keyboard HTML activation included; M25 expected failure |
+| Browser  | Legacy driver                                                                | Playwright spec                              |
+| -------- | ---------------------------------------------------------------------------- | -------------------------------------------- |
+| Chromium | supported (CDP), including keyboard HTML activation                          | supported                                    |
+| Firefox  | supported (BiDi); two HTML activations by pointer; intermittent at 150% zoom | supported, keyboard HTML activation included |
 
 ### M2.11 finding 1: Firefox 150% CSS-zoom pointer conversion
 
-**Status: product defect, tracked in
-[#139](https://github.com/OceanOSdev/gregorian-chant-editor/issues/139)** (owner
-decision, 2026-11-30). No production change was made here.
+**Status: product defect, fixed by PR #143** (owner decision, 2026-11-30).
+[#139](https://github.com/OceanOSdev/gregorian-chant-editor/issues/139)
+stays open for the separate legacy scroll-timing intermittent (its finding 2,
+[below](#m211-the-legacy-firefox-150-zoom-intermittency)). No production
+change was made here. The observations below are from before the fix.
 
 On `3432bb5`, Playwright 1.65.1 Firefox 159 (headless), with
 `main.style.zoom = '1.5'` at 1440 × 1100 and 320 × 1100, the SVG
@@ -719,17 +722,18 @@ zoom keeps rects and transforms in one frame, and the emulated 150% page zoom
 compensate for CSS zoom with `currentCSSZoom`; pointer conversion does not.
 The owner chose option 1 (treat it as a product defect, fixed in its own
 `fix:` PR) over treating CSS-zoomed pointer placement in Firefox as an
-unsupported emulation condition. Until #139 is fixed, M25 asserts the full
-contract and is temporarily marked `test.fail()` in Firefox only, so a fix or
-a browser change is reported as an unexpected pass.
+unsupported emulation condition. Until PR #143, M25 asserted the full
+contract and was temporarily marked `test.fail()` in Firefox only; it is now
+an ordinary test in both browsers.
 Evidence (trace, screenshots, probe) was preserved outside the repository
 before later runs.
 
 ### M2.11 finding 2: the deletion prompt opens under the sticky tools
 
-**Status: product defect, tracked in
-[#140](https://github.com/OceanOSdev/gregorian-chant-editor/issues/140)** (owner
-decision, 2026-11-30). No production change was made here.
+**Status: product defect, fixed by PR #142**
+([#140](https://github.com/OceanOSdev/gregorian-chant-editor/issues/140),
+closed; owner decision, 2026-11-30). No production change was made here. The
+observations below are from before the fix.
 
 The conditional deletion prompt (`.clef-dialog`, a fixed modal with
 `z-index: 20`) opens at 20% of the viewport height, inside the area of the
@@ -742,7 +746,8 @@ and 320px, and a native click on Cancel times out because a palette button
 intercepts it. Whether the prompt is covered depends on layout and scroll
 (with a shorter score, Chromium at 1440px exposed the buttons). Focus moves
 to Preserve melody and Tab is trapped, so the keyboard path works; M13, M16
-and M17 use it. M19 asserts the pointer contract and is marked `test.fail()`.
+and M17 use it. M19 asserts the pointer contract; it was marked `test.fail()`
+until PR #142 and is now an ordinary test.
 The same component renders the accidental-removal confirmation.
 
 The legacy driver did not detect this: its Cancel click in Firefox landed on
@@ -797,8 +802,14 @@ gap and line, requires that the score owns that point, that the ghost shows
 the line with its caret inside the gap, and, through `pressAtDisplayedSlot`,
 that the displayed target has not moved and the ghost still shows the line
 immediately before pressing; then one F4 before n1 is saved and one Undo
-removes it. In Firefox M25 fails deterministically for finding 1 (40 of 40
-expected failures across the repeat runs below), never intermittently.
+removes it. Before PR #143, M25 failed deterministically in Firefox for
+finding 1 (40 of 40 expected failures across the repeat runs below), never
+intermittently. Since PR #143 it passes; the targeted repeats are in the
+[recovery results](#m211b-recovery-onto-06c7159). PR #143 also corrected the
+driver's target (see the
+[issue #139 record](#issue-139-css-zoom-target-correction-2026-12-01)); the
+scroll-timing race itself is unresolved, and the spec's pre-press check
+would report it as a failure rather than retry.
 Observation only, not shown to be reachable by a user: a ghost stays
 displayed when the page scrolls under a stationary pointer until the next
 pointer move.
@@ -812,14 +823,14 @@ All on `3432bb5` plus this branch's test-only changes; Playwright 1.65.1
   Chromium pass (122.3 s) and Firefox pass (136.8 s); `clefs` Firefox
   unsupported. Then 12 more Firefox `mid-score-clefs` runs: 11 pass, 1 fail
   (above).
-- New specs, both browsers: 82 tests per browser (14 in `clefs.spec.ts`, 68
+- New specs, both browsers: 82 tests per browser (16 in `clefs.spec.ts`, 66
   in `mid-score-clefs.spec.ts`), of which M19 (both widths, both browsers)
-  and M25 (both widths, Firefox) are expected failures.
+  and M25 (both widths, Firefox) were expected failures.
 - `--repeat-each=10`, both specs, both browsers, final helper: **1,640
-  expected results, 0 unexpected, 0 flaky** (10.4 min): Chromium 800 passed
-  - 20 expected failures (M19); Firefox 780 passed + 40 expected failures (M19,
-    M25). An earlier repeat-10 before the final helper change was identical
-    (1,640/1,640).
+  expected results, 0 unexpected, 0 flaky** (10.4 min): Chromium 800
+  passed and 20 expected failures (M19); Firefox 780 passed and 40 expected
+  failures (M19, M25). An earlier repeat-10 before the final helper change
+  was identical (1,640/1,640).
 - Full suite (`npm run test:e2e`): 806 passed (including the 6 expected
   failures), 2 skipped (the existing Chromium-only IME tests in Firefox), 0
   failed, 4.4 min. The issue #127 double-click test passed in this run.
@@ -827,10 +838,60 @@ All on `3432bb5` plus this branch's test-only changes; Playwright 1.65.1
   tests), `npm run build`, `git diff --check` and `npm run test:verify-runner`
   (28 tests) passed.
 
+### M2.11B recovery onto `06c7159`
+
+The two M2.11B commits were cherry-picked unchanged from the preserved
+branch onto `06c7159` (after PRs #142 and #143). The only conflict was this
+README, where both the issue #139 record and this section were kept. The
+crosswalk's driver line ranges were remapped to the driver at `06c7159`,
+which PR #143 lengthened by 34 lines. Then M19's and M25's `test.fail()`
+markers were removed. Same toolchain as above; retries are 0 throughout.
+
+- M19 and M25, both widths, both browsers, as ordinary tests: 8 of 8 passed.
+- Targeted repeats: M25 `--repeat-each=25`, **100 of 100 passed** (25 per
+  width per browser, 50 in Firefox); M19 `--repeat-each=10`, **40 of 40
+  passed**. 0 flaky.
+- `mid-score-clefs.spec.ts`, both browsers: 132 of 132 passed (66 per
+  browser).
+- Full suite (`npm run test:e2e`): 858 passed, 2 skipped (the Chromium-only
+  IME tests in Firefox), 0 failed, 0 flaky, 4.6 min.
+- `npm run format:check`, `npm run lint`, `npm test` (119 files, 2,719
+  tests), `npm run build`, `git diff --check` and `npm run test:verify-runner`
+  (28 tests) passed.
+- Legacy, same revision (reused, not rerun): PR #143 ran `mid-score-clefs`
+  once in each browser at `fcaf722` after its target correction, and both
+  passed. The tree of `fcaf722` is identical to `06c7159`, and this branch
+  changes only tests and documentation.
+
+How the evidence meets the [M2 gate](../../plans/playwright-m2-migration.md):
+the repeat-10 above (1,640 results, 0 unexpected, 0 flaky) still stands
+for every test except M19 and M25. Their tests and the helper are
+unchanged, and the product changes since then are confined to the
+prompt's stacking order (PR #142) and pointer conversion under CSS zoom
+(PR #143). Without CSS zoom, the conversion returns the reported screen
+matrix unchanged (`client-to-svg-point.test.ts`), so pointer input in
+M1–M18, M20–M24 and M26 converts exactly as before. The stacking change
+only decides what paints over the prompt; M13, M16 and M17 reach the prompt
+by keyboard. The complete spec and the full suite pass once on the new base.
+M19 and M25, whose expectations changed, have the new targeted repeats.
+Their deterministic pre-fix failures (in the final repeat-10: M19 20 of 20
+in each browser, M25 20 of 20 in Firefox) serve as the negative control:
+the same tests failed on a revision before the known fixes.
+
+M19 and M25 overlap with the regression tests added by the fixes:
+`clef-confirmation-dialog.spec.ts` ("deletion prompt › … every button
+receives the pointer; a native click on Cancel closes it with no commit")
+and `pointer-conversion.spec.ts` ("150% CSS zoom at {1440, 320}px › an F
+clef placed at the painted line-4 target …"). Both are kept here pending an
+owner decision.
+
 ### M2.11 negative controls
 
-Each control was a temporary one-line change, run against the named tests in
-Chromium, then discarded with `git checkout` (verified clean):
+Each control was a temporary one-line change on `3432bb5`, run against the
+named tests in Chromium, then discarded with `git checkout` (verified clean).
+The `ScoreSvg.tsx` control predates PR #143's conversion; that PR's own
+tests (`client-to-svg-point.test.ts`, `pointer-conversion.spec.ts`) now own
+the conversion contract:
 
 | Control (temporary change)                                                 | Detected by                                   | Result        |
 | -------------------------------------------------------------------------- | --------------------------------------------- | ------------- |
@@ -849,16 +910,17 @@ Chromium, then discarded with `git checkout` (verified clean):
 A first ledger control (`ledgerCount(position + 2)` for the glyph offset only)
 was ineffective: it moves the glyph 3 units inside its 16-unit run without
 changing the rendered ledgers, so it was replaced by the two custos controls
-above. The expected failures M19 and M25 (Firefox) are themselves standing
-detections of findings 2 and 1.
+above. Until PRs #142 and #143, the expected failures M19 and M25 (Firefox)
+were standing detections of findings 2 and 1.
 
 ### Smoke candidate (proposal only)
 
 Hosted smoke stays at 10 per browser; nothing is tagged. Candidate: M2 at
 1440px, "the shared Pitch handling mode persists across C/F tool switches and
 consecutive affected insertions": real palette clef tools, the Pitch handling
-radio, three displayed-slot pointer insertions with ghosts and exact saved
-order and pitches, no prompt, no CSS zoom. In the final repeat-10 it passed
+radio after each C/F/C switch, three displayed-slot pointer insertions
+before n1 with ghosts, the exact saved order and unchanged staff positions,
+no prompt, no CSS zoom. In the final repeat-10 it passed
 10/10 per browser, median 2.0 s (max 2.5 s) in Chromium and 3.4 s (max 3.6 s)
 in Firefox. M1 F/Keep pitches at 1440px adds Undo/Redo but takes 3.9 s / 5.8 s
 for four lines.
