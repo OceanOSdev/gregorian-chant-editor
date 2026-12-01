@@ -500,8 +500,9 @@ const committedPath = (page: Page, id: string) =>
   authoredClef(page, id).locator('.score__clef-ink').getAttribute('d');
 
 // Answer the conditional deletion prompt with its native keyboard path:
-// it opens with focus on its first button and traps Tab. Its buttons do
-// not all receive the pointer (see the prompt pointer test below).
+// it opens with focus on its first button and traps Tab. Keyboard use is
+// intentional; the buttons also receive the pointer since PR #142, which
+// clef-confirmation-dialog.spec.ts covers.
 async function answerPrompt(page: Page, name: string) {
   const choice = pitchDialog(page).getByRole('button', { name, exact: true });
   for (let i = 0; i < 4; i++) {
