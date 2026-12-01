@@ -380,9 +380,24 @@ and tests must be updated deliberately.
 
 ### Pointer conversion and system hit testing
 
-`ScoreSvg` converts browser client coordinates through the inverse
-`getScreenCTM()` transform into score-absolute SVG coordinates. Invalid
-transforms or non-finite results produce no point.
+`ScoreSvg` converts browser client coordinates into score-absolute SVG
+coordinates through the inverse of the score's painted client-from-SVG
+transform. Invalid transforms or non-finite results produce no point.
+
+That transform is the score's `getScreenCTM()`, corrected for CSS `zoom`
+(issue #139). Event client coordinates, painting, client rects and hit
+testing all include the effective zoom (`Element.currentCSSZoom`). Firefox's
+`getScreenCTM()` keeps the correct translation but leaves the zoom out of the
+linear part; Chromium's includes it. The two readings differ in mapped size
+by exactly the zoom, so `paintedScreenMatrix`
+(`src/editor/rendering/client-to-svg-point.ts`) compares the extent the
+reported matrix gives the `viewBox` with the score's painted client box. When
+the painted box is nearer to the zoomed extent, it scales the linear part by
+the zoom and keeps the translation. This is exact for any affine ancestor
+transform, including rotation and skew, under scrolling and nested zoom. Real
+browser (page) zoom is not CSS zoom (`currentCSSZoom` is 1), so the reported
+matrix is used unchanged, as it is in engines without `currentCSSZoom`.
+Clef, division and neume placement share this conversion.
 
 The canonical graphical resolver accepts a point only when it belongs to
 exactly one rendered system, using each system's measured `y` and `height`
