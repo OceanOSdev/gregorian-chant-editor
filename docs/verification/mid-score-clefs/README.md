@@ -470,9 +470,14 @@ targets a clef `<g>`.
 
 ## Playwright migration (M2.11)
 
-Status: **proposed; awaiting owner review.** The driver is **not retired**
-yet: it stays in the runner manifest, with its known issue, until the owner
-accepts this crosswalk, its removals and the two findings below. Under the
+Status: **M2.11B, pending.** The owner provisionally approved this
+crosswalk and its removals on 2026-11-30 and classified both findings below
+as product defects ([#139](https://github.com/OceanOSdev/gregorian-chant-editor/issues/139)
+and [#140](https://github.com/OceanOSdev/gregorian-chant-editor/issues/140)),
+to be fixed in separate PRs. The driver stays in the runner manifest, with
+its known issue, until those fixes turn M19 and M25 into ordinary passing
+tests and the owner authorizes retirement. The initial clef driver was
+retired separately in M2.11A. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
 `browser-check.mjs` maps to a test in
 [`tests/e2e/mid-score-clefs.spec.ts`](../../../tests/e2e/mid-score-clefs.spec.ts),
@@ -651,8 +656,9 @@ referenced clef is removed").
 
 ### M2.11 finding 1: Firefox 150% CSS-zoom pointer conversion
 
-**Status: reported to the owner at the M2.11 checkpoint; classification
-pending.** No production change was made.
+**Status: product defect, tracked in
+[#139](https://github.com/OceanOSdev/gregorian-chant-editor/issues/139)** (owner
+decision, 2026-11-30). No production change was made here.
 
 On `3432bb5`, Playwright 1.65.1 Firefox 159 (headless), with
 `main.style.zoom = '1.5'` at 1440 × 1100 and 320 × 1100, the SVG
@@ -688,25 +694,19 @@ zoom ([playback guide](../../playback.md#follow-scrolling)). Real browser
 zoom keeps rects and transforms in one frame, and the emulated 150% page zoom
 (M26) passes in both browsers. Issue #112 and the focus reveal already
 compensate for CSS zoom with `currentCSSZoom`; pointer conversion does not.
-Options for the owner:
-
-1. Treat it as a product defect: a separate `fix:` PR would convert pointer
-   coordinates consistently under CSS zoom (for example from client rects, or
-   by compensating with `currentCSSZoom` where `getScreenCTM()` omits it), and
-   M25 drops its `test.fail()`.
-2. Treat CSS-zoomed pointer placement in Firefox as an unsupported emulation
-   condition: keep M25 for Chromium only with a recorded browser limit, and
-   rely on M26 (page zoom) in both browsers.
-
-Until decided, M25 asserts the full contract and is marked `test.fail()` in
-Firefox only, so a fix or a browser change is reported as an unexpected pass.
+The owner chose option 1 (treat it as a product defect, fixed in its own
+`fix:` PR) over treating CSS-zoomed pointer placement in Firefox as an
+unsupported emulation condition. Until #139 is fixed, M25 asserts the full
+contract and is temporarily marked `test.fail()` in Firefox only, so a fix or
+a browser change is reported as an unexpected pass.
 Evidence (trace, screenshots, probe) was preserved outside the repository
 before later runs.
 
 ### M2.11 finding 2: the deletion prompt opens under the sticky tools
 
-**Status: reported to the owner at the M2.11 checkpoint as a product defect;
-no production change was made.**
+**Status: product defect, tracked in
+[#140](https://github.com/OceanOSdev/gregorian-chant-editor/issues/140)** (owner
+decision, 2026-11-30). No production change was made here.
 
 The conditional deletion prompt (`.clef-dialog`, a fixed modal with
 `z-index: 20`) opens at 20% of the viewport height, inside the area of the
