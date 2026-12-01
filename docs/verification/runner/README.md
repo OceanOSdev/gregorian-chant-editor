@@ -51,7 +51,7 @@ both` for a final regression run.
   `lyric-spacing-selection-cue`; the preset became `audio-playback` alone.
   The runner itself stays until M2.17.
 - An unknown ID or preset, a driver with no requested browser (for example
-  `--driver vowel-alignment --browser firefox`), or an empty selection exits
+  `--driver clefs --browser firefox`), or an empty selection exits
   with status 2 before launching anything.
 
 ## Execution and isolation
