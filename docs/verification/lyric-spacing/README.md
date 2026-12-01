@@ -1,5 +1,12 @@
 # Stage 4B implementation verification
 
+> **Drivers retired in Playwright M2.10A.** `browser-check.mjs` and
+> `selection-cue-firefox.mjs` were deleted after the owner accepted their
+> [crosswalks](#playwright-migration-m210). Driver commands and results below
+> are historical; recover the scripts with
+> `git show 956aae7:docs/verification/lyric-spacing/browser-check.mjs` and
+> `git show 956aae7:docs/verification/lyric-spacing/selection-cue-firefox.mjs`.
+
 Stage 4B is implemented for owner review under Proposed ADR 0010. ADR 0005
 remains Accepted. This record reports checks of this implementation, not final
 Stage 4D cross-browser or editorial acceptance.
@@ -170,13 +177,16 @@ zoom.
 
 ## Playwright migration (M2.10)
 
-Status: **proposed; neither driver is retired.** This record holds two
+Status: **accepted and retired.** The owner approved both crosswalks and
+their removals (L1–L3, C-A–C-C) on 2026-11-30, with S9 required to exercise
+a genuinely different loaded face; both drivers were removed from the runner
+manifest and deleted. This record holds two
 crosswalks, one per runner entry: `lyric-spacing` (`browser-check.mjs`,
 Chromium only) and `lyric-spacing-selection-cue` (`selection-cue-firefox.mjs`,
 Firefox only). Both map to
 [`tests/e2e/lyric-spacing.spec.ts`](../../../tests/e2e/lyric-spacing.spec.ts),
 which runs on the development fixture in **Chromium and Firefox**, to Vitest,
-or to a proposed removal. It reuses `dev-fixture.ts`, `lyrics.ts`,
+or to a justified removal. It reuses `dev-fixture.ts`, `lyrics.ts`,
 `palette.ts` (`clickNote`, `noteProperties`, `primary`, `staffPoint`,
 `savedDocument`), `preview-document.ts` and `score.ts`, and adds three helpers
 to `lyrics.ts`, for later lyric and word-composition specs: `lyricSystems`
@@ -286,7 +296,7 @@ selected syllable, and the selection background stays only on the selected
 syllable. The detailed colours and caption are C15 in
 `continuous-lyrics.spec.ts` (M2.9).
 
-### Proposed removals
+### Removals (accepted)
 
 - **L1. Screenshots and `CHANT_BASELINE`.** Human-review aids and a
   before-implementation capture mode for PR #44, written to a temporary

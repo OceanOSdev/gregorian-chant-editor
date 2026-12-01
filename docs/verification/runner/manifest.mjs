@@ -24,24 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'vowel-alignment',
-    script: 'vowel-alignment/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium'],
-  },
-  {
-    id: 'lyric-spacing',
-    script: 'lyric-spacing/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium'],
-  },
-  {
-    id: 'lyric-spacing-selection-cue',
-    script: 'lyric-spacing/selection-cue-firefox.mjs',
-    server: 'dev',
-    browsers: ['firefox'],
-  },
-  {
     id: 'word-composition',
     script: 'word-composition/browser-check.mjs',
     server: 'dev',
@@ -125,16 +107,15 @@ export const DRIVERS = [
 ];
 
 // Presets name driver IDs; each is paired with every requested browser it
-// supports. The smoke preset is small and fast: dev-fixture lyric editing in
-// Chromium (vowel-alignment, CDP only) and a real production preview driver
-// with storage clearing in each requested browser (audio-playback: Audio 1
-// playback on a bundled score, the last preview driver scheduled to retire,
-// M2.15). There is deliberately no Firefox dev-fixture job: contiguous-
-// selection held that role until it was retired to Playwright in M2.6, and
-// cross-browser interaction smoke coverage now belongs to the hosted
-// Playwright `@smoke` job (npm run test:e2e:smoke).
+// supports. The smoke preset is small and fast: one real production preview
+// driver with storage clearing in each requested browser (audio-playback:
+// Audio 1 playback on a bundled score, the last preview driver scheduled to
+// retire, M2.15). There is deliberately no dev-fixture job: vowel-alignment
+// held the Chromium role until M2.10A retired it, and contiguous-selection
+// the Firefox role until M2.6. Interaction smoke coverage in both browsers
+// is the hosted Playwright `@smoke` job (npm run test:e2e:smoke).
 export const PRESETS = {
-  smoke: ['vowel-alignment', 'audio-playback'],
+  smoke: ['audio-playback'],
   full: DRIVERS.map((driver) => driver.id),
 };
 

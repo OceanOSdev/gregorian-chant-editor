@@ -1,5 +1,10 @@
 # Stage 4A vowel alignment verification
 
+> **Driver retired in Playwright M2.10A.** `browser-check.mjs` was deleted
+> after the owner accepted its [crosswalk](#playwright-migration-m210). Driver
+> commands and results below are historical; recover the script with
+> `git show 956aae7:docs/verification/vowel-alignment/browser-check.mjs`.
+
 Run Vite (`npm run dev`) and Chromium with debugging port 9230, then run:
 
 ```sh
@@ -68,11 +73,13 @@ down, so lyrics remain small. Lyric collisions/clearance and hyphens are pending
 
 ## Playwright migration (M2.10)
 
-Status: **proposed; the driver is not retired.** This crosswalk awaits owner
-review under the [M2 plan](../../plans/playwright-m2-migration.md). Each
+Status: **accepted and retired.** The owner approved this crosswalk and its
+removals (R1 and R2) on 2026-11-30; the driver was removed from the runner
+manifest and the legacy smoke preset, and deleted. Under the
+[M2 plan](../../plans/playwright-m2-migration.md), each
 scenario in `browser-check.mjs` maps below to a test in
 [`tests/e2e/vowel-alignment.spec.ts`](../../../tests/e2e/vowel-alignment.spec.ts),
-to Vitest, or to a proposed removal. The spec runs on the development fixture
+to Vitest, or to a justified removal. The spec runs on the development fixture
 in **Chromium and Firefox**; the driver ran in Chromium only. It reuses
 `dev-fixture.ts`, `lyrics.ts` (fixture syllables, lyric locators, native lyric
 clicks that first close note properties), `preview-document.ts` (language,
@@ -130,7 +137,7 @@ Spec tests (all at 1440 × 1100 unless stated):
 | 14  | 320px Latin, language round trip, manual range; contours unchanged (317–328)                                                | V8. Stronger: the alignment controls are inside the window.                                                                                                                                                                       |
 | 15  | Screenshots `latin-automatic` … `narrow-latin-manual` (181, 189, 225, 229, 308, 312, 330)                                   | Removal R2.                                                                                                                                                                                                                       |
 
-### Proposed removals
+### Removals (accepted)
 
 - **R1. Exact note markup after Undo** (line 192). The driver compared each
   note's `innerHTML`. V2 compares the musical contours and exact lyric

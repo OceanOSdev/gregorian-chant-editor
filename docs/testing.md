@@ -383,6 +383,13 @@ M2.9 retired the `continuous-lyrics` and `lyric-move` drivers; see the
 [continuous lyrics record](verification/continuous-lyrics/README.md#playwright-migration-m29),
 which also holds the shared results and negative controls, and the
 [lyric move record](verification/lyric-move/README.md#playwright-migration-m29).
+M2.10A retired the `vowel-alignment`, `lyric-spacing` and
+`lyric-spacing-selection-cue` drivers; see the
+[vowel alignment record](verification/vowel-alignment/README.md#playwright-migration-m210)
+and the
+[lyric spacing record](verification/lyric-spacing/README.md#playwright-migration-m210),
+which holds both lyric-spacing crosswalks, the shared results and the
+negative controls. The legacy smoke preset is now `audio-playback` alone.
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -485,8 +492,8 @@ committed.
 
 ### Limits
 
-The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8
-and M2.9.
+The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
+M2.9 and M2.10A.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -542,6 +549,17 @@ and consult the owning record for feature-specific assertions and manual checks.
   rejections, drafts, history and padded destination hit testing for seven
   kinds), in Chromium and Firefox at 1440px and 320px. The legacy drivers
   were retired in M2.9.
+- Lyrics B (part A): [vowel alignment](verification/vowel-alignment/README.md)
+  and [lyric spacing and the selected-syllable cue](verification/lyric-spacing/README.md):
+  `lyric-alignment.test.ts`, `update-lyric-alignment.test.ts`,
+  `lyric-spacing.test.ts`, `lyric-focus-cue.test.ts` and
+  `position-note-toolbar.test.ts`, plus `tests/e2e/vowel-alignment.spec.ts`
+  (measured vowel anchors, language and manual ranges, focus versus
+  selection, drafts, Greek graphemes, 320px) and `lyric-spacing.spec.ts`
+  (advance and painted clearance, reflow and history, font invalidation and
+  an alternate face, later-system placement, oversized canvases and local
+  scrolling, and the selection cue at 1440px, 320px and 150% CSS zoom), in
+  Chromium and Firefox. The legacy drivers were retired in M2.10A.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

@@ -182,6 +182,10 @@ listed in the [testing guide](../testing.md#playwright-end-to-end-tests-m1-pilot
 and the [verification index](../verification/README.md). M2.9 (Lyrics A)
 retires `continuous-lyrics` and `lyric-move`, both now run in Chromium and
 Firefox, and adds the lyric-entry workflow to hosted smoke (9 per browser).
+M2.10 (Lyrics B) is split into two PRs. M2.10A retires `vowel-alignment`,
+`lyric-spacing` and `lyric-spacing-selection-cue`, now run in Chromium and
+Firefox, and reduces the legacy smoke preset to `audio-playback`; hosted
+smoke stays at 9 per browser. M2.10B retires `word-composition`.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
