@@ -262,38 +262,44 @@ test.describe('Kyrie XI melisma flat', () => {
   );
 
   for (const width of [1440, 320]) {
-    test(`a native click selects the first melisma flat, then the adjacent note, at ${width}px`, async ({
-      page,
-    }) => {
-      const { document } = JSON.parse(await readFile(kyrieUrl, 'utf8')) as {
-        document: {
-          neumes: { id: string; notes: { id: string }[] }[];
-          accidentals: { id: string; placement: { noteId: string } }[];
+    test(
+      `a native click selects the first melisma flat, then the adjacent note, at ${width}px`,
+      {
+        // Hosted CI smoke: accidental and compact-note selection through the
+        // sticky tools at 1440px (docs/testing.md).
+        tag: width === 1440 ? ['@smoke'] : [],
+      },
+      async ({ page }) => {
+        const { document } = JSON.parse(await readFile(kyrieUrl, 'utf8')) as {
+          document: {
+            neumes: { id: string; notes: { id: string }[] }[];
+            accidentals: { id: string; placement: { noteId: string } }[];
+          };
         };
-      };
-      const flat = document.accidentals[0];
-      const at = document.neumes.findIndex((n) =>
-        n.notes.some((note) => note.id === flat.placement.noteId),
-      );
-      const adjacent = document.neumes[at + 1].notes[0].id;
+        const flat = document.accidentals[0];
+        const at = document.neumes.findIndex((n) =>
+          n.notes.some((note) => note.id === flat.placement.noteId),
+        );
+        const adjacent = document.neumes[at + 1].notes[0].id;
 
-      await page.setViewportSize({ width, height: 1100 });
-      await mountDocument(page, document);
-      const accidental = page.locator(`[data-accidental-id="${flat.id}"]`);
-      // Playwright scrolls the target clear of the sticky tools before it
-      // presses, and fails if anything else would receive the click.
-      await accidental.locator('.score__accidental-target').click();
-      await expect(accidental).toHaveAttribute('aria-pressed', 'true');
+        await page.setViewportSize({ width, height: 1100 });
+        await mountDocument(page, document);
+        const accidental = page.locator(`[data-accidental-id="${flat.id}"]`);
+        // Playwright scrolls the target clear of the sticky tools before it
+        // presses, and fails if anything else would receive the click.
+        await accidental.locator('.score__accidental-target').click();
+        await expect(accidental).toHaveAttribute('aria-pressed', 'true');
 
-      const closePanel = page.getByRole('button', {
-        name: 'Close note properties',
-      });
-      if (await closePanel.isVisible()) await closePanel.click();
-      const note = page.locator(`[data-note-id="${adjacent}"]`);
-      await note.locator('.score__note-hit-target').click();
-      await expect(note).toHaveAttribute('aria-pressed', 'true');
-      await expect(accidental).toHaveAttribute('aria-pressed', 'false');
-    });
+        const closePanel = page.getByRole('button', {
+          name: 'Close note properties',
+        });
+        if (await closePanel.isVisible()) await closePanel.click();
+        const note = page.locator(`[data-note-id="${adjacent}"]`);
+        await note.locator('.score__note-hit-target').click();
+        await expect(note).toHaveAttribute('aria-pressed', 'true');
+        await expect(accidental).toHaveAttribute('aria-pressed', 'false');
+      },
+    );
   }
 });
 
