@@ -392,4 +392,17 @@ filed.
 **Hosted smoke.** No M2.10A test is tagged `@smoke`; the hosted selection
 stays at 9 per browser.
 
-FINAL_HEAD_PLACEHOLDER
+**Verified on the M2.10A branch after retirement** (`19e1130`; the
+following commit records only these results). Same production code:
+
+- `npm run format:check`, `lint`, `test` (118 files, 2,703 tests), `build`,
+  `git diff --check` and `test:verify-runner` (28 tests) passed. The full
+  preset selects 25 runnable and 1 unsupported pair (`clefs` in Firefox)
+  from 13 drivers.
+- The legacy smoke preset with `--browser both` ran `audio-playback` alone
+  and passed in Chromium (8.7s) and Firefox (10.6s).
+- `vowel-alignment.spec.ts` and `lyric-spacing.spec.ts` with
+  `--repeat-each=10` in both projects: 540 passed, 0 failed, 0 flaky.
+- The full `npm run test:e2e` passed: 608 passed, 2 skipped (the existing
+  Firefox IME skips).
+- The hosted smoke selection lists 9 tests per project (18 in total).
