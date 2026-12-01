@@ -35,7 +35,7 @@ describe('parseCliArgs', () => {
       '--browser',
       'both',
       '--driver',
-      'clefs,neume-ledger-lines',
+      'dynamic-vertical-layout,neume-ledger-lines',
       '--driver',
       'audio-playback',
       '-j',
@@ -43,7 +43,7 @@ describe('parseCliArgs', () => {
     ]);
     assert.deepEqual(options.browsers, ['chromium', 'firefox']);
     assert.deepEqual(options.driverIds, [
-      'clefs',
+      'dynamic-vertical-layout',
       'neume-ledger-lines',
       'audio-playback',
     ]);
@@ -57,7 +57,7 @@ describe('parseCliArgs', () => {
       ['--concurrency', '0'],
       ['--concurrency', '1.5'],
       ['--job-timeout', 'soon'],
-      ['--driver', 'clefs', '--preset', 'full'],
+      ['--driver', 'audio-playback', '--preset', 'full'],
       ['--unknown'],
       ['positional'],
     ]) {
@@ -77,6 +77,14 @@ describe('parseCliArgs', () => {
     });
   });
 });
+
+// A synthetic Chromium-only driver for the unsupported-pair rules.
+const chromiumOnly = {
+  id: 'chromium-only',
+  script: 'chromium-only.mjs',
+  server: 'dev',
+  browsers: ['chromium'],
+};
 
 describe('selectJobs', () => {
   it('selects explicit drivers in every requested supported browser', () => {
@@ -102,13 +110,18 @@ describe('selectJobs', () => {
       () => selectJobs(parseCliArgs(['--driver', 'nope'])),
       /Unknown driver ID\(s\): nope/,
     );
+    // No single-browser driver remains after M2.11A, so synthetic ones are
+    // used for the unsupported-pair rules.
     assert.throws(
       () =>
-        selectJobs(parseCliArgs(['--driver', 'clefs', '--browser', 'firefox'])),
+        selectJobs(
+          parseCliArgs(['--driver', 'chromium-only', '--browser', 'firefox']),
+          [...DRIVERS, chromiumOnly],
+          PRESETS,
+        ),
       /does not support firefox/,
     );
-    // A Firefox-only driver is not silently run in Chromium by default. No
-    // Firefox-only driver remains after M2.10A, so a synthetic one is used.
+    // A Firefox-only driver is not silently run in Chromium by default.
     const firefoxOnly = {
       id: 'firefox-only',
       script: 'firefox-only.mjs',
@@ -134,13 +147,15 @@ describe('selectJobs', () => {
     const selection = selectJobs(
       parseCliArgs([
         '--driver',
-        'clefs,neume-ledger-lines',
+        'chromium-only,neume-ledger-lines',
         '--browser',
         'both',
       ]),
+      [...DRIVERS, chromiumOnly],
+      PRESETS,
     );
     assert.deepEqual(pairs(selection), [
-      'clefs:chromium',
+      'chromium-only:chromium',
       'neume-ledger-lines:chromium',
       'neume-ledger-lines:firefox',
     ]);
@@ -148,7 +163,7 @@ describe('selectJobs', () => {
       selection.unsupported.map(
         ({ driver, browser }) => `${driver.id}:${browser}`,
       ),
-      ['clefs:firefox'],
+      ['chromium-only:firefox'],
     );
   });
 
@@ -174,9 +189,10 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    assert.equal(DRIVERS.length, 12);
-    assert.equal(selection.runnable.length, 23);
-    assert.equal(selection.unsupported.length, 1);
+    // After M2.11A every remaining driver supports both browsers.
+    assert.equal(DRIVERS.length, 11);
+    assert.equal(selection.runnable.length, 22);
+    assert.equal(selection.unsupported.length, 0);
   });
 
   // After M2.10A the legacy smoke preset is the production preview driver

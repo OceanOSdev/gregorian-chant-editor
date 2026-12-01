@@ -24,12 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'clefs',
-    script: 'clefs/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium'],
-  },
-  {
     id: 'mid-score-clefs',
     script: 'mid-score-clefs/browser-check.mjs',
     server: 'dev',
