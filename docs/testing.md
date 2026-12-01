@@ -403,8 +403,11 @@ results and the negative controls.
 M2.11A retired the Chromium-only `clefs` driver; `tests/e2e/clefs.spec.ts`
 covers the required initial clef in Chromium and Firefox; see the
 [initial clef record](verification/clefs/README.md#playwright-migration-m211a).
-Every remaining runner driver supports both browsers. The `mid-score-clefs`
-migration is M2.11B.
+Every remaining runner driver supports both browsers. M2.11B retired
+`mid-score-clefs`; `tests/e2e/mid-score-clefs.spec.ts` covers mid-score clefs
+and custodes in Chromium and Firefox; see the
+[mid-score clef record](verification/mid-score-clefs/README.md#playwright-migration-m211).
+No dev-fixture driver remains in the runner.
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -509,7 +512,7 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9, M2.10A, M2.10B and M2.11A.
+M2.9, M2.10A, M2.10B, M2.11A and M2.11B.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -596,6 +599,17 @@ and consult the owning record for feature-specific assertions and manual checks.
   selection, modifier and Delete guards; history; dirty lyric drafts; empty
   scores and placement ownership), in Chromium and Firefox at 1440px and
   320px. The legacy driver was retired in M2.11A.
+- [Mid-score clefs and custodes](verification/mid-score-clefs/README.md):
+  `clef-changes.test.ts`, `graphical-clef-placement.test.ts`,
+  `clef-transactions.test.ts`, `clef-review-boundaries.test.ts` and
+  `custos-geometry.test.ts`, plus `tests/e2e/mid-score-clefs.spec.ts`
+  (displayed-slot pointer and keyboard insertion with both Pitch handling
+  modes, the shared mode, every mixed slot, empty and division-only scores,
+  staged edits and arrow drafts, reflow on Apply, unsafe rejection,
+  conditional deletion, dirty lyric drafts, wrapped and oversized systems,
+  custos guides and ledgers, and 150% page zoom), in Chromium and Firefox at
+  1440px and 320px. The prompt's pointer contract and placement under CSS
+  zoom are in the two entries below. The legacy driver was retired in M2.11B.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the
