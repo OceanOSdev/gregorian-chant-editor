@@ -195,16 +195,17 @@ A second group selects the first Kyrie XI melisma flat by native click, then
 the adjacent note. On `6baa5e3` (before the outline change) all 28 compact
 tests fail on "outline is not clipped", so the test detects the old behaviour.
 
-**Recommended next action** (done in M2.10B: the full port kept these tests
-unchanged as W1 and W2, added W3–W16, replaced all five assumptions with the
-documented contracts and retired the driver; see the
-[crosswalk](../word-composition/README.md#issue-123-assumptions) and its
-negative controls NC6–NC9, of which NC9 is inconclusive and the native
-version contract stays with named Vitest tests). In M2.10, port the driver on
-this basis and drop the five assumptions in its crosswalk: the clip requirement on the outline
-(twice), the unscrolled accidental click, Firefox `scrollIntoView` on an SVG
-group, and fixed native versions. The `intra-syllable-grouping/browser-review.mjs`
-module belongs to that migration.
+**M2.10B closeout.** M2.10B completed the migration and retired the
+`word-composition` driver. The spec also covers the shared
+`intra-syllable-grouping/browser-review.mjs` review the driver called; that
+script is kept for the M2.16 audit. The tests above
+were kept unchanged as W1 and W2, and W3–W16 were added. All five outdated
+assumptions (the outline clip requirement twice, the unscrolled accidental
+click, Firefox `scrollIntoView` on an SVG group, and the fixed native version)
+were replaced with the documented contracts. See the
+[accepted crosswalk](../word-composition/README.md#issue-123-assumptions) and
+its negative controls NC6–NC9. NC9 is inconclusive, and the native version
+contract stays with named Vitest tests.
 
 ## Note modifiers
 
