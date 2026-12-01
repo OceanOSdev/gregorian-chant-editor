@@ -37,7 +37,7 @@ describe('parseCliArgs', () => {
       '--driver',
       'clefs,word-composition',
       '--driver',
-      'vowel-alignment',
+      'audio-playback',
       '-j',
       '1',
     ]);
@@ -45,7 +45,7 @@ describe('parseCliArgs', () => {
     assert.deepEqual(options.driverIds, [
       'clefs',
       'word-composition',
-      'vowel-alignment',
+      'audio-playback',
     ]);
     assert.equal(options.preset, null);
     assert.equal(options.concurrency, 1);
@@ -104,15 +104,24 @@ describe('selectJobs', () => {
     );
     assert.throws(
       () =>
-        selectJobs(
-          parseCliArgs(['--driver', 'vowel-alignment', '--browser', 'firefox']),
-        ),
+        selectJobs(parseCliArgs(['--driver', 'clefs', '--browser', 'firefox'])),
       /does not support firefox/,
     );
-    // The Firefox-only cue is not silently run in Chromium by default.
+    // A Firefox-only driver is not silently run in Chromium by default. No
+    // Firefox-only driver remains after M2.10A, so a synthetic one is used.
+    const firefoxOnly = {
+      id: 'firefox-only',
+      script: 'firefox-only.mjs',
+      server: 'dev',
+      browsers: ['firefox'],
+    };
     assert.throws(
       () =>
-        selectJobs(parseCliArgs(['--driver', 'lyric-spacing-selection-cue'])),
+        selectJobs(
+          parseCliArgs(['--driver', 'firefox-only']),
+          [...DRIVERS, firefoxOnly],
+          PRESETS,
+        ),
       /supports firefox only/,
     );
     assert.throws(
@@ -123,15 +132,10 @@ describe('selectJobs', () => {
 
   it('reports unsupported pairs in a multi-browser request without failing', () => {
     const selection = selectJobs(
-      parseCliArgs([
-        '--driver',
-        'vowel-alignment,word-composition',
-        '--browser',
-        'both',
-      ]),
+      parseCliArgs(['--driver', 'clefs,word-composition', '--browser', 'both']),
     );
     assert.deepEqual(pairs(selection), [
-      'vowel-alignment:chromium',
+      'clefs:chromium',
       'word-composition:chromium',
       'word-composition:firefox',
     ]);
@@ -139,7 +143,7 @@ describe('selectJobs', () => {
       selection.unsupported.map(
         ({ driver, browser }) => `${driver.id}:${browser}`,
       ),
-      ['vowel-alignment:firefox'],
+      ['clefs:firefox'],
     );
   });
 
@@ -165,49 +169,33 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    assert.equal(selection.runnable.length, 28);
-    assert.equal(selection.unsupported.length, 4);
+    assert.equal(DRIVERS.length, 13);
+    assert.equal(selection.runnable.length, 25);
+    assert.equal(selection.unsupported.length, 1);
   });
 
-  // After M2.6 the legacy smoke preset has no Firefox dev-fixture job;
-  // cross-browser interaction smoke coverage is the hosted Playwright job.
-  it('smoke runs the dev fixture in Chromium and the production preview in both browsers', () => {
+  // After M2.10A the legacy smoke preset is the production preview driver
+  // alone, in each requested browser. Interaction smoke coverage in both
+  // browsers is the hosted Playwright job.
+  it('smoke runs only the production preview driver, in each requested browser', () => {
     const chromium = selectJobs(parseCliArgs(['--browser', 'chromium']));
-    assert.deepEqual(pairs(chromium), [
-      'vowel-alignment:chromium',
-      'audio-playback:chromium',
-    ]);
+    assert.deepEqual(pairs(chromium), ['audio-playback:chromium']);
     assert.deepEqual(
       chromium.runnable.map(({ driver }) => driver.server),
-      ['dev', 'preview'],
+      ['preview'],
     );
     assert.deepEqual(chromium.unsupported, []);
 
-    // Firefox gets only the preview job; the CDP-only lyric driver is
-    // reported as unsupported, not invented and not an error.
     const firefox = selectJobs(parseCliArgs(['--browser', 'firefox']));
     assert.deepEqual(pairs(firefox), ['audio-playback:firefox']);
-    assert.deepEqual(
-      firefox.runnable.map(({ driver }) => driver.server),
-      ['preview'],
-    );
-    assert.deepEqual(
-      firefox.unsupported.map(
-        ({ driver, browser }) => `${driver.id}:${browser}`,
-      ),
-      ['vowel-alignment:firefox'],
-    );
+    assert.deepEqual(firefox.unsupported, []);
 
     const both = selectJobs(parseCliArgs(['--browser', 'both']));
     assert.deepEqual(pairs(both), [
-      'vowel-alignment:chromium',
       'audio-playback:chromium',
       'audio-playback:firefox',
     ]);
-    assert.deepEqual(
-      both.unsupported.map(({ driver, browser }) => `${driver.id}:${browser}`),
-      ['vowel-alignment:firefox'],
-    );
+    assert.deepEqual(both.unsupported, []);
   });
 });
 

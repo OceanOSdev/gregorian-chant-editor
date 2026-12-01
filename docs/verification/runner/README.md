@@ -33,12 +33,10 @@ both` for a final regression run.
 - `--browser chromium|firefox|both` (default `chromium`). Each selected driver
   runs once per requested browser it implements; other combinations are
   reported as `unsupported`. CDP-only drivers never run in Firefox.
-- `smoke`: `vowel-alignment` (dev-fixture lyrics, Chromium only) and
-  `audio-playback` (production preview, storage-clearing, both). `full`:
-  every manifest driver. `--browser both` runs the dev fixture in Chromium and
-  the production preview in both browsers, and reports
-  `vowel-alignment:firefox` as unsupported. There is deliberately no Firefox
-  dev-fixture job. The `divisions` driver held that role until M2.1, then
+- `smoke`: `audio-playback` (production preview, storage-clearing) in each
+  requested browser. `full`: every manifest driver. There is deliberately no
+  dev-fixture job. `vowel-alignment` held the Chromium role until M2.10A
+  retired it. For Firefox, the `divisions` driver held that role until M2.1, then
   `contiguous-selection` until M2.6, when it was retired to Playwright with its
   fixed-delay failure ([#131](https://github.com/OceanOSdev/gregorian-chant-editor/issues/131)).
   Cross-browser interaction smoke coverage is now the hosted Playwright
@@ -49,9 +47,11 @@ both` for a final regression run.
   `compound-directional-neumes` without changing the preset, and M2.8 retired
   `extended-scandicus-climacus` and `liquescent-notation`, also without
   changing it, as did M2.9 when it retired `continuous-lyrics` and
-  `lyric-move`. The runner itself stays until M2.17.
+  `lyric-move`. M2.10A retired `vowel-alignment`, `lyric-spacing` and
+  `lyric-spacing-selection-cue`; the preset became `audio-playback` alone.
+  The runner itself stays until M2.17.
 - An unknown ID or preset, a driver with no requested browser (for example
-  `--driver vowel-alignment --browser firefox`), or an empty selection exits
+  `--driver clefs --browser firefox`), or an empty selection exits
   with status 2 before launching anything.
 
 ## Execution and isolation

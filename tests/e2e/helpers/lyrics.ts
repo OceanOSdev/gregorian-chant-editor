@@ -157,3 +157,78 @@ export async function expectInputContained(page: Page) {
   expect(box.left).toBeGreaterThanOrEqual(0);
   expect(box.right).toBeLessThanOrEqual(box.width);
 }
+
+// Rendered lyric geometry by system, in score units (M2.10). For each lyric:
+// its typographic advance (the text-anchor-middle x ± half the computed text
+// length) and its painted glyph bounds (getBBox). Stage 4B distinguishes the
+// two: vowel alignment uses advances, clearance uses their union with ink.
+export interface RenderedLyric {
+  id: string;
+  x: number;
+  y: number;
+  advanceLeft: number;
+  advanceRight: number;
+  inkLeft: number;
+  inkRight: number;
+}
+export interface RenderedSystem {
+  index: number;
+  noteIds: string[];
+  lyrics: RenderedLyric[];
+}
+export const lyricSystems = (page: Page): Promise<RenderedSystem[]> =>
+  page.locator('[data-system-index]').evaluateAll((systems) =>
+    systems.map((system) => ({
+      index: Number(system.getAttribute('data-system-index')),
+      noteIds: [...system.querySelectorAll('[data-note-id]')].map(
+        (n) => n.getAttribute('data-note-id') ?? '',
+      ),
+      lyrics: [...system.querySelectorAll<SVGTextElement>('.score__lyric')].map(
+        (text) => {
+          const x = Number(text.getAttribute('x'));
+          const advance = text.getComputedTextLength();
+          const ink = text.getBBox();
+          return {
+            id: text.getAttribute('data-syllable-id') ?? '',
+            x,
+            y: Number(text.getAttribute('y')),
+            advanceLeft: x - advance / 2,
+            advanceRight: x + advance / 2,
+            inkLeft: ink.x,
+            inkRight: ink.x + ink.width,
+          };
+        },
+      ),
+    })),
+  );
+
+// Each pair of neighbouring lyrics on one system, with the gap between
+// their advances and between their painted glyphs.
+export const lyricGaps = (systems: RenderedSystem[]) =>
+  systems.flatMap((system) =>
+    system.lyrics.slice(1).map((after, i) => {
+      const before = system.lyrics[i];
+      return {
+        system: system.index,
+        before: before.id,
+        after: after.id,
+        advance: after.advanceLeft - before.advanceRight,
+        ink: after.inkLeft - before.inkRight,
+      };
+    }),
+  );
+
+// Stage 4B clearance: no two lyrics on a system overlap, by advance or by
+// painted glyphs (0.05 units of SVG rounding).
+export async function expectLyricsClear(page: Page, label = '') {
+  for (const gap of lyricGaps(await lyricSystems(page))) {
+    expect(
+      gap.advance,
+      `${label} advance overlap ${gap.before}/${gap.after}`,
+    ).toBeGreaterThanOrEqual(-0.05);
+    expect(
+      gap.ink,
+      `${label} painted overlap ${gap.before}/${gap.after}`,
+    ).toBeGreaterThanOrEqual(-0.05);
+  }
+}
