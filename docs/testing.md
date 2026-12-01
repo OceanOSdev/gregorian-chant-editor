@@ -612,6 +612,15 @@ and consult the owning record for feature-specific assertions and manual checks.
   in-viewport and target clearance at several zooms);
   `tests/e2e/css-zoom-toolbars.spec.ts` (issue #112; the legacy driver was
   retired in M2.5).
+- Pointer conversion under CSS zoom (issue #139):
+  `client-to-svg-point.test.ts` (zoom-omitting and zoom-including screen
+  matrices, rotation and skew, nested and sub-1 zoom, identity and invalid
+  inputs) and `tests/e2e/pointer-conversion.spec.ts`. In Chromium and Firefox,
+  the spec places an F clef and a Punctum at the painted line-4 target between
+  `n0` and `n1`. It covers 150% CSS zoom at 1440px and 320px, no zoom, a
+  rotated and skewed zoomed ancestor, nested zoom with a translated and scaled
+  score, and 150% page zoom. The target's client point is where the browser
+  paints a known SVG-local point, not a `getScreenCTM()` calculation.
 - [Score focus reparenting](verification/score-focus-reparenting/README.md):
   note and lyric focus across uncommanded reflow (readability M2);
   `tests/e2e/score-focus-reparenting.spec.ts` (the legacy driver was retired in

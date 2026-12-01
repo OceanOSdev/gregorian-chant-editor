@@ -467,3 +467,26 @@ evidence at 150% zoom, and for an instrumented comparison showing why this
 driver passes on the base although native `scrollIntoView` on a clef `<g>`
 fails there: its clicks almost never need scrolling, and none that do
 targets a clef `<g>`.
+
+## Issue #139 CSS-zoom target correction (2026-12-01)
+
+The 150% CSS-zoom step used to aim at `getScreenCTM()` applied to the
+intended slot and staff-line point. In Firefox that matrix omits CSS zoom
+(issue #139, finding 1), so the step never pointed at the painted slot. It
+passed only because the application converted the pointer back through the
+same matrix. PR #143 makes the application convert where the score is
+painted, so the step now targets the painted point too. `paintedScorePoint()`
+centres, in the window and score viewport, the client-rect centre of a
+momentary 0.5-unit marker at the intended SVG point. That is exact for any
+affine transform and independent of `getScreenCTM()`. The step keeps its
+assertions: an F ghost on line 4 at the slot's x, one clef inserted between
+`n0` and `n1`, and F on staff line 4. Before pressing, it re-measures the
+painted target and fails with "the painted target moved between hover and
+press" if it has moved. It is never retried. Other scenarios keep
+`scorePoint()`.
+
+That message classifies the separate, still unresolved Firefox intermittent
+(issue #139, finding 2): a native scroll correction landing between hover
+and press. This correction does not fix that intermittent, and a passing run
+does not establish a fix. After the change, one run in each browser passed
+(Chromium and Firefox, PR #143 follow-up).

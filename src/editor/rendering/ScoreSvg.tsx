@@ -49,6 +49,7 @@ import {
   type WrittenAccidentalActions,
 } from './NeumeControl';
 import { clampToBand, renderBandFor } from './render-band';
+import { clientToSvgPoint, paintedScreenMatrix } from './client-to-svg-point';
 
 export interface SvgPoint {
   x: number;
@@ -937,8 +938,10 @@ function SystemStaff({
 }
 
 /**
- * Converts browser client coordinates to score-absolute SVG coordinates.
- * A missing or non-invertible screen transform safely cancels interaction.
+ * Converts browser client coordinates to score-absolute SVG coordinates
+ * where the score is painted, correcting a screen transform that omits CSS
+ * zoom (issue #139). A missing or non-invertible screen transform safely
+ * cancels interaction.
  */
 function getLocalPoint(
   svg: SVGSVGElement,
@@ -951,15 +954,11 @@ function getLocalPoint(
     return null;
   }
 
-  try {
-    const localPoint = new DOMPoint(clientX, clientY).matrixTransform(
-      screenTransform.inverse(),
-    );
-
-    return Number.isFinite(localPoint.x) && Number.isFinite(localPoint.y)
-      ? { x: localPoint.x, y: localPoint.y }
-      : null;
-  } catch {
-    return null;
-  }
+  const matrix = paintedScreenMatrix(
+    screenTransform,
+    svg.viewBox.baseVal ?? { width: 0, height: 0 },
+    svg.getBoundingClientRect(),
+    svg.currentCSSZoom,
+  );
+  return clientToSvgPoint(matrix, clientX, clientY);
 }
