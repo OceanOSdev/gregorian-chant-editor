@@ -546,9 +546,15 @@ kbd {
   stroke-dasharray: 4 3;
 }
 
+/* The modal clef confirmation must paint, with its backdrop, above all other
+   positioned UI. No ancestor forms a stacking context, so it is ordered in
+   the root context against the sticky tools (30), the note/accidental panels
+   (20) and pinned playback (15). When the tools fall back to normal flow they
+   form no context, and their playback options panel (40) joins the root
+   context too, so the dialog ranks above that as well (issue #140). */
 .clef-dialog {
   position: fixed;
-  z-index: 20;
+  z-index: 50;
   inset: 20% auto auto 50%;
   transform: translateX(-50%);
   width: min(34rem, 90vw);

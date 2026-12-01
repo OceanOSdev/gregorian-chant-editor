@@ -764,6 +764,10 @@ returns to normal flow; it also does so when its measured height exceeds half
 the viewport (including wrapped or zoomed tools). Measured occupied toolbar bounds constrain score reveal
 and note/accidental contextual panels; no engraving or semantic state changes.
 Pitch handling and selected division/clef editing remain outside this region.
+The modal clef confirmation (pitch preservation or accidental removal) paints,
+with its backdrop, above this region and every other positioned editor panel,
+so its buttons receive native pointer presses wherever it overlaps the tools
+(issue #140).
 `EditorStickyToolbar` owns the region and its `data-too-tall` ResizeObserver;
 the palette and action bar are its children.
 

@@ -630,6 +630,12 @@ and consult the owning record for feature-specific assertions and manual checks.
   tasks) and `tests/e2e/pointer-activation.spec.ts` (both directions, syllable
   strip, touch, narrow, scrolled and interrupted presses); contract in
   [editor interactions](editor-interactions.md#focus).
+- Clef confirmation stacking (issue #140): `tests/e2e/clef-confirmation-dialog.spec.ts`
+  (the deletion and accidental-removal prompts over the sticky tools: pointer
+  ownership, native clicks with exact document and Undo/Redo outcomes, Tab
+  wrap and Escape) in Chromium and Firefox at 1440px and 320px, 150% CSS zoom
+  and emulated 150% page zoom; contract in
+  [editor interactions](editor-interactions.md#sticky-editing-tools).
 - [Sticky editor toolbar](verification/sticky-editor-toolbar.md): focused Kyrie XI,
   division split menu, focus visibility and contextual-toolbar regression evidence.
 
