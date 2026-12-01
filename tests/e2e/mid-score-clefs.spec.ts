@@ -55,7 +55,9 @@ import { frames, pageIsContained, revealCentered } from './helpers/score.ts';
 // docs/layout-and-rendering.md, "Measured clef events and custodes (Stage
 // 6B)" and "Graphical clef preview and edit overlay";
 // docs/verification/mid-score-clefs/custos-ledgers.md. Pure slot, transform,
-// transaction and custos geometry are in the clef Vitest suites.
+// transaction and custos geometry are in the clef Vitest suites. The
+// confirmation prompt's pointer contract is clef-confirmation-dialog.spec.ts
+// and placement under CSS zoom is pointer-conversion.spec.ts.
 test.use({ baseURL: devOrigin });
 
 const widths = [1440, 320] as const;
@@ -203,6 +205,14 @@ for (const width of widths)
     }
     const saved = await committedScore(page);
     expect(semanticOrder(saved)).toEqual(['n0', ...ids, 'n1', 'n2']);
+    expect(
+      saved.clefChanges.map(({ id, clef }) => ({ id, ...clef })),
+      'C4, F4, C4 under the inserted IDs',
+    ).toEqual([
+      { id: ids[0], type: 'c', staffLine: 4 },
+      { id: ids[1], type: 'f', staffLine: 4 },
+      { id: ids[2], type: 'c', staffLine: 4 },
+    ]);
     expect(positions(saved), 'Keep note positions leaves noteheads').toEqual(
       positions(chant),
     );
@@ -916,43 +926,6 @@ for (const width of widths)
     expect((await committedScore(page)).syllables).toEqual([]);
   });
 
-// Issue #140: the modal prompt paints above the sticky editor tools, so its
-// buttons receive the pointer as well as the keyboard (fixed by PR #142).
-for (const width of widths)
-  test(`at ${width}px every button of the conditional deletion prompt receives the pointer`, async ({
-    page,
-  }) => {
-    await mount(page, width, deletion());
-    await clickClef(authoredClef(page, 'X'));
-    await page.keyboard.press('Delete');
-    await expect(pitchDialog(page)).toBeVisible();
-    const owners = await pitchDialog(page)
-      .getByRole('button')
-      .evaluateAll((buttons) =>
-        buttons.map((b) => {
-          const r = b.getBoundingClientRect();
-          const hit = document.elementFromPoint(
-            r.x + r.width / 2,
-            r.y + r.height / 2,
-          );
-          return { name: b.textContent, owned: !!hit && b.contains(hit) };
-        }),
-      );
-    expect(owners.map((o) => o.name)).toEqual([
-      'Preserve melody',
-      'Preserve noteheads',
-      'Cancel clef change',
-    ]);
-    for (const owner of owners)
-      expect(owner.owned, `${owner.name} receives the pointer`).toBe(true);
-    // A native click on Cancel closes the prompt and changes nothing.
-    await pitchDialog(page)
-      .getByRole('button', { name: 'Cancel clef change' })
-      .click({ timeout: 2_000 });
-    await expect(pitchDialog(page)).toHaveCount(0);
-    expect(await savedScore(page)).toBe(null);
-  });
-
 test.describe('wrapped scores', () => {
   // n0…n10 | C(C4) n11…n21 | n22…n24: C leads system 1.
   const wrapped = (): ClefScore => ({
@@ -1243,38 +1216,6 @@ for (const width of widths)
     );
     expect(positions(saved)).toEqual(positions(chant));
     await expect(score(page)).toBeFocused();
-  });
-
-for (const width of widths)
-  test(`at ${width}px and 150% CSS zoom the displayed slot receives the pointer, shows the ghost and inserts F4 before n1 once`, async ({
-    page,
-  }) => {
-    // Issue #139: pointer conversion resolves the painted point under CSS
-    // zoom, although Firefox's getScreenCTM() omits that zoom (fixed by
-    // PR #143).
-    const chant = clefScore(3);
-    await mount(page, width, chant);
-    // Fixture setup: CSS zoom on the application, as in the legacy driver
-    // and the CSS-zoom record.
-    await page.evaluate(() => {
-      const main = document.querySelector('main');
-      if (main) main.style.zoom = '1.5';
-    });
-    await frames(page);
-    await arm(page, 'f');
-    await keepPositions(page).check();
-    const { point } = await hoverDisplayedSlot(page, 'f', betweenN0N1(4));
-    await pressAtDisplayedSlot(page, betweenN0N1(4), point);
-    await expect(authoredClefs(page)).toHaveCount(1);
-    const saved = await committedScore(page);
-    expect(saved.clefChanges).toMatchObject([
-      { clef: { type: 'f', staffLine: 4 }, beforeNeumeId: 'n1' },
-    ]);
-    expect(await renderedOrder(page)).toEqual(semanticOrder(saved));
-    await frames(page);
-    await expect(authoredClefs(page), 'inserted exactly once').toHaveCount(1);
-    await undo(page).click();
-    await expect(authoredClefs(page), 'one history entry').toHaveCount(0);
   });
 
 // Emulated 150% browser zoom of a 480 × 1100 window: the CSS viewport and
