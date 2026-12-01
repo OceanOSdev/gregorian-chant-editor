@@ -29,8 +29,10 @@ export const DRIVERS = [
     server: 'dev',
     browsers: ['chromium', 'firefox'],
     knownIssue:
-      'Firefox: intermittent, unresolved 150% zoom pointer-insertion failure ' +
-      '(Stage 9B-2 investigation). Run unchanged; a failure is reported, not waived.',
+      'Firefox 150% CSS zoom: intermittent, unresolved native scroll correction ' +
+      'between hover and press (issue #139 finding 2), reported as "the painted ' +
+      'target moved". Its getScreenCTM() target was corrected (finding 1). A ' +
+      'failure is reported, not waived.',
   },
   {
     id: 'neume-ledger-lines',

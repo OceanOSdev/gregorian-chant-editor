@@ -270,6 +270,25 @@ const scorePoint = async (x, y, scrollX) => {
     `(()=>{const p=new DOMPoint(${x},${y}).matrixTransform(document.querySelector('.score').getScreenCTM());window.scrollBy(0,p.y-innerHeight/2);const q=new DOMPoint(${x},${y}).matrixTransform(document.querySelector('.score').getScreenCTM());return {x:q.x,y:q.y}})()`,
   );
 };
+// Where the browser paints SVG-local point (x, y): the client-rect centre of
+// a momentary 0.5-unit marker, exact for any affine transform. Unlike
+// scorePoint(), it does not go through getScreenCTM(), which in Firefox omits
+// CSS zoom (issue #139). Used by the 150% CSS-zoom step.
+const paintedPoint = (x, y) =>
+  ev(
+    `(()=>{const s=document.querySelector('.score');const m=document.createElementNS('http://www.w3.org/2000/svg','rect');m.setAttribute('x',${x}-0.25);m.setAttribute('y',${y}-0.25);m.setAttribute('width',0.5);m.setAttribute('height',0.5);s.append(m);const r=m.getBoundingClientRect();m.remove();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`,
+  );
+const paintedScorePoint = async (x, y) => {
+  const first = await paintedPoint(x, y);
+  await ev(
+    `(()=>{const v=document.querySelector('.score-viewport');const f=v.getBoundingClientRect();v.scrollLeft+=${first.x}-(f.x+f.width/2);})()`,
+  );
+  await pause();
+  const across = await paintedPoint(x, y);
+  await ev(`window.scrollBy(0,${across.y}-innerHeight/2)`);
+  await pause();
+  return paintedPoint(x, y);
+};
 const pointClick = async (point) => {
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
     await send('Input.dispatchMouseEvent', {
@@ -314,9 +333,12 @@ const move = async (point) => {
   });
   await pause();
 };
-const hoverSlot = async (d, boundary, line) => {
+const hoverSlot = async (d, boundary, line, { painted = false } = {}) => {
   const { slot, system } = await boundarySlot(d, boundary);
-  const point = await scorePoint(slot.x, system.staffLines[line - 1].y, true);
+  const y = system.staffLines[line - 1].y;
+  const point = painted
+    ? await paintedScorePoint(slot.x, y)
+    : await scorePoint(slot.x, y, true);
   await move(point);
   const shown = await ev(
     `(()=>{const e=document.querySelector('.score__clef-placement-preview');return e?{type:e.dataset.clefType,line:Number(e.dataset.staffLine),x:Number(e.querySelector('line').getAttribute('x1')),pointer:e.getAttribute('pointer-events')}:null})()`,
@@ -1042,6 +1064,18 @@ try {
       fixture(3),
       { beforeNeumeId: 'n1', beforeDivisionId: null, beforeClefId: null },
       4,
+      { painted: true },
+    );
+    // Issue #139 finding 2 (unresolved): a native Firefox scroll correction
+    // can land between hover and press. Report it as such, never retry.
+    const { slot: pressSlot, system: pressSystem } = await boundarySlot(
+      fixture(3),
+      { beforeNeumeId: 'n1', beforeDivisionId: null, beforeClefId: null },
+    );
+    const now = await paintedPoint(pressSlot.x, pressSystem.staffLines[3].y);
+    assert.ok(
+      Math.hypot(now.x - point.x, now.y - point.y) < 0.5,
+      `150% CSS zoom ${width}px: the painted target moved between hover and press (issue #139 finding 2): hover ${JSON.stringify(point)}, press ${JSON.stringify(now)}`,
     );
     await pointClick(point);
     assert.equal(await dialog(), null);
