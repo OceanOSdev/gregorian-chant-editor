@@ -175,7 +175,7 @@ The job:
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
 3. Lists the selection and fails if either browser project has fewer than
-   nine `@smoke` tests (the current selection, since M2.9), so a project or
+   ten `@smoke` tests (the current selection, since M2.10B), so a project or
    a tagged test cannot be dropped silently. This is a count, not a check of
    which tests are tagged.
 4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
@@ -225,11 +225,15 @@ The `@smoke` tests, each in Chromium and Firefox:
   text, click commit, native Tab, a blocked invalid draft and Escape, checked
   against the exact saved anchors at 1440px (M2.9, the lyric-entry
   representative).
+- `word-composition.spec.ts`: on the bundled Kyrie XI, a native click selects
+  the first melisma flat through the sticky tools, then the adjacent compact
+  note, which deselects the flat, at 1440px (M2.10B, the issue #123
+  accidental and compact-note selection representative).
 
-That is nine tests per browser project: M2.3 started with four, M2.6 added
+That is ten tests per browser project: M2.3 started with four, M2.6 added
 two, M2.7 added the neume-palette placement test, M2.8 the
-real-transcription workflow and M2.9 the lyric-entry workflow. The CI count
-check follows this number.
+real-transcription workflow, M2.9 the lyric-entry workflow and M2.10B the
+Kyrie XI accidental selection. The CI count check follows this number.
 
 Selection rules: tag with `{ tag: '@smoke' }` only representative, fast tests
 that are not sensitive to fonts or to large geometry matrices, and none with a
@@ -390,13 +394,20 @@ and the
 [lyric spacing record](verification/lyric-spacing/README.md#playwright-migration-m210),
 which holds both lyric-spacing crosswalks, the shared results and the
 negative controls. The legacy smoke preset is now `audio-playback` alone.
+M2.10B retired the `word-composition` driver and, with it, the runner path to
+the shared `intra-syllable-grouping/browser-review.mjs`, which stays as a
+historical record until the M2.16 audit; see the
+[word composition record](verification/word-composition/README.md#playwright-migration-m210),
+which holds its crosswalk, the five corrected issue #123 assumptions, the
+results and the negative controls.
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
 M2.4 investigated the issue #123 driver failures with focused specs
 (`extended-scandicus-climacus`, `word-composition`, `note-modifiers`); see the
 [investigation record](verification/issue-123/README.md). M2.8 absorbed the
-`extended-scandicus-climacus` reproduction into the full port.
+`extended-scandicus-climacus` reproduction into the full port, and M2.10B the
+`word-composition` one; `note-modifiers` remains for M2.12.
 
 ### Layout and division of labour
 
@@ -493,7 +504,7 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9 and M2.10A.
+M2.9, M2.10A and M2.10B.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -560,6 +571,17 @@ and consult the owning record for feature-specific assertions and manual checks.
   an alternate face, later-system placement, oversized canvases and local
   scrolling, and the selection cue at 1440px, 320px and 150% CSS zoom), in
   Chromium and Firefox. The legacy drivers were retired in M2.10A.
+- Lyrics B (part B): [word composition](verification/word-composition/README.md)
+  and [Stage 9C intra-syllable spacing](verification/intra-syllable-grouping/README.md):
+  `word-composition.test.ts`, `word-corpus.test.ts`, `et-lux.test.ts`,
+  `intra-syllable-spacing.test.ts` and `neume-selection-bounds.test.ts`, plus
+  `tests/e2e/word-composition.spec.ts` (joining and conditional hyphens,
+  painted clearance, outgoing marks across systems, long melismas, oversized
+  text, compact pointer ownership with fitted unclipped outlines, native
+  constituent and accidental selection, intra-syllable gaps and barriers, the
+  bundled Kyrie XI, focus through reflow, exact history and division-slot
+  placement), in Chromium and Firefox at 1440px and 320px. The legacy driver
+  was retired in M2.10B.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

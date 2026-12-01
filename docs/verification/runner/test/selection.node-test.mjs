@@ -35,7 +35,7 @@ describe('parseCliArgs', () => {
       '--browser',
       'both',
       '--driver',
-      'clefs,word-composition',
+      'clefs,neume-ledger-lines',
       '--driver',
       'audio-playback',
       '-j',
@@ -44,7 +44,7 @@ describe('parseCliArgs', () => {
     assert.deepEqual(options.browsers, ['chromium', 'firefox']);
     assert.deepEqual(options.driverIds, [
       'clefs',
-      'word-composition',
+      'neume-ledger-lines',
       'audio-playback',
     ]);
     assert.equal(options.preset, null);
@@ -83,14 +83,14 @@ describe('selectJobs', () => {
     const selection = selectJobs(
       parseCliArgs([
         '--driver',
-        'word-composition,audio-playback',
+        'neume-ledger-lines,audio-playback',
         '--browser',
         'both',
       ]),
     );
     assert.deepEqual(pairs(selection), [
-      'word-composition:chromium',
-      'word-composition:firefox',
+      'neume-ledger-lines:chromium',
+      'neume-ledger-lines:firefox',
       'audio-playback:chromium',
       'audio-playback:firefox',
     ]);
@@ -132,12 +132,17 @@ describe('selectJobs', () => {
 
   it('reports unsupported pairs in a multi-browser request without failing', () => {
     const selection = selectJobs(
-      parseCliArgs(['--driver', 'clefs,word-composition', '--browser', 'both']),
+      parseCliArgs([
+        '--driver',
+        'clefs,neume-ledger-lines',
+        '--browser',
+        'both',
+      ]),
     );
     assert.deepEqual(pairs(selection), [
       'clefs:chromium',
-      'word-composition:chromium',
-      'word-composition:firefox',
+      'neume-ledger-lines:chromium',
+      'neume-ledger-lines:firefox',
     ]);
     assert.deepEqual(
       selection.unsupported.map(
@@ -169,8 +174,8 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    assert.equal(DRIVERS.length, 13);
-    assert.equal(selection.runnable.length, 25);
+    assert.equal(DRIVERS.length, 12);
+    assert.equal(selection.runnable.length, 23);
     assert.equal(selection.unsupported.length, 1);
   });
 

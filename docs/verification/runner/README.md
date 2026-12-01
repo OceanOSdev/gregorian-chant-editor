@@ -49,7 +49,9 @@ both` for a final regression run.
   changing it, as did M2.9 when it retired `continuous-lyrics` and
   `lyric-move`. M2.10A retired `vowel-alignment`, `lyric-spacing` and
   `lyric-spacing-selection-cue`; the preset became `audio-playback` alone.
-  The runner itself stays until M2.17.
+  M2.10B retired `word-composition` without changing it, leaving 12 drivers
+  (`full --browser both`: 23 runnable pairs and `clefs:firefox`
+  unsupported). The runner itself stays until M2.17.
 - An unknown ID or preset, a driver with no requested browser (for example
   `--driver clefs --browser firefox`), or an empty selection exits
   with status 2 before launching anything.
