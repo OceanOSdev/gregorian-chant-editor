@@ -185,7 +185,11 @@ Firefox, and adds the lyric-entry workflow to hosted smoke (9 per browser).
 M2.10 (Lyrics B) is split into two PRs. M2.10A retires `vowel-alignment`,
 `lyric-spacing` and `lyric-spacing-selection-cue`, now run in Chromium and
 Firefox, and reduces the legacy smoke preset to `audio-playback`; hosted
-smoke stays at 9 per browser. M2.10B retires `word-composition`.
+smoke stays at 9 per browser. M2.10B retires `word-composition`, now run in
+Chromium and Firefox with the five issue #123 assumptions corrected, and adds
+the Kyrie XI accidental selection to hosted smoke (10 per browser). The
+legacy runner keeps 12 drivers; issue #123 stays open for `note-modifiers`
+(M2.12).
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
@@ -345,7 +349,9 @@ a short usage note) or **delete as superseded**. Scripts to audit:
   `save-raster-evidence.py`;
 - `three-note-baseline.mjs`;
 - `note-shapes/storage-review*.mjs`, depending on the M2.13 decision;
-- `word-composition/corpus-browser.mjs` and its corpus `.ts` tools.
+- `word-composition/corpus-browser.mjs` and its corpus `.ts` tools;
+- `intra-syllable-grouping/browser-review.mjs`, without a runner caller since
+  M2.10B (its `fixtures.ts` is imported by Vitest and stays).
 
 Criteria: is the script still runnable against the current app, is it used
 for owner review of future engraving work, and does a maintained alternative

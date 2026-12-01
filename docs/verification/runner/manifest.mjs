@@ -24,12 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'word-composition',
-    script: 'word-composition/browser-check.mjs',
-    server: 'dev',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'clefs',
     script: 'clefs/browser-check.mjs',
     server: 'dev',

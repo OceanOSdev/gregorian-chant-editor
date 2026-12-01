@@ -1,5 +1,12 @@
 # Stage 4C implementation review
 
+> **Driver retired in Playwright M2.10B.** `browser-check.mjs` was deleted
+> after the owner accepted its [crosswalk](#playwright-migration-m210). Driver
+> commands and results below are historical; recover the script with
+> `git show 39974b1:docs/verification/word-composition/browser-check.mjs`.
+> Its imports `corpus-browser.mjs` and
+> `../intra-syllable-grouping/browser-review.mjs` were not deleted (M2.16).
+
 For the repeated-puncta et/lux case, see the [et investigation](et-lux-review.md).
 
 For the latest auditione comparison and review repairs, see the
@@ -135,16 +142,18 @@ does not establish a fix. Existing headless and manual acceptance limits remain.
 
 ## Playwright migration (M2.10)
 
-Status: **proposed; the driver is not retired.** The unchanged driver fails
-in both browsers ([issue #123](../issue-123/README.md#word-composition)); this
-crosswalk awaits owner review under the
-[M2 plan](../../plans/playwright-m2-migration.md). The runner entry
+Status: **accepted and retired.** The owner approved this crosswalk, its
+removals (W-A–W-D) and the negative-control evidence at the combined M2.10
+checkpoint, and M2.10B removed the driver from the runner manifest and
+deleted it, under the [M2 plan](../../plans/playwright-m2-migration.md). The
+unchanged driver had failed in both browsers
+([issue #123](../issue-123/README.md#word-composition)). The runner entry
 `word-composition` runs `browser-check.mjs`, which calls the shared
 [`intra-syllable-grouping/browser-review.mjs`](../intra-syllable-grouping/browser-review.mjs);
 both map below to
 [`tests/e2e/word-composition.spec.ts`](../../../tests/e2e/word-composition.spec.ts),
-to Vitest, or to a proposed removal. The spec runs on the development fixture
-in **Chromium and Firefox**, like the driver. Results, negative
+to Vitest, or to a justified removal. The spec runs on the development
+fixture in **Chromium and Firefox**, like the driver. Results, negative
 controls and findings are [below](#m210b-results-negative-controls-and-findings);
 the M2.10A drivers' are in the
 [lyric spacing record](../lyric-spacing/README.md#m210-results-negative-controls-and-browser-findings).
@@ -153,7 +162,9 @@ the M2.10A drivers' are in the
 tests (W1) and two Kyrie XI flat tests (W2) are unchanged: same titles,
 assertions and helpers. M2.10 only rewrote the header comment and the import
 list, and appended the groups W3–W16. W1 and W2 are the corrected
-replacements for the five Issue #123 assumptions (table below).
+replacements for the five Issue #123 assumptions (table below). At
+retirement, W2 at 1440px gained a hosted `@smoke` tag; its body is
+unchanged.
 
 Spec tests (1440 × 1100 unless stated):
 
@@ -258,7 +269,7 @@ historical coordinates or print scans.
 | 4   | The bistropha outline "is clipped"                  | `browser-review.mjs` 223–230  | As 1. W12. Negative control NC6.                                                                                                                                                                    |
 | 5   | Native cache version is 9                           | `browser-review.mjs` 317, 367 | The app writes its current native format consistently; exact v10 round trips are Vitest. W15 and W16 assert consistency and exact documents. Negative control NC9 is inconclusive; see the results. |
 
-### Proposed removals
+### Removals (accepted)
 
 - **W-A. Transport plumbing.** The CDP and BiDi clients, key and pointer
   translation and session handling. Playwright owns browsers and input.
@@ -279,8 +290,8 @@ historical coordinates or print scans.
   include every kind, modifier overhangs, an earlier-written flat, a division
   and a clef.
 
-**Shared files.** `browser-review.mjs` has one caller, this driver. Retiring
-the driver leaves it without a runner path, but this PR does not delete it:
+**Shared files.** `browser-review.mjs` had one caller, this driver. Retiring
+the driver leaves it without a runner path, but M2.10B does not delete it:
 it is a historical Stage 9C record linked from
 [checkpoint 9C-2](../intra-syllable-grouping/checkpoint-9c-2.md), and
 M2.16 owns the non-routine script audit. `intra-syllable-grouping/fixtures.ts`
