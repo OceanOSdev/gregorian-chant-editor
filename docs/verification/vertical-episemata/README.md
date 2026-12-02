@@ -228,3 +228,251 @@ headless checks. Owner acceptance of the final engraving does not establish
 exhaustive publication-quality coverage or imply those manual checks were run. Existing palette/ghost
 regressions and pure signed-preview parity do not create an authoring tool for
 preselecting vertical marks on new notes; selected-note authoring is the scope.
+
+## Playwright migration (M2.12B)
+
+Status: **checkpoint — ported, not retired.** Both drivers and their manifest
+entries stay until the owner reviews these crosswalks. Under the
+[M2 plan](../../plans/playwright-m2-migration.md), each scenario in
+`browser-check.mjs` and `context-browser-check.mjs` maps below to a test in
+[`tests/e2e/vertical-episemata.spec.ts`](../../../tests/e2e/vertical-episemata.spec.ts)
+(VE) or
+[`tests/e2e/vertical-episemata-context.spec.ts`](../../../tests/e2e/vertical-episemata-context.spec.ts)
+(VC), to another existing spec, to Vitest, or to a justified removal. Both
+specs run on the production preview in **Chromium and Firefox**, as the
+drivers did. They reuse `preview-document.ts`, `palette.ts` and `score.ts`;
+no helper is added. The diagnostic scripts (`raster-browser-check.mjs`,
+`weight-browser-check.mjs`, `render-comparison.mjs`,
+`render-weight-board.mjs`, `save-raster-evidence.py`) are not runner drivers
+and stay for the M2.16 audit.
+
+**Input methods.** The drivers focused selects, set `value` and dispatched
+`change`; stubbed `confirm`, `URL.createObjectURL` and anchor clicks;
+imported through a synthetic `DataTransfer`; clicked the palette and toolbar
+buttons through the DOM; and dispatched a synthetic `StorageEvent`. The specs
+use `selectOption`, native keys (including closed-select arrows, Ctrl+Z and
+Ctrl+Shift+Z) and native clicks, answer the real confirmation through
+Playwright's dialog API, set files on the real input, and read real
+downloads. `page.evaluate` only seeds and reads the cache, centres or scrolls
+a target (setup), and reads rendered geometry (`getBBox`,
+`isPointInFill`/`isPointInStroke`, client rects, computed styles). The one
+CDP use is Chromium's page-scale emulation for pinch zoom, as in the driver.
+
+**Expected values.** Engraving is checked against
+[engraving metrics, "Vertical episema (Stage 8C)"](../../engraving-metrics.md#vertical-episema-stage-8c);
+the screen adjustment against
+[ADR 0020's rasterization qualification](../../adrs/0020-vertical-episema-presence-and-derived-placement.md#narrow-screen-rasterization-qualification-to-adr-0007);
+the panel against the
+[editor interactions guide](../../editor-interactions.md#consolidated-nearby-note-properties-stage-8c-owner-feedback).
+
+**Canonical versus screen geometry.** VE4 reads each tick with `getBBox`,
+which excludes the tick's own CSS translation: it checks the derived vector
+engraving. VE5 reads the painted client rect, which includes it: it checks
+only the transient screen alignment, against the device-pixel grid and the
+ADR's bounds, never against fixed pixels. Neither compares images.
+
+Spec tests ("both widths" means 1440 × 1100 for VE and 1440 × 1000 for VC,
+and 320 at the same height):
+
+- **VE1** "v1 / v2 / v3 / v4: loading writes nothing; a native On writes the
+  current version with only that note signed; refresh, Export and importing
+  the download keep it" (four tests)
+- **VE2** "every constituent of the comparison matrix toggles its own sign On
+  and Off, independently of mora, horizontal episema and Form"
+- **VE3** "selection and the sign never move the score; a no-op On saves
+  nothing; Undo/Redo are exact; the other signs, pitch movement and Tab order
+  are independent" (both widths)
+- **VE4** "the signed / dense specimen engraves every authored tick at its
+  documented size and distance, clear of the staff, other ink and lyrics,
+  inside its system and the canvas" (both specimens, both widths)
+- **VE5** "only ticks are translated, within half a device pixel, onto the
+  pixel grid; scrolling realigns; print and the document keep exact vector
+  ink" (1440px, 320px, and 1024px at device pixel ratio 2) (new)
+- **VE6** "a version 1, 2 or 3 cache carrying the sign is not loaded, reports
+  Not saved, and is kept"; "an import whose sign is not exactly true is
+  rejected and announced, and the cache is kept"; "a sign edit after another
+  tab replaced the cache is not written over it" (three tests)
+- **VC1** "a native click on a lower-system note opens one four-field panel
+  beside it, fixed and portaled, without moving the score, the page or focus"
+  (both widths)
+- **VC2** "Tab, Shift+Tab, Escape, Close and reselection move focus as
+  documented; panel keys cannot edit the notation; an offscreen note reopens
+  by Tab" (both widths)
+- **VC3** "each property saves exactly; no-ops write nothing and add no
+  history; Ctrl+Z and Ctrl+Shift+Z in the panel are exact; native select
+  arrows edit only their field; removing all signs restores the owner
+  document; refresh restores" (both widths)
+- **VC4** "the panel follows window scrolling, flips below a note at the top
+  of the viewport, and in a short window scrolls internally with Tab
+  revealing its lower controls" (both widths)
+- **VC5** "arming a placement tool removes the panel, so property edits
+  cannot happen during placement" (both widths)
+- **VC6** "Form offers each kind its authorable forms; a disabled Form is
+  explained and skipped by Tab, which opens Written accidental on a B and Mora
+  scope otherwise"
+- **VC7** "an oversized lyric scrolls the score horizontally and the panel
+  follows its note" (320px)
+- **VC8** "under 1.5× pinch zoom the panel stays inside the visual viewport
+  (Chromium)" (320 × 600)
+
+### `browser-check.mjs`
+
+| #   | Legacy scenario (lines)                                                                                                                                                                           | Coverage                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | v1, v2 and "v3" (the bundled Pater Noster) caches load without a write; keyboard selection; On saves exactly v10 plus the sign; refresh; Export Blob; import; refresh (403–429)                   | VE1, with a real download and confirmation. Stronger: the bundled file has been **version 4** since `9b2d7bc`, so the driver had silently stopped exercising a v3 file. VE1 adds the retained `note-shapes/editor-cases-v3.chant.json` and keeps the bundled v4 score. Pure: `persistence/vertical-episema.test.ts` "hydrates exact legacy bytes …".                               |
+| 2   | The owner score: one tick on its first unsigned note, the rest of the document unchanged; refresh (434–450)                                                                                       | VE1 (v4): the exact document plus one painted tick, and the note's accessible name. The driver's "ster" target became "Pa" when the bundled file gained signs; both specs pick the first unsigned note.                                                                                                                                                                            |
+| 3   | On and Off on every constituent of the comparison matrix; Off restores the exact prior document (451–465)                                                                                         | VE2. Stronger: each On paints exactly one tick on that neume and Off removes it. Pure: `commands/vertical-episema.test.ts` "targets every constituent …".                                                                                                                                                                                                                          |
+| 4   | Selection and the toggle leave the score's top within 0.05 px, at 1440/320 (466–489)                                                                                                              | VE3. The shared `scorePlacement` checks x, y, width, height and the first ink y within 0.1 px, the Stage 8A tolerance M2.12A adopted (float noise from adding the scroll offset).                                                                                                                                                                                                  |
+| 5   | A repeated On writes nothing (490–492)                                                                                                                                                            | VE3. Stronger: one Undo then returns to the unsigned document, so the no-op added no history entry.                                                                                                                                                                                                                                                                                |
+| 6   | Toolbar Undo/Redo restore exactly (493–500)                                                                                                                                                       | VE3. Pure: `vertical-episema.test.ts` "one action creates one exact history snapshot …".                                                                                                                                                                                                                                                                                           |
+| 7   | Horizontal episema and Sole mora coexist; ArrowUp keeps the sign; Off removes only the field; Tab from Horizontal reaches Vertical (501–519)                                                      | VE3 (exact saved note after the move). Pure: `vertical-episema.test.ts` "coexists with both signs, forms, movement and clefs …".                                                                                                                                                                                                                                                   |
+| 8   | Signed and dense specimens at 1440/320: no painted point of a tick inside other ink, an earlier tick or a staff line ±0.5; ticks equal announced signs; ink inside the viewBox (520–522, 542–548) | VE4 (both specimens, both widths). Stronger: the **documented ±4-unit staff band** instead of ±0.5; each tick 1.5 × 7 with no vector transform; each paired with its note and at a documented near-edge distance (10–30 units) above or below its pitch; clear of lyrics; inside its system's staff. Pure: `layout/vertical-episema.test.ts` "bounded vertical episema placement". |
+| 9   | Selecting a signed note announces it (523–529)                                                                                                                                                    | VE4.                                                                                                                                                                                                                                                                                                                                                                               |
+| 10  | A blank-score click deselects and removes the select; the page fits at 320 (531–541)                                                                                                              | VE4 deselects with Escape and checks containment. Pointer deselection on bare score is reused from `note-modifiers.spec.ts` NM2 ("pointer deselection").                                                                                                                                                                                                                           |
+| 11  | v1/v2/v3 envelopes carrying the field: "Not saved", bytes kept (550–558)                                                                                                                          | VE6. Pure: `vertical-episema.test.ts` (persistence) "rejects the new field in exact v%s".                                                                                                                                                                                                                                                                                          |
+| 12  | v4 imports with `false`, `0`, `null`, `'true'`, `{}`, `[]`: alert, cache kept (559–567)                                                                                                           | VE6, one browser path per value. Pure: "rejects explicit invalid v4 value %j and protects original cache" (also `1`).                                                                                                                                                                                                                                                              |
+| 13  | A withdrawn draft-v2 cache (mora 2): "Not saved", bytes kept (568–573)                                                                                                                            | Reused: `note-modifiers.spec.ts` #123 regression ("an incompatible cache is neither loaded nor overwritten …") and `note-shapes.spec.ts` "a withdrawn draft-version-2 cache is not overwritten …". Pure: "retains withdrawn draft-v2 classification …".                                                                                                                            |
+| 14  | Another tab's bytes plus a synthetic `storage` event, then Off: the external bytes stay (574–584)                                                                                                 | VE6 ("another tab" status, bytes kept), without a synthetic event: the editor detects the conflict at write time. Two real pages: reused `local-persistence.spec.ts` "a write from another tab is detected …".                                                                                                                                                                     |
+| 15  | Synchronous cache bytes in the same task as the change (helper `change`, 222–226)                                                                                                                 | Reused: `local-persistence.spec.ts` "a committed edit is already saved when its input event finishes dispatching".                                                                                                                                                                                                                                                                 |
+| 16  | Screenshots, captured SVG/CSS, the generated `cases-v4.chant.json` and `dense-*.json` (`snapshot`, 430–433, 544–548)                                                                              | **Removal A.** The specs read the committed `cases-v4.chant.json`.                                                                                                                                                                                                                                                                                                                 |
+
+New in the spec: VE5 checks the ADR 0020 screen qualification, which no
+routine driver checked (only the diagnostic `raster-browser-check.mjs`). Only
+tagged ticks carry a computed translation. Each is at most 1.5 units and half
+a physical pixel, and it puts the painted left edge on the device grid
+(within 0.05 device px, for ticks clear of the clip edges where the adapter
+may keep canonical ink). The checks hold after window and score-viewport
+scrolling. Under print media no tick is translated. The canonical engraving
+and the saved bytes are unchanged throughout.
+
+### `context-browser-check.mjs`
+
+| #   | Legacy scenario (lines)                                                                                                                                                                                                                                                                               | Coverage                                                                                                                                                                                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Owner score loads without a write; a plain Punctum on system ≥ 3; pointer selection keeps focus on the note; panel visible, fixed, child of `body`, controls fit, inside the visual viewport, clear of the note; no page overflow; score and scroll unmoved; no `.note-modifiers`; one Form (312–344) | VC1, both widths. The removed inspector is checked by role (no "Selected note form and modifiers" group, one Form combobox). Stronger: the four fields in order, then Close; nothing saved; Undo disabled. Placement arithmetic: `interaction/position-note-toolbar.test.ts`.                                                    |
+| 2   | Tab enters at Form; Shift+Tab returns to the note; Tab again (345–361)                                                                                                                                                                                                                                | VC2.                                                                                                                                                                                                                                                                                                                             |
+| 3   | Sole mora, Horizontal and Vertical On save exactly v10; a no-op writes nothing; Ctrl+Z and Ctrl+Shift+Z (362–388)                                                                                                                                                                                     | VC3.                                                                                                                                                                                                                                                                                                                             |
+| 4   | Form Virga, Inclinatum, Default: each saved, no-op, Ctrl+Z/Ctrl+Shift+Z (389–403)                                                                                                                                                                                                                     | VC3. Screenshots: **Removal A**.                                                                                                                                                                                                                                                                                                 |
+| 5   | Closed-select ArrowDown on Form edits only the form; Vertical stays On; panel placed; scroll unchanged (404–429)                                                                                                                                                                                      | VC3.                                                                                                                                                                                                                                                                                                                             |
+| 6   | Escape closes, returns focus, writes nothing; pointer reselection reopens with focus on the note (430–452)                                                                                                                                                                                            | VC2.                                                                                                                                                                                                                                                                                                                             |
+| 7   | With Close focused, `i`, `t`, Delete and ArrowUp change nothing; pointer Close returns focus (453–476)                                                                                                                                                                                                | VC2.                                                                                                                                                                                                                                                                                                                             |
+| 8   | Scrolled to the top, Tab reveals the note and reopens at Form, writing nothing (477–491)                                                                                                                                                                                                              | VC2.                                                                                                                                                                                                                                                                                                                             |
+| 9   | Tab order Form → Mora → Horizontal → Vertical → Close → score (492–518)                                                                                                                                                                                                                               | VC2.                                                                                                                                                                                                                                                                                                                             |
+| 10  | Reselect; the panel follows `scrollBy(0, 70)` (519–524)                                                                                                                                                                                                                                               | VC4 scrolls 70 px **up**. From the centred note used here, 70 px down puts the 320 px note under the stuck tools (about 470 px tall), where the documented rule hides the panel ("offscreen notes hide it"). Either direction tests following.                                                                                   |
+| 11  | (320: 600 px tall) a note just under the sticky tools flips the panel below it (525–543)                                                                                                                                                                                                              | VC4.                                                                                                                                                                                                                                                                                                                             |
+| 12  | Removing all three signs restores the exact owner document (544–552)                                                                                                                                                                                                                                  | VC3.                                                                                                                                                                                                                                                                                                                             |
+| 13  | Closed-select ArrowDown on Vertical commits the sign, not a pitch (553–568)                                                                                                                                                                                                                           | VC3 (exact saved note).                                                                                                                                                                                                                                                                                                          |
+| 14  | Refresh keeps the bytes and the sign (569–575)                                                                                                                                                                                                                                                        | VC3.                                                                                                                                                                                                                                                                                                                             |
+| 15  | 260 px tall: panel placed and "scrollable"; Tab ×4 reaches Vertical inside the panel; Close; Escape writes nothing; back to 1000 px (576–627)                                                                                                                                                         | VC4. Stronger: at 320 px the panel must actually scroll (`scrollHeight > clientHeight`; the driver's `>=` always held). At 1440 px the panel (about 217 px) fits, so scrolling is not asserted there.                                                                                                                            |
+| 16  | Chromium: 1.5× page scale (CDP); `visualViewport.scale > 1.4`; panel placed (629–652)                                                                                                                                                                                                                 | VC8, Chromium only through a `CDPSession`, as the driver; a commented `test.skip` in Firefox, which has no page-scale emulation. CSS zoom and 150 % page zoom: reused `css-zoom-toolbars.spec.ts` (note panel, both browsers).                                                                                                   |
+| 17  | A late Podatus/Clivis: Mora options; Both notes marks both; Ctrl+Z/Ctrl+Shift+Z (653–676)                                                                                                                                                                                                             | Reused: `note-modifiers.spec.ts` NM6 (every constituent's options and marked notes) and NM3 (a two-note scope is one Undo/Redo step, both widths). Keyboard history in the panel: VC3.                                                                                                                                           |
+| 18  | Seven-kind corpus: Mora options; final-two marks notes 2 and 3 (677–763)                                                                                                                                                                                                                              | Reused: NM6.                                                                                                                                                                                                                                                                                                                     |
+| 19  | Form options per kind; disabled Form with "No alternate form"; Tab skips it to Written accidental (on a B) or Mora (720–755)                                                                                                                                                                          | VC6: the exact option list on each kind's first note, disabled and described where none applies, Tab to Written accidental on the B Clivis and to Mora otherwise, Shift+Tab back. Middle Scandicus note (Default/Quilisma): reused `note-shapes.spec.ts` NS3. Pure whitelist: `commands/note-forms.test.ts` "… exact whitelist". |
+| 20  | Middle Scandicus note: Quilisma; Ctrl+Z (764–776)                                                                                                                                                                                                                                                     | Reused: `note-shapes.spec.ts` NS3 (Quilisma edit on the middle Scandicus note). Ctrl+Z in the panel: VC3.                                                                                                                                                                                                                        |
+| 21  | Oversized lyric: score viewport scrolled; panel placed after `scrollBy(16, 0)` (777–798)                                                                                                                                                                                                              | VC7, with the same programmatic viewport scroll (a horizontal wheel over the fixed panel scrolls the panel). Stronger: the note must actually move left.                                                                                                                                                                         |
+| 22  | A DOM click on the Punctum tool removes the panel (799–804)                                                                                                                                                                                                                                           | VC5, native click. Stronger: no field remains, nothing is written, and Select mode and reselection work.                                                                                                                                                                                                                         |
+| 23  | Screenshots and `context-results.json`                                                                                                                                                                                                                                                                | **Removal A.**                                                                                                                                                                                                                                                                                                                   |
+
+### Removals
+
+- **A. Review screenshots, captured SVG/CSS and JSON reports.** The drivers
+  wrote them to a temporary directory for human review; nothing compared
+  them. Under the
+  [verification artifact policy](../../testing.md#verification-artifact-policy)
+  they are not golden images. The committed images and reports above remain
+  the approved evidence; VE4, VE5 and VC1–VC8 assert the geometry
+  numerically.
+
+No other assertion is dropped.
+
+### Browser support
+
+| Browser  | Legacy drivers   | Playwright specs                                               |
+| -------- | ---------------- | -------------------------------------------------------------- |
+| Chromium | supported (CDP)  | supported                                                      |
+| Firefox  | supported (BiDi) | supported; VC8 (pinch zoom) skipped, as in the driver (no CDP) |
+
+**Playwright Firefox automation limit.** In Playwright 1.65.1's Firefox, a
+`locator.evaluateAll` on a role locator scoped to the properties group,
+followed by another role query in that group, crashes the content process
+every time (isolated with the app idle between the two calls). VC1 checks the
+field order with one assertion per field instead. This is not app behaviour.
+
+### M2.12B checkpoint results and negative controls
+
+Both ports ran against the same production code (`132f5f3`; M2.12B changes
+only tests and documentation). The specs are at `631c18c`. Playwright
+1.65.1, Node 24.12.0, Linux x64.
+
+- Legacy drivers (runner), at `132f5f3` and again at `631c18c`:
+  `vertical-episemata` passed in Chromium (17.4 s) and Firefox (21.8 s);
+  `vertical-episemata-context` passed in Chromium (23.2 s) and Firefox
+  (28.1 s).
+- `vertical-episemata.spec.ts`: 17 tests per browser;
+  `vertical-episemata-context.spec.ts`: 13 per browser (VC8 skipped in
+  Firefox). At `631c18c`: 59 passed, 1 skipped.
+- `--repeat-each=10`, both specs, both browsers: **570 passed, 10 skipped
+  (VC8 in Firefox), 0 failed, 0 flaky** (4.4 min), on the revision before VC6
+  gained its seven-kind Form lists; VC6 alone then ran 20 of 20 (×10, both
+  browsers).
+- `npm run format:check`, `npm run lint`, `npm test` (119 files, 2,719
+  tests), `npm run build`, `git diff --check` and `npm run
+test:verify-runner` (28 tests): passed.
+
+Negative controls: each was a temporary production change, run against the
+named tests in Chromium, then discarded with `git checkout` (verified clean).
+
+| Control (temporary change)                                                                                | Detected by                          | Result       |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------ |
+| Staff exclusion band ±1 instead of ±4 units (`layout/note-modifiers.ts`)                                  | VE4 (signed and dense, both widths)  | 4 failed     |
+| No screen phase alignment (`rendering/vertical-episema-rasterization.ts`, shift 0)                        | VE5 (left edge on the device grid)   | 3 failed     |
+| Screen shift doubled, up to a whole physical pixel (same file)                                            | VE5 (at most half a physical pixel)  | 3 failed     |
+| The screen translation rule applied to every ink rect (`App.css`, `.score__ink > rect`)                   | VE5 (no other ink is translated)     | 3 failed     |
+| Shift+Tab from the first field no longer returns to the note (`NoteContextToolbar.tsx`)                   | VC2 (both widths)                    | 2 failed     |
+| The panel shown during placement (`ChantEditor.tsx`, `noteToolbarAvailable` without `noteToolbarAllowed`) | VC5 (both widths)                    | 2 failed     |
+| The panel overlaps its note (`position-note-toolbar.ts`, gap −12)                                         | VC1 (both widths)                    | 2 failed     |
+| The panel offers only the first authorable form (`NoteContextToolbar.tsx`, `slice(0, 1)`)                 | VC6 (Punctum: no Punctum inclinatum) | 1 failed     |
+| The panel's `keydown` no longer stops propagation (`NoteContextToolbar.tsx`)                              | VC2                                  | **2 passed** |
+
+The last control is not detected, and that is correct: the notation
+shortcuts are attached to the score's own controls, so a key from the
+portaled panel never reaches them even without `stopPropagation`. That
+call is defence in depth; VC2 asserts the behaviour (nothing written). A
+further control that narrowed the domain whitelist (`domain/note-forms.ts`)
+failed for an unrelated reason (a bundled example became invalid) and was
+replaced by the UI-level form control above.
+
+### Rasterization under Firefox CSS zoom (M2.12B review)
+
+PR #143 found that Firefox's `getScreenCTM()` leaves an effective CSS `zoom`
+out of the matrix's linear part. `use-vertical-episema-rasterization.ts`
+reads the same matrix for each tick's parent and for the canvas edges, so a
+discardable diagnostic (not committed) measured its result against painted
+ground truth: each tick's client rect with and without its shift, on the
+v4 comparison specimen (39 ticks), with CSS `zoom` on the root element as in
+`css-zoom-toolbars.spec.ts`.
+
+| Mode (viewport)                | Chromium: on grid / over ½ px / max | Firefox: on grid / over ½ px / max |
+| ------------------------------ | ----------------------------------- | ---------------------------------- |
+| No zoom (480)                  | 39 / 0 / 0.45 px                    | 39 / 0 / 0.48 px                   |
+| 150 % page zoom (320, DPR 1.5) | 39 / 0 / 0.49 px                    | 39 / 0 / 0.47 px                   |
+| CSS zoom 1.25 (1024)           | 36 / 0 / 0.50 px                    | **7 / 5 / 0.60 px**                |
+| CSS zoom 1.5 (480)             | 31 / 0 / 0.49 px                    | **17 / 17 / 0.73 px**              |
+| CSS zoom 0.8 (1440)            | 39 / 0 / 0.45 px                    | **0 / 0 / 0.37 px**                |
+
+"On grid" counts ticks whose painted left edge is within 0.05 device px of
+the grid. Chromium left 3 (1.25) and 9 (1.5) ticks unshifted, consistent
+with the adapter's clip-edge fallback in a horizontally scrolled score; those
+ticks were not inspected individually. At 150 % the tick parent's reported `a` was 0.398
+against a painted 0.611 units-to-px. In Firefox under CSS zoom the adapter
+therefore misses the grid it aims for, and above zoom 1 it can exceed ADR
+0020's half-physical-pixel bound (up to about zoom × ½ px). Its 1.5-unit cap
+is in layout units and still holds, so the two-unit obstacle clearance is
+not at risk. The canvas-edge clip check uses the same matrix. Canonical
+geometry, hit testing, documents and print are unaffected. Chromium, Firefox
+without CSS zoom, and browser (page) zoom are correct.
+
+This is reported for an owner decision, not fixed or encoded here: VE5 runs
+without CSS zoom. A fix would belong in a separate `fix:` PR (for example,
+reusing `paintedScreenMatrix` from `client-to-svg-point.ts` for the tick
+matrices).
