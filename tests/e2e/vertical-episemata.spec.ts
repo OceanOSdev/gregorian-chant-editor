@@ -34,8 +34,8 @@ import {
 } from './helpers/score.ts';
 
 // M2.12B: the Stage 8C vertical-episema driver
-// (docs/verification/vertical-episemata/browser-check.mjs), ported to
-// Playwright. Contracts: ADR 0020 (authored presence, derived placement, the
+// (docs/verification/vertical-episemata/browser-check.mjs, retired in
+// M2.12B), ported to Playwright. Contracts: ADR 0020 (authored presence, derived placement, the
 // narrow screen rasterization qualification to ADR 0007),
 // docs/engraving-metrics.md ("Vertical episema (Stage 8C)"),
 // docs/editor-interactions.md ("Selected vertical episema (Stage 8C)") and
@@ -476,7 +476,9 @@ for (const width of [1440, 320])
 // at most half a physical device pixel (and at most 1.5 layout units),
 // aligning their painted left edge to the device-pixel grid. Their vector
 // attributes, all other ink and print stay exact. These checks compare the
-// painted edge with the device grid; they are not pixel goldens.
+// painted edge with the device grid; they are not pixel goldens. They run
+// without CSS zoom: vertical-episema-css-zoom.spec.ts (issue #146) protects
+// the same contract under CSS zoom and is not repeated here.
 const raster = (page: Page) =>
   page.locator('svg.score').evaluate((svg) => {
     const visual = window.visualViewport;

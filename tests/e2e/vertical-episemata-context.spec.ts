@@ -23,8 +23,8 @@ import {
 } from './helpers/score.ts';
 
 // M2.12B: the Stage 8C contextual note-properties driver
-// (docs/verification/vertical-episemata/context-browser-check.mjs), ported
-// to Playwright. Contract: docs/editor-interactions.md, "Consolidated nearby
+// (docs/verification/vertical-episemata/context-browser-check.mjs, retired
+// in M2.12B), ported to Playwright. Contract: docs/editor-interactions.md, "Consolidated nearby
 // note properties (Stage 8C owner feedback)" and "Selected vertical episema
 // (Stage 8C)"; ADR 0020. The seven-kind Mora scope and Form menus, the
 // disabled-Form and liquescent explanations, and CSS/page zoom placement are

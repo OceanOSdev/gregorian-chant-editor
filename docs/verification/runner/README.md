@@ -56,8 +56,10 @@ both` for a final regression run.
   (`full --browser both`: 22 runnable pairs, none unsupported). M2.11B
   retired `mid-score-clefs`, again without changing it, leaving 10 drivers
   (20 runnable pairs). M2.12A retired `note-modifiers` and `note-shapes`,
-  again without changing it, leaving 8 drivers (16 runnable pairs). The
-  runner itself stays until M2.17.
+  again without changing it, leaving 8 drivers (16 runnable pairs). M2.12B
+  retired `vertical-episemata` and `vertical-episemata-context`, again without
+  changing it, leaving 6 drivers (12 runnable pairs). The runner itself stays
+  until M2.17.
 - An unknown ID or preset, a driver with no requested browser (no current
   driver is single-browser; the runner tests use a synthetic one), or an
   empty selection exits
