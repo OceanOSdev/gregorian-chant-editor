@@ -270,7 +270,7 @@ only tests and documentation). Playwright 1.65.1, Node 24.12.0, Linux x64.
 - `note-modifiers.spec.ts`: 18 tests per browser; `note-shapes.spec.ts`: 13
   per browser; all pass in Chromium and Firefox.
 - `--repeat-each=10`, both specs, both browsers: **620 expected results, 0
-  unexpected, 0 flaky** (3.5 min).
+  unexpected, 0 flaky** (3.5 min), at the spec commit `cafa7a1`; an earlier run before the final NM7 edit gave the same result.
 - `npm run format:check`, `npm run lint`, `npm test` (119 files, 2,719
   tests), `npm run build`, `git diff --check` and `npm run
 test:verify-runner` (28 tests): passed.
