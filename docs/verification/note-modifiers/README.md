@@ -175,3 +175,113 @@ owner subsequently chose conventional trailing placement. The focused refinement
 uses compact clearance and the second note's adjacent-ascent line exception;
 the accepted note-level model and v2 meaning are unchanged. The linked record
 contains current behavior, limitations, before/after evidence and checks.
+
+## Playwright migration (M2.12A)
+
+Status: **checkpoint — ported, not retired.** The driver and its manifest
+entry stay until the owner reviews this crosswalk. Under the
+[M2 plan](../../plans/playwright-m2-migration.md), each scenario in
+`browser-check.mjs` maps below to a test in
+[`tests/e2e/note-modifiers.spec.ts`](../../../tests/e2e/note-modifiers.spec.ts),
+to another existing spec, to Vitest, or to a justified removal. The spec runs
+on the production preview in **Chromium and Firefox**, as the driver did. The
+issue #123 regression added in M2.4 is unchanged and keeps its real download.
+It reuses `preview-document.ts`, `palette.ts` and `score.ts`, and adds
+`scorePlacement`/`expectUnmoved` to
+[`helpers/score.ts`](../../../tests/e2e/helpers/score.ts) (shared with the
+note-shapes spec).
+
+**Input methods.** The driver focused selects, set `value` and dispatched
+`change`; stubbed `confirm`, `URL.createObjectURL` and anchor clicks; and
+imported through a synthetic `DataTransfer`. The spec uses `selectOption`,
+native clicks, keys and Tab, answers the real confirmation through
+Playwright's dialog API, sets files on the real input, and reads real
+downloads. `page.evaluate` only seeds the cache, reads it, and reads painted
+geometry (`getBBox`, client rects, `elementFromPoint`).
+
+**Expected values.** Sign geometry is checked against the documented
+[engraving metrics, "Rhythmic signs (Stage 8A)"](../../engraving-metrics.md#rhythmic-signs-stage-8a),
+and scope choices against [ADR 0018](../../adrs/0018-conventional-mora-patterns.md)
+and the [editor interactions guide](../../editor-interactions.md#selected-note-modifiers-stage-8a).
+
+Spec tests (both browsers; "both widths" means 1440 × 1100 and 320 × 1100):
+
+- **NM1** "baseline-v1 / baseline-events-v1: loading writes nothing; a native
+  note click and Sole note write version 10 keeping every value; refresh
+  restores; importing the file preserves it" (two tests)
+- **NM2** "selecting and deselecting every constituent of all seven kinds
+  never moves the score, saves nothing and records no history" (both widths)
+- **NM3** "a Final two notes edit is one atomic Undo/Redo step, and the pair
+  is announced on both notes" (both widths)
+- **NM4** "mixed divisions, a clef change and continuation lyrics wrap the
+  signed neumes onto several systems inside the viewBox and the page" (both
+  widths)
+- **NM5** "the retained conventional cases, also one step higher, import as
+  version 10 and paint inside the viewBox and the page" (both widths)
+- **NM6** "every constituent of all seven kinds offers its documented mora
+  scopes, each saves its marked notes, and Horizontal episema saves
+  independently with focus kept"
+- **NM7** "signs survive refresh, single-note Undo/Redo and pitch movement;
+  Tab and Shift+Tab traverse the note properties; Export and import keep every
+  mark"
+- **NM8** "mora dots and horizontal episemata paint at their documented sizes
+  and places" (new)
+- **NM9** "an incompatible draft-version-2 file is not imported, and its
+  original bytes download"
+- **NM10** "a cache with a future version / a foreign format / a negative mora
+  is kept through a modifier edit, which reports Not saved" (three tests)
+- **#123** "an incompatible cache is neither loaded nor overwritten, and its
+  original bytes download after closing note properties" (M2.4, unchanged)
+
+| #   | Legacy scenario (lines)                                                                                                                                                                                           | Coverage                                                                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Both retained v1 baselines through the cache: bytes untouched, pointer selection, Mora scope `none`, Sole note saves exactly v10 + mora; refresh shows the label (417–453)                                        | NM1, for both files.                                                                                                                                                                                        |
+| 2   | v1 file import preserves every semantic value as v10 (454–462)                                                                                                                                                    | NM1, through a real confirmation. Exact codecs: `persistence/note-modifiers.test.ts` "native v2 and exact v1 compatibility".                                                                                |
+| 3   | Selection stability at 1440/320: no panel before selection, pointer then keyboard selection of every constituent, background click and Escape leave score position, size and first note y within 0.1 px (250–327) | NM2. The first neume's ink y replaces the first hit target's y: Firefox includes the focus-visible stroke in a focused target's client rect (a 1.5 px artifact, not movement). Stronger: x is measured too. |
+| 4   | Selection saves nothing, Undo stays disabled, page contained (318–327)                                                                                                                                            | NM2.                                                                                                                                                                                                        |
+| 5   | Every constituent of all seven kinds: Mora scope options, each value's marked notes, episema On saves, focus stays on the episema select (469–517)                                                                | NM6. The spec focuses the select before `selectOption`, as Tab would, then asserts focus is kept after the save. Pure scope rules: `commands/mora-scope.test.ts` "conventional mora scope".                 |
+| 6   | Final two on Porrectus: pair label; toolbar Undo/Redo restore exact bytes (518–534), and again at 320px (563–580)                                                                                                 | NM3, at both widths, labels checked on both notes. Pure atomicity: `mora-scope.test.ts` "edits final two atomically …".                                                                                     |
+| 7   | Import ordinary and marked specimens; screenshots; refresh restores the marked score exactly (535–546)                                                                                                            | Refresh: NM7 (after a committed edit, stronger than refreshing an imported file) and NM1. Screenshots: **Removal A**.                                                                                       |
+| 8   | Single-note Undo/Redo on the Punctum (547–556)                                                                                                                                                                    | NM7.                                                                                                                                                                                                        |
+| 9   | ArrowUp moves the note keeping mora and episema (557–567)                                                                                                                                                         | NM7 (exact saved note).                                                                                                                                                                                     |
+| 10  | Tab from Mora scope reaches Horizontal episema (582–589)                                                                                                                                                          | NM7. Stronger: Tab from the selected note opens the first enabled field, and Shift+Tab returns to the note (the current consolidated-panel contract).                                                       |
+| 11  | Export Blob equals the cache; importing it keeps the semantics (590–599)                                                                                                                                          | NM7, with a real download instead of a `createObjectURL` stub.                                                                                                                                              |
+| 12  | 35 signed neumes with lyrics, a division and an F clef change: contained, several systems, every ink box inside the viewBox, at 1440/320 (600–654)                                                                | NM4, both widths. Wrapping arithmetic: `layout/note-modifiers.test.ts` "wraps complete ink with mixed events and continuation lyrics …".                                                                    |
+| 13  | Conventional cases at offsets 0 and 1: saved as v10, contained, ink inside the viewBox, at 1440/320 (655–693)                                                                                                     | NM5, both widths. The legacy resized one loaded page; each width is now a fresh page.                                                                                                                       |
+| 14  | An incompatible (draft-v2) import keeps the cache and announces "requires resolution"; the original imported bytes download (694–707)                                                                             | NM9, real download.                                                                                                                                                                                         |
+| 15  | An incompatible cache is neither loaded nor overwritten through an edit; cached-source download; Export is separate (708–727)                                                                                     | The #123 regression (M2.4), unchanged.                                                                                                                                                                      |
+| 16  | Caches with version 99, a foreign format or mora −1 survive an attempted edit with "Not saved" (728–753)                                                                                                          | NM10. Pure rejection: `note-modifiers.test.ts` "rejects marks in v1 but round trips both marks in v2, protecting future/foreign caches".                                                                    |
+| 17  | Scripts and stylesheets load from `/assets/` (754–758)                                                                                                                                                            | Reused: `document-header.spec.ts` "built scripts and stylesheets load from /assets/".                                                                                                                       |
+| 18  | Synchronous cache bytes in the same task as the select change (helper `change`, 333–345)                                                                                                                          | Reused: `local-persistence.spec.ts` "a committed edit is already saved when its input event finishes dispatching" (the same autosave path).                                                                 |
+| 19  | Screenshots and the captured `rendered-score.json` (346–364 and every `snapshot`)                                                                                                                                 | **Removal A**.                                                                                                                                                                                              |
+
+New in the spec: NM8 checks the painted signs numerically against the
+documented metrics. Each dot is 4 × 4. A Punctum single starts 5 units past
+its 12-unit head, in its own space, or in the space above for a line note. A
+Podatus pair shares one column 3 units past the glyph, at both pitches. Each
+episema is 12 × 2 over the head, with its top 16 units above the anchor. The
+driver only checked that the signs lay inside the viewBox.
+
+### Removals
+
+- **A. Review screenshots and captured SVG/CSS.** The driver wrote them to a
+  temporary directory for human review; nothing compared them. Under the
+  [verification artifact policy](../../testing.md#verification-artifact-policy)
+  they are not golden images. The committed review images above remain the
+  approved evidence; NM4, NM5 and NM8 assert the geometry numerically.
+
+No other assertion is dropped.
+
+### Browser support
+
+| Browser  | Legacy driver                        | Playwright spec |
+| -------- | ------------------------------------ | --------------- |
+| Chromium | supported (CDP); intermittent (#123) | supported       |
+| Firefox  | supported (BiDi)                     | supported       |
+
+No browser-specific skip or expected failure was needed.
+
+### M2.12A checkpoint results and negative controls
+
+The checkpoint results, shared with the note-shapes port, are recorded in
+the [note-shapes migration section](../note-shapes/README.md#m212a-checkpoint-results-and-negative-controls).

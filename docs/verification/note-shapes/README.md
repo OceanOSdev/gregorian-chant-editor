@@ -151,3 +151,136 @@ These are baseline checks only. No Stage 8B browser verification, v3 migration,
 editor comparison or implementation acceptance has occurred. Foreground/manual
 acceptance remains pending. At this historical stop checkpoint the plan remained Planned, not Completed.
 The subsequent implementation status is recorded separately.
+
+## Playwright migration (M2.12A)
+
+Status: **checkpoint — ported, not retired.** The driver and its manifest
+entry stay until the owner reviews this crosswalk. Under the
+[M2 plan](../../plans/playwright-m2-migration.md), each scenario in
+`browser-check.mjs` maps below to a test in
+[`tests/e2e/note-shapes.spec.ts`](../../../tests/e2e/note-shapes.spec.ts), to
+another existing spec, to Vitest, or to a justified removal. The spec runs on
+the production preview in **Chromium and Firefox**, as the driver did. It
+reuses `palette.ts` (`hydrate`, `staffPoint`, `primary`, `clickNote`,
+`property`), `preview-document.ts` and `score.ts`, including the new
+`scorePlacement`/`expectUnmoved` helpers shared with the note-modifiers spec.
+`storage-review.mjs` is not a manifest driver and is out of scope; the M2.13
+cross-build decision owns it.
+
+**Input methods.** As for note-modifiers: `selectOption` instead of
+synthetic `change` events, real confirmations and downloads, and files set on
+the real input. Placement uses native `page.mouse` hover and press at a staff
+point from `staffPoint`, which centres it in the window and asserts that the
+score is the hit target (the issue #123 lesson). `page.evaluate` only seeds
+the cache and reads painted geometry (`getBBox`, `isPointInFill`, path data).
+
+**Expected values.** Painted extents come from
+[engraving metrics, "Authored forms (Stage 8B)"](../../engraving-metrics.md#authored-forms-stage-8b)
+and "Project units" (six-unit hit padding). The first figure's left ink edge
+is 150 − 6 = 144, from the
+[layout guide](../../layout-and-rendering.md) (first nominal anchor x = 150,
+six-unit first bearing). Form choices come from
+[ADR 0019](../../adrs/0019-authored-note-forms-and-neume-contours.md) and
+the [editor interactions guide](../../editor-interactions.md#authored-forms-and-placement-stage-8b).
+
+Spec tests (both browsers):
+
+- **NS1** "the version-1 baseline / version-2 conventional cases: loading
+  writes nothing, the first Form edit writes version 10 with every other
+  value kept, refresh restores it, and importing the original file restores
+  it unchanged" (two tests)
+- **NS2** "Virga / Punctum inclinatum / Quilisma Podatus / Quilisma
+  Scandicus: one staff click commits the complete figure and form matching
+  its ghost; Undo, Redo and refresh are exact; I inserts the remembered form"
+  (four tests)
+- **NS3** "contextual Form editing at 1440px / 320px › selecting authored and
+  default notes never moves the score; Form changes keep mora and episema;
+  ineligible notes disable Form" (two tests)
+- **NS4** "Export writes the edited forms and marks, and importing that
+  download restores them"
+- **NS5** "imports with a future version or a form on an unsupported note are
+  rejected and keep the cache"
+- **NS6** "a withdrawn draft-version-2 cache is not overwritten by a Virga
+  placement, and its original bytes stay recoverable"
+- **NS7** "a Form edit after another tab replaced the cache is not written
+  over it"
+- **NS8** "each authored form paints its documented extent; every painted
+  point belongs to exactly one note target; both rising shafts contain ink"
+
+| #   | Legacy scenario (lines)                                                                                                                                                           | Coverage                                                                                                                                                                                                                                                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | v1 baseline and v2 conventional cases: hydration leaves the bytes; first note Form (Virga or Quilisma) saves v10 with everything else kept; refresh; re-import restores (386–405) | NS1. The note is selected by a native click instead of focus + Enter; the accessible name is checked too. Exact readers: `commands/note-forms.test.ts` "exact versioned readers and guarded upgrade".                                                                                       |
+| 2   | Each of the four tools: figure chosen before the click, tool pressed, hover ghost has paths, one click inserts one neume of the right kind and form with no syllables (406–433)   | NS2.                                                                                                                                                                                                                                                                                        |
+| 3   | The committed ink's path commands equal the ghost's up to translation (434–438)                                                                                                   | NS2, the same ink-local path comparison (−0 normalised to 0). The shared `placeAt` helper checks only size and top, so this stays local.                                                                                                                                                    |
+| 4   | The first figure's ink starts at x = 144, Inclinatum included (439–445)                                                                                                           | NS2, with 144 derived from the documented anchor and bearing.                                                                                                                                                                                                                               |
+| 5   | "<Label> added." announcement and the note's accessible form name (446–465)                                                                                                       | NS2.                                                                                                                                                                                                                                                                                        |
+| 6   | Select, toolbar Undo (0 neumes), Redo (same document), refresh (same document) (466–474)                                                                                          | NS2.                                                                                                                                                                                                                                                                                        |
+| 7   | Re-choose the figure, re-arm the tool ("Placing <Label>."), I inserts the remembered kind and form (475–499)                                                                      | NS2.                                                                                                                                                                                                                                                                                        |
+| 8   | Default specimen hydrated, then the authored specimen imported exactly (500–507)                                                                                                  | NS3 (each width).                                                                                                                                                                                                                                                                           |
+| 9   | At 1440/320: keyboard selection of seven notes and deselection leave the score's y, width and height unchanged; page contained (509–545)                                          | NS3, within the 0.1 px Stage 8A tolerance (Firefox differs from the stored value by 8 × 10⁻⁶ px after adding a fractional scroll offset). Stronger: score x and the first ink y as well.                                                                                                    |
+| 10  | Middle Scandicus Form options are Default/Quilisma; episema On, Final two, Form Default keeps both marks; Form Quilisma restores (546–562)                                        | NS3. Pure: `note-forms.test.ts` "preserves all signs, identities, pitches, kind and lyrics across form/move/history".                                                                                                                                                                       |
+| 11  | Export at 1440 equals the saved file; importing it restores (563–578)                                                                                                             | NS4, with a real download instead of a Blob stub.                                                                                                                                                                                                                                           |
+| 12  | Form is disabled on the lower Scandicus note and on a Climacus note (580–590)                                                                                                     | NS3. Stronger: the disabled control's description "No alternate form for this note.". Whitelist: `note-forms.test.ts` "… exact whitelist".                                                                                                                                                  |
+| 13  | ArrowDown on the `[2,3,4]` terminal is refused, with no form error (591–599)                                                                                                      | NS3. Focus stays on the note. Pure: `state/note-form-feedback.test.ts` "does not blame a form for an invalid pitch contour …".                                                                                                                                                              |
+| 14  | Delete of that terminal is refused with "Edit rejected" and the score unchanged (600–606)                                                                                         | NS3. Stronger: the alert is inside the Selected note properties group (the documented placement), and history is kept. Branches: `note-forms.test.ts` "rejects invalid surviving forms on every relevant deletion branch …".                                                                |
+| 15  | I then inserts a neume and clears the stale error; toolbar Undo restores (607–619)                                                                                                | NS3.                                                                                                                                                                                                                                                                                        |
+| 16  | ArrowUp moves the Virga to position 4 (620–622)                                                                                                                                   | NS3. Stronger: the form is kept.                                                                                                                                                                                                                                                            |
+| 17  | Imports with version 11, or a quilisma on a Punctum, leave the cache (625–647)                                                                                                    | NS5. Stronger: the import alert. Generic rejection classes: `local-persistence.spec.ts` "rejected imports keep the cache, the score and the undo history …". Pure: `note-forms.test.ts` "rejects forms in exact v1/v2, form/context mismatch in v3 and future versions".                    |
+| 18  | Draft-v2 cache: a Virga placement does not write; the cached-source download is offered (648–662)                                                                                 | NS6. Stronger: the placement's announcement proves the edit happened.                                                                                                                                                                                                                       |
+| 19  | Another tab's write: a Form edit does not overwrite it; status names another tab (663–670)                                                                                        | NS7. The general workflow, with a real second tab and Load cached score: `local-persistence.spec.ts` "a write from another tab is detected …".                                                                                                                                              |
+| 20  | Ink extents of the first eight specimen neumes within 0.02 of the declared metrics; every painted sample owned by exactly one target; both rising shafts filled (671–736)         | NS8, unchanged method (per-system staff lines). Its x is the first target's left edge plus the documented six-unit hit padding, as in the driver; the rest is from the documented metrics. Pure: `layout/authored-forms.test.ts` "connected quilisma (…): measured ink, targets and signs". |
+| 21  | Screenshots, `rendered-score.json`, `rendered-defaults.json` and `ink-measurements.json` (243–262 and every `snapshot`)                                                           | **Removal A**.                                                                                                                                                                                                                                                                              |
+
+Reused, not duplicated: `extended-scandicus-climacus.spec.ts` places the
+quilismatic Scandicus on a tall multi-system score, and `editor-toolbar.spec.ts`
+checks that the Quilisma figure select arms Quilisma and remembers it.
+
+### Removals
+
+- **A. Review screenshots and captured files.** The driver wrote them to a
+  temporary directory for human review; nothing compared them. The committed
+  images in this record and in [implementation.md](implementation.md) remain
+  the approved evidence, and NS2, NS3 and NS8 assert the geometry
+  numerically.
+
+No other assertion is dropped.
+
+### Browser support
+
+| Browser  | Legacy driver    | Playwright spec |
+| -------- | ---------------- | --------------- |
+| Chromium | supported (CDP)  | supported       |
+| Firefox  | supported (BiDi) | supported       |
+
+No browser-specific skip or expected failure was needed.
+
+### M2.12A checkpoint results and negative controls
+
+Both ports ran against the same production code (`af2c413`; M2.12A changes
+only tests and documentation). Playwright 1.65.1, Node 24.12.0, Linux x64.
+
+- Legacy drivers (runner, `af2c413`): `note-shapes` passed in Chromium
+  (15.6 s) and Firefox (19.9 s). `note-modifiers` passed in Firefox
+  (21.4 s). In Chromium it passed 2 of 6 runs. Every failure was the issue
+  #123 signature: `TypeError: Cannot read properties of null (reading
+'text')` from the driver's `window.exported` read after its stale-
+  coordinate click (see
+  [the #123 record](../issue-123/README.md)). Every assertion before that
+  point passed in all six runs.
+- `note-modifiers.spec.ts`: 18 tests per browser; `note-shapes.spec.ts`: 13
+  per browser; all pass in Chromium and Firefox.
+- `--repeat-each=10`, both specs, both browsers: **620 expected results, 0
+  unexpected, 0 flaky** (3.5 min).
+- `npm run format:check`, `npm run lint`, `npm test` (119 files, 2,719
+  tests), `npm run build`, `git diff --check` and `npm run
+test:verify-runner` (28 tests): passed.
+
+Negative controls: each was a temporary production change, run against the
+named tests in Chromium, then discarded with `git checkout` (verified clean).
+
+| Control (temporary change)                                                                                     | Detected by                          | Result   |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| Single mora one unit further right (`layout/note-modifiers.ts`, `anchorX + 12`)                                | NM8                                  | 1 failed |
+| No quilisma on the middle Scandicus note (`domain/note-forms.ts`)                                              | NS2 (Quilisma Scandicus), NS3 (1440) | 2 failed |
+| The quilisma first-note target ends at x + 10 instead of x + 18 (`layout/neumes/authored-forms.ts`)            | NS8 (unowned painted points)         | 1 failed |
+| Selecting a note pushes the score down 4 px (`App.css`, `body:has(svg.score [aria-pressed="true"]) svg.score`) | NS3 (1440), NM2 (1440)               | 2 failed |
