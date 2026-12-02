@@ -44,13 +44,31 @@ describe('strict v4 vertical episema and legacy recovery', () => {
       expect(JSON.parse(v3).version).toBe(3);
     },
   );
-  it.each([1, 2, 3])(
-    'rejects the new field in exact v%s, including otherwise valid notes',
-    (version) => {
-      const payload = JSON.parse(v1);
-      payload.version = version;
+  it.each([
+    [1, v1],
+    [2, v2],
+    [3, v3],
+  ] as const)(
+    'rejects the new field in its own retained exact v%s file, which is otherwise valid, and protects the original cache',
+    (version, source) => {
+      expect(JSON.parse(source).version).toBe(version);
+      expect(() => decodeDocument(source)).not.toThrow();
+      const payload = JSON.parse(source);
       payload.document.neumes[0].notes[0].verticalEpisema = true;
-      expect(() => decodeDocument(JSON.stringify(payload))).toThrow();
+      const invalid = JSON.stringify(payload);
+      expect(() => decodeDocument(invalid)).toThrow();
+      let bytes = invalid;
+      const adapter = new BrowserDocument(() => ({
+        getItem: () => bytes,
+        setItem: (_k, v) => {
+          bytes = v;
+        },
+      }));
+      const fallback = blankDocument();
+      expect(adapter.load(fallback)).toBe(fallback);
+      adapter.save(fallback);
+      expect(bytes).toBe(invalid);
+      expect(adapter.recoverySource).toBe(invalid);
     },
   );
   it.each([false, 0, 1, null, 'true', {}, []])(

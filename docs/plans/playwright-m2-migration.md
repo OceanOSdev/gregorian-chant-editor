@@ -201,8 +201,13 @@ finding 2) stays open and recorded. M2.12 is split into two PRs. M2.12A retires
 `note-modifiers` and `note-shapes`, now Playwright specs in Chromium and
 Firefox, keeping the issue #123 note-modifiers regression and leaving 8
 drivers (16 runnable pairs); hosted smoke stays at 10 per browser.
-`note-shapes/storage-review.mjs` stays for M2.13. M2.12B covers
-`vertical-episemata` and `vertical-episemata-context`.
+`note-shapes/storage-review.mjs` stays for M2.13. M2.12B retires
+`vertical-episemata` and `vertical-episemata-context`, now Playwright specs in
+Chromium and Firefox, leaving 6 drivers (12 runnable pairs); hosted smoke
+stays at 10 per browser. Its checkpoint found the Firefox CSS-zoom tick
+misalignment (issue #146), fixed separately by PR #147, whose
+`vertical-episema-css-zoom.spec.ts` owns CSS zoom so VE5 does not repeat it.
+The vertical-episemata raster, weight and comparison scripts stay for M2.16.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to

@@ -59,18 +59,6 @@ export const DRIVERS = [
     server: 'preview',
     browsers: ['chromium', 'firefox'],
   },
-  {
-    id: 'vertical-episemata',
-    script: 'vertical-episemata/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
-    id: 'vertical-episemata-context',
-    script: 'vertical-episemata/context-browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
 ];
 
 // Presets name driver IDs; each is paired with every requested browser it
