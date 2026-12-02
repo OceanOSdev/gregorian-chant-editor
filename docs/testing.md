@@ -419,6 +419,15 @@ M2.12B retired `vertical-episemata` and `vertical-episemata-context`;
 episemata and the contextual note-properties panel in Chromium and Firefox;
 see the
 [vertical-episema record](verification/vertical-episemata/README.md#playwright-migration-m212b).
+M2.13 retired `b-accidentals` and `b-accidentals-acceptance`;
+`tests/e2e/b-accidentals.spec.ts` and
+`tests/e2e/b-accidentals-acceptance.spec.ts` cover written B accidentals and
+their acceptance regressions in Chromium and Firefox; see the
+[accidental record](verification/b-accidentals/README.md#playwright-migration-m213).
+By owner decision, M2.13 dropped automated historical-build testing: no older
+build of the application is built or run, so whether an older build refuses
+a newer document is not verified automatically (see the
+[cross-build decision](verification/b-accidentals/README.md#cross-build-compatibility-decision-m213)).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -524,7 +533,7 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A and M2.12B.
+M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B and M2.13.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -639,7 +648,8 @@ and consult the owning record for feature-specific assertions and manual checks.
   ghost-identical contours, I insertion, contextual Form editing, refused
   moves and deletions, persistence protection, documented ink extents and
   exclusive hit ownership), in Chromium and Firefox at 1440px and 320px. The
-  legacy driver was retired in M2.12A; `storage-review.mjs` awaits M2.13.
+  legacy driver was retired in M2.12A; `storage-review.mjs` is kept, outside
+  the runner, for the M2.16 audit (M2.13 cross-build decision).
 - [Authored vertical episemata](verification/vertical-episemata/README.md):
   `tests/e2e/vertical-episemata.spec.ts` (v1–v4 files, per-constituent
   toggling, exact history and independence from other signs, documented tick
@@ -651,6 +661,18 @@ and consult the owning record for feature-specific assertions and manual checks.
   Chromium), in Chromium and Firefox. Screen alignment under CSS zoom is the
   issue #146 entry below. The legacy drivers were retired in M2.12B; the
   raster, weight and comparison scripts await the M2.16 audit.
+- [Written B accidentals](verification/b-accidentals/README.md):
+  `accidentals.test.ts`, `accidentals-review.test.ts`,
+  `accidental-geometry.test.ts`, `selected-note-accidental.test.ts` and
+  `accidental-accessible-label.test.ts`, plus
+  `tests/e2e/b-accidentals.spec.ts` (keyboard authoring, canonical repeated-B
+  ownership, glyph editing and deletion, pointer earlier-note placement,
+  cancellation, exact history, clef transactions, v4 upgrade, export/import,
+  multi-system, print media and native-font lyric clearance) and
+  `tests/e2e/b-accidentals-acceptance.spec.ts` (pitch provenance, keyboard
+  placement, owner deletion, lyric-draft interactions and toolbar focus, with
+  pinch zoom in Chromium), in Chromium and Firefox. The legacy drivers were
+  retired in M2.13; historical-build behaviour is not tested.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

@@ -52,7 +52,12 @@ successful committed save writes v9 into that same key, after comparing the
 original observed bytes. No second slot, startup rewrite, removal or unguarded
 migration write exists. Existing corrupt/foreign caches and cross-tab protection
 retain their exact recovery policy. Older builds cannot be assumed to read a v8 score, but
-must present their existing explicit recovery path rather than overwrite it. `use-persisted-session.ts` reads
+must present their existing explicit recovery path rather than overwrite it. That
+older-build behaviour is an expectation, not a tested guarantee: since M2.13 no
+historical version of the application is built or run in automated tests (see
+the [cross-build decision](verification/b-accidentals/README.md#cross-build-compatibility-decision-m213)).
+Automated tests cover the current build's readers, strict validation, byte
+preservation, recovery and overwrite protection. `use-persisted-session.ts` reads
 once per mounted editor initialization (development StrictMode may probe the
 initializer twice without writes), then creates a fresh session/history root.
 An absent cache shows the supplied example without writing it. A valid cache

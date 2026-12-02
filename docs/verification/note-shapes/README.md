@@ -300,3 +300,16 @@ the standard static gate and one full Playwright suite; results are in the
 M2.12A pull request. `storage-review.mjs`, `storage-review-server.mjs` and
 `render-comparison.mjs` stay (M2.13 and the M2.16 audit); the board now needs
 a `rendered-score.json` from the recovered driver.
+
+## Cross-build decision (M2.13)
+
+M2.13 dropped automated historical-build testing by owner decision; see the
+[b-accidentals cross-build decision](../b-accidentals/README.md#cross-build-compatibility-decision-m213),
+which lists what stays tested and the documented limitation.
+`storage-review.mjs` and `storage-review-server.mjs` are kept unchanged and
+outside the runner for the M2.16 diagnostic-script audit, which decides
+whether to delete them. They are no longer a required regression check. Their
+current-build checks (two-tab conflicts, immediate refresh, injected write
+failure) have close equivalents in `local-persistence.spec.ts` and
+`browser-document.test.ts`; their extreme-pitch probe is a separate
+investigation.

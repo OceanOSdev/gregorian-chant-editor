@@ -18,7 +18,7 @@ npm run verify:browser -- --help
 npm run verify:browser -- --list                 # launches nothing
 npm run verify:browser                           # smoke, Chromium, -j 2
 npm run verify:browser -- --browser both         # smoke in both browsers
-npm run verify:browser -- --driver neume-ledger-lines,b-accidentals --browser both
+npm run verify:browser -- --driver neume-ledger-lines,audio-playback --browser both
 npm run verify:browser -- --preset full --browser both -j 2
 npm run test:verify-runner                       # runner tests, no browser needed
 ```
@@ -58,8 +58,9 @@ both` for a final regression run.
   (20 runnable pairs). M2.12A retired `note-modifiers` and `note-shapes`,
   again without changing it, leaving 8 drivers (16 runnable pairs). M2.12B
   retired `vertical-episemata` and `vertical-episemata-context`, again without
-  changing it, leaving 6 drivers (12 runnable pairs). The runner itself stays
-  until M2.17.
+  changing it, leaving 6 drivers (12 runnable pairs). M2.13 retired
+  `b-accidentals` and `b-accidentals-acceptance`, again without changing it,
+  leaving 4 drivers (8 runnable pairs). The runner itself stays until M2.17.
 - An unknown ID or preset, a driver with no requested browser (no current
   driver is single-browser; the runner tests use a synthetic one), or an
   empty selection exits
