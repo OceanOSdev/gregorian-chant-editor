@@ -160,18 +160,21 @@ A-men join (no hyphen), and the narrow-join sign to lie above the lyric row
 and hyphen non-overlap check is unchanged. Historical evidence below
 describes the former policy and was not refreshed.
 
-## Playwright migration (M2.13A)
+## Playwright migration (M2.13)
 
-Status: **checkpoint; both legacy drivers retained.** Under the
+Status: **retired.** The owner approved these crosswalks at `6ed16e0` and
+authorized the retirement on 2026-12-01, together with the
+[cross-build decision](#cross-build-compatibility-decision-m213) below.
+Both drivers were removed from the runner manifest and deleted; this record,
+its fixtures and its evidence stay. Under the
 [M2 plan](../../plans/playwright-m2-migration.md#m213-accidentals-and-compatibility),
 each scenario in `browser-check.mjs` and `acceptance-browser-check.mjs` maps
 below to a test in
 [`tests/e2e/b-accidentals.spec.ts`](../../../tests/e2e/b-accidentals.spec.ts)
 (BA) or
 [`tests/e2e/b-accidentals-acceptance.spec.ts`](../../../tests/e2e/b-accidentals-acceptance.spec.ts)
-(BC), to another existing spec, to Vitest, to a justified removal, or to the
-M2.13B cross-build suite. Neither driver is removed from the runner until the
-owner accepts these crosswalks. Both specs run on the production preview in
+(BC), to another existing spec, to Vitest, or to a justified removal. Both
+specs run on the production preview in
 **Chromium and Firefox**, as the drivers did. They reuse `palette.ts`,
 `preview-document.ts`, `score.ts`, `clefs.ts` and `lyrics.ts`; no helper is
 added.
@@ -306,7 +309,7 @@ Vitest names below are in
 | 23  | Narrow "i"/"e" joins: no hyphen, sign above the lyric row, signed and unsigned gaps equal (933–995)                                                                                                                                            | BA18 (native fonts). Pure: G "keeps the compact %s-%s join when an earlier low flat cannot obstruct a hyphen".                                                                                                                                             |
 | 24  | Keep pitches across a clef between anchor and owner: exact signs and glyph height (996–1024)                                                                                                                                                   | BA8. Pure: R "preserves exact placement and chromatic pitches through an actual clef transaction between anchor and owner".                                                                                                                                |
 | 25  | The retained v1 file: a vertical-episema edit writes the current version (1025–1032)                                                                                                                                                           | Reused: `vertical-episemata.spec.ts` VE1 "v1: loading writes nothing; a native On writes the current version …" drives the same `baseline-events-v1.chant.json` through refresh, Export and import. Pure: D "keeps v%i exact and migrates only in memory". |
-| 26  | Optional `CHANT_LEGACY_URL`: an actual older build commits v4; the current build loads it without writing and upgrades it on the first sign; the older build reports Not saved and does not overwrite, after an edit and a refresh (1033–1073) | Split. The current-build half with a synthetic v4 cache: BA9. Everything that needs an **actual older build**: reserved for the M2.13B cross-build suite (see [M2.13B prerequisites](#m213b-cross-build-prerequisites)); not dropped.                      |
+| 26  | Optional `CHANT_LEGACY_URL`: an actual older build commits v4; the current build loads it without writing and upgrades it on the first sign; the older build reports Not saved and does not overwrite, after an edit and a refresh (1033–1073) | Split. The current-build half with a synthetic v4 cache: BA9. Everything that needs an **actual older build** is dropped by owner decision: Removal C and the [cross-build decision](#cross-build-compatibility-decision-m213).                            |
 
 ### `acceptance-browser-check.mjs`
 
@@ -340,8 +343,12 @@ Vitest names below are in
   high-sign containment that the high-natural PDF was taken to show. Native
   OS printing stays a foreground check, as before.
 
-No other assertion is dropped. Nothing in the `CHANT_LEGACY_URL` mode is
-dropped; it moves to M2.13B.
+- **C. Actual older-build behaviour (`CHANT_LEGACY_URL`).** Dropped by owner
+  decision in M2.13, not ported; see the
+  [cross-build decision](#cross-build-compatibility-decision-m213). The
+  runner never ran this optional mode. BA9 keeps the current-build half.
+
+No other assertion is dropped.
 
 ### Browser support
 
@@ -383,97 +390,54 @@ named tests, then discarded with `git checkout` (verified clean).
 
 No product defect was found, so no `fix:` PR is needed.
 
-## M2.13B cross-build prerequisites
+### M2.13 closeout
 
-Investigated during M2.13A; nothing here is implemented. This section
-records what M2.13B needs, for the owner's decision.
+The approved crosswalks and the M2.13A repeatability and negative-control
+evidence above are reused. The closeout removed both drivers from the runner
+manifest (4 drivers, 8 runnable pairs remain; the smoke preset stays
+`audio-playback`; hosted `@smoke` stays at 10 tests per browser) and
+deleted their scripts. It ran both accidental specs in both browsers, the
+runner tests, the standard static gate and one full Playwright suite; results
+are in the M2.13 pull request. No historical-build verification was run.
 
-**Contracts that need actual older builds.** From `browser-check.mjs`
-(`CHANT_LEGACY_URL`):
+## Cross-build compatibility decision (M2.13)
 
-1. an actual older (v4) build commits its native document;
-2. the current build loads that cache without rewriting it;
-3. the current build's first edit upgrades it to the current version,
-   preserving existing semantics (the v4 vertical episema);
-4. the older build then shows **Not saved** and refuses to overwrite the
-   newer document, both after an attempted edit and after a refresh.
+The owner decided on 2026-12-01 to drop automated historical-build testing.
+No historical v2 or v4 application is built or run, and there is no
+dedicated cross-build Playwright harness. This is an intentional scope
+reduction, **not** a change to format compatibility: production persistence
+and every native reader are unchanged.
 
-From [`note-shapes/storage-review.mjs`](../note-shapes/review-follow-up.md)
-(not a manifest driver): the same round trip for an actual v2 build; two
-current-build tabs detecting each other's writes in both directions; twelve
-immediate save-and-refresh cycles; and an injected storage failure keeping
-the prior bytes. Only the v2 round trip needs an older build. The two-tab,
-refresh-cycle and write-failure checks are current-build behaviour with
-close equivalents already in `local-persistence.spec.ts` (M2.2: another tab's
-write detected without overwriting, throwing storage reporting Not saved, a
-commit saved when its input event finishes) and `browser-document.test.ts`.
-M2.13B should map them in the note-shapes record and port only what is
-missing there, such as the reverse tab direction and repeated immediate
-refreshes. Its extreme-pitch probe is the separate investigation the owner has
-excluded from this scope.
+**Still retained and tested against the current build:**
 
-**Historical revisions.**
+- the v1–v10 native readers and strict schema validation (Vitest, including
+  D "keeps v%i exact and migrates only in memory" and the persistence tests
+  under `src/editor/persistence/`);
+- loading an older cache without rewriting it, and upgrading only on the
+  first commit (BA9 for v4, `vertical-episemata.spec.ts` VE1 for v1–v4,
+  `note-shapes.spec.ts` for v1/v2);
+- preservation of the original cached bytes when a load fails, the recovery
+  controls and the protection against overwriting incompatible or newer data,
+  including a rejected future version (`local-persistence.spec.ts`, `browser-document.test.ts`,
+  `vertical-episemata.spec.ts` VE6);
+- the existing refresh and cross-tab regressions (`local-persistence.spec.ts`,
+  `browser-document.test.ts`).
 
-| Writer | Revision                                   | Why                                                                                                                                                                                                    |
-| ------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| v4     | `34ba872e5181c2fb1f94bf8f0601f49182fb3e85` | The last first-parent `master` commit before v5 (`3efa922^1`, PR #73): the last v4 build that `pages.yml` deployed, so the one real users could have open. Its `vite.config.ts` already uses base `/`. |
-| v2     | `56816a4` (PR #64 merge)                   | The pinned v2 used by `storage-review.mjs`. Its config builds with base `/gregorian-chant-editor/`.                                                                                                    |
+**Not verified automatically.** Whether a historical version of the
+application, such as a still-open deployed tab, safely refuses a newer
+document and does not overwrite it is no longer tested. The
+[persistence guide](../../persistence.md#one-active-browser-score) states the
+expectation and this limitation. The last automated evidence is historical:
+the actual v4 build `39bbe46` in Stage 8D
+([review revisions](review-revisions.md#actual-verification)) and the actual
+v2 build `56816a4` in `note-shapes/storage-review.mjs`.
 
-The original Stage 8D run used `39bbe46`, a documentation commit on the
-feature branch that also writes v4. `34ba872` is preferable because it is a
-deployed `master` state. Both revisions' lockfiles differ from today's only
-by the later Playwright entries, and both declare Node 24.18.0 (`.nvmrc`).
+`note-shapes/storage-review.mjs` and `storage-review-server.mjs` stay,
+unchanged and outside the runner, for the M2.16 diagnostic-script audit,
+which decides whether to delete them. Its extreme-pitch probe remains a
+separate investigation.
 
-**Existing infrastructure and its gaps.**
-
-- `storage-review-server.mjs` serves one origin, but routes assets by
-  **basename with fallback across both builds**, and chooses the old or
-  current `index.html` by a query parameter under a fixed historical
-  subpath. A missing or identically named asset can silently come from the
-  wrong build, and it serves the repository's `dist/`, not a fresh build.
-- Both drivers speak raw CDP/BiDi and need externally launched browsers on
-  fixed ports; the old build is built by hand from `git archive`.
-- Playwright's `webServer` already starts and stops runner-owned servers,
-  and the preview helpers already give storage reads, native dialogs,
-  downloads and file inputs.
-
-**Recommended harness.**
-
-1. **Opt-in project.** A separate Playwright config (for example
-   `playwright.compat.config.ts`, run by an `npm run test:e2e:compat`
-   script) with `chromium` and `firefox` projects and its own `testDir`
-   (for example `tests/compat/`), so `npm run test:e2e` and the hosted
-   `@smoke` job never build or run it.
-2. **Build without touching the working tree.** A `globalSetup` (or the web
-   server's start command) resolves each pinned SHA with
-   `git rev-parse --verify <sha>^{commit}`, extracts it with
-   `git archive <sha> | tar -x -C <tmp>` into `.playwright/compat/<sha>/`
-   (ignored), installs with `npm ci --prefer-offline`, and builds with
-   `npx vite build --base /builds/<sha>/ --outDir <out>`. `git archive`
-   creates no worktree metadata and no checkout. Building the current tree
-   uses the existing `vite-server.mjs --mode build` with a distinct
-   `--base /builds/current/` and output directory. The extracted trees are
-   cached by SHA and are disposable.
-3. **One origin, unambiguous routing.** A small static server (Node
-   `http`, no dependency) on one loopback port, started by `webServer`,
-   serves exactly `/builds/<id>/…` from that build's output and returns 404
-   for anything else: no basename lookup, no fallback between builds, no
-   query-parameter switching, `Cache-Control: no-store`. Both builds then
-   share one origin and therefore one `localStorage`, while every asset URL
-   names its build. A test asserts that each page loaded only scripts under
-   its own prefix (for example from `performance.getEntriesByType('resource')`).
-   Building with an explicit `--base` overrides both historical configs
-   (`/` and `/gregorian-chant-editor/`), and the app has no service worker
-   or path-dependent storage, so the prefix changes nothing it persists.
-4. **Isolation.** Each test gets a fresh browser context (empty storage);
-   the two "tabs" of a cross-tab check are two pages in one context. The
-   tests start by asserting that storage is empty, as `storage-review.mjs`
-   did.
-5. **No new protocol code.** Everything uses Playwright's own pages, input,
-   dialogs and storage reads; the only browser-specific API remains the
-   existing Chromium-only CDP page scale, which this suite does not need.
-
-Open choices for the owner: the exact config and directory names, whether
-the v2 round trip stays (its contract is the same as v4's, one older
-version further back), and whether `storage-review.mjs` and its server are
-deleted in M2.13B once that suite is accepted.
+For a future revisit, the M2.13A investigation (`6ed16e0`) identified the
+last deployed v4 `master` build as `34ba872` (`3efa922^1`) and found that
+`storage-review-server.mjs` resolves assets by basename with fallback across
+builds, so any new harness would need strict per-build path prefixes.

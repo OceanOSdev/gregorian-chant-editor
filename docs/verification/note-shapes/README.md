@@ -301,10 +301,15 @@ M2.12A pull request. `storage-review.mjs`, `storage-review-server.mjs` and
 `render-comparison.mjs` stay (M2.13 and the M2.16 audit); the board now needs
 a `rendered-score.json` from the recovered driver.
 
-## Cross-build analysis (M2.13A)
+## Cross-build decision (M2.13)
 
-`storage-review.mjs` and `storage-review-server.mjs` stay unchanged until
-M2.13B is accepted. The contracts they verify, which of them need an actual
-older build, the pinned revisions and the recommended opt-in Playwright
-harness are recorded with the b-accidentals cross-build mode in the
-[M2.13B prerequisites](../b-accidentals/README.md#m213b-cross-build-prerequisites).
+M2.13 dropped automated historical-build testing by owner decision; see the
+[b-accidentals cross-build decision](../b-accidentals/README.md#cross-build-compatibility-decision-m213),
+which lists what stays tested and the documented limitation.
+`storage-review.mjs` and `storage-review-server.mjs` are kept unchanged and
+outside the runner for the M2.16 diagnostic-script audit, which decides
+whether to delete them. They are no longer a required regression check. Their
+current-build checks (two-tab conflicts, immediate refresh, injected write
+failure) have close equivalents in `local-persistence.spec.ts` and
+`browser-document.test.ts`; their extreme-pitch probe is a separate
+investigation.

@@ -54,7 +54,9 @@ historical verification records stay under `docs/verification/`.
    `note-shapes/storage-review.mjs`. Determine which contracts they actually
    verify. Pure serialization or validation belongs in Vitest. Genuine
    cross-build or browser compatibility behaviour stays browser-tested unless
-   the owner explicitly decides it is no longer needed.
+   the owner explicitly decides it is no longer needed. **Resolved in
+   M2.13:** the owner dropped automated historical-build testing; see
+   [M2.13](#m213-accidentals-and-compatibility).
 6. **Unchanged M1 conventions.** The rules in the
    [testing guide](../testing.md#playwright-end-to-end-tests-m1-pilot) still
    apply:
@@ -208,6 +210,11 @@ stays at 10 per browser. Its checkpoint found the Firefox CSS-zoom tick
 misalignment (issue #146), fixed separately by PR #147, whose
 `vertical-episema-css-zoom.spec.ts` owns CSS zoom so VE5 does not repeat it.
 The vertical-episemata raster, weight and comparison scripts stay for M2.16.
+M2.13 retires `b-accidentals` and `b-accidentals-acceptance`, now Playwright
+specs in Chromium and Firefox, leaving 4 drivers (8 runnable pairs); hosted
+smoke stays at 10 per browser. By owner decision it drops automated
+historical-build testing instead of adding a cross-build harness (the
+planned M2.13B); `note-shapes/storage-review.mjs` stays for M2.16.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
@@ -354,6 +361,21 @@ Separate these into:
 Record the analysis and decision in the b-accidentals and note-shapes
 records. Do not delete either mode before that decision.
 
+**Outcome (owner decision, 2026-12-01).** M2.13A ported both drivers and
+investigated the cross-build mechanism; the owner approved the crosswalks at
+`6ed16e0`. The owner then dropped historical-build testing: no historical v2
+or v4 application is built or run, and no cross-build Playwright harness is
+added. This is a scope reduction, not a format change. The v1–v10 readers,
+strict validation, byte preservation on failed loads, recovery, overwrite
+protection, and the persistence, refresh and cross-tab regressions stay. The
+current-build half of the `CHANT_LEGACY_URL` scenario is
+`b-accidentals.spec.ts` BA9. Whether an older application safely refuses a
+newer document is documented as an untested expectation in the
+[persistence guide](../persistence.md#one-active-browser-score). The
+[b-accidentals record](../verification/b-accidentals/README.md#cross-build-compatibility-decision-m213)
+holds the decision and the note-shapes record points to it.
+`note-shapes/storage-review.mjs` and its server stay for the M2.16 audit.
+
 ### M2.16 Diagnostic-script audit
 
 Audit every non-routine script before deletion and classify each as **keep
@@ -366,7 +388,8 @@ a short usage note) or **delete as superseded**. Scripts to audit:
 - the vertical-episemata raster and weight scripts, plus
   `save-raster-evidence.py`;
 - `three-note-baseline.mjs`;
-- `note-shapes/storage-review*.mjs`, depending on the M2.13 decision;
+- `note-shapes/storage-review*.mjs` (no longer a regression check after the
+  M2.13 decision; keep or delete);
 - `word-composition/corpus-browser.mjs` and its corpus `.ts` tools;
 - `intra-syllable-grouping/browser-review.mjs`, without a runner caller since
   M2.10B (its `fixtures.ts` is imported by Vitest and stays).
@@ -446,8 +469,8 @@ Stop and report options when:
 - a Firefox enrolment failure cannot be classified;
 - equivalence would require dropping meaningful protection.
 
-Open questions for later milestones: the IME approach (M2.2), the
-cross-build mechanism (M2.13), and when to make the smoke job required
+Open questions for later milestones: the IME approach (M2.2) and when to
+make the smoke job required
 (after M2.3 has a run history).
 
 ## Delivery
