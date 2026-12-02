@@ -58,3 +58,35 @@ export const selectedNoteId = (page: Page) =>
       document.querySelector<HTMLElement>('[aria-pressed="true"][data-note-id]')
         ?.dataset.noteId ?? null,
   );
+
+// The score's document position and size, plus the first neume's painted
+// ink document y, in CSS px. (Ink, not a hit target: Firefox includes a
+// focused target's focus-visible stroke in its client rect.) Selection must not move the notation (docs/
+// editor-interactions.md: the note properties overlay leaves score layout
+// unchanged).
+export const scorePlacement = (page: Page) =>
+  page.locator('svg.score').evaluate((svg) => {
+    const r = svg.getBoundingClientRect();
+    const ink = svg.querySelector('.score__ink');
+    return {
+      x: r.x + window.scrollX,
+      y: r.y + window.scrollY,
+      width: r.width,
+      height: r.height,
+      inkY: (ink?.getBoundingClientRect().y ?? NaN) + window.scrollY,
+    };
+  });
+
+// Equal within 0.1 CSS px, the Stage 8A stability tolerance: adding a
+// fractional scroll offset differs from the stored value only in float noise.
+export function expectUnmoved(
+  actual: Record<string, number>,
+  before: Record<string, number>,
+  message: string,
+) {
+  for (const key of Object.keys(before))
+    expect(
+      Math.abs(actual[key] - before[key]),
+      `${message}: ${key}`,
+    ).toBeLessThan(0.1);
+}
