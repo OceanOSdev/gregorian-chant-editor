@@ -189,10 +189,10 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    // After M2.11A every remaining driver supports both browsers; M2.11B
-    // leaves 10.
-    assert.equal(DRIVERS.length, 10);
-    assert.equal(selection.runnable.length, 20);
+    // After M2.11A every remaining driver supports both browsers; M2.12A
+    // leaves 8.
+    assert.equal(DRIVERS.length, 8);
+    assert.equal(selection.runnable.length, 16);
     assert.equal(selection.unsupported.length, 0);
   });
 

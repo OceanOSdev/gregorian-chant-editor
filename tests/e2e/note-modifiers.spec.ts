@@ -32,7 +32,8 @@ import {
 } from './helpers/score.ts';
 
 // M2.12A: the Stage 8A note-modifiers driver
-// (docs/verification/note-modifiers/browser-check.mjs), ported to Playwright,
+// (docs/verification/note-modifiers/browser-check.mjs, retired in M2.12A),
+// ported to Playwright,
 // with the issue #123 regression below kept as it was. Contracts: ADR 0018
 // (conventional mora patterns), docs/editor-interactions.md ("Selected note
 // modifiers (Stage 8A)", "Consolidated nearby note properties"),

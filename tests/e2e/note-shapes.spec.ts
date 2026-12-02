@@ -35,13 +35,14 @@ import {
 } from './helpers/score.ts';
 
 // M2.12A: the Stage 8B note-shapes driver
-// (docs/verification/note-shapes/browser-check.mjs), ported to Playwright.
+// (docs/verification/note-shapes/browser-check.mjs, retired in M2.12A),
+// ported to Playwright.
 // Contracts: ADR 0019 (authored note forms), docs/editor-interactions.md
 // ("Authored forms and placement (Stage 8B)", "Consolidated nearby note
 // properties", "Palette and contextual keyboard insertion"),
 // docs/engraving-metrics.md ("Authored forms (Stage 8B)", "Project units")
 // and docs/layout-and-rendering.md (first nominal anchor x = 150, six-unit
-// first bearing). Crosswalk: docs/verification/note-shapes/implementation.md.
+// first bearing). Crosswalk: docs/verification/note-shapes/README.md.
 test.use({ baseURL: previewOrigin });
 
 const retained = (path: string) =>
