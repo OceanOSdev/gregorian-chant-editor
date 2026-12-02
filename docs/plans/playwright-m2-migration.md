@@ -197,7 +197,12 @@ PR #143) and #140 (PR #142), which its checkpoint found. The fixes' own
 specs replace the two reproductions, leaving 10 drivers (20 runnable pairs,
 all preview; no dev-fixture driver remains); hosted smoke stays at 10 per
 browser. The Firefox CSS-zoom scroll-timing intermittent (issue #139,
-finding 2) stays open and recorded.
+finding 2) stays open and recorded. M2.12 is split into two PRs. M2.12A retires
+`note-modifiers` and `note-shapes`, now Playwright specs in Chromium and
+Firefox, keeping the issue #123 note-modifiers regression and leaving 8
+drivers (16 runnable pairs); hosted smoke stays at 10 per browser.
+`note-shapes/storage-review.mjs` stays for M2.13. M2.12B covers
+`vertical-episemata` and `vertical-episemata-context`.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to

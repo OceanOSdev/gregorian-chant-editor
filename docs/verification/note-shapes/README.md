@@ -154,8 +154,10 @@ The subsequent implementation status is recorded separately.
 
 ## Playwright migration (M2.12A)
 
-Status: **checkpoint — ported, not retired.** The driver and its manifest
-entry stay until the owner reviews this crosswalk. Under the
+Status: **retired.** The owner accepted this crosswalk and authorized the
+retirement on 2026-12-01 after reviewing the checkpoint at `bb21af3`. The
+driver was removed from the runner manifest and deleted; this record, its
+fixtures and its evidence stay. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
 `browser-check.mjs` maps below to a test in
 [`tests/e2e/note-shapes.spec.ts`](../../../tests/e2e/note-shapes.spec.ts), to
@@ -284,3 +286,17 @@ named tests in Chromium, then discarded with `git checkout` (verified clean).
 | No quilisma on the middle Scandicus note (`domain/note-forms.ts`)                                              | NS2 (Quilisma Scandicus), NS3 (1440) | 2 failed |
 | The quilisma first-note target ends at x + 10 instead of x + 18 (`layout/neumes/authored-forms.ts`)            | NS8 (unowned painted points)         | 1 failed |
 | Selecting a note pushes the score down 4 px (`App.css`, `body:has(svg.score [aria-pressed="true"]) svg.score`) | NS3 (1440), NM2 (1440)               | 2 failed |
+
+### M2.12A closeout
+
+After the owner's review, the closeout removed both drivers from the runner
+manifest, deleted both `browser-check.mjs` scripts, and changed only test
+comments and documentation otherwise (the note-shapes spec's crosswalk
+reference now points here). The runner keeps 8 drivers (16 runnable pairs,
+all preview, none unsupported); the legacy smoke preset stays
+`audio-playback` and hosted smoke stays at 10 tests per browser. The
+checkpoint evidence above is reused. The closeout ran only the runner tests,
+the standard static gate and one full Playwright suite; results are in the
+M2.12A pull request. `storage-review.mjs`, `storage-review-server.mjs` and
+`render-comparison.mjs` stay (M2.13 and the M2.16 audit); the board now needs
+a `rendered-score.json` from the recovered driver.

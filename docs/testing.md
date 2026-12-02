@@ -407,7 +407,12 @@ Every remaining runner driver supports both browsers. M2.11B retired
 `mid-score-clefs`; `tests/e2e/mid-score-clefs.spec.ts` covers mid-score clefs
 and custodes in Chromium and Firefox; see the
 [mid-score clef record](verification/mid-score-clefs/README.md#playwright-migration-m211).
-No dev-fixture driver remains in the runner.
+No dev-fixture driver remains in the runner. M2.12A retired `note-modifiers`
+and `note-shapes`; `tests/e2e/note-modifiers.spec.ts` and
+`tests/e2e/note-shapes.spec.ts` cover rhythmic signs and authored note forms
+in Chromium and Firefox; see the
+[note-modifier record](verification/note-modifiers/README.md#playwright-migration-m212a)
+and the [note-shape record](verification/note-shapes/README.md#playwright-migration-m212a).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -415,7 +420,8 @@ M2.4 investigated the issue #123 driver failures with focused specs
 (`extended-scandicus-climacus`, `word-composition`, `note-modifiers`); see the
 [investigation record](verification/issue-123/README.md). M2.8 absorbed the
 `extended-scandicus-climacus` reproduction into the full port, and M2.10B the
-`word-composition` one; `note-modifiers` remains for M2.12.
+`word-composition` one. M2.12A kept the `note-modifiers` regression unchanged
+in the full port.
 
 ### Layout and division of labour
 
@@ -512,7 +518,7 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9, M2.10A, M2.10B, M2.11A and M2.11B.
+M2.9, M2.10A, M2.10B, M2.11A, M2.11B and M2.12A.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -610,6 +616,24 @@ and consult the owning record for feature-specific assertions and manual checks.
   custos guides and ledgers, and 150% page zoom), in Chromium and Firefox at
   1440px and 320px. The prompt's pointer contract and placement under CSS
   zoom are in the two entries below. The legacy driver was retired in M2.11B.
+- [Rhythmic note modifiers](verification/note-modifiers/README.md):
+  `mora-scope.test.ts`, `update-note-modifiers.test.ts`, the layout and
+  persistence `note-modifiers.test.ts` files, plus
+  `tests/e2e/note-modifiers.spec.ts` (retained v1 baselines, selection
+  stability for every constituent of all seven kinds, every mora scope and
+  horizontal episema, atomic final-two history, Tab traversal, refresh,
+  pitch moves, export/import, multi-system containment, documented sign
+  geometry, and incompatible or invalid sources including the issue #123
+  regression), in Chromium and Firefox at 1440px and 320px. The legacy driver
+  was retired in M2.12A.
+- [Authored note forms](verification/note-shapes/README.md):
+  `note-forms.test.ts`, `note-form-feedback.test.ts` and
+  `authored-forms.test.ts`, plus `tests/e2e/note-shapes.spec.ts` (v1/v2
+  files, one-click Virga, Inclinatum and quilismatic Podatus/Scandicus with
+  ghost-identical contours, I insertion, contextual Form editing, refused
+  moves and deletions, persistence protection, documented ink extents and
+  exclusive hit ownership), in Chromium and Firefox at 1440px and 320px. The
+  legacy driver was retired in M2.12A; `storage-review.mjs` awaits M2.13.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

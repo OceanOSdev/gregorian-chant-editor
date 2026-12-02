@@ -178,8 +178,10 @@ contains current behavior, limitations, before/after evidence and checks.
 
 ## Playwright migration (M2.12A)
 
-Status: **checkpoint — ported, not retired.** The driver and its manifest
-entry stay until the owner reviews this crosswalk. Under the
+Status: **retired.** The owner accepted this crosswalk and authorized the
+retirement on 2026-12-01 after reviewing the checkpoint at `bb21af3`. The
+driver was removed from the runner manifest and deleted; this record, its
+fixtures and its evidence stay. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
 `browser-check.mjs` maps below to a test in
 [`tests/e2e/note-modifiers.spec.ts`](../../../tests/e2e/note-modifiers.spec.ts),
