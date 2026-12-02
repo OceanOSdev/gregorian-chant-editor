@@ -18,7 +18,7 @@ npm run verify:browser -- --help
 npm run verify:browser -- --list                 # launches nothing
 npm run verify:browser                           # smoke, Chromium, -j 2
 npm run verify:browser -- --browser both         # smoke in both browsers
-npm run verify:browser -- --driver note-shapes,b-accidentals --browser both
+npm run verify:browser -- --driver neume-ledger-lines,b-accidentals --browser both
 npm run verify:browser -- --preset full --browser both -j 2
 npm run test:verify-runner                       # runner tests, no browser needed
 ```
@@ -55,7 +55,9 @@ both` for a final regression run.
   without changing it, leaving 11 drivers that all support both browsers
   (`full --browser both`: 22 runnable pairs, none unsupported). M2.11B
   retired `mid-score-clefs`, again without changing it, leaving 10 drivers
-  (20 runnable pairs). The runner itself stays until M2.17.
+  (20 runnable pairs). M2.12A retired `note-modifiers` and `note-shapes`,
+  again without changing it, leaving 8 drivers (16 runnable pairs). The
+  runner itself stays until M2.17.
 - An unknown ID or preset, a driver with no requested browser (no current
   driver is single-browser; the runner tests use a synthetic one), or an
   empty selection exits

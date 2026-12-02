@@ -36,18 +36,6 @@ export const DRIVERS = [
     browsers: ['chromium', 'firefox'],
   },
   {
-    id: 'note-modifiers',
-    script: 'note-modifiers/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
-    id: 'note-shapes',
-    script: 'note-shapes/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'b-accidentals',
     script: 'b-accidentals/browser-check.mjs',
     server: 'preview',
