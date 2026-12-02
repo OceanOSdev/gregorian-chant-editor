@@ -6,9 +6,9 @@ import { hydrate, note, property, savedDocument } from './helpers/palette.ts';
 import { cachedText, redo, undo } from './helpers/preview-document.ts';
 import { frames, revealCentered } from './helpers/score.ts';
 
-// M2.13A: the Stage 8D acceptance driver
-// (docs/verification/b-accidentals/acceptance-browser-check.mjs), ported to
-// Playwright. It closes the gaps the acceptance audit found in the main
+// M2.13: the Stage 8D acceptance driver
+// (docs/verification/b-accidentals/acceptance-browser-check.mjs, retired in
+// M2.13), ported to Playwright. It closes the gaps the acceptance audit found in the main
 // driver: rendered pitch provenance, a new placement committed from the
 // keyboard, owner deletion, and the lyric-draft and toolbar focus
 // regressions. Contracts: ADR 0021, docs/editor-interactions.md

@@ -36,18 +36,6 @@ export const DRIVERS = [
     browsers: ['chromium', 'firefox'],
   },
   {
-    id: 'b-accidentals',
-    script: 'b-accidentals/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
-    id: 'b-accidentals-acceptance',
-    script: 'b-accidentals/acceptance-browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'audio-playback',
     script: 'audio-playback/browser-check.mjs',
     server: 'preview',

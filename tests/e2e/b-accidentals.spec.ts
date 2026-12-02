@@ -28,14 +28,15 @@ import {
 } from './helpers/preview-document.ts';
 import { frames, pageIsContained, revealCentered } from './helpers/score.ts';
 
-// M2.13A: the Stage 8D B-accidental driver
-// (docs/verification/b-accidentals/browser-check.mjs), ported to Playwright.
-// Contracts: ADR 0021 (written B accidentals, canonical ownership and
-// earlier-note placement), ADR 0028 (vertical lyric clearance),
-// docs/editor-interactions.md "Contextual B accidentals (Stage 8D)" and
-// docs/persistence.md "B accidentals in native v5 (Stage 8D)". The driver's
-// optional actual-older-build mode (CHANT_LEGACY_URL) is reserved for the
-// M2.13B cross-build suite. Crosswalk: docs/verification/b-accidentals/README.md.
+// M2.13: the Stage 8D B-accidental driver
+// (docs/verification/b-accidentals/browser-check.mjs, retired in M2.13),
+// ported to Playwright. Contracts: ADR 0021 (written B accidentals,
+// canonical ownership and earlier-note placement), ADR 0028 (vertical lyric
+// clearance), docs/editor-interactions.md "Contextual B accidentals (Stage
+// 8D)" and docs/persistence.md "B accidentals in native v5 (Stage 8D)". The
+// driver's optional actual-older-build mode (CHANT_LEGACY_URL) was dropped
+// by owner decision; BA9 keeps its current-build half. Crosswalk:
+// docs/verification/b-accidentals/README.md.
 test.use({ baseURL: previewOrigin });
 
 interface Placement {
