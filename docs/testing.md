@@ -659,6 +659,14 @@ and consult the owning record for feature-specific assertions and manual checks.
   rotated and skewed zoomed ancestor, nested zoom with a translated and scaled
   score, and 150% page zoom. The target's client point is where the browser
   paints a known SVG-local point, not a `getScreenCTM()` calculation.
+- Vertical-episema screen alignment under CSS zoom (issue #146):
+  `tests/e2e/vertical-episema-css-zoom.spec.ts`. In Chromium and Firefox, on
+  the 39-tick comparison specimen, at no zoom, 80%, 125% and 150% CSS zoom
+  (also at 320px) and 150% page zoom: only ticks move, each by at most 1.5
+  units and half a physical pixel (painted with and without its shift),
+  eligible ticks land on the device grid, shifted ticks stay inside the
+  painted clip, and print, vector geometry and the document are unchanged.
+  Every expectation comes from painted client rects, not `getScreenCTM()`.
 - [Score focus reparenting](verification/score-focus-reparenting/README.md):
   note and lyric focus across uncommanded reflow (readability M2);
   `tests/e2e/score-focus-reparenting.spec.ts` (the legacy driver was retired in

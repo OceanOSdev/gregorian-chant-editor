@@ -590,7 +590,10 @@ Vertical-tick screen rasterization is narrowly qualified in
 [Accepted ADR 0020](adrs/0020-vertical-episema-presence-and-derived-placement.md#narrow-screen-rasterization-qualification-to-adr-0007):
 the 1.5 × 7 vector recipe and all bounds remain unchanged, with at most half a
 physical pixel of horizontal screen phase alignment. Print retains exact vector
-ink. See the [normal-size browser and print comparisons](verification/vertical-episemata/rasterization.md).
+ink. Under CSS `zoom`, the adapter corrects each tick parent's screen matrix
+for Firefox's zoom-omitting `getScreenCTM()` (the same decision as pointer
+conversion, `paintedScreenMatrix`) and scales the score viewport's own-pixel
+clip metrics by its zoom (issue #146). See the [normal-size browser and print comparisons](verification/vertical-episemata/rasterization.md).
 
 ## B accidental metrics (Stage 8D)
 
