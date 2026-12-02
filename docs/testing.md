@@ -413,6 +413,12 @@ and `note-shapes`; `tests/e2e/note-modifiers.spec.ts` and
 in Chromium and Firefox; see the
 [note-modifier record](verification/note-modifiers/README.md#playwright-migration-m212a)
 and the [note-shape record](verification/note-shapes/README.md#playwright-migration-m212a).
+M2.12B retired `vertical-episemata` and `vertical-episemata-context`;
+`tests/e2e/vertical-episemata.spec.ts` and
+`tests/e2e/vertical-episemata-context.spec.ts` cover authored vertical
+episemata and the contextual note-properties panel in Chromium and Firefox;
+see the
+[vertical-episema record](verification/vertical-episemata/README.md#playwright-migration-m212b).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -518,7 +524,7 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9, M2.10A, M2.10B, M2.11A, M2.11B and M2.12A.
+M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A and M2.12B.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -634,6 +640,17 @@ and consult the owning record for feature-specific assertions and manual checks.
   moves and deletions, persistence protection, documented ink extents and
   exclusive hit ownership), in Chromium and Firefox at 1440px and 320px. The
   legacy driver was retired in M2.12A; `storage-review.mjs` awaits M2.13.
+- [Authored vertical episemata](verification/vertical-episemata/README.md):
+  `tests/e2e/vertical-episemata.spec.ts` (v1–v4 files, per-constituent
+  toggling, exact history and independence from other signs, documented tick
+  size and clearance, tick-only screen alignment at 1440px, 320px and device
+  pixel ratio 2 with scrolling and print, and incompatible or invalid
+  sources) and `tests/e2e/vertical-episemata-context.spec.ts` (the
+  consolidated note-properties panel: placement, focus, exact edits and
+  history, scrolling, flipping, placement tools, Form menus and pinch zoom in
+  Chromium), in Chromium and Firefox. Screen alignment under CSS zoom is the
+  issue #146 entry below. The legacy drivers were retired in M2.12B; the
+  raster, weight and comparison scripts await the M2.16 audit.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the

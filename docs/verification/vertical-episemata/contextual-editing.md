@@ -1,5 +1,10 @@
 # Stage 8C contextual note editing follow-up — historical
 
+> **`context-browser-check.mjs` was retired in Playwright M2.12B**; its commands
+> below are historical. See the [migration record](README.md#playwright-migration-m212b);
+> recover the script with
+> `git show ed071c4:docs/verification/vertical-episemata/context-browser-check.mjs`.
+
 Closeout: the final Stage 8C engraving and contextual UX were owner-accepted on
 2026-11-10, including Accepted ADR 0020 and its narrow qualification to ADR 0007.
 This intermediate record preserves its original verification and scope history;
@@ -50,7 +55,7 @@ edge flipping/clamping, bounded scrollable height, visual-viewport offsets and
 non-overlap at desktop, narrow and short sizes. Existing semantic/history,
 engraving and codec tests remain the regression coverage for unchanged commands.
 
-The targeted [standalone driver](context-browser-check.mjs) passed in disposable
+The targeted standalone driver (`context-browser-check.mjs`) passed in disposable
 Chromium/CDP and Firefox/BiDi against production preview at
 `http://127.0.0.1:4174/gregorian-chant-editor/`:
 

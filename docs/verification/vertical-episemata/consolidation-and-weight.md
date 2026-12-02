@@ -1,5 +1,10 @@
 # Stage 8C owner feedback: consolidated properties and tick weight
 
+> **`context-browser-check.mjs` was retired in Playwright M2.12B**; its commands
+> below are historical. See the [migration record](README.md#playwright-migration-m212b);
+> recover the script with
+> `git show ed071c4:docs/verification/vertical-episemata/context-browser-check.mjs`.
+
 Closeout: the final Stage 8C engraving and contextual UX were owner-accepted on
 2026-11-10, including Accepted ADR 0020 and its narrow qualification to ADR 0007.
 This intermediate record preserves its original verification and scope history;

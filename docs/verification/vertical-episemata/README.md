@@ -1,5 +1,13 @@
 # Stage 8C — vertical episemata: completed and owner-accepted
 
+> **Drivers retired in Playwright M2.12B.** `browser-check.mjs` and
+> `context-browser-check.mjs` were deleted after the owner accepted their
+> [crosswalks](#playwright-migration-m212b). Driver commands and results below
+> are historical; recover the scripts with
+> `git show ed071c4:docs/verification/vertical-episemata/browser-check.mjs`
+> and `git show ed071c4:docs/verification/vertical-episemata/context-browser-check.mjs`.
+> The raster, weight and comparison scripts stay for the M2.16 audit.
+
 Latest review: [tick-only screen phase alignment, native-size comparisons and print proof](rasterization.md).
 The earlier clearance-only comparison below did not resolve optical weight; it is
 retained as historical investigation.
@@ -119,7 +127,8 @@ stacked-note ownership; shared signed ghost geometry and whole-neume wrapping.
 Commands/codec tests cover no-ops, structural sharing, exact history, surviving
 IDs after movement/clef/form/deletion, strict v4 and exact legacy readers.
 
-The [targeted production driver](browser-check.mjs) passed in isolated headless
+The targeted production driver (`browser-check.mjs`, retired in M2.12B)
+passed in isolated headless
 Chromium/CDP and Firefox/BiDi, at 1440px and 320px. It checks:
 
 - contextual On/Off on **every constituent in the comparison matrix**;
@@ -231,8 +240,10 @@ preselecting vertical marks on new notes; selected-note authoring is the scope.
 
 ## Playwright migration (M2.12B)
 
-Status: **checkpoint — ported, not retired.** Both drivers and their manifest
-entries stay until the owner reviews these crosswalks. Under the
+Status: **retired.** The owner accepted these crosswalks and authorized the
+retirement on 2026-12-01 after reviewing the checkpoint at `71db919`. Both
+drivers were removed from the runner manifest and deleted; this record, its
+fixtures and its evidence stay. Under the
 [M2 plan](../../plans/playwright-m2-migration.md), each scenario in
 `browser-check.mjs` and `context-browser-check.mjs` maps below to a test in
 [`tests/e2e/vertical-episemata.spec.ts`](../../../tests/e2e/vertical-episemata.spec.ts)
@@ -287,7 +298,10 @@ and 320 at the same height):
   inside its system and the canvas" (both specimens, both widths)
 - **VE5** "only ticks are translated, within half a device pixel, onto the
   pixel grid; scrolling realigns; print and the document keep exact vector
-  ink" (1440px, 320px, and 1024px at device pixel ratio 2) (new)
+  ink" (1440px, 320px, and 1024px at device pixel ratio 2) (new). VE5 runs
+  without CSS zoom; the same ADR 0020 contract under CSS zoom is
+  [`vertical-episema-css-zoom.spec.ts`](#rasterization-under-firefox-css-zoom-m212b-review)
+  (issue #146), not repeated here
 - **VE6** "the retained v1 / v2 / v3 file loads, and the same file carrying
   the sign is refused and kept, reporting Not saved" (three tests); "an
   import whose sign is not exactly true is rejected and announced, and the
@@ -482,7 +496,33 @@ not at risk. The canvas-edge clip check uses the same matrix. Canonical
 geometry, hit testing, documents and print are unaffected. Chromium, Firefox
 without CSS zoom, and browser (page) zoom are correct.
 
-This is reported for an owner decision, not fixed or encoded here: VE5 runs
-without CSS zoom. A fix would belong in a separate `fix:` PR (for example,
-reusing `paintedScreenMatrix` from `client-to-svg-point.ts` for the tick
-matrices).
+This was reported for an owner decision rather than fixed here. **Resolved**
+by PR #147 (issue #146, merged at `ed071c4`), which reads each tick's matrix
+through `paintedScreenMatrix` and scales the score viewport's own-pixel clip
+edges by its zoom. Its regression,
+[`tests/e2e/vertical-episema-css-zoom.spec.ts`](../../../tests/e2e/vertical-episema-css-zoom.spec.ts),
+protects ADR 0020 under CSS zoom in Chromium and Firefox: on this v4
+specimen at no zoom, 80 %, 125 % and 150 % CSS zoom (also at 320px) and
+150 % page zoom, measured from painted client rects only. Division of labour:
+that spec owns CSS and page zoom; VE5 owns ordinary screen rasterization
+(1440px, 320px), device pixel ratio 2, scrolling, canonical geometry, print
+and the document. Neither repeats the other's matrix.
+
+### M2.12B closeout
+
+After the owner's review, the closeout merged `master` (`ed071c4`, with PR
+#147) into the branch with a merge commit, removed both drivers from the
+runner manifest, deleted both scripts, and otherwise changed only test
+comments and documentation (spec headers mark the drivers retired; VE5's
+comment points to the CSS-zoom spec). The runner keeps 6 drivers (12
+runnable pairs, all preview, none unsupported); the legacy smoke preset stays
+`audio-playback` and hosted smoke stays at 10 tests per browser. The
+checkpoint's same-revision comparisons, repeat runs and negative controls
+above are reused. After the merge, both M2.12B specs and the CSS-zoom spec
+ran together in Chromium and Firefox: 75 passed, 1 skipped (VC8 in Firefox),
+0 failed (VE 19, VC 13 with VC8 skipped in Firefox, CSS zoom 6, per
+browser). The remaining results are in the M2.12B pull request.
+`raster-browser-check.mjs`, `weight-browser-check.mjs`,
+`render-comparison.mjs`, `render-weight-board.mjs`, `save-raster-evidence.py`
+and all committed evidence stay for the M2.16 audit; `render-comparison.mjs`
+now needs the rendered-score JSON from the recovered `browser-check.mjs`.
