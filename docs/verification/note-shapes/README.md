@@ -300,3 +300,11 @@ the standard static gate and one full Playwright suite; results are in the
 M2.12A pull request. `storage-review.mjs`, `storage-review-server.mjs` and
 `render-comparison.mjs` stay (M2.13 and the M2.16 audit); the board now needs
 a `rendered-score.json` from the recovered driver.
+
+## Cross-build analysis (M2.13A)
+
+`storage-review.mjs` and `storage-review-server.mjs` stay unchanged until
+M2.13B is accepted. The contracts they verify, which of them need an actual
+older build, the pinned revisions and the recommended opt-in Playwright
+harness are recorded with the b-accidentals cross-build mode in the
+[M2.13B prerequisites](../b-accidentals/README.md#m213b-cross-build-prerequisites).
