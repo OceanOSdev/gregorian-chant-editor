@@ -18,6 +18,7 @@ import {
   importAlert,
   importThroughFileInput,
   openWithCache,
+  recoveryAction,
   redo,
   saveStatus,
   storageKey,
@@ -608,20 +609,38 @@ test.describe('screen rasterization', () => {
 });
 
 test.describe('incompatible and invalid sources', () => {
-  test('a version 1, 2 or 3 cache carrying the sign is not loaded, reports Not saved, and is kept', async ({
-    page,
-  }) => {
-    const v1 = JSON.parse(await read(historical[0][1])) as SavedFile;
-    for (const version of [1, 2, 3]) {
-      const invalid = structuredClone(v1);
-      invalid.version = version;
+  // Each version's own retained file: it loads as a valid score, and the
+  // same file with the sign added (a field only version 4 introduced) is
+  // refused, its bytes kept for recovery.
+  for (const [version, path] of historical.slice(0, 3))
+    test(`the retained ${version} file loads, and the same file carrying the sign is refused and kept, reporting Not saved`, async ({
+      page,
+    }) => {
+      const source = await read(path);
+      const original = JSON.parse(source) as SavedFile;
+      expect(`v${original.version}`).toBe(version);
+
+      await openWithCache(page, source);
+      await expect(page.locator('svg.score > title')).toHaveText(
+        original.document.title,
+      );
+      await expect(saveStatus(page)).not.toContainText('Not saved');
+      expect(await cachedText(page), 'the valid file loads unwritten').toBe(
+        source,
+      );
+
+      const invalid = structuredClone(original);
       invalid.document.neumes[0].notes[0].verticalEpisema = true;
       const text = JSON.stringify(invalid);
+      // (The retained v1 file shares its title and first note ID with the
+      // fallback score, so refusal is shown by the status and recovery.)
       await openWithCache(page, text);
-      await expect(saveStatus(page), `v${version}`).toContainText('Not saved');
-      expect(await cachedText(page), `v${version}`).toBe(text);
-    }
-  });
+      await expect(saveStatus(page)).toContainText('Not saved');
+      await expect(
+        recoveryAction(page, 'Download original cached source'),
+      ).toBeVisible();
+      expect(await cachedText(page), 'the refused bytes are kept').toBe(text);
+    });
 
   test('an import whose sign is not exactly true is rejected and announced, and the cache is kept', async ({
     page,
