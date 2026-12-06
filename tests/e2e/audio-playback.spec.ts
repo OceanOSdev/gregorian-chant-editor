@@ -6,10 +6,13 @@ import {
   expectPlaybackStatus,
   expectSilenced,
   instrumentAudio,
+  loadExample,
   outputPeak,
   playbackGroup,
   playbackStatus,
   playbackToggle,
+  pressPlay,
+  pressStop,
 } from './helpers/audio.ts';
 import { previewOrigin } from './helpers/origins.ts';
 import {
@@ -80,32 +83,6 @@ async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Document' })).toBeVisible();
   await expect(playbackGroup(page)).toBeVisible();
-}
-
-// The real Load example control, answering its native confirmation.
-async function loadExample(page: Page, name: string) {
-  const before = await cachedText(page);
-  await answerNextConfirm(page, true, () =>
-    page
-      .getByRole('combobox', { name: 'Load example' })
-      .selectOption({ label: name })
-      .then(() => undefined),
-  );
-  await expect.poll(() => cachedText(page)).not.toBe(before);
-}
-
-// A real pointer press on the toggle grants the browser user activation.
-async function pressPlay(page: Page) {
-  await expect(toggle(page)).toHaveAccessibleName('Play');
-  await toggle(page).click();
-  await expectPlaybackStatus(page, 'playing');
-  await expect(toggle(page)).toHaveAccessibleName('Stop');
-}
-async function pressStop(page: Page) {
-  await expect(toggle(page)).toHaveAccessibleName('Stop');
-  await toggle(page).click();
-  await expectPlaybackStatus(page, 'idle');
-  await expect(toggle(page)).toHaveAccessibleName('Play');
 }
 
 /** Waits until the destination carries signal, then returns its peak. */

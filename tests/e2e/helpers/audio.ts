@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { answerNextConfirm, cachedText } from './preview-document.ts';
 
 // Observes the application's real Web Audio graph; it never replaces it. An
 // init script, installed before the application's own scripts, subclasses
@@ -197,3 +198,191 @@ export async function expectSilenced(page: Page): Promise<void> {
     .toBe(true);
   await expect.poll(() => outputPeak(page)).toBe(0);
 }
+
+// The real Load example control, answering its native confirmation when the
+// page asks for one.
+export async function loadExample(page: Page, name: string): Promise<void> {
+  const before = await cachedText(page);
+  await answerNextConfirm(page, true, () =>
+    page
+      .getByRole('combobox', { name: 'Load example' })
+      .selectOption({ label: name })
+      .then(() => undefined),
+  );
+  await expect.poll(() => cachedText(page)).not.toBe(before);
+}
+
+// A real pointer press on the toggle grants the browser user activation.
+export async function pressPlay(page: Page): Promise<void> {
+  await expect(playbackToggle(page)).toHaveAccessibleName('Play');
+  await playbackToggle(page).click();
+  await expectPlaybackStatus(page, 'playing');
+  await expect(playbackToggle(page)).toHaveAccessibleName('Stop');
+}
+export async function pressStop(page: Page): Promise<void> {
+  await expect(playbackToggle(page)).toHaveAccessibleName('Stop');
+  await playbackToggle(page).click();
+  await expectPlaybackStatus(page, 'idle');
+  await expect(playbackToggle(page)).toHaveAccessibleName('Play');
+}
+
+/**
+ * One change of the sounding-note cue, observed in the page as it happened:
+ * the latest context's `currentTime` (the clock the app schedules on), the
+ * note now carrying the cue (null when it cleared) and, for that note, what
+ * a reader and the pointer can reach at that instant.
+ */
+export interface CueEvent {
+  /** Audio-clock time of the change; null before any context exists. */
+  t: number | null;
+  id: string | null;
+  note: {
+    /** aria-pressed of the sounding note. */
+    pressed: string | null;
+    selectionOutline: boolean;
+    /** The cue's wrapper: aria-hidden, no role, no pointer events. */
+    cueHidden: boolean;
+    cueRole: string | null;
+    cuePointerEvents: string;
+    /** The topmost element at the cue's centre is not the cue. */
+    cueHit: boolean;
+  } | null;
+}
+
+interface CueWindow {
+  cueRecorder?: { events: CueEvent[]; observer: MutationObserver };
+}
+
+/**
+ * Installs a fresh cue recorder before playback begins. A MutationObserver
+ * on the whole document runs as a microtask right after React commits a cue
+ * change, and reads the same AudioContext clock the scheduler wrote to, so
+ * no transition can fall between two polls from Node. Each change is logged
+ * once; adding or removing the selection outline is not a cue change.
+ */
+export const recordCues = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const host = window as unknown as CueWindow & AudioProbeWindow;
+    host.cueRecorder?.observer.disconnect();
+    const events: CueEvent[] = [];
+    let last: string | null = null;
+    const observer = new MutationObserver(() => {
+      const cue = document.querySelector('.score__note-sounding');
+      const note = cue?.closest<SVGElement>('.score__note') ?? null;
+      const id = note?.dataset.noteId ?? null;
+      if (id === last) return;
+      last = id;
+      let detail: CueEvent['note'] = null;
+      const wrapper = cue?.parentElement;
+      if (cue && note && wrapper) {
+        const r = cue.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          r.x + r.width / 2,
+          r.y + r.height / 2,
+        );
+        detail = {
+          pressed: note.getAttribute('aria-pressed'),
+          selectionOutline: !!note.querySelector('.score__note-selection'),
+          cueHidden: wrapper.getAttribute('aria-hidden') === 'true',
+          cueRole: wrapper.getAttribute('role'),
+          cuePointerEvents: getComputedStyle(wrapper).pointerEvents,
+          cueHit: !!hit && !hit.closest('.score__note-sounding'),
+        };
+      }
+      events.push({
+        t: host.audioProbe.contexts.at(-1)?.currentTime ?? null,
+        id,
+        note: detail,
+      });
+    });
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+    });
+    host.cueRecorder = { events, observer };
+  });
+
+/** The cue changes recorded so far (the recorder keeps running). */
+export const cueEvents = (page: Page): Promise<CueEvent[]> =>
+  page.evaluate(() =>
+    structuredClone((window as unknown as CueWindow).cueRecorder?.events ?? []),
+  );
+
+/** The recorded cue sequence: note IDs, null where the cue cleared. */
+export const cueIds = async (page: Page) =>
+  (await cueEvents(page)).map((event) => event.id);
+
+export const soundingCues = (page: Page) =>
+  page.locator('.score__note-sounding');
+
+/** Largest accepted median lag of the cue after its note: a frame or two,
+ * well under the 50 ms scheduling headroom (docs/playback.md). */
+export const maxMedianCueLag = 0.025;
+/** The cue must never lead its note by more than clock granularity. */
+export const maxCueLead = 0.01;
+
+export interface CueTiming {
+  /** Every problem found; empty when the cue kept to the audio clock. */
+  problems: string[];
+  startLagsMs: number[];
+  endLagsMs: number[];
+}
+
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+/**
+ * Compares recorded cue changes with the oscillator's scheduled audio-clock
+ * times. `ids` are the scheduled notes, `starts` their scheduled start times
+ * (the oscillator's frequency events) and `ends` their scheduled end times.
+ * Each appearance is measured from its note's start and each clearing from
+ * the end of the note it cleared. `interrupted` excludes the final clearing,
+ * caused by Stop or an edit rather than the schedule. No lag may be below
+ * −`maxCueLead`, and the median of each kind may not exceed
+ * `maxMedianCueLag`.
+ */
+export function cueTiming(
+  events: CueEvent[],
+  ids: string[],
+  starts: number[],
+  ends: number[],
+  { interrupted = false }: { interrupted?: boolean } = {},
+): CueTiming {
+  const problems: string[] = [];
+  const timed = interrupted ? events.slice(0, -1) : events;
+  const startLags: number[] = [];
+  const endLags: number[] = [];
+  let previous: string | null = null;
+  for (const event of timed) {
+    if (event.t === null) problems.push(`no audio clock for ${event.id}`);
+    else if (event.id !== null)
+      startLags.push(event.t - starts[ids.indexOf(event.id)]);
+    else if (previous !== null)
+      endLags.push(event.t - ends[ids.indexOf(previous)]);
+    previous = event.id;
+  }
+  for (const [name, lags] of [
+    ['start', startLags],
+    ['end', endLags],
+  ] as const) {
+    if (!lags.length) continue;
+    const early = Math.min(...lags);
+    if (early < -maxCueLead)
+      problems.push(`cue ${name} leads by ${(-early * 1000).toFixed(1)} ms`);
+    const typical = median(lags);
+    if (typical > maxMedianCueLag)
+      problems.push(
+        `cue ${name} median lag ${(typical * 1000).toFixed(1)} ms > ${maxMedianCueLag * 1000} ms`,
+      );
+  }
+  const ms = (lags: number[]) => lags.map((lag) => Math.round(lag * 1000));
+  return { problems, startLagsMs: ms(startLags), endLagsMs: ms(endLags) };
+}
+
+/** The same events shifted on the audio clock, to show a checker rejects a
+ * cue offset (a fixed shift, not a simulated clock). */
+export const shiftedCues = (events: CueEvent[], seconds: number) =>
+  events.map((event) => ({
+    ...event,
+    t: event.t === null ? null : event.t + seconds,
+  }));
