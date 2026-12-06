@@ -429,6 +429,10 @@ for owner review of future engraving work, and does a maintained alternative
 exist? Committed outputs (PNG, PDF, JSON, GABC, TeX) and Markdown records
 stay where they are.
 
+**Audit checkpoint.** The inventory, evidence and proposed dispositions are in
+the [M2.16 diagnostic-script audit](playwright-m2-diagnostic-audit.md),
+awaiting owner review. No script is deleted or relocated before that review.
+
 ### M2.17 Runner removal and relocation
 
 Precondition: no required browser coverage depends on the runner. That
