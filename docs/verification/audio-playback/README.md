@@ -533,3 +533,285 @@ audio-playback --browser both`; Chromium 157.0.8103.38 snap, Firefox 146.0):
 ### Product defects
 
 None found.
+
+## Playwright migration (M2.15B)
+
+Status: **checkpoint for review; driver kept.** This ports
+`follow-along-check.mjs` (runner driver `audio-follow-along`: start from
+selection, speed, the sounding-note cue and follow scrolling) to
+[`tests/e2e/audio-follow-along.spec.ts`](../../../tests/e2e/audio-follow-along.spec.ts)
+(AF). It runs on the production preview in **Chromium and Firefox**, as the
+driver did. Both legacy audio scripts, their runner manifest entries and the
+`audio-playback` smoke preset stay; the hosted `@smoke` selection is
+unchanged. Removal of both scripts is planned for M2.17, with the runner,
+after the M2.16 diagnostic-script audit.
+
+| ID   | Test                                                                                                                                                            |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AF1  | a selected mid-Podatus note starts the exact tail; selection is not announced; the cue keeps to the audio clock through the finalis pause and clears at the end |
+| AF2  | Play from beginning ignores and keeps the selection; selecting during playback does not restart it; Stop clears the cue                                         |
+| AF3  | at 0.5× every gap doubles, the speed is locked while playing, the cue keeps to the slowed audio clock and an edit stops it and clears the cue                   |
+| AF4  | replacing the document during playback stops it and clears the cue                                                                                              |
+| AF5  | at 1.5× Dies Irae 1440×1000: the next system's sounding note is revealed below the toolbar and is the pointer target; a manual scroll away is respected         |
+| AF6  | the same, Dies Irae 320×900                                                                                                                                     |
+| AF7  | the same, Salve Regina Dominican 320×900                                                                                                                        |
+| AF8  | the same, Dies Irae 1440×1000 with 150% CSS zoom                                                                                                                |
+| AF9  | at 320×600 the pinned controls: a note beside them keeps the full height, a note under their columns is lifted clear and stays the pointer target               |
+| AF10 | Play reveals the first sounding note, off to the right, inside the score viewport without page overflow or moving focus (sideways-scrolling score at 320px)     |
+| AF11 | under 150% CSS zoom, keyboard focus reveal and follow reveal both leave the note 8 ± 2 px inside the right edge (sideways-scrolling score at 320px)             |
+| AF12 | a score click closes the options without selecting, also with a placement tool armed, where nothing is placed                                                   |
+| AF13 | Tab and Shift+Tab departure close the options; plain Escape closes them and keeps the selection                                                                 |
+| AF14 | during a clef draft, the first Escape closes only the options and the next cancels it                                                                           |
+| AF15 | during a pending accidental placement, the first Escape closes only the options and the next cancels it                                                         |
+| AF16 | during a lyric move, the first Escape closes only the options and the next cancels it                                                                           |
+
+That is 16 tests per browser. None is tagged `@smoke`, for the reasons given
+for M2.15A (no audio device on hosted runners) and because AF1–AF9 play for
+several seconds each.
+
+### Cue instrumentation
+
+[`helpers/audio.ts`](../../../tests/e2e/helpers/audio.ts) gains a cue
+recorder and a timing checker; the M2.15A probe is unchanged.
+
+- `recordCues` installs, before Play, a `MutationObserver` on the whole
+  document. Its callback runs as a microtask right after React commits a cue
+  change. It logs the latest probed context's `currentTime`, the clock the
+  scheduler wrote to, with the note now carrying `.score__note-sounding` (or
+  null when the cue cleared). Only changes of that ID are logged; the
+  selection outline coming or going is not a cue change. For a cued note it
+  also records, at that instant, `aria-pressed`, whether the selection
+  outline is present, and whether the cue's wrapper is `aria-hidden`,
+  role-less, `pointer-events: none` and not the element hit at the cue's
+  centre.
+- `cueTiming` compares the log with the oscillator's scheduled times, which
+  M2.15A's probe already records: each note's start is its frequency event,
+  and its end is that start plus its length in base notes ÷ speed. Each
+  appearance is measured from its note's start, each clearing from the end of
+  the note it cleared. No lag may be below −10 ms; the median of each kind
+  may not exceed 25 ms. These are the driver's thresholds, unchanged.
+- Every timing check also re-runs the checker on the same log shifted by
+  −50 ms and +50 ms (the full scheduling headroom). Both must be rejected:
+  the early shift by the lead limit, the late one by the median limit. This
+  shows in every run that the thresholds can see a headroom error. It does
+  not replace the production negative controls below.
+- Nothing is polled from Node for timing. Tests wait for a cue by polling the
+  in-page log (`expect.poll`), which cannot miss a transition.
+
+Follow geometry is recorded the same way: AF5–AF11 install a second
+observer that, one animation frame after each cue change, records the
+sounding note's painted client rect, the sticky toolbar's bottom when it
+sticks, the hit-test owner at the note's centre, page containment, the
+toolbar height, the pinned controls' rect and the score viewport's rect and
+`scrollLeft`. The follow reveal runs synchronously when the sounding note
+changes (`useFollowSoundingNote` subscribes to the store), so one frame
+later the scroll has happened. Geometry is client rects only; nothing uses
+`getScreenCTM()`, which omits CSS zoom in Firefox (issue #146).
+
+The driver's 1.5 s manual-scroll observation is kept as an in-page window
+of the same length. Every frame and every `scroll` event updates the maximum
+`scrollY`, which must stay 0. The window also asserts that the sounding note
+was off screen when it began and that the cue advanced over at least two
+notes during it, so the check cannot pass on a stalled performance.
+
+### Input methods
+
+The driver used CDP/BiDi pointer clicks for Play, Stop, the options and
+notes, but dispatched three note-selection clicks and an Escape `keydown` on
+the options button, set the clef and example through dispatched `change`
+events, stubbed `confirm`, called `element.click()` on Undo and scrolled
+away with `scrollTo`. The spec uses only native input for user actions:
+
+- Notes are selected with Playwright pointer clicks on their targets. Where
+  the selected note's properties panel could cover the next target, it is
+  closed first with its own **Close note properties** button (`palette.ts`
+  `clickNote`, as in earlier milestones). That is the user's own way past
+  the panel, not a dispatched event. In AF12 the second note is the first
+  neighbour whose centre the note itself owns, as in the driver.
+- Speed uses the radio in the open options and a native Escape. The clef and
+  the example use `selectOption`; the confirmation is answered through
+  Playwright's dialog API; Undo is a pointer click.
+- The manual scroll away is a native mouse wheel over the toggle.
+- Three setup steps stay programmatic, each commented: CSS zoom on `<main>`
+  (as in the driver); scrolling a start note to 40 px above the bottom of the
+  window and the sideways score to its left edge; and in AF11, focusing `w0`
+  without scrolling before the native Enter and ArrowUp. Tab browsing would
+  reveal the note first and leave nothing for ArrowUp's reveal to prove. In
+  AF14 the reader returns to the clef with `focus()` before the second
+  Escape, because closing the options returns focus to their button; the
+  driver did the same.
+
+### `follow-along-check.mjs`
+
+| #   | Legacy scenario (lines)                                                                                                                                                                                  | Coverage                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Instrumentation: `AudioContext` subclass, oscillator log, destination tap, page errors (138–179)                                                                                                         | M2.15A `helpers/audio.ts`, unchanged. Every test's `afterEach` asserts no page errors or unhandled rejections                                                                                                                                                                                                                                                                  |
+| 2   | Seeded reference score: a, Podatus p0–p1, minor, mora m, b, finalis, c (466–500)                                                                                                                         | AF1–AF4 (`seedReference`, through `openWithCache`)                                                                                                                                                                                                                                                                                                                             |
+| 3   | Whole score with no selection: gaps 1, 1, 2, 2, 4 base notes; Stop clears the cue (502–512)                                                                                                              | AF1; AF2 re-asserts the gaps for Play from beginning                                                                                                                                                                                                                                                                                                                           |
+| 4   | Live-status mutation counter; the toggle's `aria-describedby` includes a non-live, empty hint (514–528)                                                                                                  | AF1. The counter also watches attributes. The hint has no `role` or `aria-live`; the description is asserted with `toHaveAccessibleDescription`                                                                                                                                                                                                                                |
+| 5   | p1 selected by pointer: pressed; hint "Plays from the selection" (529–535)                                                                                                                               | AF1                                                                                                                                                                                                                                                                                                                                                                            |
+| 6   | a-n selected by a **dispatched** click; blur; Escape; empty hint; no status mutation; empty status (536–541)                                                                                             | AF1, with a pointer click on a-n and a native Escape on the focused note. Also: selecting a division (not a playback start) gives no hint                                                                                                                                                                                                                                      |
+| 7   | p1 selected; cue log; Play: the frequencies are exactly the tail; gaps 2, 2, 4; focus on the toggle (542–549)                                                                                            | AF1. Also: the first note is at the oscillator's start; a second start from m, right after the minor pause, schedules nothing before m (the driver's p1 follows p0 directly, so it could not show a leaked pause); the description reads only "Playing" while playing                                                                                                          |
+| 8   | After a fixed 150 ms: p1 pressed with both the selection outline and the cue (550–557)                                                                                                                   | AF1, read in the page at the instant p1's cue appeared, with no sleep                                                                                                                                                                                                                                                                                                          |
+| 9   | Cue: `pointer-events: none`, not the hit target, no role (558–564)                                                                                                                                       | AF1 for every cue appearance, not one sample. Also `aria-hidden="true"`, and the note's accessible name and pressed state unchanged at the end                                                                                                                                                                                                                                 |
+| 10  | Natural end; cue timing: order is a prefix of the schedule, never early beyond 10 ms, median ≤ 25 ms; four notes cued (565–574)                                                                          | AF1. The **complete** sequence is asserted exactly (`p1, null, m, b, null, c, null`), clearings included, so a missing transition or a cue persisting through a pause fails. Same thresholds; ±50 ms shifted copies must fail                                                                                                                                                  |
+| 11  | Finalis: after b the cue clears, then c 1.2 s ± 40 ms later (575–588)                                                                                                                                    | AF1                                                                                                                                                                                                                                                                                                                                                                            |
+| 12  | Cleared at the end; selection kept (589–594)                                                                                                                                                             | AF1. Also focus stays on the toggle                                                                                                                                                                                                                                                                                                                                            |
+| 13  | Play from beginning: every note; p1 still pressed (596–601)                                                                                                                                              | AF2. Also: the options close                                                                                                                                                                                                                                                                                                                                                   |
+| 14  | b-n selected by a **dispatched** click during playback; still one session (602–605)                                                                                                                      | AF2, with a pointer click (after closing the note properties). Also: p1 deselected, b-n selected, status still playing, the one oscillator not ended                                                                                                                                                                                                                           |
+| 15  | Stop clears the cue (606–612)                                                                                                                                                                            | AF2, stopped during the mora note. Also: silence at the tap, and the interrupted cue log is a prefix of the schedule through m, then one clearing, on the audio clock                                                                                                                                                                                                          |
+| 16  | Speed chosen with a pointer click, closed with a **dispatched** Escape (321–345, 615–616)                                                                                                                | AF3 (and AF5–AF8 at 1.5×): native radio `check` and Escape; the options button's name shows the speed                                                                                                                                                                                                                                                                          |
+| 17  | 0.5×: gaps 2, 2, 4, 4, 8 (617–621)                                                                                                                                                                       | AF3. Also the status reads "Playing at 0.5×"                                                                                                                                                                                                                                                                                                                                   |
+| 18  | Speed `fieldset` disabled while playing (622–631)                                                                                                                                                        | AF3: all five radios disabled, and the "Change the speed after Stop." note                                                                                                                                                                                                                                                                                                     |
+| 19  | Fixed 2.6 s wait; slowed cue timing over at least three notes (632–642)                                                                                                                                  | AF3 waits on the in-page log for b (4.8 s in), so five notes and the minor-pause clearing are timed against the slowed clock                                                                                                                                                                                                                                                   |
+| 20  | Initial clef changed by a **dispatched** `change`: idle, cue cleared; Undo by `element.click()` (643–654)                                                                                                | AF3 with `selectOption`, silence at the tap, the interrupted prefix (`a, p0, p1, null, m, b`, then the clearing), and a pointer click on Undo that restores the document                                                                                                                                                                                                       |
+| 21  | Speed reset to 1× (655)                                                                                                                                                                                  | **Removed (D)**                                                                                                                                                                                                                                                                                                                                                                |
+| 22  | Play from beginning; cue shown; Kyrie loaded by a **dispatched** `change` with a stubbed confirm: idle, cue cleared, oscillator ended (657–679)                                                          | AF4, with the real Load example and its confirmation. Also silence at the tap and the interrupted cue prefix                                                                                                                                                                                                                                                                   |
+| 23  | Dismissal score: four Punctums, a flat, an F clef on line 3, two syllables (684–709)                                                                                                                     | AF12–AF16 (`seedDismiss`)                                                                                                                                                                                                                                                                                                                                                      |
+| 24  | Select mode: a click on a topmost neighbouring note closes the options; selection kept, no new selection, focus on the options button (710–729)                                                          | AF12                                                                                                                                                                                                                                                                                                                                                                           |
+| 25  | Punctum armed: a staff click closes the options; nothing placed; tool still armed (730–759)                                                                                                              | AF12. Also a control: the same press with the options closed does place a note (then undone), so "nothing placed" is not vacuous                                                                                                                                                                                                                                               |
+| 26  | Tab and Shift+Tab departure close the options (760–769)                                                                                                                                                  | AF13                                                                                                                                                                                                                                                                                                                                                                           |
+| 27  | Plain Escape closes the options and keeps the selection (770–778)                                                                                                                                        | AF13. Also focus returns to the options button                                                                                                                                                                                                                                                                                                                                 |
+| 28  | Clef draft, pending accidental placement, lyric move: the first Escape closes only the options, the next cancels (779–863). Pending was read from the clef's label text, a disabled button and a help id | AF14–AF16, one test each. Each state is established through its own controls and recognised by the UI it shows: the **Edit selected clef** group with one draft preview and "draft staff line 4" in the clef's name; the **Choose accidental placement** group; the **Move syllable** region. Each is asserted before and after opening the options and after the first Escape |
+| 29  | Dismissal left the score unchanged (864)                                                                                                                                                                 | AF12–AF16 `afterEach`, comparing the parsed document                                                                                                                                                                                                                                                                                                                           |
+| 30  | Follow across systems at 1.5× in four cases, from the last note of the third system (866–944)                                                                                                            | AF5–AF8. The precondition (the next system starts below the window) is measured when the start note is revealed. The next system's first cued note is checked from the in-page sample, instead of 50 ms polling plus a fixed 120 ms wait                                                                                                                                       |
+| 31  | Manual `scrollTo(0, 0)`; after a fixed 1.5 s, `scrollY` is 0 (927–934)                                                                                                                                   | AF5–AF8 with a native wheel; the 1.5 s window is observed every frame (see above)                                                                                                                                                                                                                                                                                              |
+| 32  | Pinned controls at 320×600 from the seventh system: a note beside them keeps the full height; the first note under them is above them and topmost (946–1003)                                             | AF9. **Every** note under the columns on that system must be in view, topmost and above the controls, not only the first                                                                                                                                                                                                                                                       |
+| 33  | Sideways score at 320×900: overflow, w0 off to the right; Play reveals w0 inside the score viewport, no page overflow, focus kept (1005–1070)                                                            | AF10. Also the cue clears at the natural end                                                                                                                                                                                                                                                                                                                                   |
+| 34  | 150% CSS zoom in the sideways score: keyboard reveal (Enter, ArrowUp) and follow reveal 8 ± 2 px inside the right edge (1071–1120)                                                                       | AF11. The ArrowUp is shown to have edited the score and kept focus on w0; Undo restores it. The follow reveal is measured at w0's own cue frame, not after a fixed 300 ms                                                                                                                                                                                                      |
+| 35  | Screenshots `follow-*` (924–926, 1000, 1068)                                                                                                                                                             | **Removed (C)**                                                                                                                                                                                                                                                                                                                                                                |
+| 36  | CDP/BiDi transport, mouse and key synthesis, viewport emulation, polling helpers and the result JSON (1–137, 180–245, 1122–1134)                                                                         | **Removed (A)**; evidence is attached to AF1–AF3, AF5–AF9 and AF11 as test annotations                                                                                                                                                                                                                                                                                         |
+
+Removals A and C are those of [M2.15A](#removals). In addition:
+
+- **D. Speed reset** (row 21). The driver shared one page across scenarios
+  and put the speed back to 1× for the next one. Every Playwright test opens a
+  fresh page, and the speed is transient UI state that is never stored
+  ([playback](../../playback.md#speed)), so there is nothing to reset.
+
+#### Reused coverage (not repeated)
+
+The pure contracts stay in Vitest, as listed under
+[Audio 2 follow-along](#audio-2-follow-along):
+`performance-navigation.test.ts` (start resolution for every selection kind,
+rebasing without an inherited pause, all five speeds, `activeNoteAt` at
+half-open boundaries, pauses and mora holds), `sounding-note.test.ts`
+(change-only notification), `follow-sounding-note.test.ts` (the follow
+decision), `focus-visibility.test.ts` (`zoomFactor`),
+`sticky-visibility.test.ts` (the pinned columns) and
+`playback-controller.test.ts` / `web-audio-synth.test.ts` (`elapsedSeconds`
+and `startTime`). Toolbar reachability during playback is M2.15A's AP4.
+
+### Interrupted performances
+
+AF2, AF3 and AF4 stop playback on purpose. For each, the recorded sequence
+must be a prefix of the complete schedule
+(`a, p0, p1, null, m, b, null, c, null`) that reaches at least a named note
+(m for AF2, b for AF3, a for AF4), followed by exactly one clearing, unless
+the stop fell in a pause, where the cue was already clear. The final
+clearing is the stop, not the schedule, so it is excluded from the timing
+check; every earlier change is timed. Which prefix is seen depends on how
+long Stop takes after the awaited note appears. AF2's Stop is pressed during
+m, which lasts 0.8 s. In Firefox it sometimes lands just after b begins
+(see the repeatability results below); both are correct.
+
+### M2.15B checkpoint results
+
+Linux x64, Node 24.12.0. Branch `test/playwright-m2-15b-audio-follow-along`,
+production code identical to `master` `ab0489a`.
+
+- **Legacy driver** on `ab0489a` (`npm run verify:browser -- --driver
+audio-follow-along --browser both`; Chromium 157.0.8103.38 snap, Firefox
+  146.0): **Chromium pass (37.8 s), Firefox pass (42.3 s).** Cue lags:
+  Chromium start 14 ms, end 9 ms; Firefox start 3 ms, end 9–19 ms. Finalis
+  silence 1.205 s / 1.184 s. Zoomed keyboard and follow reveal gaps 7.1 px /
+  7.4 px. Every follow case was revealed and both pinned-control cases held.
+- **New spec** (Playwright 1.65.1; Chromium 159.0.8154.6, Firefox 159.0):
+  **16/16 pass in each browser.** The measured values agree with the
+  driver's:
+  - cue start lags 3–19 ms and end lags 3–19 ms, with no lead;
+  - finalis silence 1.184–1.205 s;
+  - zoomed reveal gaps 7.1 px (Chromium) and 7.6 px (Playwright Firefox,
+    a different Firefox build from the driver's 7.4 px);
+  - toolbar heights during follow equal to before Play: 264/468 px
+    (Chromium) and 272/476 px (Firefox) at 1440/320, and 393/405 px at 150%
+    zoom;
+  - the same pinned-controls geometry (controls' top 544.8 px; the
+    beside note's bottom below it, the under note's above it).
+- **Repeatability:** `--repeat-each=10`, both browsers, 16 workers:
+  **320/320 passed** (3.6 min). Over those runs:
+
+  | Test (browser) | Start lags (ms) | End lags (ms) | Worst run median (start / end) | Other                                                                |
+  | -------------- | --------------- | ------------- | ------------------------------ | -------------------------------------------------------------------- |
+  | AF1 (C)        | 3–14            | 9–19          | 14 / 19                        | finalis 1.184–1.205 s                                                |
+  | AF1 (F)        | 3–25            | 9–19          | 14 / 19                        | finalis 1.195–1.205 s                                                |
+  | AF2 (C)        | 3–19            | 9–19          | 14 / 19                        | prefix always `a, p0, p1, –, m`                                      |
+  | AF2 (F)        | 3–19            | 9–19          | 14 / 19                        | prefix `a, p0, p1, –, m` or `a, p0, p1, –, m, b` (Stop just after b) |
+  | AF3 (C, F)     | 3–14            | 3–14          | 14 / 14                        | prefix always `a, p0, p1, –, m, b`                                   |
+
+  Lags fall on a few discrete values: the frame-driven sampling plus
+  128-frame render quanta at 48 kHz (2.67 ms). The worst median, 19 ms,
+  leaves 6 ms under the unchanged 25 ms limit. The single 25 ms Firefox lag
+  was one start and not a median. In AF5–AF8 the cue advanced over 4–6 notes
+  during every 1.5 s manual-scroll window, and the page never moved
+  (maximum `scrollY` 0). AF11's gaps were identical in every repetition.
+  AF1 was later extended with the start from m (below) and repeated 10 more
+  times per browser: 20/20.
+
+- **Negative controls** (temporary production edits applied by a script,
+  each discarded with `git checkout -- src`, `src/` clean afterwards; each
+  run in both browsers):
+
+  | Control                                                                                                    | Result                                                                                                                                                                         |
+  | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | Cue 50 ms late: `elapsedSeconds()` minus 0.05 (`playback-controller.ts`)                                   | AF1–AF3 fail in both: medians 51–67 ms over the 25 ms limit                                                                                                                    |
+  | Cue 50 ms early: `elapsedSeconds()` plus 0.05                                                              | AF1–AF3 fail in both: the cue leads by up to 50 ms                                                                                                                             |
+  | Cue persists through pauses: the store ignores `set(null)` (`sounding-note.ts`)                            | AF1–AF3 fail in both: a cue is still painted after the natural end and after Stop or the edit                                                                                  |
+  | Missing transitions: the store ignores a change between two notes                                          | AF1–AF3 fail in both: the sequence becomes `a, –, m, –, c, –` (AF3 never reaches b)                                                                                            |
+  | Broken follow reveal: `revealElement` not called (`follow-sounding-note.ts`)                               | AF5–AF11 fail in both (14 of 14)                                                                                                                                               |
+  | Manual scroll not respected: `shouldRevealSoundingNote` always true                                        | AF5–AF8 fail in both (8 of 8): the page is pulled back to `scrollY` 503–1650 px within the window; AF9, which does not scroll away, passes                                     |
+  | Wrong start: a selected note starts at its neume's first note (`performance-navigation.ts`)                | AF1 fails in both: the scheduled frequencies include p0                                                                                                                        |
+  | Inherited pause: `performanceFrom` rebases on the previous note's end instead of the selected note's start | First run: **AF1 passed**, because p1 follows p0 with no pause. AF1 was extended to also start from m (right after the minor pause); rerun, AF1 fails in both (0.4 s before m) |
+  | Escape propagates: the options' capture-phase Escape no longer stops propagation (`PlaybackControls.tsx`)  | AF13–AF16 fail in both (8 of 8): each pending interaction is cancelled by the first Escape, and plain Escape also clears the selection                                         |
+
+  The thresholds and assertions were not changed for any control. The
+  inherited-pause finding was a gap in the driver too (it started only from
+  p1); the extended AF1 closes it.
+
+- **Gate** at the final head: `format:check`, `lint`, `test` (119 files,
+  2,719 tests), `build`, `tsc -p tsconfig.e2e.json`, `git diff --check` and
+  `test:verify-runner` (28/28) pass. The complete Playwright suite: 1,181
+  passed, 4 skipped (existing scoped skips in other specs), 1 failed, the AP1
+  intermittent below.
+
+### Pre-existing intermittent: AP1 under concurrent load
+
+With this spec running alongside, M2.15A's AP1 failed in Chromium in 4 of
+52 runs (a run of both specs, `--repeat-each=5` of both, and the complete
+suite). Its assertion `start − createdAt ≈ 0.05 s` (to 6 decimals)
+read 0.03933 s, which is 0.05 s minus exactly four render quanta (4 × 128 /
+48,000 s). `schedulePerformance` reads `currentTime` before calling
+`createOscillator`, and the probe stamps `createdAt` with a second read. Under
+load Chromium's audio clock can advance between the two reads; the
+scheduled start itself is correct. AP1 passed 30/30 alone and 160/160 with
+only `audio-playback.spec.ts` (`--repeat-each=10`, both browsers). The new
+spec passed 320/320 on its own. AP1 is unchanged here: not skipped, retried
+or relaxed. It is reported for a separate issue; root cause unconfirmed
+beyond this reading.
+
+### Product defects
+
+None found.
+
+### Limitations
+
+- As for M2.15A: no listener, and nothing shows that the cue _looks_ in
+  sync. The recorder measures when the DOM changed against the audio clock,
+  not when a frame was presented or sound was output.
+- The cue lags reflect headless frame timing on this machine; the 25 ms
+  median limit leaves about 6 ms of margin at the worst observed median.
+- The follow tests use the bundled Dies Irae and Salve Regina Dominican and
+  their system breaks at these widths and fonts. A layout change that moves
+  those breaks changes which notes are measured, not the assertions.
+- CSS zoom is emulated on `<main>`, as in the driver; real browser zoom is
+  not exercised.
