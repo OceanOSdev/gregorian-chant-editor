@@ -1,5 +1,7 @@
 # Porrectus mora ownership — rejected proposals (historical)
 
+> **M2.16 (2026-12-05).** `make-specimens.mjs` was deleted as superseded ([diagnostic-script audit](../../../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/note-modifiers/porrectus-mora/ownership-review/make-specimens.mjs`. The committed SVG specimens stay.
+
 PR #64, 2026-11-09. **The owner rejected A, B and C.** This comparison is retained
 as historical evidence, not a live recommendation. See the
 [conventionally constrained model proposal](../../../../plans/stage-8a-conventional-rhythm-model.md)

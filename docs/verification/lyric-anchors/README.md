@@ -1,5 +1,7 @@
 # Stage 1 lyric anchors
 
+> **M2.16 (2026-12-05).** `browser-check.mjs` was deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/lyric-anchors/browser-check.mjs`.
+
 Historical Stage 1 verification record. Stage 2 replaced the `#new-syllable`
 field and Add button used by `browser-check.mjs` with continuous entry through
 `#lyric-input`. The driver is retained as a compact scenario inventory, but is

@@ -5,7 +5,9 @@
 > commands and results below are historical; recover the script with
 > `git show 39974b1:docs/verification/word-composition/browser-check.mjs`.
 > Its imports `corpus-browser.mjs` and
-> `../intra-syllable-grouping/browser-review.mjs` were not deleted (M2.16).
+> `../intra-syllable-grouping/browser-review.mjs` were not deleted then.
+>
+> **M2.16 (2026-12-05).** `corpus-browser.mjs`, `browser-review.mjs` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/word-composition/corpus-browser.mjs` and `git show 140a29e:docs/verification/intra-syllable-grouping/browser-review.mjs`. The corpus `.ts` modules stay; Vitest imports them. See [retired real-font corpus sweep](#retired-real-font-corpus-sweep-m216).
 
 For the repeated-puncta et/lux case, see the [et investigation](et-lux-review.md).
 
@@ -149,7 +151,7 @@ deleted it, under the [M2 plan](../../plans/playwright-m2-migration.md). The
 unchanged driver had failed in both browsers
 ([issue #123](../issue-123/README.md#word-composition)). The runner entry
 `word-composition` runs `browser-check.mjs`, which calls the shared
-[`intra-syllable-grouping/browser-review.mjs`](../intra-syllable-grouping/browser-review.mjs);
+`intra-syllable-grouping/browser-review.mjs` (deleted in M2.16);
 both map below to
 [`tests/e2e/word-composition.spec.ts`](../../../tests/e2e/word-composition.spec.ts),
 to Vitest, or to a justified removal. The spec runs on the development
@@ -395,3 +397,31 @@ the W2 stability runs were not repeated. Same production code:
   selection; run alone in Firefox with `--repeat-each=10` it passed 10 of 10. It was not skipped, retried or weakened.
 - The hosted smoke selection lists 10 tests per project (the 1440px W2 is
   the only addition) and `npm run test:e2e:smoke` passed 20 of 20.
+
+## Retired real-font corpus sweep (M2.16)
+
+On 2026-12-05 the [M2.16 audit](../../plans/playwright-m2-diagnostic-audit.md) deleted `corpus-browser.mjs` and
+`../intra-syllable-grouping/browser-review.mjs`. Neither could run without
+the retired driver's CDP/BiDi harness. The corpus records and their results
+stay unchanged.
+
+**Intentional coverage reduction.** `corpus-browser.mjs` mounted every corpus
+document (8 entries × 5 arrangements, plus auditione and et/lux) in a real
+browser with real fonts, optionally with an alternate sans-serif font. It
+checked painted lyric and hyphen overlap, painted joins narrower than a word
+space, inert hyphens and lyric ARIA. That complete real-font sweep is
+retired. The maintained replacement is:
+
+- synthetic-metric coverage of the whole corpus at three glyph advances in
+  `word-corpus.test.ts` (`inspectCorpusCase`), plus
+  `rendered-continuations.test.ts` for the rendered-continuation assertion;
+- representative real-font checks in Chromium and Firefox at 1440 px and
+  320 px in [`word-composition.spec.ts`](../../../tests/e2e/word-composition.spec.ts)
+  W3–W9 (Alleluia, Kyrie, conditional Porrectus, outgoing mark, near-edge
+  source and the inert, aria-hidden hyphen layer), with W10–W16 for the
+  `browser-review.mjs` scenarios (crosswalk above).
+
+`corpus.ts`, `et-lux.ts`, `auditione.ts`, `inspect-corpus.ts`,
+`assert-rendered-corpus.ts` and `../intra-syllable-grouping/fixtures.ts`
+stay: Vitest imports them. A future spacing change that needs the full corpus
+under real fonts should add a focused, maintained Playwright test.

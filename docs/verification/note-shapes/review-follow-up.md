@@ -86,6 +86,8 @@ writes remain subject to localStorage's existing lack of atomic compare-and-set.
 
 ### Reproduce safely
 
+> **M2.16 (2026-12-05).** `storage-review.mjs`, `storage-review-server.mjs` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/note-shapes/storage-review.mjs` and `git show 140a29e:docs/verification/note-shapes/storage-review-server.mjs`. M2.13 retired historical-build testing.
+
 Build the baseline separately without switching or modifying the current tree:
 
 ```sh

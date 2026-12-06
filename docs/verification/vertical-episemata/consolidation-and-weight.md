@@ -151,6 +151,8 @@ and the blocked-autosave-warning follow-up remain separate.
 
 ## Reproduction
 
+> **M2.16 (2026-12-05).** `weight-browser-check.mjs`, `render-weight-board.mjs` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/vertical-episemata/weight-browser-check.mjs` and `git show 140a29e:docs/verification/vertical-episemata/render-weight-board.mjs`.
+
 Build/preview production under `/gregorian-chant-editor/`, and use only disposable
 profiles. This run used preview 4180, Chromium/CDP 9246 and Firefox/BiDi 9247:
 

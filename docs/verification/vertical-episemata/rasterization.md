@@ -160,6 +160,8 @@ warning improvements and extreme-pitch layout issues remain deferred.
 
 ## Reproduction
 
+> **M2.16 (2026-12-05).** `raster-browser-check.mjs`, `save-raster-evidence.py` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/vertical-episemata/raster-browser-check.mjs` and `git show 140a29e:docs/verification/vertical-episemata/save-raster-evidence.py`.
+
 Use disposable profiles and production preview under `/gregorian-chant-editor/`.
 The driver accepts the existing `CHANT_PREVIEW_URL`, `CHANT_CHROMIUM_URL` and
 `CHANT_FIREFOX_URL` overrides; this run used ports 4180, 9246 and 9247. Run each

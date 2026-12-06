@@ -395,8 +395,8 @@ and the
 which holds both lyric-spacing crosswalks, the shared results and the
 negative controls. The legacy smoke preset is now `audio-playback` alone.
 M2.10B retired the `word-composition` driver and, with it, the runner path to
-the shared `intra-syllable-grouping/browser-review.mjs`, which stays as a
-historical record until the M2.16 audit; see the
+the shared `intra-syllable-grouping/browser-review.mjs`, which M2.16 later
+deleted (its crosswalk stays); see the
 [word composition record](verification/word-composition/README.md#playwright-migration-m210),
 which holds its crosswalk, the five corrected issue #123 assumptions, the
 results and the negative controls.
@@ -450,7 +450,12 @@ retires nothing
 ([crosswalk](verification/audio-playback/README.md#playwright-migration-m215b)).
 The legacy runner intentionally keeps `audio-playback` and
 `audio-follow-along` (4 runnable pairs) and the `audio-playback` smoke
-preset. M2.16 audits the non-routine diagnostic scripts; M2.17 then removes
+preset. M2.16 audited the non-routine diagnostic scripts
+([audit](plans/playwright-m2-diagnostic-audit.md)): it relocated the geometry
+comparison to [`scripts/verification/`](../scripts/verification/README.md),
+deleted 22 superseded scripts and kept five reference generators in place
+([index](verification/README.md#reference-provenance-generators)). None of
+them is a routine or CI check. M2.17 then removes
 both audio scripts with the runner itself (see the
 [M2 plan](plans/playwright-m2-migration.md#milestones) and the
 [audio record](verification/audio-playback/README.md#playwright-migration-m215a)).
@@ -641,7 +646,10 @@ and consult the owning record for feature-specific assertions and manual checks.
   constituent and accidental selection, intra-syllable gaps and barriers, the
   bundled Kyrie XI, focus through reflow, exact history and division-slot
   placement), in Chromium and Firefox at 1440px and 320px. The legacy driver
-  was retired in M2.10B.
+  was retired in M2.10B. The whole corpus runs only with synthetic glyph
+  metrics (`word-corpus.test.ts`); M2.16 retired the complete real-font corpus
+  browser sweep
+  ([record](verification/word-composition/README.md#retired-real-font-corpus-sweep-m216)).
 - [Initial clef](verification/clefs/README.md): `update-clef.test.ts` (every
   clef pair, exact references, atomic history), `clef-geometry.test.ts`,
   `clef.test.ts` and `clef-editing.test.ts`, plus `tests/e2e/clefs.spec.ts`
@@ -679,8 +687,8 @@ and consult the owning record for feature-specific assertions and manual checks.
   ghost-identical contours, I insertion, contextual Form editing, refused
   moves and deletions, persistence protection, documented ink extents and
   exclusive hit ownership), in Chromium and Firefox at 1440px and 320px. The
-  legacy driver was retired in M2.12A; `storage-review.mjs` is kept, outside
-  the runner, for the M2.16 audit (M2.13 cross-build decision).
+  legacy driver was retired in M2.12A, and `storage-review.mjs` was deleted
+  in M2.16 (after the M2.13 cross-build decision).
 - [Authored vertical episemata](verification/vertical-episemata/README.md):
   `tests/e2e/vertical-episemata.spec.ts` (v1–v4 files, per-constituent
   toggling, exact history and independence from other signs, documented tick
@@ -690,8 +698,10 @@ and consult the owning record for feature-specific assertions and manual checks.
   consolidated note-properties panel: placement, focus, exact edits and
   history, scrolling, flipping, placement tools, Form menus and pinch zoom in
   Chromium), in Chromium and Firefox. Screen alignment under CSS zoom is the
-  issue #146 entry below. The legacy drivers were retired in M2.12B; the
-  raster, weight and comparison scripts await the M2.16 audit.
+  issue #146 entry below. The legacy drivers were retired in M2.12B. M2.16
+  deleted the raster, weight and comparison scripts and intentionally retired
+  their screenshot pixel-coverage sweep
+  ([record](verification/vertical-episemata/README.md#retired-pixel-coverage-sweep-m216)).
 - [Written B accidentals](verification/b-accidentals/README.md):
   `accidentals.test.ts`, `accidentals-review.test.ts`,
   `accidental-geometry.test.ts`, `selected-note-accidental.test.ts` and

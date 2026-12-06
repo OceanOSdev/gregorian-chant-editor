@@ -1,0 +1,87 @@
+# Verification tools
+
+Occasional developer tools that are not part of `npm test`, `npm run test:e2e`
+or CI. Each one is maintained: it runs against the current application, and
+its limits are written down here. Committed verification evidence and
+historical records live under [`docs/verification/`](../../docs/verification/README.md);
+the [M2.16 audit](../../docs/plans/playwright-m2-diagnostic-audit.md) records
+why only this tool was kept.
+
+## `geometry-baseline.mjs`
+
+Shows whether a change leaves neume engraving geometry byte-identical. Use it
+before merging a refactor or a new-kind change that should not alter the
+existing engraving, and to see exactly which kinds a deliberate change
+affected.
+
+```sh
+# After npm ci, from the repository root. Commit the change first.
+node scripts/verification/geometry-baseline.mjs origin/master
+node scripts/verification/geometry-baseline.mjs <baseline-ref> <candidate-ref>
+```
+
+- **Revisions.** Both arguments are Git refs. Only committed revisions are
+  compared: the candidate defaults to `HEAD`, and the tool refuses to run
+  then if the working tree has uncommitted or untracked changes. With an
+  explicit candidate it runs, and says that uncommitted changes are not
+  compared. A temporary commit on a scratch branch is the simplest way to
+  test unfinished work.
+- **Isolation.** Each revision is checked out into its own disposable,
+  detached worktree under the system temporary directory, and both share this
+  checkout's `node_modules`. The dump
+  ([`geometry-baseline/dump.ts`](geometry-baseline/dump.ts)) runs there
+  under that revision's Vitest. Nothing is written into the working tree. The
+  worktrees are removed afterwards; if a run is killed, use
+  `git worktree prune`.
+- **Output.** A per-kind table of compared, identical and changed cases,
+  cases valid only in the baseline or only in the candidate, and exceptions on
+  each side. Changed cases list the geometry parts that differ (`ink`,
+  `bounds`, `notes`, `ledgers`, `advanceX`, `lyricAnchorX`, …) and example
+  cases with their bounds before and after (`--examples <n>`, default 3).
+  Kinds with no valid baseline case are reported as **not comparable**.
+  `--json <file>` writes the same data.
+- **Exit codes.** `0`: every case valid in both revisions has identical
+  geometry and outcome, and no baseline case became invalid. Cases new in the
+  candidate do not fail the run. `1`: differences. `2`: usage or setup error,
+  including a stale enumeration.
+- **Run time.** About 18 seconds for about 295,000 cases per revision (both
+  dumps run in parallel).
+
+### What it enumerates
+
+The enumeration lives in
+[`geometry-baseline/enumeration.ts`](geometry-baseline/enumeration.ts). Each
+revision's own `isValidNeume` decides which candidates are valid, and the dump
+reaches geometry the way layout does: `geometryKindFor(neume)` (so Podatus
+and Clivis liquescence become Epiphonus, Augmentative pes and Cephalicus),
+then `buildNeumeGeometry` with the notes as modifiers.
+
+- Every semantic kind at every tuple length it accepts, and each liquescent
+  appearance.
+- Adjacent intervals of −3 to +3 staff steps, from first positions −2, 0, 1,
+  3 and 6 (so ledger lines are included).
+- Unmarked notes, and each note form on each single note.
+- Mora, horizontal episema and vertical episema on every note subset for up
+  to three notes. For four and five notes, the subsets are none, all, each
+  single note and the final two (crossed for the two episemata).
+
+Before dumping, the tool type-checks the enumeration against the candidate.
+If a Neume kind, liquescence, note form or note modifier was added or
+removed, it stops with exit 2 rather than silently under-covering; update the
+enumeration. Pass `--skip-enumeration-check` only when the candidate is older
+than the enumeration.
+
+### What it does not cover
+
+- Larger intervals, other first positions, and the subsets of four- and
+  five-note neumes that are not listed above.
+- Accidentals, staffless palette icons (`buildNeumeBodyGeometry`), and other
+  x or staff origins (fixed at 50 and 140).
+- Everything beyond a single neume's geometry: spacing, compaction, wrapping,
+  systems, lyrics, clefs, divisions, SVG rendering, screen rasterization and
+  print. Vitest and Playwright own those.
+- Fields an older revision does not validate. Its `isValidNeume` may accept
+  a field it ignores, and the case then shows as **changed** instead of not
+  comparable. Prefer a recent baseline.
+- Both revisions use this checkout's dependencies, not the baseline's own
+  lock file.

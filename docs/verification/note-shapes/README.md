@@ -9,6 +9,8 @@ is allowed without context validation, and Scandicus uses the traditional connec
 construction. See [the implementation record](implementation.md) for current work.
 The original evidence and options below are retained unchanged as research history.
 
+> **M2.16 (2026-12-05).** `render-comparison.mjs`, `storage-review.mjs`, `storage-review-server.mjs` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/note-shapes/render-comparison.mjs` and `git show 140a29e:docs/verification/note-shapes/storage-review.mjs` and `git show 140a29e:docs/verification/note-shapes/storage-review-server.mjs`. Their committed boards and storage results stay.
+
 ## Stop condition encountered
 
 The plan explicitly requires stopping for questionable historical conventions
@@ -306,9 +308,9 @@ a `rendered-score.json` from the recovered driver.
 M2.13 dropped automated historical-build testing by owner decision; see the
 [b-accidentals cross-build decision](../b-accidentals/README.md#cross-build-compatibility-decision-m213),
 which lists what stays tested and the documented limitation.
-`storage-review.mjs` and `storage-review-server.mjs` are kept unchanged and
-outside the runner for the M2.16 diagnostic-script audit, which decides
-whether to delete them. They are no longer a required regression check. Their
+`storage-review.mjs` and `storage-review-server.mjs` were kept unchanged and
+outside the runner for the M2.16 diagnostic-script audit, which deleted them
+on 2026-12-05 (see the note at the top). They are no longer a required regression check. Their
 current-build checks (two-tab conflicts, immediate refresh, injected write
 failure) have close equivalents in `local-persistence.spec.ts` and
 `browser-document.test.ts`; their extreme-pitch probe is a separate

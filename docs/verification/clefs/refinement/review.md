@@ -1,5 +1,7 @@
 # Clef refinement after PR #54 visual review
 
+> **M2.16 (2026-12-05).** `comparison.mjs` was deleted as superseded ([diagnostic-script audit](../../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/clefs/refinement/comparison.mjs`. The committed HTML and PNG boards stay.
+
 The F contour was subsequently refined in the [F-only follow-up](f-review.md).
 The C contour and horizontal spacing from this record are retained exactly;
 the screenshots below preserve the prior F contour for comparison.

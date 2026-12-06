@@ -2,9 +2,26 @@
 
 Branch: `docs/playwright-m2-16-diagnostic-audit`
 Target: `master` (audited at `140a29e`, the M2.15B merge)
-Status: **Audit-only checkpoint, awaiting owner review of the proposed
-dispositions.** No script has been deleted, relocated or edited. Parent plan:
-[M2 migration, M2.16](playwright-m2-migration.md#m216-diagnostic-script-audit).
+Status: **Approved by the owner at `baa276e` (2026-12-05), with
+refinements; implemented on the same branch, awaiting review.** The audit
+below is the reviewed text, kept as written; it describes the scripts as they
+were at `140a29e`. Parent plan:
+[M2 migration, M2.16](playwright-m2-migration.md#m216-diagnostic-script-audit),
+which records the outcome.
+
+Owner refinements applied in the implementation:
+
+- D2 is accepted: P1–P5 are retained in place as reference provenance and
+  indexed in the [verification README](../verification/README.md#reference-provenance-generators).
+- G3 was rewritten rather than only relocated
+  ([usage](../../scripts/verification/README.md#geometry-baselinemjs)). It
+  needs an explicit baseline ref and compares committed revisions only, both
+  in disposable worktrees. It enumerates every kind and liquescent variant
+  through `geometryKindFor`, reports per kind (including kinds the baseline
+  cannot compare), and type-checks its enumeration against the candidate.
+- The two coverage reductions are recorded in their records (vertical
+  episemata and word composition). The `svg-2x` result is recorded as a
+  suspected harness/layout interaction whose cause was not established.
 
 ## Summary
 
@@ -127,7 +144,7 @@ restoring deleted drivers or old builds.
 
 | #   | Script (lines)                          | Purpose and origin                                            | Callers | Runs now                                                                                                                                                                   | Inputs, outputs, dependencies                                   | Maintained coverage                                                                                                                                                                                                                                                                                                                                                                                                                    | Distinct future use                                                                          | Disp. |
 | --- | --------------------------------------- | ------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----- |
-| H1  | `lyric-anchors/browser-check.mjs` (107) | Stage 1 anchored-lyric driver (2026-10-29)                    | None    | **No.** Targets the removed `#new-syllable`/Add UI; recorded failing at line 48 in Stage 9A ([README](../verification/README.md#historical-drivers-not-current-checks)).   | Hard-coded CDP 9230 and dev 5173; no env overrides; dev fixture | Its one still-current scenario (anchored deletion, atomic Undo/Redo) was ported in Maintenance A and is now `continuous-lyrics.spec.ts` "deleting an anchored note removes its syllable atomically …". Creation, occupied protection and 320 px fit: `continuous-lyrics.spec.ts` sequential entry and input-fit tests; `lyric-anchors.test.ts`.                                                                                        | None. The README already calls it a "scenario inventory"; Git keeps it.                      | **D** |
+| H1  | `lyric-anchors/browser-check.mjs` (107) | Stage 1 anchored-lyric driver (2026-10-29)                    | None    | **No.** Targets the removed `#new-syllable`/Add UI; recorded failing at line 48 in Stage 9A ([README](../verification/README.md#historical-drivers-deleted-in-m216)).      | Hard-coded CDP 9230 and dev 5173; no env overrides; dev fixture | Its one still-current scenario (anchored deletion, atomic Undo/Redo) was ported in Maintenance A and is now `continuous-lyrics.spec.ts` "deleting an anchored note removes its syllable atomically …". Creation, occupied protection and 320 px fit: `continuous-lyrics.spec.ts` sequential entry and input-fit tests; `lyric-anchors.test.ts`.                                                                                        | None. The README already calls it a "scenario inventory"; Git keeps it.                      | **D** |
 | H2  | `syllables/browser-check.mjs` (502)     | Pre-anchor syllable strip (Add/Edit/Save/Cancel, roving keys) | None    | **No.** Fixtures lack `startsAtNeumeId`/`boundaryBefore`; controls removed ([README](../verification/syllables/README.md)).                                                | CDP via the historical `CHANT_CHROME_URL` (9250), dev 5173      | The interaction no longer exists. Current entry, focus, composition guards, draft recovery and fit: `continuous-lyrics.spec.ts`, `lyric-move.spec.ts`, `syllable-workflow.test.ts`, `lyric-anchors.test.ts`. The README records that the strip's roving keys and Save/Cancel "intentionally have no direct replacement".                                                                                                               | Its README suggests porting "scroll stress" ideas; that is a new test task, not this script. | **D** |
 | H3  | `placement/browser-check.mjs` (879)     | PR #35 caret/ghost placement driver                           | None    | **No.** Unanchored fixtures, removed Active-syllable selector and `#lyric-syllable`, removed remote-insertion constraints ([README](../verification/placement/README.md)). | CDP via `CHANT_CHROME_URL`, `CHANT_EDITOR_URL`; dev fixture     | Ghost and commit parity, exact one-click placement, armed tools, Escape, later-system placement, painted targets: `divisions.spec.ts`, `compound-directional-neumes.spec.ts`, `liquescent-notation.spec.ts`, `note-shapes.spec.ts`, `dynamic-vertical-layout.spec.ts`, `lyric-spacing.spec.ts`, `pointer-conversion.spec.ts`, `clefs.spec.ts`; pure `graphical-placement-preview.test.ts`. Hosted `@smoke` includes palette placement. | Same as H2: ideas, not a runnable tool.                                                      | **D** |
 

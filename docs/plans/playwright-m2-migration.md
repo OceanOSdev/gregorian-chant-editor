@@ -429,9 +429,33 @@ for owner review of future engraving work, and does a maintained alternative
 exist? Committed outputs (PNG, PDF, JSON, GABC, TeX) and Markdown records
 stay where they are.
 
-**Audit checkpoint.** The inventory, evidence and proposed dispositions are in
-the [M2.16 diagnostic-script audit](playwright-m2-diagnostic-audit.md),
-awaiting owner review. No script is deleted or relocated before that review.
+**Amendment (owner decision on the audit, 2026-12-05).** A third
+classification is added: **retain in place as reference provenance**, for
+scripts that regenerate committed reference evidence from committed sources
+without loading the application. They stay beside their inputs with an
+index of their purpose and external dependencies. They are not maintained
+browser regression tests and never run in CI or routine test commands.
+
+**Outcome.** The [M2.16 diagnostic-script audit](playwright-m2-diagnostic-audit.md)
+holds the inventory and evidence; the owner approved its dispositions at
+`baa276e`. The implementation:
+
+- **Keep and relocate (1):** `compound-directional-neumes/existing-geometry-baseline.mjs`
+  became [`scripts/verification/geometry-baseline.mjs`](../../scripts/verification/README.md#geometry-baselinemjs).
+  It now needs an explicit baseline ref, compares committed revisions in
+  disposable worktrees, enumerates every current kind and liquescent
+  variant, reports per kind, and refuses to run on a stale enumeration.
+- **Delete as superseded (22):** the scripts the audit lists. Records gained
+  dated notes with Git recovery commands; results were not rewritten. The
+  retired screenshot pixel-coverage sweep (vertical episemata) and the
+  complete real-font corpus sweep (word composition) are recorded as
+  intentional coverage reductions in their records.
+- **Retain in place as reference provenance (5):** listed in the
+  [verification index](../verification/README.md#reference-provenance-generators).
+
+The six Vitest-imported `.ts` modules, `placement/browser-fixture.html`,
+`runner/vite-server.mjs`, both audio drivers, the manifest and the `smoke`
+preset are unchanged; M2.17 owns them.
 
 ### M2.17 Runner removal and relocation
 

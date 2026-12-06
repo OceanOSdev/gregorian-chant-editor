@@ -1179,7 +1179,8 @@ The other rules are shared with earlier stages:
 
 At Stage 9B-3 completion, all previous kinds remained byte-identical to the Maintenance C master
 (`5c24857`). This was verified over 194,830 cases with the committed
-[`existing-geometry-baseline.mjs`](verification/compound-directional-neumes/existing-geometry-baseline.mjs).
+`existing-geometry-baseline.mjs`, since relocated and generalized as
+[`scripts/verification/geometry-baseline.mjs`](../scripts/verification/README.md#geometry-baselinemjs) (M2.16).
 Neume ledger lines remain absent for every kind. See the
 [reference record](verification/compound-directional-neumes/README.md).
 
