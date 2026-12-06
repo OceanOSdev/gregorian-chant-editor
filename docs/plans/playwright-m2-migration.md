@@ -230,6 +230,15 @@ preset stays `audio-playback` and hosted smoke stays at 10 per browser.
 M2.14B dropped the legacy Firefox stale-scroll-range workaround (not
 reproduced under Playwright Firefox, with no retry in its place); issue
 #139 finding 2 stays open.
+M2.15 is split into two PRs: M2.15A (Basic Audio Playback,
+`audio-playback`) and M2.15B (selection, speed and follow-along,
+`audio-follow-along`). Neither retires its driver at its checkpoint. The
+legacy `smoke` preset is `audio-playback`, so the owner's preferred
+sequencing keeps both drivers, their manifest entries and the smoke preset
+until both M2.15 crosswalks are accepted, then removes the last audio scripts
+together with the runner in M2.17. That policy is confirmed at the M2.15B
+closeout.
+The owner accepted the M2.15A crosswalk at `22a4093`.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
