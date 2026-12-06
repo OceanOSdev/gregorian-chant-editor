@@ -444,13 +444,14 @@ which covers Audio 1 playback on the real Web Audio clock in Chromium and
 Firefox; its crosswalk is accepted, but it retires nothing. M2.15B adds
 `tests/e2e/audio-follow-along.spec.ts`, which covers start from selection,
 speed, the sounding-note cue against the real audio clock (an in-page cue
-recorder in `audio.ts`) and follow scrolling in Chromium and Firefox; it
-also retires nothing
+recorder in `audio.ts`) and follow scrolling in Chromium and Firefox. Its
+crosswalk and its correction of AP1's clock read are accepted; it also
+retires nothing
 ([crosswalk](verification/audio-playback/README.md#playwright-migration-m215b)).
-The legacy runner keeps `audio-playback` and `audio-follow-along` (4
-runnable pairs) and the `audio-playback` smoke preset through M2.15. Their
-removal is planned for M2.17, with the runner itself, after the M2.16
-diagnostic-script audit (see the
+The legacy runner intentionally keeps `audio-playback` and
+`audio-follow-along` (4 runnable pairs) and the `audio-playback` smoke
+preset. M2.16 audits the non-routine diagnostic scripts; M2.17 then removes
+both audio scripts with the runner itself (see the
 [M2 plan](plans/playwright-m2-migration.md#milestones) and the
 [audio record](verification/audio-playback/README.md#playwright-migration-m215a)).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:

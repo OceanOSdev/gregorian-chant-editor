@@ -299,8 +299,9 @@ Playback) and M2.15B (`follow-along-check.mjs`: selection, speed and
 follow-along). Both legacy scripts, their runner manifest entries and the
 legacy `smoke` preset (`audio-playback`) stay through M2.15; the hosted
 `@smoke` selection is unchanged. Removal is planned for M2.17, together with
-the custom runner, after both M2.15 crosswalks are accepted; the owner
-confirms that sequencing at the M2.15B closeout. The historical results and
+the custom runner, after both M2.15 crosswalks are accepted. The owner
+confirmed that sequencing at the M2.15B closeout (see
+[M2.15B](#playwright-migration-m215b)). The historical results and
 the [listening checks](#listening-manual) above stay.
 
 Under the
@@ -538,15 +539,22 @@ None found.
 
 ## Playwright migration (M2.15B)
 
-Status: **checkpoint for review; driver kept.** This ports
+Status: **crosswalk accepted; driver kept.** The owner accepted AF1–AF16,
+this crosswalk and the [AP1 clock-read correction](#ap1s-clock-read-corrected-in-m215b)
+at `7c4c2e3`. AF6's single unreproduced Firefox failure stays documented
+[below](#unreproduced-af6-in-firefox-once) as a nonblocking risk; its
+scroll-trace diagnostics stay in the spec. This ports
 `follow-along-check.mjs` (runner driver `audio-follow-along`: start from
 selection, speed, the sounding-note cue and follow scrolling) to
 [`tests/e2e/audio-follow-along.spec.ts`](../../../tests/e2e/audio-follow-along.spec.ts)
 (AF). It runs on the production preview in **Chromium and Firefox**, as the
 driver did. Both legacy audio scripts, their runner manifest entries and the
-`audio-playback` smoke preset stay; the hosted `@smoke` selection is
-unchanged. Removal of both scripts is planned for M2.17, with the runner,
-after the M2.16 diagnostic-script audit.
+`audio-playback` smoke preset are intentionally retained; the hosted
+`@smoke` selection is unchanged. The confirmed sequence is: M2.16 audits the
+non-routine diagnostic scripts, then M2.17 removes both legacy audio scripts,
+their manifest entries and the smoke preset together with the custom runner.
+The Audio 1 and Audio 2 results and the [listening checks](#listening-manual)
+stay.
 
 | ID   | Test                                                                                                                                                            |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -847,6 +855,20 @@ the clock read was exactly 0, because its context starts suspended.
 - Gate at the corrected head: `format:check`, `lint`, `test` (119 files,
   2,719 tests), `build`, `tsc -p tsconfig.e2e.json`, `git diff --check` and
   `test:verify-runner` (28/28) pass.
+
+### Closeout verification
+
+On the closeout head, whose test code is unchanged from `7c4c2e3`:
+
+- both audio specs passed in Chromium and Firefox, 48/48;
+- the complete Playwright suite had 1,182 passed, 4 skipped (existing scoped
+  skips in other specs) and 0 failed;
+- the gate passed: `format:check`, `lint`, `test` (2,719 tests), `build`,
+  `tsc -p tsconfig.e2e.json`, `git diff --check` and `test:verify-runner`
+  (28/28).
+
+The same-revision legacy comparison, repeatability and negative controls
+above are reused, as agreed.
 
 ### Unreproduced: AF6 in Firefox once
 
