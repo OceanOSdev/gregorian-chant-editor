@@ -1,5 +1,7 @@
 # F-clef silhouette follow-up
 
+> **M2.16 (2026-12-05).** `comparison.mjs` was deleted as superseded ([diagnostic-script audit](../../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/clefs/refinement/comparison.mjs`. The committed HTML and PNG boards stay.
+
 2026-11-04. This revision changes only the production F path in
 `clef-geometry.ts`. The improved C path, clef bounds and padded targets, first
 note x=150, leading gaps, semantic pitch transform and editing behavior remain

@@ -4,6 +4,8 @@
 > accepted its [crosswalk](#playwright-migration-m27). Driver commands and
 > results below are historical; recover the script with
 > `git show 9d5906c:docs/verification/compound-directional-neumes/browser-check.mjs`.
+>
+> **M2.16 (2026-12-05).** `existing-geometry-baseline.mjs` was relocated and generalized as [`scripts/verification/geometry-baseline.mjs`](../../../scripts/verification/README.md#geometry-baselinemjs) ([audit](../../plans/playwright-m2-diagnostic-audit.md)). Results below were measured with the original; recover it with `git show 140a29e:docs/verification/compound-directional-neumes/existing-geometry-baseline.mjs`.
 
 Status: **owner Gates A–C approved (2026-11-14); implemented with focused
 verification; implementation acceptance pending owner review** (PR #80).
@@ -328,7 +330,7 @@ above are unchanged; see the [focused comparison and browser evidence](../extend
 for the tested bounds and outcome.
 
 **Existing geometry:**
-[`existing-geometry-baseline.mjs`](existing-geometry-baseline.mjs) compares
+`existing-geometry-baseline.mjs` (now relocated; see the note above) compares
 every pre-existing kind with master `5c24857`:
 
 - valid contours with steps of ±1..3 and unisons;

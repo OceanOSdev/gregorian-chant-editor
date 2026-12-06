@@ -1,10 +1,12 @@
 # Legacy syllable-entry verification
 
+> **M2.16 (2026-12-05).** `browser-check.mjs` was deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/syllables/browser-check.mjs`.
+
 Historical coverage of the pre-anchor Add/Edit/Save/Cancel workflow and roving
 syllable strip. Stages 1 and 2 replaced this interaction with anchored lyrics and
 continuous entry. This folder does not describe the current editor.
 
-The [historical driver](browser-check.mjs) is preserved for its detailed native
+The historical driver `browser-check.mjs` was preserved for its detailed native
 keyboard, scrolling, composition and draft-retention scenarios. Its fixtures lack
 `startsAtNeumeId` and `boundaryBefore`; its `#new-syllable`, `#edit-syllable`,
 Add/Save/Cancel controls and strip activation expectations are obsolete. It cannot

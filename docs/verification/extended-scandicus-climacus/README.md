@@ -4,7 +4,9 @@
 > accepted its [crosswalk](#playwright-migration-m28). Driver commands and
 > results below are historical; recover the script with
 > `git show 4e1e6c1:docs/verification/extended-scandicus-climacus/browser-check.mjs`.
-> The `three-note-baseline.mjs` and `five-note-baseline.mjs` scripts stay.
+> The `three-note-baseline.mjs` and `five-note-baseline.mjs` scripts stayed.
+>
+> **M2.16 (2026-12-05).** `three-note-baseline.mjs`, `five-note-baseline.mjs` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/extended-scandicus-climacus/three-note-baseline.mjs` and `git show 140a29e:docs/verification/extended-scandicus-climacus/five-note-baseline.mjs`. The maintained successor for geometry comparisons is [`geometry-baseline.mjs`](../../../scripts/verification/README.md#geometry-baselinemjs).
 
 Status: **completed and owner-accepted (2026-11-13)** in PR #76; the verified
 implementation revision is `e859f3b`. ADR 0024 is Accepted. It follows the committed
@@ -408,7 +410,7 @@ ADR 0025 left-side fallback now also applies to five-note Scandicus, only
 after ordinary candidates fail. Candidate order, collision/column ownership,
 modifier semantics, native v9 and shared left-edge normalization are unchanged.
 
-The focused [comparison script](five-note-baseline.mjs) recovers the same 18
+The focused comparison script `five-note-baseline.mjs` recovers the same 18
 failing contours using steps 1–3 and starts −2, 0, 1, 3, 6. It then compares
 all 32 horizontal × 32 vertical masks and both mora scopes on those contours
 plus `[2,3,4,5,6]`, `[1,2,3,4,6]`, `[-2,0,1,4,5]`, `[4,5,7,8,10]`.

@@ -1,5 +1,7 @@
 # Simplified entry and caret/ghost placement verification
 
+> **M2.16 (2026-12-05).** `browser-check.mjs` was deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/placement/browser-check.mjs`. `browser-fixture.html` is unaffected and remains the current shared dev fixture.
+
 PR #35; 2026-10-19. The persistent palette, contextual Insert command, I/T and
 roving keyboard navigation are unchanged. Moving the pointer now communicates
 insertion intent without rearranging the score. Actual reflow happens on click.
@@ -7,7 +9,7 @@ insertion intent without rearranging the score. Actual reflow happens on click.
 ## Historical scope and driver status
 
 This is a PR #35 implementation record, not the current lyric/insertion contract.
-The [driver](browser-check.mjs) is preserved because its pointer sweeps, rapid
+The driver `browser-check.mjs` was preserved because its pointer sweeps, rapid
 placement, scrolling, ghost geometry and keyboard scenarios remain useful.
 It currently cannot pass against master: its syllables lack anchor/boundary
 fields, it queries the removed Active syllable selector and `#lyric-syllable`,

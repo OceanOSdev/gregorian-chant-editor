@@ -3,6 +3,8 @@
 Status: Completed (owner-accepted 2026-11-09). The owner accepted the
 implementation and engraving results in PR #64. Merge remains an owner action.
 
+> **M2.16 (2026-12-05).** `render-comparison.mjs` was deleted as superseded ([diagnostic-script audit](../../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/note-modifiers/conventional/render-comparison.mjs`. The committed board stays.
+
 Owner-approved implementation of [ADR 0018](../../../adrs/0018-conventional-mora-patterns.md),
 which supersedes ADR 0017. The [approved proposal](../../../plans/stage-8a-conventional-rhythm-model.md)
 records the chosen profile. Earlier arbitrary-count and editorial-proposal

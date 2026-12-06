@@ -6,7 +6,9 @@
 > are historical; recover the scripts with
 > `git show ed071c4:docs/verification/vertical-episemata/browser-check.mjs`
 > and `git show ed071c4:docs/verification/vertical-episemata/context-browser-check.mjs`.
-> The raster, weight and comparison scripts stay for the M2.16 audit.
+> The raster, weight and comparison scripts stayed for the M2.16 audit.
+>
+> **M2.16 (2026-12-05).** `raster-browser-check.mjs`, `weight-browser-check.mjs`, `render-weight-board.mjs`, `save-raster-evidence.py`, `render-comparison.mjs` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/vertical-episemata/raster-browser-check.mjs` and `git show 140a29e:docs/verification/vertical-episemata/weight-browser-check.mjs` and `git show 140a29e:docs/verification/vertical-episemata/render-weight-board.mjs` and `git show 140a29e:docs/verification/vertical-episemata/save-raster-evidence.py` and `git show 140a29e:docs/verification/vertical-episemata/render-comparison.mjs`. All committed evidence stays. See [retired pixel-coverage sweep](#retired-pixel-coverage-sweep-m216).
 
 Latest review: [tick-only screen phase alignment, native-size comparisons and print proof](rasterization.md).
 The earlier clearance-only comparison below did not resolve optical weight; it is
@@ -255,7 +257,7 @@ drivers did. They reuse `preview-document.ts`, `palette.ts` and `score.ts`;
 no helper is added. The diagnostic scripts (`raster-browser-check.mjs`,
 `weight-browser-check.mjs`, `render-comparison.mjs`,
 `render-weight-board.mjs`, `save-raster-evidence.py`) are not runner drivers
-and stay for the M2.16 audit.
+and stayed for the M2.16 audit, which deleted them (see the note above).
 
 **Input methods.** The drivers focused selects, set `value` and dispatched
 `change`; stubbed `confirm`, `URL.createObjectURL` and anchor clicks;
@@ -524,5 +526,41 @@ ran together in Chromium and Firefox: 75 passed, 1 skipped (VC8 in Firefox),
 browser). The remaining results are in the M2.12B pull request.
 `raster-browser-check.mjs`, `weight-browser-check.mjs`,
 `render-comparison.mjs`, `render-weight-board.mjs`, `save-raster-evidence.py`
-and all committed evidence stay for the M2.16 audit; `render-comparison.mjs`
+and all committed evidence stayed for the M2.16 audit (the scripts were then
+deleted; the evidence stays); `render-comparison.mjs`
 now needs the rendered-score JSON from the recovered `browser-check.mjs`.
+
+## Retired pixel-coverage sweep (M2.16)
+
+On 2026-12-05 the [M2.16 audit](../../plans/playwright-m2-diagnostic-audit.md) deleted `raster-browser-check.mjs`,
+`weight-browser-check.mjs`, `render-weight-board.mjs`,
+`save-raster-evidence.py` and `render-comparison.mjs`. The measurements,
+screenshots, PDFs and boards above stay unchanged; they were measured on
+their own recorded revisions, not on the current one.
+
+**Intentional coverage reduction.** The raster workflow measured the
+**outcome** in screenshot pixels: each tick's peak and integrated
+center-row coverage, and their spread across phases, widths, SVG sizes and
+device pixel ratios. That pixel-coverage sweep is retired, not reproduced in
+full. The maintained checks assert the **specified behaviour** from painted
+client rectangles instead: VE5 in
+[`vertical-episemata.spec.ts`](../../../tests/e2e/vertical-episemata.spec.ts)
+(screen alignment to the device grid, the half-pixel and 1.5-unit caps, only
+ticks translated, scrolling, device pixel ratio 2, print and canonical
+geometry), [`vertical-episema-css-zoom.spec.ts`](../../../tests/e2e/vertical-episema-css-zoom.spec.ts)
+(CSS and page zoom) and the pure phase tests. The M2.12B negative controls
+above show VE5 detecting a missing, doubled or misapplied shift.
+
+**Last run.** During the audit, at `140a29e` (2026-12-05), the raster driver
+ran once in a disposable headless Chromium (no Firefox) against a current
+production preview. Seven of its eight configurations passed. The `svg-2x`
+configuration (SVG 1440 px in a 1440 px window) failed its uniformity
+assertion with peak coverage from 0.009 to 1.0; the weight driver showed the
+same outlier. Its screenshot shows the score scrolling horizontally inside
+the editor column, so a tick at or near the score viewport's clip edge may
+have passed the script's visibility filter. This is a **suspected
+harness/layout interaction; its exact cause was not established**. It is
+neither a confirmed product defect nor a proven harness fault.
+
+A future change that needs pixel-level tick evidence should add a focused,
+maintained Playwright diagnostic rather than recover these scripts.

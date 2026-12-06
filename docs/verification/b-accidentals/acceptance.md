@@ -19,8 +19,9 @@ record for the audited `bffb5af` build and its UI correction.
 Sources: [D: accidental domain/command/session tests](../../../src/editor/domain/accidentals.test.ts),
 [R: review regressions](../../../src/editor/domain/accidentals-review.test.ts),
 [G: measured geometry tests](../../../src/editor/layout/accidental-geometry.test.ts),
-[B: existing production browser driver](browser-check.mjs),
-[A: focused acceptance/visual driver](acceptance-browser-check.mjs).
+[B: existing production browser driver](https://github.com/OceanOSdev/gregorian-chant-editor/blob/6ed16e08ec68a92c5037178105eb819010645de8/docs/verification/b-accidentals/browser-check.mjs),
+[A: focused acceptance/visual driver](https://github.com/OceanOSdev/gregorian-chant-editor/blob/6ed16e08ec68a92c5037178105eb819010645de8/docs/verification/b-accidentals/acceptance-browser-check.mjs)
+(both retired in M2.13; links are to `6ed16e0`, the last revision containing them).
 Test titles below identify the relevant assertions rather than just naming a suite.
 
 | #   | Acceptance item                                | Automated coverage                                                                                                                                                                                                                                     | Actual result                                                                        |

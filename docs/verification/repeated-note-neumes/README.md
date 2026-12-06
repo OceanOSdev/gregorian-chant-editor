@@ -4,6 +4,8 @@
 > accepted its [crosswalk](#playwright-migration-m27). Driver commands and
 > results below are historical; recover the script with
 > `git show 9d5906c:docs/verification/repeated-note-neumes/browser-check.mjs`.
+>
+> **M2.16 (2026-12-05).** `render-comparison.mjs` was deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/repeated-note-neumes/render-comparison.mjs`. Its committed board and crops stay.
 
 Status: **implementation-complete and owner-accepted (2026-11-13)** in PR #74,
 under the committed [plan](../../plans/stage-9a-repeated-note-neumes.md) and

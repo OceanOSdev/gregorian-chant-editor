@@ -29,7 +29,8 @@ remain separate.
 ## Integrated checks
 
 The existing `word-composition` runner driver now calls
-[`browser-review.mjs`](browser-review.mjs), using the real editor in its existing
+`browser-review.mjs` (deleted in M2.16; recover with
+`git show 140a29e:docs/verification/intra-syllable-grouping/browser-review.mjs`), using the real editor in its existing
 development fixture and native CDP/BiDi input. No new runner or production
 fixture API was added. Selected typed [specimens](fixtures.ts) include et/lux,
 the supported full perpetua approximation, three supported Kyrie XI fragments,

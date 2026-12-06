@@ -154,7 +154,7 @@ current contract.
 **Masked failures.** I ran the rest of the driver with temporary local
 corrections, one at a time, each reverted, until it passed in both browsers.
 Four more outdated assumptions were behind the reported one, all in the shared
-[`intra-syllable-grouping/browser-review.mjs`](../intra-syllable-grouping/browser-review.mjs):
+`intra-syllable-grouping/browser-review.mjs` (deleted in M2.16):
 
 1. **The accidental click ignores the sticky tools** (`selectAccidental`). It
    clicks the Kyrie XI flat at its current client centre without scrolling. In
@@ -198,7 +198,7 @@ tests fail on "outline is not clipped", so the test detects the old behaviour.
 **M2.10B closeout.** M2.10B completed the migration and retired the
 `word-composition` driver. The spec also covers the shared
 `intra-syllable-grouping/browser-review.mjs` review the driver called; that
-script is kept for the M2.16 audit. The tests above
+script was kept for the M2.16 audit, which deleted it. The tests above
 were kept unchanged as W1 and W2, and W3–W16 were added. All five outdated
 assumptions (the outline clip requirement twice, the unscrolled accidental
 click, Firefox `scrollIntoView` on an SVG group, and the fixed native version)

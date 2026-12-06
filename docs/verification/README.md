@@ -48,16 +48,56 @@ a non-default DevTools endpoint).
 | [`audio-playback/browser-check.mjs`](audio-playback/README.md)                           | CDP, BiDi | Preview (4173), as above; clears test-origin storage | Chromium and Firefox pass on the Audio 1 branch (2026-11-17). Not a listening test. |
 | [`audio-playback/follow-along-check.mjs`](audio-playback/README.md#audio-2-follow-along) | CDP, BiDi | Preview (4173), as above; clears test-origin storage | Chromium and Firefox pass on the Audio 2 branch (2026-11-18). Not a listening test. |
 
-### Special-purpose checks (not routine regressions)
+### Diagnostic scripts after the M2.16 audit
 
-| Script                                                                                                                      | Purpose and requirements                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `vertical-episemata/raster-browser-check.mjs`, `weight-browser-check.mjs`, `render-weight-board.mjs`                        | Before/after raster and weight comparisons for owner review (preview 4180, DevTools 9246, BiDi 9247 in their [records](vertical-episemata/README.md)); not pass/fail regressions.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `b-accidentals/`, `note-shapes/`, `pes-subpunctis/`, `repeated-note-neumes/`, `vertical-episemata/` `render-comparison.mjs` | Compose review boards from a driver's temporary output; some use Chromium via `CHANT_CHROMIUM_URL`. Evidence tools, not tests. The `pes-subpunctis` and `repeated-note-neumes` boards read screenshots from their drivers, retired in M2.7, the `note-shapes` board reads `rendered-score.json` from its driver, retired in M2.12A, the `vertical-episemata` board reads rendered-score JSON from `browser-check.mjs`, retired in M2.12B, and the `b-accidentals` board reads captured SVG JSON from its `browser-check.mjs`, retired in M2.13; regenerating them needs the recovered script (see each record). They are audited in M2.16. |
-| `note-shapes/storage-review.mjs` with `storage-review-server.mjs`                                                           | Old-build storage comparison on its own historical subpath (4255, DevTools 9250); see [review follow-up](note-shapes/review-follow-up.md). Not a regression check: M2.13 dropped automated historical-build testing (see the [b-accidentals record](b-accidentals/README.md#cross-build-compatibility-decision-m213)); kept for the M2.16 audit.                                                                                                                                                                                                                                                                                           |
-| `extended-scandicus-climacus/three-note-baseline.mjs`                                                                       | Node/Vitest comparison against a baseline commit in a temporary worktree; no browser.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `word-composition/corpus-browser.mjs`                                                                                       | Diagnostic corpus module formerly imported by the retired `word-composition` driver under `CHANT_CORPUS` (M2.10B); not run directly and no longer reachable from the runner. Kept for the M2.16 audit.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `intra-syllable-grouping/browser-review.mjs`                                                                                | Stage 9C review module formerly called by the retired `word-composition` driver (M2.10B); kept as the historical record linked from [checkpoint 9C-2](intra-syllable-grouping/checkpoint-9c-2.md), with its fixtures and evidence. No runner path. Kept for the M2.16 audit.                                                                                                                                                                                                                                                                                                                                                               |
+The [M2.16 diagnostic-script audit](../plans/playwright-m2-diagnostic-audit.md)
+classified every non-routine script here. On 2026-12-05 it kept one tool,
+deleted 22 as superseded and retained five reference generators in place.
+Committed evidence and records were not changed.
+
+- **Kept and relocated:** `compound-directional-neumes/existing-geometry-baseline.mjs`
+  is now [`scripts/verification/geometry-baseline.mjs`](../../scripts/verification/README.md#geometry-baselinemjs),
+  a maintained comparison of neume geometry between two committed revisions.
+- **Deleted as superseded** (recover any of them with
+  `git show 140a29e:docs/verification/<path>`):
+  - historical drivers `lyric-anchors/browser-check.mjs`,
+    `syllables/browser-check.mjs` and `placement/browser-check.mjs`;
+  - the `render-comparison.mjs` boards in `b-accidentals/`,
+    `note-modifiers/conventional/`, `note-shapes/`, `pes-subpunctis/`,
+    `repeated-note-neumes/` and `vertical-episemata/`;
+  - `vertical-episemata/raster-browser-check.mjs`, `weight-browser-check.mjs`,
+    `render-weight-board.mjs` and `save-raster-evidence.py`
+    ([retired pixel-coverage sweep](vertical-episemata/README.md#retired-pixel-coverage-sweep-m216));
+  - `note-shapes/storage-review.mjs` and `storage-review-server.mjs`;
+  - `extended-scandicus-climacus/three-note-baseline.mjs` and
+    `five-note-baseline.mjs`;
+  - `word-composition/corpus-browser.mjs` and
+    `intra-syllable-grouping/browser-review.mjs`
+    ([retired real-font corpus sweep](word-composition/README.md#retired-real-font-corpus-sweep-m216));
+  - `clefs/refinement/comparison.mjs`,
+    `note-modifiers/porrectus-mora/ownership-review/make-specimens.mjs` and
+    `liquescent-notation/render-editor-geometry.mjs`.
+- **Not tools:** `word-composition/corpus.ts`, `et-lux.ts`, `auditione.ts`,
+  `inspect-corpus.ts`, `assert-rendered-corpus.ts` and
+  `intra-syllable-grouping/fixtures.ts` are imported by Vitest and stay.
+  `placement/browser-fixture.html` is the Playwright dev fixture.
+
+### Reference provenance generators
+
+These scripts regenerate committed **reference** evidence from committed
+sources, without loading the application. They are kept beside their inputs
+as a record of how that evidence was made. They are **not** regression tests:
+do not add them to CI or to routine test commands. None of their external
+tools is a project dependency. Run them in a temporary copy, or check
+`git diff` afterwards, because most write beside their sources.
+
+| Script                                                                                        | Regenerates                                                                                                            | External dependencies                                                                                                                     | Caution                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`climacus-porrectus/make-specimens.py`](climacus-porrectus/README.md)                        | Reference-outline specimen SVGs and `specimen-recipes.json`, from `reference-outlines.json` (Greciliae 6.1.0 outlines) | Python 3 (standard library)                                                                                                               | **`specimen-recipes.json` is the approved oracle that `climacus-porrectus-geometry.test.ts` imports.** Running this rewrites it; any change in content is a design change to review, not a refresh. Its output differs from the committed files only in Prettier formatting (M2.16 audit). |
+| [`climacus-porrectus/make-interaction-specimens.py`](climacus-porrectus/README.md)            | `interaction-demo.html` and interaction review artwork, from `specimen-recipes.json`                                   | Python 3 (standard library)                                                                                                               | Writes beside its source.                                                                                                                                                                                                                                                                  |
+| [`compound-directional-neumes/regenerate-gregorio.sh`](compound-directional-neumes/README.md) | `gregorio-cases.png` and `gregorio-marked.png`, from the committed GABC and TeX                                        | Gregorio 6.0.0, a matching GregorioTeX tree, LuaLaTeX, Poppler `pdftoppm`, ImageMagick 6                                                  | Writes to a new temporary directory by default (`OUT`).                                                                                                                                                                                                                                    |
+| [`liquescent-notation/regenerate.sh`](liquescent-notation/README.md)                          | The research crops and Gregorio comparisons in a directory you give it                                                 | curl and network access, ImageMagick, Gregorio 6.0.0 with GregorioTeX and LuaLaTeX, and optionally the Liber Usualis and GregorioRef PDFs | **Downloads GregoBase and GitHub sources that are not committed** (their redistribution rights are unknown). If they change or disappear, it cannot reproduce the record exactly.                                                                                                          |
+| [`note-modifiers/rhythm-model/inspect-gtex.mjs`](note-modifiers/rhythm-model/README.md)       | `probe-summary.json`, from Gregorio's `cases.gtex` (run `gregorio -o cases.gtex cases.gabc` first)                     | Node, Gregorio 6.0.0                                                                                                                      | Writes beside its source; asserts the 35 recorded probes.                                                                                                                                                                                                                                  |
 
 ### Drivers retired to Playwright
 
@@ -88,7 +128,7 @@ once the owner accepts its Playwright crosswalk. Its record and evidence stay.
 | `clefs/browser-check.mjs`                       | M2.11A  | `tests/e2e/clefs.spec.ts` (with `helpers/clefs.ts`); now also in Firefox; see the [migration record](clefs/README.md#playwright-migration-m211a)                                                                                                                                                                                                                                                                           |
 | `mid-score-clefs/browser-check.mjs`             | M2.11B  | `tests/e2e/mid-score-clefs.spec.ts` (with `helpers/clefs.ts`), with the prompt's pointer contract in `clef-confirmation-dialog.spec.ts` and CSS-zoom placement in `pointer-conversion.spec.ts`; see the [migration record](mid-score-clefs/README.md#playwright-migration-m211)                                                                                                                                            |
 | `note-modifiers/browser-check.mjs`              | M2.12A  | `tests/e2e/note-modifiers.spec.ts` (with `helpers/palette.ts`, `score.ts`; keeps the issue #123 regression); see the [migration record](note-modifiers/README.md#playwright-migration-m212a)                                                                                                                                                                                                                               |
-| `note-shapes/browser-check.mjs`                 | M2.12A  | `tests/e2e/note-shapes.spec.ts` (with `helpers/palette.ts`, `score.ts`); see the [migration record](note-shapes/README.md#playwright-migration-m212a), which also holds the shared results and negative controls. `storage-review.mjs` stays for M2.13                                                                                                                                                                     |
+| `note-shapes/browser-check.mjs`                 | M2.12A  | `tests/e2e/note-shapes.spec.ts` (with `helpers/palette.ts`, `score.ts`); see the [migration record](note-shapes/README.md#playwright-migration-m212a), which also holds the shared results and negative controls. `storage-review.mjs` stayed for M2.13 (deleted in M2.16)                                                                                                                                                 |
 | `vertical-episemata/browser-check.mjs`          | M2.12B  | `tests/e2e/vertical-episemata.spec.ts` (with `helpers/preview-document.ts`, `palette.ts`, `score.ts`); CSS zoom is `vertical-episema-css-zoom.spec.ts` (issue #146, PR #147); see the [migration record](vertical-episemata/README.md#playwright-migration-m212b). The raster, weight and comparison scripts stay for M2.16                                                                                                |
 | `vertical-episemata/context-browser-check.mjs`  | M2.12B  | `tests/e2e/vertical-episemata-context.spec.ts` (same helpers); see the [migration record](vertical-episemata/README.md#playwright-migration-m212b)                                                                                                                                                                                                                                                                         |
 | `b-accidentals/browser-check.mjs`               | M2.13   | `tests/e2e/b-accidentals.spec.ts` (with `helpers/palette.ts`, `preview-document.ts`, `score.ts`, `clefs.ts`); its optional actual-older-build mode (`CHANT_LEGACY_URL`) was dropped by owner decision, not ported; see the [migration record](b-accidentals/README.md#playwright-migration-m213), which also holds the shared results and negative controls                                                                |
@@ -96,7 +136,18 @@ once the owner accepts its Playwright crosswalk. Its record and evidence stay.
 | `neume-ledger-lines/browser-check.mjs`          | M2.14A  | `tests/e2e/neume-ledger-lines.spec.ts` (with `helpers/palette.ts`, `preview-document.ts`, `score.ts`, `clefs.ts`); its extreme-pitch containment test (NL9) is reused by M2.14B; see the [migration record](neume-ledger-lines/README.md#playwright-migration-m214a), which also holds the results and negative controls                                                                                                   |
 | `dynamic-vertical-layout/browser-check.mjs`     | M2.14B  | `tests/e2e/dynamic-vertical-layout.spec.ts` (with `helpers/palette.ts`, `preview-document.ts`, `score.ts`, `clefs.ts`, `lyrics.ts`); reuses `neume-ledger-lines.spec.ts` NL9 for extreme-pitch ledger containment; see the [migration record](dynamic-vertical-layout/README.md#playwright-migration-m214b), which also holds the results, negative controls and the Firefox scroll-workaround and issue #139 distinctions |
 
-### Historical drivers (not current checks)
+### Historical drivers (deleted in M2.16)
+
+`lyric-anchors/browser-check.mjs`, `syllables/browser-check.mjs` and
+`placement/browser-check.mjs` targeted removed UI and data models and could
+not run against the current editor. M2.16 deleted them on 2026-12-05; their
+READMEs keep the recorded scenarios and results, and `git show
+140a29e:docs/verification/<folder>/browser-check.mjs` recovers them. Current
+lyric and placement coverage is in Playwright (see the
+[audit](../plans/playwright-m2-diagnostic-audit.md#historical-drivers)).
+`placement/browser-fixture.html` is unaffected.
+
+Their status before deletion, unchanged:
 
 | Driver                                                       | Status                                                                                                                                                                                                                                      |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,9 +200,9 @@ Historical records retain `/gregorian-chant-editor/` URLs as evidence of the
 builds tested at the time. The current build serves from `/`. When reproducing
 checks against the current build, use `http://127.0.0.1:4173/` (or the preview
 port in the record), including any `CHANT_PREVIEW_URL` override. Keep recorded
-results unchanged. The dedicated `note-shapes/storage-review-server.mjs` and
-`storage-review.mjs` baseline comparison retain their own historical subpath;
-use their documented URLs when reproducing that comparison. See the
+results unchanged. The `note-shapes/storage-review-server.mjs` and
+`storage-review.mjs` baseline comparison used its own historical subpath; both
+scripts were deleted in M2.16 (recoverable from Git). See the
 [current testing guide](../testing.md) for production preview checks.
 
 ## File classification and decisions
@@ -224,3 +275,7 @@ On the cleanup branch based on master after PR #38:
   and CI integration. This cleanup changes none of those boundaries.
 - Revisit historical placement captures only after their reference value is
   assessed; engraving evidence remains deliberately conservative.
+- M2.16 (2026-12-05) deleted the placement, syllables and Stage 1 drivers
+  after confirming current Playwright coverage; porting their remaining ideas
+  would be new test work, not a revival of those scripts. The placement
+  captures stay.

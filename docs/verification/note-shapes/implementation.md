@@ -148,6 +148,7 @@ temporary output directory. The reference/detail boards are reproduced using
 its `rendered-score.json` and `rendered-defaults.json`:
 
 ```sh
+# Historical: deleted in M2.16; recover with git show 140a29e:docs/verification/note-shapes/render-comparison.mjs
 node docs/verification/note-shapes/render-comparison.mjs /tmp/DRIVER-OUTPUT/rendered-score.json /tmp/DRIVER-OUTPUT/rendered-defaults.json
 ```
 

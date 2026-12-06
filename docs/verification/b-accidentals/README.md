@@ -5,6 +5,8 @@ engraving acceptance. The branch was fetched and checked out with a clean
 working tree. No application code, native format, Accepted ADR or bundled
 example was changed.
 
+> **M2.16 (2026-12-05).** `render-comparison.mjs`, `storage-review.mjs`, `storage-review-server.mjs` were deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use them are historical; recover with `git show 140a29e:docs/verification/b-accidentals/render-comparison.mjs` and `git show 140a29e:docs/verification/note-shapes/storage-review.mjs` and `git show 140a29e:docs/verification/note-shapes/storage-review-server.mjs`. Their committed boards and outputs stay.
+
 See the [final acceptance audit](acceptance.md) for the functional coverage map
 and three representative visual review images.
 
@@ -432,8 +434,9 @@ the actual v4 build `39bbe46` in Stage 8D
 ([review revisions](review-revisions.md#actual-verification)) and the actual
 v2 build `56816a4` in `note-shapes/storage-review.mjs`.
 
-`note-shapes/storage-review.mjs` and `storage-review-server.mjs` stay,
-unchanged and outside the runner, for the M2.16 diagnostic-script audit,
+`note-shapes/storage-review.mjs` and `storage-review-server.mjs` stayed,
+unchanged and outside the runner, for the M2.16 diagnostic-script audit
+(which deleted them on 2026-12-05),
 which decides whether to delete them. Its extreme-pitch probe remains a
 separate investigation.
 

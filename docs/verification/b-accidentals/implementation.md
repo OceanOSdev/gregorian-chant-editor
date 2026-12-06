@@ -11,7 +11,8 @@ It was implemented, rather than waived. Owner visual acceptance remains pending.
 
 ![Scale-normalized printed/editor board](editor-vs-printed.png)
 
-`render-comparison.mjs` composes actual browser-captured SVG and retained scan
+`render-comparison.mjs` (deleted in M2.16; recover with
+`git show 140a29e:docs/verification/b-accidentals/render-comparison.mjs`) composed actual browser-captured SVG and retained scan
 crops. It does not draw replacement notation. [Normalization metadata](comparison-normalization.json)
 records measured scan staff intervals, crop offsets and uniform scale factors;
 the printed/editor columns and retained Gregorio excerpt use 48 pixels between staff lines (editor 2× canonical geometry).
