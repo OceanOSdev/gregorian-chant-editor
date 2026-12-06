@@ -441,11 +441,17 @@ in Chromium and Firefox; see the
 M2.15 is split into M2.15A (Basic Audio Playback) and M2.15B (selection,
 speed and follow-along). M2.15A adds `tests/e2e/audio-playback.spec.ts`,
 which covers Audio 1 playback on the real Web Audio clock in Chromium and
-Firefox; its crosswalk is accepted, but it retires nothing. The legacy runner
-keeps `audio-playback` and `audio-follow-along` (4 runnable pairs) and the
-`audio-playback` smoke preset through M2.15. Their removal is planned for
-M2.17, with the runner itself, after both M2.15 crosswalks are accepted
-(confirmed at the M2.15B closeout; see the
+Firefox; its crosswalk is accepted, but it retires nothing. M2.15B adds
+`tests/e2e/audio-follow-along.spec.ts`, which covers start from selection,
+speed, the sounding-note cue against the real audio clock (an in-page cue
+recorder in `audio.ts`) and follow scrolling in Chromium and Firefox. Its
+crosswalk and its correction of AP1's clock read are accepted; it also
+retires nothing
+([crosswalk](verification/audio-playback/README.md#playwright-migration-m215b)).
+The legacy runner intentionally keeps `audio-playback` and
+`audio-follow-along` (4 runnable pairs) and the `audio-playback` smoke
+preset. M2.16 audits the non-routine diagnostic scripts; M2.17 then removes
+both audio scripts with the runner itself (see the
 [M2 plan](plans/playwright-m2-migration.md#milestones) and the
 [audio record](verification/audio-playback/README.md#playwright-migration-m215a)).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
@@ -486,7 +492,8 @@ in the full port.
   ownership and rendered group geometry, M2.7) and `audio.ts` (an init-script
   probe that subclasses the real `AudioContext` to record oscillator
   scheduling and tap the destination signal, plus the playback-group
-  locators, M2.15A).
+  locators, M2.15A; an in-page sounding-cue recorder on the audio clock and
+  its timing check, M2.15B).
   The helper `revealCentered` also centres the horizontally scrolled score
   viewport, because Firefox's `scrollIntoView` does not scroll it for an SVG
   group.
@@ -755,8 +762,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   `playback-controller.test.ts` (fake Web Audio, including the audio-clock
   `elapsedSeconds` seam), `performance-navigation.test.ts` (start from
   selection, rebasing, speed, sounding-note lookup), `sounding-note.test.ts`
-  and `follow-sounding-note.test.ts`; runner drivers `audio-playback` and
-  `audio-follow-along`. Automated checks never prove what is heard or that
+  and `follow-sounding-note.test.ts`; `tests/e2e/audio-playback.spec.ts` and
+  `tests/e2e/audio-follow-along.spec.ts`; runner drivers `audio-playback` and
+  `audio-follow-along` (kept until M2.17). Automated checks never prove what is heard or that
   the cue looks in sync; record actual listening separately.
 - Pointer activation (issue #121): `pointer-activation-hold.test.ts`
   (settle ordering, interruption signals, secondary buttons, stale click

@@ -236,9 +236,15 @@ M2.15 is split into two PRs: M2.15A (Basic Audio Playback,
 legacy `smoke` preset is `audio-playback`, so the owner's preferred
 sequencing keeps both drivers, their manifest entries and the smoke preset
 until both M2.15 crosswalks are accepted, then removes the last audio scripts
-together with the runner in M2.17. That policy is confirmed at the M2.15B
-closeout.
-The owner accepted the M2.15A crosswalk at `22a4093`.
+together with the runner in M2.17. The owner confirmed that policy at the
+M2.15B closeout.
+The owner accepted the M2.15A crosswalk at `22a4093`. M2.15B ports
+`audio-follow-along` to `tests/e2e/audio-follow-along.spec.ts` (16 tests per
+browser) and corrects M2.15A's AP1 to measure the headroom from the
+scheduler's own clock read. The owner accepted its crosswalk and the AP1
+correction at `7c4c2e3`. Both drivers, their manifest entries and the smoke
+preset are intentionally retained: M2.16 audits the non-routine diagnostic
+scripts, then M2.17 removes both legacy audio scripts with the runner.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to
@@ -428,6 +434,11 @@ stay where they are.
 Precondition: no required browser coverage depends on the runner. That
 means the manifest is empty, or every remaining entry has been explicitly
 accepted by the owner as non-required with a reason. Then:
+
+- Delete the two legacy audio drivers (`audio-playback/browser-check.mjs`
+  and `audio-playback/follow-along-check.mjs`), their manifest entries and
+  the `smoke` preset. Their coverage was accepted in M2.15A and M2.15B; they
+  are the last routine drivers, which empties the manifest.
 
 - Relocate `runner/vite-server.mjs` to `tests/e2e/support/`, trimmed to
   what Playwright uses. It is still needed for the private dev `cacheDir`

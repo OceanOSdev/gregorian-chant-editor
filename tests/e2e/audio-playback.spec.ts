@@ -6,10 +6,13 @@ import {
   expectPlaybackStatus,
   expectSilenced,
   instrumentAudio,
+  loadExample,
   outputPeak,
   playbackGroup,
   playbackStatus,
   playbackToggle,
+  pressPlay,
+  pressStop,
 } from './helpers/audio.ts';
 import { previewOrigin } from './helpers/origins.ts';
 import {
@@ -82,32 +85,6 @@ async function open(page: Page) {
   await expect(playbackGroup(page)).toBeVisible();
 }
 
-// The real Load example control, answering its native confirmation.
-async function loadExample(page: Page, name: string) {
-  const before = await cachedText(page);
-  await answerNextConfirm(page, true, () =>
-    page
-      .getByRole('combobox', { name: 'Load example' })
-      .selectOption({ label: name })
-      .then(() => undefined),
-  );
-  await expect.poll(() => cachedText(page)).not.toBe(before);
-}
-
-// A real pointer press on the toggle grants the browser user activation.
-async function pressPlay(page: Page) {
-  await expect(toggle(page)).toHaveAccessibleName('Play');
-  await toggle(page).click();
-  await expectPlaybackStatus(page, 'playing');
-  await expect(toggle(page)).toHaveAccessibleName('Stop');
-}
-async function pressStop(page: Page) {
-  await expect(toggle(page)).toHaveAccessibleName('Stop');
-  await toggle(page).click();
-  await expectPlaybackStatus(page, 'idle');
-  await expect(toggle(page)).toHaveAccessibleName('Play');
-}
-
 /** Waits until the destination carries signal, then returns its peak. */
 async function expectAudible(page: Page) {
   await expect.poll(() => outputPeak(page)).toBeGreaterThan(audible);
@@ -165,7 +142,14 @@ test('Kyrie XI plays on the real audio clock, Play from beginning is inert, Stop
   // note at the start, every later note after the one before.
   expect(oscillator.start).not.toBeNull();
   const start = oscillator.start ?? Number.NaN;
-  expect(start - oscillator.createdAt).toBeCloseTo(headroom, 6);
+  // The scheduler adds the headroom to the clock value it read just before
+  // creating the oscillator; the same double sum, so exact equality.
+  expect(oscillator.clockRead, 'the scheduler read the clock').not.toBeNull();
+  expect(start).toBe((oscillator.clockRead ?? Number.NaN) + headroom);
+  expect(
+    oscillator.createdAt,
+    'the probe read the clock no earlier',
+  ).toBeGreaterThanOrEqual(oscillator.clockRead ?? Number.NaN);
   expect(oscillator.times[0]).toBeCloseTo(start, 9);
   expect(gaps(oscillator.times).every((gap) => gap >= baseNote)).toBe(true);
   expect(oscillator.stops).toHaveLength(1);
@@ -217,7 +201,16 @@ test('Kyrie XI plays on the real audio clock, Play from beginning is inert, Stop
   await expectSilenced(page);
   testInfo.annotations.push({
     type: 'evidence',
-    description: JSON.stringify({ peak, clock }),
+    description: JSON.stringify({
+      peak,
+      clock,
+      // How far the audio clock moved between the scheduler's read and the
+      // probe's, in render quanta at 48 kHz: diagnostic only.
+      readSkewQuanta:
+        ((oscillator.createdAt - (oscillator.clockRead ?? Number.NaN)) *
+          48_000) /
+        128,
+    }),
   });
 });
 
