@@ -432,6 +432,14 @@ M2.14A retired `neume-ledger-lines`; `tests/e2e/neume-ledger-lines.spec.ts`
 covers derived neume ledger lines, their containment and extreme pitches at
 1440px and 320px in Chromium and Firefox; see the
 [ledger-line record](verification/neume-ledger-lines/README.md#playwright-migration-m214a).
+M2.14B retired `dynamic-vertical-layout`;
+`tests/e2e/dynamic-vertical-layout.spec.ts` covers dynamic vertical system
+layout (real lyric fonts, stacking, clipping, Et Jesum, reflow, placement,
+print media, 150% CSS zoom and adjacent extreme systems) at 1440px and 320px
+in Chromium and Firefox; see the
+[vertical-layout record](verification/dynamic-vertical-layout/README.md#playwright-migration-m214b).
+The legacy runner keeps `audio-playback` and `audio-follow-along` (4
+runnable pairs) until M2.15.
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -537,7 +545,8 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B, M2.13 and M2.14A.
+M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B, M2.13, M2.14A and
+M2.14B.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -693,8 +702,16 @@ and consult the owning record for feature-specific assertions and manual checks.
   boundaries, stacking, ordinary/expanded/lyricless/provisional systems,
   x-invariance under vertical expansion, later-system hit mapping and
   placement, opposing extreme systems, the bundled Salve Regina) with the
-  shared `vertical-clearance.test-cases.ts` invariants; runner driver
-  `dynamic-vertical-layout`.
+  shared `vertical-clearance.test-cases.ts` invariants,
+  `lyric-focus-cue.test.ts` and `render-band.test.ts`;
+  `tests/e2e/dynamic-vertical-layout.spec.ts` (the lyric font's 20/5 band,
+  the bundled Salve Regina's stacked and clipped systems and shared
+  baselines, the exact Et Jesum frame and Je's focus cue, later-system
+  transposition, reflow, resize, placement and Undo, export/import, print
+  media, 150% CSS zoom clef reveal, pointer, draft and placement on expanded
+  systems, and adjacent extreme systems' bands, hit ownership and overlays)
+  at 1440px and 320px in Chromium and Firefox. The legacy driver was retired
+  in M2.14B.
 - [CSS zoom contextual toolbars](verification/css-zoom-toolbars/README.md):
   `position-note-toolbar.test.ts` (zoom conversion, identity at zoom 1,
   in-viewport and target clearance at several zooms);

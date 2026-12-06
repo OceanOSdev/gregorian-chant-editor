@@ -545,9 +545,11 @@ foreground Firefox and Chromium window to see the focus cue below it.
 
 ## Playwright migration (M2.14B)
 
-Status: **checkpoint, awaiting owner review.** The legacy driver stays in the
-runner manifest until this crosswalk is accepted. M2.14 is split into M2.14A
-(`neume-ledger-lines`, retired) and M2.14B (this driver). Under the
+Status: **retired.** The owner approved this crosswalk at `808ecf7` and
+authorized the retirement. The driver was removed from the runner manifest
+and `browser-check.mjs` deleted; this record, its screenshot, measurements
+and evidence stay. M2.14 is split into M2.14A (`neume-ledger-lines`,
+retired) and M2.14B (this driver). Under the
 [M2 plan](../../plans/playwright-m2-migration.md#migration-rules-every-migration-pr),
 each scenario of `browser-check.mjs` maps below to a test in
 [`tests/e2e/dynamic-vertical-layout.spec.ts`](../../../tests/e2e/dynamic-vertical-layout.spec.ts)
@@ -797,3 +799,20 @@ Standard gate on the checkpoint tree: `npm run format:check`, `npm run lint`,
 - **Foreground behaviour.** Headed browsers, physical print and screen
   readers stay owner checks, as listed under
   [not verified](#not-verified--remaining-owner-acceptance).
+
+### M2.14B closeout
+
+The approved crosswalk and the checkpoint's same-revision comparison,
+repeatability evidence and negative controls above are reused, including
+the two corrected legacy assertions (rows 20 and 26) and the distinction
+between the dropped Firefox 146 stale-scroll-range workaround (removal D),
+issue #139 (finding 1 fixed by PR #143 and covered by
+`pointer-conversion.spec.ts`; finding 2 still open) and what the spec
+verifies in Playwright Firefox. The closeout removed the driver from the
+runner manifest (2 drivers, 4 runnable pairs remain: `audio-playback` and
+`audio-follow-along`; the smoke preset stays `audio-playback`; hosted
+`@smoke` is unchanged) and deleted `browser-check.mjs`; the spec changed
+only in its header comment. It ran the spec in both browsers, the runner
+tests and manifest listing, the standard static gate and one full
+Playwright suite; results are in the M2.14B pull request. No repeat matrix
+or legacy driver run was repeated.
