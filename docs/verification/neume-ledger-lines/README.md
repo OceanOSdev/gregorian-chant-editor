@@ -308,15 +308,15 @@ advances; its band, ledger-grid, usability and Undo checks are unchanged.
 
 ## Playwright migration (M2.14A)
 
-Status: **checkpoint; the legacy driver is retained.** M2.14 is split into
-M2.14A (this driver) and M2.14B (`dynamic-vertical-layout`). Under the
+Status: **retired.** The owner approved this crosswalk at `272469d` and
+authorized the retirement. The driver was removed from the runner manifest
+and `browser-check.mjs` deleted; this record, its fixtures, screenshots and
+evidence stay. M2.14 is split into M2.14A (this driver) and M2.14B
+(`dynamic-vertical-layout`). Under the
 [M2 plan](../../plans/playwright-m2-migration.md#migration-rules-every-migration-pr),
-each scenario of [`browser-check.mjs`](browser-check.mjs) maps below to a
-test in
+each scenario of `browser-check.mjs` maps below to a test in
 [`tests/e2e/neume-ledger-lines.spec.ts`](../../../tests/e2e/neume-ledger-lines.spec.ts)
-(NL), to Vitest, or to a justified removal. The driver stays in the runner
-manifest until the owner approves this crosswalk; its retirement is a later
-step. The spec runs on the production preview in **Chromium and Firefox**, as
+(NL), to Vitest, or to a justified removal. The spec runs on the production preview in **Chromium and Firefox**, as
 the driver did. Every test runs at **1440 × 1100 and 320 × 1100**, as every
 driver scenario did, so each geometry check is made at both widths. It reuses
 `palette.ts`, `preview-document.ts`, `score.ts` and `clefs.ts`; its ledger
@@ -493,8 +493,9 @@ No product defect was found, so no `fix:` PR is needed.
   (listed above); the browser checks one representative specimen.
 - **Overlap with M2.14B.** NL9 asserts the Stage 11B containment contract
   for the extreme fixture, as driver section 9 did. The
-  `dynamic-vertical-layout` driver has its own extreme-system section; its
-  M2.14B port should reference NL9 rather than duplicate it.
+  `dynamic-vertical-layout` driver has its own extreme-system section; by
+  owner decision its M2.14B port reuses NL9's extreme-pitch ledger
+  containment coverage rather than duplicating it.
 - **Print output.** PDF bytes are checked only in Chromium (Playwright's
   `page.pdf()`); Firefox checks print media emulation. Native OS printing
   stays a foreground check, as before.
@@ -502,3 +503,16 @@ No product defect was found, so no `fix:` PR is needed.
   -1, so a first-column ledger in the ghost (the measured first-head offset)
   stays a Vitest contract (L "shows the same ledgers in a placement ghost and
   its committed neume").
+
+### M2.14A closeout
+
+The approved crosswalk and the checkpoint's same-revision comparison,
+repeatability evidence and negative controls above are reused. The closeout
+corrected the NL2 comment on Je's two-level ledger run (no logic change),
+removed the driver from the runner manifest (3 drivers, 6 runnable pairs
+remain: `dynamic-vertical-layout`, `audio-playback`, `audio-follow-along`;
+the smoke preset stays `audio-playback`; hosted `@smoke` is unchanged) and
+deleted `browser-check.mjs`. It ran the spec in both browsers, the runner
+tests and manifest listing, the standard static gate and one full
+Playwright suite; results are in the M2.14A pull request. No repeat matrix
+or legacy driver run was repeated.
