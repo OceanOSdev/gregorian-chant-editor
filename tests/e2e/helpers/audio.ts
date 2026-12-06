@@ -15,7 +15,15 @@ import { answerNextConfirm, cachedText } from './preview-document.ts';
 // here; see docs/verification/audio-playback/README.md).
 
 export interface OscillatorRecord {
-  /** context.currentTime when the oscillator was created. */
+  /**
+   * The last `currentTime` value the page read from this context before it
+   * created the oscillator, exactly as the getter returned it: the clock
+   * read the app's scheduler adds its headroom to. Null if the page never
+   * read the clock.
+   */
+  clockRead: number | null;
+  /** Diagnostic: the probe's own clock reading at creation, which can be
+   * later than `clockRead` (the audio clock runs on its own thread). */
   createdAt: number;
   start: number | null;
   stops: number[];
@@ -37,14 +45,25 @@ interface AudioProbeWindow {
     contexts: (AudioContext & { tap: AnalyserNode })[];
     oscillators: OscillatorRecord[];
     errors: string[];
+    /** Reads a context's real clock without recording it as a page read. */
+    now: (context: BaseAudioContext) => number;
   };
 }
 
 function installProbe() {
+  // The browser's own currentTime getter. The probe reads the clock only
+  // through it, so its reads never count as the page's.
+  const clock = Object.getOwnPropertyDescriptor(
+    BaseAudioContext.prototype,
+    'currentTime',
+  )?.get;
+  const now = (context: BaseAudioContext): number =>
+    clock ? (Reflect.apply(clock, context, []) as number) : Number.NaN;
   const probe: AudioProbeWindow['audioProbe'] = {
     contexts: [],
     oscillators: [],
     errors: [],
+    now,
   };
   (window as unknown as AudioProbeWindow).audioProbe = probe;
   addEventListener('error', (event) =>
@@ -57,6 +76,8 @@ function installProbe() {
   if (typeof Real !== 'function') return;
   class RecordedAudioContext extends Real {
     tap: AnalyserNode;
+    /** The last currentTime value returned to the page. */
+    pageClockRead: number | null = null;
     constructor(options?: AudioContextOptions) {
       super(options);
       this.tap = this.createAnalyser();
@@ -65,7 +86,8 @@ function installProbe() {
     createOscillator(): OscillatorNode {
       const oscillator = super.createOscillator();
       const record: OscillatorRecord = {
-        createdAt: this.currentTime,
+        clockRead: this.pageClockRead,
+        createdAt: now(this),
         start: null,
         stops: [],
         frequencies: [],
@@ -96,6 +118,16 @@ function installProbe() {
       return oscillator;
     }
   }
+  // Every page read of currentTime returns the real getter's value,
+  // unchanged, and is remembered so createOscillator can attribute it.
+  Object.defineProperty(RecordedAudioContext.prototype, 'currentTime', {
+    configurable: true,
+    get(this: RecordedAudioContext) {
+      const time = now(this);
+      this.pageClockRead = time;
+      return time;
+    },
+  });
   window.AudioContext = RecordedAudioContext;
   // Whatever the app connects to the destination is also fed to the tap.
   const connect = AudioNode.prototype.connect;
@@ -161,15 +193,14 @@ export const outputPeak = (page: Page, ms = 0): Promise<number> =>
  */
 export const clockAdvance = (page: Page, ms: number) =>
   page.evaluate(async (duration) => {
-    const context = (
-      window as unknown as AudioProbeWindow
-    ).audioProbe.contexts.at(-1);
+    const probe = (window as unknown as AudioProbeWindow).audioProbe;
+    const context = probe.contexts.at(-1);
     if (!context) throw Error('No audio context');
-    const audio = context.currentTime;
+    const audio = probe.now(context);
     const wall = performance.now();
     await new Promise((resolve) => setTimeout(resolve, duration));
     return {
-      audio: context.currentTime - audio,
+      audio: probe.now(context) - audio,
       wall: (performance.now() - wall) / 1000,
     };
   }, ms);
@@ -289,8 +320,9 @@ export const recordCues = (page: Page): Promise<void> =>
           cueHit: !!hit && !hit.closest('.score__note-sounding'),
         };
       }
+      const context = host.audioProbe.contexts.at(-1);
       events.push({
-        t: host.audioProbe.contexts.at(-1)?.currentTime ?? null,
+        t: context ? host.audioProbe.now(context) : null,
         id,
         note: detail,
       });

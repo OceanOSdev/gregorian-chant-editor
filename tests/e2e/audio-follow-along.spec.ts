@@ -723,8 +723,38 @@ test.describe('follow scrolling', () => {
       const box = await toggle(page).boundingBox();
       if (!box) throw Error('No toggle box');
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      // Diagnostic only: every scroll from the wheel on, with the sounding
+      // note, attached if the page does not reach the top.
+      await page.evaluate(() => {
+        const host = window as unknown as { scrollTrace: unknown[] };
+        host.scrollTrace = [];
+        const t0 = performance.now();
+        addEventListener('scroll', () =>
+          host.scrollTrace.push({
+            ms: Math.round(performance.now() - t0),
+            scrollY,
+            cue:
+              document
+                .querySelector('.score__note-sounding')
+                ?.closest<SVGElement>('.score__note')?.dataset.noteId ?? null,
+          }),
+        );
+      });
       await page.mouse.wheel(0, -100_000);
-      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+      try {
+        await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+      } catch (error) {
+        await testInfo.attach('scroll trace', {
+          body: JSON.stringify(
+            await page.evaluate(
+              () =>
+                (window as unknown as { scrollTrace: unknown[] }).scrollTrace,
+            ),
+          ),
+          contentType: 'application/json',
+        });
+        throw error;
+      }
       const away = await page.evaluate(async () => {
         const cue = () =>
           document
