@@ -25,8 +25,8 @@ import {
 import { frames } from './helpers/score.ts';
 
 // M2.14B: the Stage 11B dynamic vertical system layout driver
-// (docs/verification/dynamic-vertical-layout/browser-check.mjs), ported to
-// Playwright. Contracts: ADR 0028; docs/layout-and-rendering.md "Dynamic
+// (docs/verification/dynamic-vertical-layout/browser-check.mjs, retired in
+// M2.14B), ported to Playwright. Contracts: ADR 0028; docs/layout-and-rendering.md "Dynamic
 // vertical system layout (Stage 11B)" and "System containment (Stage 11B)";
 // docs/engraving-metrics.md "Vertical system metrics (Stage 11B)". The
 // measurement and stacking arithmetic is Vitest
