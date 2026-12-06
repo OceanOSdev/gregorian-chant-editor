@@ -2,8 +2,9 @@
 
 Branch: `docs/playwright-m2-16-diagnostic-audit`
 Target: `master` (audited at `140a29e`, the M2.15B merge)
-Status: **Approved by the owner at `baa276e` (2026-12-05), with
-refinements; implemented on the same branch, awaiting review.** The audit
+Status: **Accepted.** The owner approved the dispositions at `baa276e`
+(2026-12-05), with refinements, and accepted the implementation at
+`63cdffd`. The audit
 below is the reviewed text, kept as written; it describes the scripts as they
 were at `140a29e`. Parent plan:
 [M2 migration, M2.16](playwright-m2-migration.md#m216-diagnostic-script-audit),
@@ -19,6 +20,9 @@ Owner refinements applied in the implementation:
   in disposable worktrees. It enumerates every kind and liquescent variant
   through `geometryKindFor`, reports per kind (including kinds the baseline
   cannot compare), and type-checks its enumeration against the candidate.
+- The tool compares hashes of serialized geometry, so "byte-identical" below
+  means identical serialized-geometry hashes (see its
+  [usage](../../scripts/verification/README.md#geometry-baselinemjs)).
 - The two coverage reductions are recorded in their records (vertical
   episemata and word composition). The `svg-2x` result is recorded as a
   suspected harness/layout interaction whose cause was not established.

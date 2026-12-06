@@ -9,7 +9,12 @@ why only this tool was kept.
 
 ## `geometry-baseline.mjs`
 
-Shows whether a change leaves neume engraving geometry byte-identical. Use it
+Shows whether a change leaves neume engraving geometry unchanged, by
+comparing hashes of each case's serialized geometry (SHA-256 of the
+`JSON.stringify` output, truncated to 16 hex digits, plus 8-digit hashes per
+top-level geometry part). Equal hashes mean the serialized geometry is
+identical up to a negligible hash-collision risk; the tool does not compare
+the serialized bytes directly. Use it
 before merging a refactor or a new-kind change that should not alter the
 existing engraving, and to see exactly which kinds a deliberate change
 affected.
@@ -40,8 +45,8 @@ node scripts/verification/geometry-baseline.mjs <baseline-ref> <candidate-ref>
   cases with their bounds before and after (`--examples <n>`, default 3).
   Kinds with no valid baseline case are reported as **not comparable**.
   `--json <file>` writes the same data.
-- **Exit codes.** `0`: every case valid in both revisions has identical
-  geometry and outcome, and no baseline case became invalid. Cases new in the
+- **Exit codes.** `0`: every case valid in both revisions has the same
+  serialized-geometry hash and outcome, and no baseline case became invalid. Cases new in the
   candidate do not fail the run. `1`: differences. `2`: usage or setup error,
   including a stale enumeration.
 - **Run time.** About 18 seconds for about 295,000 cases per revision (both

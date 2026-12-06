@@ -437,12 +437,14 @@ index of their purpose and external dependencies. They are not maintained
 browser regression tests and never run in CI or routine test commands.
 
 **Outcome.** The [M2.16 diagnostic-script audit](playwright-m2-diagnostic-audit.md)
-holds the inventory and evidence; the owner approved its dispositions at
-`baa276e`. The implementation:
+holds the inventory and evidence. The owner approved its dispositions at
+`baa276e` and **accepted the implementation at `63cdffd`** (M2.16 complete).
+The implementation:
 
 - **Keep and relocate (1):** `compound-directional-neumes/existing-geometry-baseline.mjs`
   became [`scripts/verification/geometry-baseline.mjs`](../../scripts/verification/README.md#geometry-baselinemjs).
-  It now needs an explicit baseline ref, compares committed revisions in
+  It now needs an explicit baseline ref, compares serialized-geometry hashes
+  of committed revisions in
   disposable worktrees, enumerates every current kind and liquescent
   variant, reports per kind, and refuses to run on a stale enumeration.
 - **Delete as superseded (22):** the scripts the audit lists. Records gained

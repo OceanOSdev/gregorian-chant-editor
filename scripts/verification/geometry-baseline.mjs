@@ -7,7 +7,8 @@
 // Each revision is checked out into its own disposable detached worktree
 // (sharing this checkout's node_modules), where geometry-baseline/dump.ts
 // runs under that revision's Vitest. Nothing is written to the working tree.
-// Exit 0: every case valid in both revisions has identical geometry and
+// Cases are compared by hashes of their serialized geometry, not raw bytes.
+// Exit 0: every case valid in both revisions has the same geometry hash and
 // outcome, and no baseline case became invalid. Exit 1: differences.
 // Exit 2: usage or setup error.
 import { execFileSync, spawn } from 'node:child_process';
