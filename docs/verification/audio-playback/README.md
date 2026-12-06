@@ -336,7 +336,9 @@ is in place before the application's own scripts on every load and reload
   is the browser's real one; the subclass records it and adds an
   `AnalyserNode` tap. Each oscillator's `start`, `stop` and
   `frequency.setValueAtTime` calls are recorded and then passed through, with
-  the context's `currentTime` at creation, and its `ended` event.
+  the context's `currentTime` at creation, and its `ended` event. (M2.15B
+  corrected how AP1 measures the scheduling headroom; see
+  [AP1's clock read](#ap1s-clock-read-corrected-in-m215b).)
 - `AudioNode.prototype.connect` also connects any node the app connects to
   the `AudioDestinationNode` to the tap. The app's own graph is unchanged.
 - `outputPeak` reads the tap's time-domain samples, optionally over a window.
@@ -377,7 +379,7 @@ cache with `openWithCache`, as the driver did.
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | Instrumentation: `AudioContext` subclass, oscillator scheduling log, destination tap, `outputPeak`, page error listeners (139–178)                                                                                                              | `helpers/audio.ts`, above                                                                                                                                                                                                                                                                  |
 | 2   | Fresh storage, Kyrie XI loaded; idle, toggle Play, enabled, empty status (252–265)                                                                                                                                                              | AP1. Also: no context exists before Play (lazy creation)                                                                                                                                                                                                                                   |
-| 3   | Real-pointer Play; status playing; one `running` context; one oscillator; one frequency event per authored note; all finite (266–272)                                                                                                           | AP1. Also: every frequency is on the equal-tempered MIDI lattice; the start is 50 ms after `currentTime` at creation; the first note is at the start; every later note is at least one base note after the one before; one scheduled stop                                                  |
+| 3   | Real-pointer Play; status playing; one `running` context; one oscillator; one frequency event per authored note; all finite (266–272)                                                                                                           | AP1. Also: every frequency is on the equal-tempered MIDI lattice; the start is 50 ms after the scheduler's own `currentTime` read (corrected in M2.15B); the first note is at the start; every later note is at least one base note after the one before; one scheduled stop               |
 | 4   | Output peak over 600 ms above 0.02 (273–274)                                                                                                                                                                                                    | AP1, AP3 (`expectAudible`): polled until above 0.02, then a 600 ms window at most 0.21 (one voice at the 0.2 envelope peak)                                                                                                                                                                |
 | 5   | Toggle is Stop; options opened; "Play from beginning" pressed; still one oscillator; still playing; options closed (275–284)                                                                                                                    | AP1. Also: the item is `aria-disabled`; the context count is unchanged; the options close                                                                                                                                                                                                  |
 | 6   | Screenshot `playing-1440` (285)                                                                                                                                                                                                                 | **Removed (C)**                                                                                                                                                                                                                                                                            |
@@ -778,26 +780,94 @@ audio-follow-along --browser both`; Chromium 157.0.8103.38 snap, Firefox
   inherited-pause finding was a gap in the driver too (it started only from
   p1); the extended AF1 closes it.
 
-- **Gate** at the final head: `format:check`, `lint`, `test` (119 files,
+- **Gate** at the first checkpoint (`6c8928c`): `format:check`, `lint`,
+  `test` (119 files, 2,719 tests), `build`, `tsc -p tsconfig.e2e.json`,
+  `git diff --check` and `test:verify-runner` (28/28) passed. The complete
+  Playwright suite had 1,181 passed, 4 skipped (existing scoped skips in other
+  specs) and 1 failed: AP1, corrected below.
+
+### AP1's clock read (corrected in M2.15B)
+
+**The original assertion was invalid.** AP1 asserted
+`start − createdAt = 0.05 s` (to 6 decimals). `schedulePerformance` computes
+`start = context.currentTime + 0.05` and only then calls
+`createOscillator()`. The probe stamped `createdAt` with a second
+`currentTime` read inside `createOscillator()`. The two reads are different
+moments: the audio clock runs on the audio thread and can advance in
+128-frame render quanta between them. The failing value, 0.03933 s, is
+0.05 s minus exactly four quanta (4 × 128 / 48,000 s). The scheduler was
+right; the test compared its start with the wrong clock read. With
+`audio-follow-along.spec.ts` running alongside, AP1 failed in Chromium in 4
+of 52 runs at the first checkpoint, but passed 30/30 alone and 160/160 with
+only `audio-playback.spec.ts`.
+
+**The probe now measures the read the scheduler used.**
+`RecordedAudioContext` (still a subclass of the real `AudioContext`)
+shadows the `currentTime` getter. Each page read calls the browser's own
+`BaseAudioContext.prototype` getter and returns its value unchanged. The
+probe remembers the last value returned to the page, and `createOscillator`
+records it on the oscillator as `clockRead`. In `schedulePerformance` the
+last page read before `createOscillator()` is the scheduler's
+`context.currentTime`, so AP1 asserts
+`start === clockRead + 0.05` with exact equality. It is the same
+double-precision sum the scheduler computed, so there is no tolerance. The
+probe's own reads (`createdAt`, `clockAdvance`, the cue recorder's
+timestamps) go through the raw getter, so they never count as page reads.
+`createdAt` stays as a diagnostic, and AP1 asserts `createdAt ≥ clockRead`.
+AP1's evidence records the gap between the two reads in render quanta. No
+clock is faked, and no scheduled time or audio behaviour changes.
+
+**Before and after, under the same load** (both audio specs, Chromium,
+`--repeat-each=20`, 16 workers, 199 s each):
+
+| Probe    | AP1     | Other 460 tests | Gap between the two reads   |
+| -------- | ------- | --------------- | --------------------------- |
+| Original | 13 / 20 | 460 / 460       | (not recorded)              |
+| Read     | 20 / 20 | 460 / 460       | 0 in 8 runs, 4 quanta in 12 |
+
+So in 12 of 20 runs the original assertion would have compared against a
+clock four quanta later. Firefox's gap was 0 in every run observed.
+
+**Negative control** (temporary edit to `startDelaySeconds` in
+`web-audio-synth.ts`, discarded with `git checkout -- src`): at 60 ms, AP1
+fails in both browsers, the start reading 10 ms later than
+`clockRead + 0.05`. At 40 ms it fails in both, 10 ms earlier. In Firefox
+the clock read was exactly 0, because its context starts suspended.
+
+**After the correction:**
+
+- AP1: 20/20 in Chromium under the load above.
+- Both audio specs, both browsers, `--repeat-each=10`: 479/480. AP1 passed
+  all 20, with a 4-quantum gap in 4 of the 10 Chromium runs. AF1–AF3 cue lags
+  stayed 3–19 ms, with worst medians of 14 ms (start) and 19 ms (end), under
+  the unchanged limits: no lead beyond 10 ms, median at most 25 ms. The one
+  failure is AF6 in Firefox, below.
+- The complete Playwright suite, normal configuration, twice: 1,182 passed,
+  4 skipped (existing scoped skips in other specs), 0 failed each time.
+- Gate at the corrected head: `format:check`, `lint`, `test` (119 files,
   2,719 tests), `build`, `tsc -p tsconfig.e2e.json`, `git diff --check` and
-  `test:verify-runner` (28/28) pass. The complete Playwright suite: 1,181
-  passed, 4 skipped (existing scoped skips in other specs), 1 failed, the AP1
-  intermittent below.
+  `test:verify-runner` (28/28) pass.
 
-### Pre-existing intermittent: AP1 under concurrent load
+### Unreproduced: AF6 in Firefox once
 
-With this spec running alongside, M2.15A's AP1 failed in Chromium in 4 of
-52 runs (a run of both specs, `--repeat-each=5` of both, and the complete
-suite). Its assertion `start − createdAt ≈ 0.05 s` (to 6 decimals)
-read 0.03933 s, which is 0.05 s minus exactly four render quanta (4 × 128 /
-48,000 s). `schedulePerformance` reads `currentTime` before calling
-`createOscillator`, and the probe stamps `createdAt` with a second read. Under
-load Chromium's audio clock can advance between the two reads; the
-scheduled start itself is correct. AP1 passed 30/30 alone and 160/160 with
-only `audio-playback.spec.ts` (`--repeat-each=10`, both browsers). The new
-spec passed 320/320 on its own. AP1 is unchanged here: not skipped, retried
-or relaxed. It is reported for a separate issue; root cause unconfirmed
-beyond this reading.
+In that `--repeat-each=10` run of both specs in both browsers, AF6 (Dies
+Irae 320×900, Firefox) failed once. After the wheel to the top, `scrollY`
+stayed at 14.3 px for the whole 5 s wait instead of reaching 0. Later runs
+traced every `scroll` event from the wheel on. The wheel in Playwright
+Firefox scrolls to 0 in one step, not as an animation, so an interrupted
+smooth scroll was ruled out. The failure did not recur in 32 further AF6 Firefox runs
+(10 in each run below, plus one in each complete suite):
+
+- two more `--repeat-each=10` runs of both specs in both browsers (960
+  tests, all passed);
+- one Firefox-only run (240 tests, all passed);
+- the two complete-suite runs.
+
+The failing run's trace was overwritten before it could be read, so the
+cause is unknown. The assertion is unchanged. AF5–AF8 now attach that scroll
+trace (time, `scrollY` and sounding note per event) to the report if the
+page does not reach the top; a forced failure confirmed the attachment. No
+retry or tolerance was added.
 
 ### Product defects
 
