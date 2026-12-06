@@ -238,6 +238,7 @@ sequencing keeps both drivers, their manifest entries and the smoke preset
 until both M2.15 crosswalks are accepted, then removes the last audio scripts
 together with the runner in M2.17. That policy is confirmed at the M2.15B
 closeout.
+The owner accepted the M2.15A crosswalk at `22a4093`.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to

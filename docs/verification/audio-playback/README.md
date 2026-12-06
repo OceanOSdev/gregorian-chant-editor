@@ -290,16 +290,18 @@ Pending, in Chromium and Firefox:
 - Play, Stop, Play again; edit or load another example during playback. Each
   stops cleanly.
 
-## Playwright migration (M2.15A checkpoint)
+## Playwright migration (M2.15A)
 
-Status: **checkpoint for owner review; nothing retired.** M2.15 is split into
-M2.15A (this driver, `browser-check.mjs`, Basic Audio Playback) and M2.15B
-(`follow-along-check.mjs`: selection, speed and follow-along). Both legacy
-drivers, their runner manifest entries and the legacy `smoke` preset
-(`audio-playback`) stay unchanged. The owner's preferred sequencing removes
-the last audio scripts together with the custom runner in M2.17, after both
-M2.15 crosswalks are accepted; that policy is to be confirmed at the M2.15B
-closeout.
+Status: **crosswalk accepted; driver kept.** The owner approved this
+crosswalk, the spec and the shared Web Audio instrumentation at `22a4093`.
+M2.15 is split into M2.15A (this driver, `browser-check.mjs`, Basic Audio
+Playback) and M2.15B (`follow-along-check.mjs`: selection, speed and
+follow-along). Both legacy scripts, their runner manifest entries and the
+legacy `smoke` preset (`audio-playback`) stay through M2.15; the hosted
+`@smoke` selection is unchanged. Removal is planned for M2.17, together with
+the custom runner, after both M2.15 crosswalks are accepted; the owner
+confirms that sequencing at the M2.15B closeout. The historical results and
+the [listening checks](#listening-manual) above stay.
 
 Under the
 [M2 plan](../../plans/playwright-m2-migration.md#migration-rules-every-migration-pr),
@@ -524,7 +526,9 @@ audio-playback --browser both`; Chromium 157.0.8103.38 snap, Firefox 146.0):
   - _Unhandled rejection_: a rejected promise added to the unavailable path.
     AP8 fails in `afterEach` ("uncaught page errors"), caught by
     Playwright's `pageerror` in both browsers.
-- Gate results are in the checkpoint report for the head commit.
+- The standard gate (`format:check`, `lint`, `test`, `build`, `git diff
+--check`) and `test:verify-runner` passed at the checkpoint and again at
+  the finalized head, with one complete Playwright run; see the PR.
 
 ### Product defects
 

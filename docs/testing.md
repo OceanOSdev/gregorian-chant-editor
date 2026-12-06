@@ -438,13 +438,16 @@ layout (real lyric fonts, stacking, clipping, Et Jesum, reflow, placement,
 print media, 150% CSS zoom and adjacent extreme systems) at 1440px and 320px
 in Chromium and Firefox; see the
 [vertical-layout record](verification/dynamic-vertical-layout/README.md#playwright-migration-m214b).
-The legacy runner keeps `audio-playback` and `audio-follow-along` (4
-runnable pairs) until M2.15. M2.15 is split into M2.15A (Basic Audio
-Playback) and M2.15B (selection, speed and follow-along). The M2.15A
-checkpoint adds `tests/e2e/audio-playback.spec.ts`, which covers Audio 1
-playback on the real Web Audio clock in Chromium and Firefox, beside the
-legacy driver; nothing is retired yet. See the
-[audio record](verification/audio-playback/README.md#playwright-migration-m215a-checkpoint).
+M2.15 is split into M2.15A (Basic Audio Playback) and M2.15B (selection,
+speed and follow-along). M2.15A adds `tests/e2e/audio-playback.spec.ts`,
+which covers Audio 1 playback on the real Web Audio clock in Chromium and
+Firefox; its crosswalk is accepted, but it retires nothing. The legacy runner
+keeps `audio-playback` and `audio-follow-along` (4 runnable pairs) and the
+`audio-playback` smoke preset through M2.15. Their removal is planned for
+M2.17, with the runner itself, after both M2.15 crosswalks are accepted
+(confirmed at the M2.15B closeout; see the
+[M2 plan](plans/playwright-m2-migration.md#milestones) and the
+[audio record](verification/audio-playback/README.md#playwright-migration-m215a)).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
