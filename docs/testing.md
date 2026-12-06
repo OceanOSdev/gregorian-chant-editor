@@ -439,7 +439,12 @@ print media, 150% CSS zoom and adjacent extreme systems) at 1440px and 320px
 in Chromium and Firefox; see the
 [vertical-layout record](verification/dynamic-vertical-layout/README.md#playwright-migration-m214b).
 The legacy runner keeps `audio-playback` and `audio-follow-along` (4
-runnable pairs) until M2.15.
+runnable pairs) until M2.15. M2.15 is split into M2.15A (Basic Audio
+Playback) and M2.15B (selection, speed and follow-along). The M2.15A
+checkpoint adds `tests/e2e/audio-playback.spec.ts`, which covers Audio 1
+playback on the real Web Audio clock in Chromium and Firefox, beside the
+legacy driver; nothing is retired yet. See the
+[audio record](verification/audio-playback/README.md#playwright-migration-m215a-checkpoint).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -475,7 +480,10 @@ in the full port.
   downloads), `passage.ts` (selection and clipboard) and `palette.ts`
   (neume-family menus and variants, a visible staff point, placement with a
   ghost-versus-committed ink check, native note selection, pointer-target
-  ownership and rendered group geometry, M2.7).
+  ownership and rendered group geometry, M2.7) and `audio.ts` (an init-script
+  probe that subclasses the real `AudioContext` to record oscillator
+  scheduling and tap the destination signal, plus the playback-group
+  locators, M2.15A).
   The helper `revealCentered` also centres the horizontally scrolled score
   viewport, because Firefox's `scrollIntoView` does not scroll it for an SVG
   group.
