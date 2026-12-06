@@ -32,8 +32,8 @@ import {
 import { pageIsContained, revealCentered } from './helpers/score.ts';
 
 // M2.14A: the Stage 11A neume ledger-line driver
-// (docs/verification/neume-ledger-lines/browser-check.mjs), ported to
-// Playwright. Contracts: docs/layout-and-rendering.md "Ledger lines",
+// (docs/verification/neume-ledger-lines/browser-check.mjs, retired in
+// M2.14A), ported to Playwright. Contracts: docs/layout-and-rendering.md "Ledger lines",
 // "Neumes (Stage 11A)", "Canvas containment and extreme pitches
 // (owner-accepted)" and "System containment (Stage 11B)";
 // docs/engraving-metrics.md "Ledger lines (Stage 11A)". The ledger
@@ -223,7 +223,7 @@ for (const width of [1440, 320]) {
           ['je', 2],
           ['sum', 1],
         ]);
-      // The Podatus [-3, -2] shares one stacked column: one run, one level.
+      // Je's Punctum at -5 has one two-level ledger run.
       expectRunAt((await committed(page, 'je'))[0], 'below', 2);
       await undo(page).click();
       await expect.poll(() => ledgers(page)).toEqual(original);

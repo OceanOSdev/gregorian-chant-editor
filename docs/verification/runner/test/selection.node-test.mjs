@@ -35,7 +35,7 @@ describe('parseCliArgs', () => {
       '--browser',
       'both',
       '--driver',
-      'dynamic-vertical-layout,neume-ledger-lines',
+      'dynamic-vertical-layout,audio-follow-along',
       '--driver',
       'audio-playback',
       '-j',
@@ -44,7 +44,7 @@ describe('parseCliArgs', () => {
     assert.deepEqual(options.browsers, ['chromium', 'firefox']);
     assert.deepEqual(options.driverIds, [
       'dynamic-vertical-layout',
-      'neume-ledger-lines',
+      'audio-follow-along',
       'audio-playback',
     ]);
     assert.equal(options.preset, null);
@@ -91,14 +91,14 @@ describe('selectJobs', () => {
     const selection = selectJobs(
       parseCliArgs([
         '--driver',
-        'neume-ledger-lines,audio-playback',
+        'audio-follow-along,audio-playback',
         '--browser',
         'both',
       ]),
     );
     assert.deepEqual(pairs(selection), [
-      'neume-ledger-lines:chromium',
-      'neume-ledger-lines:firefox',
+      'audio-follow-along:chromium',
+      'audio-follow-along:firefox',
       'audio-playback:chromium',
       'audio-playback:firefox',
     ]);
@@ -147,7 +147,7 @@ describe('selectJobs', () => {
     const selection = selectJobs(
       parseCliArgs([
         '--driver',
-        'chromium-only,neume-ledger-lines',
+        'chromium-only,audio-follow-along',
         '--browser',
         'both',
       ]),
@@ -156,8 +156,8 @@ describe('selectJobs', () => {
     );
     assert.deepEqual(pairs(selection), [
       'chromium-only:chromium',
-      'neume-ledger-lines:chromium',
-      'neume-ledger-lines:firefox',
+      'audio-follow-along:chromium',
+      'audio-follow-along:firefox',
     ]);
     assert.deepEqual(
       selection.unsupported.map(
@@ -189,10 +189,10 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    // After M2.11A every remaining driver supports both browsers; M2.13
-    // leaves 4.
-    assert.equal(DRIVERS.length, 4);
-    assert.equal(selection.runnable.length, 8);
+    // After M2.11A every remaining driver supports both browsers; M2.14A
+    // leaves 3.
+    assert.equal(DRIVERS.length, 3);
+    assert.equal(selection.runnable.length, 6);
     assert.equal(selection.unsupported.length, 0);
   });
 
