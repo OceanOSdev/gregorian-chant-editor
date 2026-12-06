@@ -1,7 +1,8 @@
 # Plan: Playwright M2.17 — retire the legacy browser runner
 
 Branch: `docs/playwright-m2-17-runner-retirement` (this plan only)
-Target: `master` (investigated at `8654dd7`, the M2.16 merge)
+Target: `master` (investigation baseline `8654dd7`, the M2.16 merge; the
+implementation base is a later revision, see [Implementation base](#implementation-base))
 Status: **Direction approved; awaiting review of this plan.** No file is
 deleted, moved or changed for M2.17 before this plan is approved. Parent plan:
 [M2 migration, M2.17](playwright-m2-migration.md#m217-runner-removal-and-relocation).
@@ -98,7 +99,7 @@ No missing coverage or weakened assertion was found.
 
 | Item                                                                                                                | Decision                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Both audio driver scripts and their manifest entries                                                                | Deleted, on the accepted crosswalks above and the [same-revision evidence](#v1-baseline-on-the-branch-base) below.                                                                                                                                                                                                                                                                                    |
+| Both audio driver scripts and their manifest entries                                                                | Deleted, on the accepted crosswalks above and the [same-revision evidence](#v1-baseline-on-the-implementation-base) below.                                                                                                                                                                                                                                                                            |
 | Legacy `smoke` preset (`audio-playback`)                                                                            | **Intentionally retired.** See [Smoke coverage](#smoke-coverage).                                                                                                                                                                                                                                                                                                                                     |
 | The 28 runner Node tests (`test:verify-runner`)                                                                     | Deleted with the runner they test. They cover only runner selection, lifecycle, cleanup and environment stripping.                                                                                                                                                                                                                                                                                    |
 | Runner test "starts the real dev fixture on a dynamic port and refuses an occupied one" (`lifecycle.node-test.mjs`) | The only one that exercises `vite-server.mjs`. Split by [launcher lifecycle](#launcher-lifecycle): dynamic-port allocation is **intentionally retired**; startup on an explicit port is covered by every Playwright run; occupied-port rejection gets a **targeted negative verification** ([V3](#v3-launcher-lifecycle-after-trimming)). It is not considered covered by successful Playwright runs. |
@@ -170,10 +171,11 @@ The fixture page's imports (`../../../src/...`) resolve identically from
 | Completed plans (Maintenance A–D, M1 pilot, stage plans, `audio-2-…`), `docs/roadmap.md`, `testing-history.md`, per-area records, `sticky-editor-toolbar.md`, the M2.16 audit    | Historical                           | **Retain unchanged.** Their runner README links keep resolving                                                                                                                                                                                               |
 | Spec header comments naming retired driver paths ("retired in M2.x")                                                                                                             | Historical source comments           | **Retain unchanged**                                                                                                                                                                                                                                         |
 
-Permanent links use the implementation branch's base commit, the last
-revision containing the runner (`8654dd7` unless `master` moves first; the PR
-records it), in the M2.16 form
-`https://github.com/OceanOSdev/gregorian-chant-editor/blob/<sha>/docs/verification/...`.
+New permanent links to retired infrastructure use the
+[implementation base](#implementation-base), the last `master` revision
+containing the runner, in the M2.16 form
+`https://github.com/OceanOSdev/gregorian-chant-editor/blob/<base-sha>/docs/verification/...`.
+They do not use the investigation baseline `8654dd7`.
 
 ## Preservation boundaries
 
@@ -206,19 +208,63 @@ proceeds.
 
 ## Implementation sequence
 
-One branch, `chore/playwright-m2-17-runner-retirement`, from current
-`master`. Each step is one commit; the verification step named after it must
-pass before the next step.
+### Implementation base
 
-1. **No commit: baseline evidence** on the unchanged branch base
-   ([V1](#v1-baseline-on-the-branch-base)), and the V3 launcher check against
-   the original `docs/verification/runner/vite-server.mjs`.
+The investigation baseline (`8654dd7`) is **not** the implementation base.
+Merging this planning PR advances `master`. The implementation branch,
+`chore/playwright-m2-17-runner-retirement`, starts only after this plan is
+merged, from `master` synchronized with `origin/master` and a clean working
+tree. Its exact SHA, the **implementation base**, is recorded in the
+implementation PR and the M2.17 record. That revision is used for:
+
+- the V1 baseline and the base run of V3;
+- new permanent links to retired infrastructure.
+
+If `master` changes between the investigation and the implementation base,
+the implementation PR lists the intervening commits and confirms that the
+inventory still holds; a change to any inventoried file is a
+[stop condition](#stop-conditions).
+
+### Revisions
+
+Three revisions are named and kept distinct in every record:
+
+- **Implementation base (B):** as above.
+- **Tested revision (T):** the final executable implementation revision,
+  after steps 2–5. All final behavioural verification (V4) runs on T, and
+  records say so.
+- **Final PR head (H):** T plus, at most, one documentation-only evidence
+  commit (step 7). If no evidence commit is needed, H = T.
+
+A behavioural result is never attributed to a revision other than the one
+actually tested.
+
+### Steps
+
+Each step is one commit; the verification named after it must pass before
+the next step.
+
+1. **No commit: baseline evidence** on B
+   ([V1](#v1-baseline-on-the-implementation-base)), and the V3 launcher check
+   against the original `docs/verification/runner/vite-server.mjs`. All
+   required legacy verification happens here, before anything moves.
 2. **`refactor: relocate the Playwright launcher and dev fixture`.**
    `git mv` both files, so Git records pure renames (similarity 100%). Update
    only consumers: `playwright.config.ts` (`viteServer` constant and its
    comment, dev `url`) and `tests/e2e/helpers/dev-fixture.ts`
    (`fixturePath`). No launcher behaviour change. Then
    [V2](#v2-after-relocation).
+
+   **Intermediate runner state.** The legacy runner also uses both moved
+   files (`runner/resources.mjs` spawns `vite-server.mjs` beside it and
+   probes the fixture's old path). After this commit, and until step 4, the
+   runner may not work on the unmerged implementation branch. That is
+   accepted: every required legacy run is in step 1, before the move. The
+   soon-to-be-retired runner is **not** modified to keep it working in
+   between. `test:verify-runner` and `verify:browser` are not run after
+   step 1. Step 4 removes the runner, and V5 requires no dangling executable
+   dependency on T or H.
+
 3. **`refactor: trim the Playwright launcher`.** In
    `tests/e2e/support/vite-server.mjs`, remove what only the runner used:
    `freePort`, the in-use retry loop and the `CHANT_RUNNER_SERVER_READY` line
@@ -231,11 +277,23 @@ pass before the next step.
    both audio drivers and every `docs/verification/runner/` file except
    `README.md`; remove the two npm scripts and the two ignore entries.
 5. **`docs: record M2.17 runner retirement`.** The documentation changes in
-   the [table above](#documentation).
-6. **Final-head verification** ([V4](#v4-final-head)–[V6](#v6-standard-gate-and-hosted-ci)),
-   recorded in a new "M2.17" section of the
+   the [table above](#documentation). This commit is **T**.
+6. **No commit: behavioural verification on T**
+   ([V4](#v4-final-behavioural-verification-on-t)), with V5 and the V6 local
+   gate.
+7. **Optional `docs: record M2.17 verification evidence`.** Documentation
+   only: the V1, V3 and V4 results, recorded in a new "M2.17" section of the
    [audio record](../verification/audio-playback/README.md) (the matrices)
-   and the PR.
+   and the M2 plan, each result labelled with the revision it ran on (B, the
+   relocation and trim commits, or T). This commit is **H**. It must not
+   change any executable file or configuration; checks on H follow
+   [V7](#v7-final-pr-head). No behavioural run is repeated for it, so there
+   is no test-and-document cycle.
+
+Any executable or configuration change after T (a review fix, for example)
+makes a new tested revision. It invalidates the V4 evidence that change can
+affect, and the affected parts of V4 and V3 are rerun on the new T before
+it is recorded.
 
 ## Verification
 
@@ -248,9 +306,9 @@ any rerun (AF6's trace was lost by being overwritten). Investigations and
 reruns are recorded as separate entries; a later pass does not replace an
 earlier failure.
 
-### V1. Baseline on the branch base
+### V1. Baseline on the implementation base
 
-On the unchanged base commit, before step 2:
+On B, the unchanged implementation base, before step 2:
 
 - `npm run verify:browser -- --preset full --browser both -j 2` (4 pairs)
   and `npm run verify:browser -- --browser both` (the `smoke` preset), with
@@ -275,7 +333,7 @@ On the unchanged base commit, before step 2:
 
 A focused script kept outside the repository (no new framework, no new
 runner; its commands and output go in the PR). Run in `dev` and `preview`
-mode, each on a port chosen for the check (not 5180/4180), at the branch base,
+mode, each on a port chosen for the check (not 5180/4180), on B,
 after relocation and after trimming. Preview mode serves a build the script
 first makes with the launcher's own `--mode build` into a temporary output
 directory:
@@ -298,53 +356,82 @@ directory:
    `reuseExistingServer: false` check, recorded separately from the
    launcher's.
 
-### V4. Final head
+### V4. Final behavioural verification on T
 
-On the final implementation head, after relocation, trimming and
-retirement:
+On T, after relocation, trimming, retirement and the documentation update.
+**Every** item must pass:
 
 - **Final repeat matrix:** exactly the V1 repeat command, `--repeat-each=10`,
-  `--workers=16`, both browsers: expect 480/480. Record it beside the V1
-  matrix (revisions, browser versions, workers, counts, per-test failures, AP1
+  `--workers=16`, both browsers: 480/480. Record it beside the V1 matrix
+  (revisions, browser versions, workers, counts, per-test failures, AP1
   clock-read gaps and AF1–AF3 cue-lag ranges from the annotations) so the two
   can be compared.
-- The complete Playwright suite in both browsers, and
-  `npm run test:e2e:smoke`.
-- After each Playwright run, the CI orphan check locally:
+- **The complete Playwright suite** in both browsers (`npm run test:e2e`):
+  no failures, with only the existing scoped skips.
+- **The smoke selection** (`npm run test:e2e:smoke`): no failures.
+- **Orphan checks** after each of those runs, as in CI:
   `pgrep -af '\.playwright/(vite-cache|preview-dist)|ms-playwright/'` finds
   nothing.
+- **Failure evidence:** any failure in these runs is preserved and recorded
+  separately under the [failure policy](#recording-and-failure-policy).
+
+A recorded failure is not a pass. An unresolved failure in any V4 item
+blocks M2.17 acceptance. It is resolved only by an investigation that
+establishes its cause, followed by either a fix within M2.17's scope and a
+rerun of the affected V4 items on the new T, or an explicit owner decision.
+A cause outside M2.17's scope (a product defect, for example) is a
+[stop condition](#stop-conditions).
 
 ### V5. Reference audit
 
-Search all tracked files for
-`verify:browser|test:verify-runner|verification/runner/|\.verification-runs|CHANT_RUNNER|placement/browser-fixture|(browser-check|follow-along-check)\.mjs|manifest\.mjs|vite-server`
+On T, and again on H if step 7 exists. Search all tracked files for
+`verify:browser|test:verify-runner|verification/runner/|\.verification-runs|CHANT_RUNNER|browser-fixture|(browser-check|follow-along-check)\.mjs|manifest\.mjs|vite-server`
 and classify every remaining match:
 
-| Class                            | Where                                                                                                                                                                                                                           | Required |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Live executable dependency       | `package.json`, `*.ts`, `*.mjs`, `*.html`, workflows, ignore files, `Makefile`, tool configs                                                                                                                                    | **0**    |
-| Obsolete operational instruction | Current guidance: `docs/testing.md`, `docs/ai-workflow.md`, `AGENTS.md`, the current sections of `docs/verification/README.md`, `scripts/verification/README.md`, and any record without a dated M2.17 note before its commands | **0**    |
-| Legitimate historical reference  | Dated records and results, completed plans, the runner README, records with an M2.17 or M2.16 note, spec header comments                                                                                                        | Listed   |
+| Class                                                | What it covers                                                                                                                                                                                                                                                                               | Required |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Live executable dependency on retired infrastructure | Any reference in `package.json`, `*.ts`, `*.mjs`, `*.html`, workflows, ignore files, `Makefile` or tool configs to a retired item: the runner modules, manifest, presets or tests, either audio driver, the two npm scripts, `.verification-runs/`, or the **old** launcher or fixture paths | **0**    |
+| Obsolete operational instruction                     | An instruction in current guidance (`docs/testing.md`, `docs/ai-workflow.md`, `AGENTS.md`, the current sections of `docs/verification/README.md`, `scripts/verification/README.md`), or in a record without a dated M2.17 note before its commands, to run or use retired infrastructure     | **0**    |
+| Valid retained or relocated infrastructure           | References to `tests/e2e/support/vite-server.mjs` and `tests/e2e/fixtures/browser-fixture.html`: `playwright.config.ts`, `tests/e2e/helpers/dev-fixture.ts`, the launcher's own usage comment, and current guidance describing them                                                          | Listed   |
+| Legitimate historical reference                      | Dated records and results, completed plans, the archival runner README, records with an M2.17 or M2.16 note, spec header comments naming retired drivers                                                                                                                                     | Listed   |
 
-The PR lists every residual match by file and class with its justification.
-Historical references are not deleted to reduce the count. Also required:
-**0 broken relative Markdown links** (the same check as the baseline).
+The zero requirements apply only to retired infrastructure. Valid
+references to the relocated launcher and fixture are classified, not
+treated as violations or removed. The PR lists every residual match by file
+and class with its justification. Historical references are not deleted to
+reduce the count. Also required: **0 broken relative Markdown links** (the
+same check as the baseline).
 
-### V6. Standard gate and hosted CI
+### V6. Standard gate on T
 
-On the final head: `npm run format:check`, `npm run lint`, `npm test`,
-`npm run build`, `npx tsc -p tsconfig.e2e.json` and `git diff --check`; a
-focused diff against `master` showing no change under `src/`, to
-`package-lock.json`, `package.json` dependencies or `.github/`; and hosted
-CI on the PR, including the non-required `CI / E2E smoke` job, which is what
-shows the relocated launcher and fixture working on a hosted runner. The
-smoke selection check still finds at least 10 tests per browser.
+On T: `npm run format:check`, `npm run lint`, `npm test`, `npm run build`,
+`npx tsc -p tsconfig.e2e.json` and `git diff --check`, and a focused diff
+against B showing no change under `src/`, to `package-lock.json`,
+`package.json` dependencies or `.github/`.
+
+### V7. Final PR head
+
+On H (which is T when there is no evidence commit):
+
+- If H ≠ T: `git diff --name-only T H` lists only Markdown files under
+  `docs/`, so every executable file and configuration is byte-identical
+  between the tested revision and the final head. Any other file in that
+  diff invalidates the affected evidence (see [Revisions](#revisions)).
+- The V6 standard gate and the V5 reference audit, rerun on H, plus the
+  broken-link check.
+- **Hosted CI on H**, including the non-required `CI / E2E smoke` job, which
+  is what shows the relocated launcher and fixture working on a hosted
+  runner; its selection check still finds at least 10 tests per browser.
+  The PR's diff against `master` includes non-Markdown files, so the
+  workflow's `**/*.md` path filter does not skip it.
 
 ## Acceptance criteria (M2.17)
 
-- [ ] V1 is recorded on the branch base: both legacy audio drivers pass in
-      both browsers (full and smoke presets), `test:verify-runner` 28/28, both
-      audio specs 48/48 and the baseline repeat matrix.
+- [ ] The implementation base B is a synchronized, clean `master` after
+      this plan's merge, and its exact SHA is recorded.
+- [ ] V1 is recorded on B: both legacy audio drivers pass in both browsers
+      (full and smoke presets), `test:verify-runner` 28/28, both audio specs
+      48/48 and the baseline repeat matrix.
 - [ ] The relocation commit is a pure rename plus consumer paths; V2 passes.
 - [ ] The trimmed launcher passes V3 in both modes: startup on an available
       explicit port, rejection of an occupied one with the occupant
@@ -354,12 +441,22 @@ smoke selection check still finds at least 10 tests per browser.
       modules and tests, the two npm scripts and the `.verification-runs/`
       ignore entries are removed; `docs/verification/runner/` holds only the
       README with its retirement note.
-- [ ] The final repeat matrix is recorded beside the baseline one, with any
-      failure and investigation recorded separately.
-- [ ] V5: zero live executable dependencies, zero obsolete operational
-      instructions, every residual match classified, zero broken relative
-      Markdown links.
-- [ ] V6 passes locally and hosted CI passes, including E2E smoke.
+- [ ] All of V4 passes on T: the final repeat matrix (recorded beside the
+      baseline one), the complete Playwright suite in both browsers, the
+      smoke selection and every orphan check. Any failure evidence is
+      preserved and recorded separately, and no V4 failure is unresolved;
+      a recorded failure is not a pass.
+- [ ] V5 on T and H: zero live executable dependencies on retired
+      infrastructure, zero obsolete operational instructions, every residual
+      match classified (including valid references to the relocated launcher
+      and fixture), zero broken relative Markdown links.
+- [ ] V6 passes on T.
+- [ ] V7 passes on H: if H ≠ T, no executable or configuration file differs
+      between T and H; the gate and audit pass on H; hosted CI passes on H,
+      including E2E smoke.
+- [ ] Every recorded result names the revision it ran on (B, T or an
+      intermediate commit), and no behavioural result is attributed to H
+      unless H = T.
 - [ ] The smoke disposition, the decision-1 deviation and the no-ADR decision
       are recorded in the M2 plan.
 - [ ] Every [preservation boundary](#preservation-boundaries) holds.
@@ -385,7 +482,8 @@ evidence each milestone recorded, including:
 Stop and report options before continuing if:
 
 - a file outside this inventory turns out to depend on the runner, a driver
-  or either relocated file;
+  or either relocated file, or a commit between `8654dd7` and B changes an
+  inventoried file;
 - V1 fails, or the baseline and final matrices differ in a way that suggests
   a coverage or behaviour change;
 - V3 shows the trimmed launcher behaving differently from the original for
