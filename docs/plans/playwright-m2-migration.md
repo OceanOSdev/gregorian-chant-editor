@@ -214,7 +214,16 @@ M2.13 retires `b-accidentals` and `b-accidentals-acceptance`, now Playwright
 specs in Chromium and Firefox, leaving 4 drivers (8 runnable pairs); hosted
 smoke stays at 10 per browser. By owner decision it drops automated
 historical-build testing instead of adding a cross-build harness (the
-planned M2.13B); `note-shapes/storage-review.mjs` stays for M2.16.
+planned M2.13B); `note-shapes/storage-review.mjs` stays for M2.16. M2.14 is
+split into two PRs. M2.14A retires `neume-ledger-lines`, now a Playwright
+spec in Chromium and Firefox at 1440px and 320px, leaving 3 drivers (6
+runnable pairs): `dynamic-vertical-layout`, `audio-playback` and
+`audio-follow-along`. The legacy smoke preset stays `audio-playback` and
+hosted smoke stays at 10 per browser. M2.14B ports
+`dynamic-vertical-layout`; it reuses `neume-ledger-lines.spec.ts` NL9 for
+extreme-pitch ledger containment (bounded system bands, clipped painted
+ledgers with complete derived counts, pointer and keyboard usability)
+rather than duplicating it.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to

@@ -11,7 +11,8 @@ retired in M2.11B; its Firefox 150% CSS-zoom scroll-timing intermittency
 [record](mid-score-clefs/README.md#m211-the-legacy-firefox-150-zoom-intermittency).
 The `note-modifiers` and `note-shapes` drivers were retired in M2.12A, and
 `vertical-episemata` and `vertical-episemata-context` in M2.12B, and
-`b-accidentals` and `b-accidentals-acceptance` in M2.13.
+`b-accidentals` and `b-accidentals-acceptance` in M2.13, and
+`neume-ledger-lines` in M2.14A.
 
 A human-readable inventory, not a runner manifest. The executable list is the
 [runner manifest](runner/manifest.mjs); run drivers with
@@ -44,7 +45,6 @@ a non-default DevTools endpoint).
 
 | Driver                                                                                   | Browsers  | Server and endpoints                                 | Latest known result                                                                                           |
 | ---------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [`neume-ledger-lines/browser-check.mjs`](neume-ledger-lines/README.md)                   | CDP, BiDi | Preview (4173), as above                             | Stage 11A: Chromium and Firefox pass; see the [record](neume-ledger-lines/README.md).                         |
 | [`dynamic-vertical-layout/browser-check.mjs`](dynamic-vertical-layout/README.md)         | CDP, BiDi | Preview (4173), as above                             | Stage 11B: Chromium and Firefox pass at 1440 and 320 px; see the [record](dynamic-vertical-layout/README.md). |
 | [`audio-playback/browser-check.mjs`](audio-playback/README.md)                           | CDP, BiDi | Preview (4173), as above; clears test-origin storage | Chromium and Firefox pass on the Audio 1 branch (2026-11-17). Not a listening test.                           |
 | [`audio-playback/follow-along-check.mjs`](audio-playback/README.md#audio-2-follow-along) | CDP, BiDi | Preview (4173), as above; clears test-origin storage | Chromium and Firefox pass on the Audio 2 branch (2026-11-18). Not a listening test.                           |
@@ -94,6 +94,7 @@ once the owner accepts its Playwright crosswalk. Its record and evidence stay.
 | `vertical-episemata/context-browser-check.mjs`  | M2.12B  | `tests/e2e/vertical-episemata-context.spec.ts` (same helpers); see the [migration record](vertical-episemata/README.md#playwright-migration-m212b)                                                                                                                                                                                                          |
 | `b-accidentals/browser-check.mjs`               | M2.13   | `tests/e2e/b-accidentals.spec.ts` (with `helpers/palette.ts`, `preview-document.ts`, `score.ts`, `clefs.ts`); its optional actual-older-build mode (`CHANT_LEGACY_URL`) was dropped by owner decision, not ported; see the [migration record](b-accidentals/README.md#playwright-migration-m213), which also holds the shared results and negative controls |
 | `b-accidentals/acceptance-browser-check.mjs`    | M2.13   | `tests/e2e/b-accidentals-acceptance.spec.ts` (with `helpers/lyrics.ts`, `palette.ts`, `preview-document.ts`, `score.ts`); see the [migration record](b-accidentals/README.md#playwright-migration-m213)                                                                                                                                                     |
+| `neume-ledger-lines/browser-check.mjs`          | M2.14A  | `tests/e2e/neume-ledger-lines.spec.ts` (with `helpers/palette.ts`, `preview-document.ts`, `score.ts`, `clefs.ts`); its extreme-pitch containment test (NL9) is reused by M2.14B; see the [migration record](neume-ledger-lines/README.md#playwright-migration-m214a), which also holds the results and negative controls                                    |
 
 ### Historical drivers (not current checks)
 

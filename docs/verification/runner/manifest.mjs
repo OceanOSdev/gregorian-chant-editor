@@ -24,12 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'neume-ledger-lines',
-    script: 'neume-ledger-lines/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'dynamic-vertical-layout',
     script: 'dynamic-vertical-layout/browser-check.mjs',
     server: 'preview',

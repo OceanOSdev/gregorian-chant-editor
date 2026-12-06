@@ -428,6 +428,10 @@ By owner decision, M2.13 dropped automated historical-build testing: no older
 build of the application is built or run, so whether an older build refuses
 a newer document is not verified automatically (see the
 [cross-build decision](verification/b-accidentals/README.md#cross-build-compatibility-decision-m213)).
+M2.14A retired `neume-ledger-lines`; `tests/e2e/neume-ledger-lines.spec.ts`
+covers derived neume ledger lines, their containment and extreme pitches at
+1440px and 320px in Chromium and Firefox; see the
+[ledger-line record](verification/neume-ledger-lines/README.md#playwright-migration-m214a).
 After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
 cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
@@ -533,7 +537,7 @@ committed.
 ### Limits
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
-M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B and M2.13.
+M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B, M2.13 and M2.14A.
 Playwright is not part of the standard local gate. Hosted CI runs only the
 non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
 it is headless: it does not establish foreground window focus, OS zoom, native
@@ -676,7 +680,14 @@ and consult the owning record for feature-specific assertions and manual checks.
 - [Neume ledger lines](verification/neume-ledger-lines/README.md):
   `ledger-lines.test.ts` (ledger math, every family/authored form, merging,
   distant pitches, signs, accidentals, spacing, canvas, ghost/commit and the
-  Et Jesum case); runner driver `neume-ledger-lines`.
+  Et Jesum case) and `ledger-modifiers.test.ts` (every valid mark on every
+  family, clear of ledger strokes); `tests/e2e/neume-ledger-lines.spec.ts`
+  (Et Jesum paint order and inertness, export/import, clef and transposition
+  re-derivation with Undo/Redo and refresh, specimen figures with signs and a
+  flat, selection outlines, clipboard, deep and print-media containment,
+  real-pointer ghost parity and clamping, staffless icons, and extreme
+  `MAX_SAFE_INTEGER` pitches and ribbon hyphens) at 1440px and 320px in
+  Chromium and Firefox. The legacy driver was retired in M2.14A.
 - [Dynamic vertical system layout](verification/dynamic-vertical-layout/README.md):
   `system-vertical-layout.test.ts` (measurement formulas, exact clearance
   boundaries, stacking, ordinary/expanded/lyricless/provisional systems,
