@@ -742,7 +742,8 @@ Firefox is still not checked. No test is skipped in either browser.
 ### M2.14B checkpoint results and negative controls
 
 The driver and the spec ran against the same production code (`93d5e6f`;
-M2.14B changes only tests and documentation). Playwright 1.65.1 (Chromium
+M2.14B changes only tests and documentation). The spec is at `589a9a8`.
+Playwright 1.65.1 (Chromium
 159.0.8154.6, Firefox 159.0), Node 24.12.0, Linux x64.
 
 - Legacy driver (runner, `--driver dynamic-vertical-layout --browser both`),
