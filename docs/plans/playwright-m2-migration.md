@@ -487,6 +487,14 @@ accepted by the owner as non-required with a reason. Then:
 - Review whether Playwright as the single browser-test runner warrants an
   ADR, or whether the testing guide suffices.
 
+**Plan checkpoint.** The investigation, inventory, verification and
+acceptance criteria are in the
+[M2.17 runner-retirement plan](playwright-m2-17-runner-retirement.md),
+awaiting owner review. The owner has decided that the runner README stays in
+place as an archival record instead of moving its results into
+`testing-history.md` (a deviation from the list above), and that no new ADR
+is needed. Nothing is deleted or relocated before the plan is approved.
+
 ## Acceptance criteria (M2 as a whole)
 
 - [ ] M2.1 and M2.2 retire `divisions` and `local-persistence`, with
