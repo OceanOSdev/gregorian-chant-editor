@@ -35,17 +35,17 @@ describe('parseCliArgs', () => {
       '--browser',
       'both',
       '--driver',
-      'dynamic-vertical-layout,audio-follow-along',
+      'audio-follow-along,audio-playback',
       '--driver',
-      'audio-playback',
+      'audio-follow-along',
       '-j',
       '1',
     ]);
     assert.deepEqual(options.browsers, ['chromium', 'firefox']);
     assert.deepEqual(options.driverIds, [
-      'dynamic-vertical-layout',
       'audio-follow-along',
       'audio-playback',
+      'audio-follow-along',
     ]);
     assert.equal(options.preset, null);
     assert.equal(options.concurrency, 1);
@@ -189,10 +189,10 @@ describe('selectJobs', () => {
         .map((browser) => `${driver.id}:${browser}`),
     );
     assert.deepEqual(pairs(selection), expected);
-    // After M2.11A every remaining driver supports both browsers; M2.14A
-    // leaves 3.
-    assert.equal(DRIVERS.length, 3);
-    assert.equal(selection.runnable.length, 6);
+    // After M2.11A every remaining driver supports both browsers; M2.14B
+    // leaves 2.
+    assert.equal(DRIVERS.length, 2);
+    assert.equal(selection.runnable.length, 4);
     assert.equal(selection.unsupported.length, 0);
   });
 

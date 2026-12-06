@@ -219,11 +219,17 @@ split into two PRs. M2.14A retires `neume-ledger-lines`, now a Playwright
 spec in Chromium and Firefox at 1440px and 320px, leaving 3 drivers (6
 runnable pairs): `dynamic-vertical-layout`, `audio-playback` and
 `audio-follow-along`. The legacy smoke preset stays `audio-playback` and
-hosted smoke stays at 10 per browser. M2.14B ports
-`dynamic-vertical-layout`; it reuses `neume-ledger-lines.spec.ts` NL9 for
+hosted smoke stays at 10 per browser. M2.14B retires
+`dynamic-vertical-layout`, now a Playwright spec in Chromium and Firefox at
+1440px and 320px; it reuses `neume-ledger-lines.spec.ts` NL9 for
 extreme-pitch ledger containment (bounded system bands, clipped painted
 ledgers with complete derived counts, pointer and keyboard usability)
-rather than duplicating it.
+rather than duplicating it. That leaves 2 drivers (4 runnable pairs),
+`audio-playback` and `audio-follow-along`, for M2.15; the legacy smoke
+preset stays `audio-playback` and hosted smoke stays at 10 per browser.
+M2.14B dropped the legacy Firefox stale-scroll-range workaround (not
+reproduced under Playwright Firefox, with no retry in its place); issue
+#139 finding 2 stays open.
 
 M2.1 and M2.2 set the pattern. Their closeouts amend this plan with any
 convention changes they found before M2.4 starts. M2.5 onward is ordered to

@@ -24,12 +24,6 @@ export const TRANSPORTS = {
 
 export const DRIVERS = [
   {
-    id: 'dynamic-vertical-layout',
-    script: 'dynamic-vertical-layout/browser-check.mjs',
-    server: 'preview',
-    browsers: ['chromium', 'firefox'],
-  },
-  {
     id: 'audio-playback',
     script: 'audio-playback/browser-check.mjs',
     server: 'preview',
