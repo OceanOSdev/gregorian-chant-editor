@@ -918,6 +918,16 @@ export function cueControls(
   const timedTransitions = base.transitions.filter(
     (tr) => tr.event < timedCount,
   );
+  // In an interrupted session, a change delayed to or past the interruption
+  // is never shown: the fabricated log ends with the interruption there. If
+  // the kept log already ends cleared, stopping changes nothing visible.
+  const stop = options.interrupted ? events.at(-1) : undefined;
+  const stopW = stop ? (stop.read?.w ?? stop.w) : Infinity;
+  const endAt = (log: CueEvent[], keep: number) => {
+    const kept = log.slice(0, keep);
+    const end = stop && kept.at(-1)?.id !== stop.id ? [stop] : [];
+    return [...kept, ...end];
+  };
   const neighbours = (index: number) => ({
     prev: events[index - 1]?.frame ?? -Infinity,
     next: events[index + 1]?.frame ?? Infinity,
@@ -960,9 +970,14 @@ export function cueControls(
   }
 
   // Systematic: every timed change committed one frame later than observed.
-  let systematic: CueEvent[] | null = events.slice();
+  let systematic: CueEvent[] | null = events.slice(0, timedCount);
+  let systematicKeep = timedCount;
   for (const tr of timedTransitions) {
     const sample = sampleIn(tr.frame + 1);
+    if (stop && (!sample || sample.w >= stopW)) {
+      systematicKeep = tr.event;
+      break;
+    }
     if (!systematic || !sample) {
       systematic = null;
       break;
@@ -973,6 +988,8 @@ export function cueControls(
       Math.max(tr.t, sample.a),
     );
   }
+
+  if (systematic) systematic = endAt(systematic, systematicKeep);
 
   // Missing: a non-essential, non-first note change dropped.
   const dropNote = timedTransitions.find(
@@ -1004,7 +1021,6 @@ export function cueControls(
     // stand in for the samples it would have taken.
     const probeSample = (frame: FrameRecord | undefined) =>
       frame?.a == null ? undefined : { a: frame.a, frame: frame.i, w: frame.w };
-    const stop = options.interrupted ? events.at(-1) : undefined;
     let keep = timedCount;
     for (const tr of timedTransitions) {
       const t = tr.t + seconds;
@@ -1015,7 +1031,7 @@ export function cueControls(
             probeSample(frames.find((f) => f.a !== null && f.a >= t)));
       // A change delayed past the interruption is never shown before it:
       // the shifted log ends with the interruption there.
-      if (stop && (!sample || sample.w >= (stop.read?.w ?? stop.w))) {
+      if (stop && (!sample || sample.w >= stopW)) {
         keep = Math.min(keep, tr.event);
         break;
       }
@@ -1025,11 +1041,7 @@ export function cueControls(
         tr.firstFrame === null ? null : sample.frame - tr.firstFrame,
       );
     }
-    const kept = out.slice(0, keep);
-    // If the kept log already ends cleared (in a pause), stopping there
-    // changes nothing visible and is not a separate change.
-    const end = stop && kept.at(-1)?.id !== stop.id ? [stop] : [];
-    return { events: [...kept, ...end], offsets };
+    return { events: endAt(out, keep), offsets };
   };
   const early = shifted(-0.05);
   const later = shifted(0.05);
