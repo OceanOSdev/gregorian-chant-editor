@@ -1,9 +1,19 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import {
   audioLog,
-  cueEvents,
+  cueControls,
+  cueFrameTiming,
+  cueLeadTolerance,
   cueIds,
-  cueTiming,
+  cueRecording,
+  cueStates,
+  envelopeNotes,
   expectPlaybackStatus,
   expectSilenced,
   instrumentAudio,
@@ -14,10 +24,13 @@ import {
   pressPlay,
   pressStop,
   recordCues,
-  shiftedCues,
+  recordingIssues,
   soundingCues,
-  type CueEvent,
+  maxFramesLate,
+  type CueState,
+  type CueTimingOptions,
   type OscillatorRecord,
+  type TimedTransition,
 } from './helpers/audio.ts';
 import {
   authoredClef,
@@ -168,36 +181,168 @@ const latestOscillator = async (page: Page) => {
 const savedDocument = async (page: Page) =>
   ((await cached(page)) as { document: unknown } | null)?.document;
 
-/** The schedule of `played` (a tail of `ids`) on the audio clock. */
-function schedule(oscillator: OscillatorRecord, played: string[], speed = 1) {
-  const starts = oscillator.times;
+/** The synth's silence before each note's end (`articulationGapSeconds`
+ * in web-audio-synth.ts), so repeated pitches are heard separately. */
+const articulationGap = 0.04;
+
+/**
+ * The scheduled cue states of `played` (a tail of `ids`) for the latest
+ * oscillator. Starts are the frequency events the app scheduled; each
+ * note's cue ends at its performance end (start + expected length), which
+ * the follow loop uses. Separately, the gain envelope the app actually
+ * scheduled must match: one envelope per note, starting with the note and
+ * reaching 0 the articulation gap before its performance end.
+ */
+async function scheduledStates(page: Page, played: string[], speed = 1) {
+  const log = await audioLog(page);
+  const index = log.oscillators.length - 1;
+  const starts = log.oscillators[index].times;
   const ends = starts.map(
     (start, i) => start + (lengths[ids.indexOf(played[i])] * baseNote) / speed,
   );
-  return { starts, ends };
+  const envelope = envelopeNotes(log.gains, index);
+  expect(envelope.notes, 'one envelope per scheduled note').toHaveLength(
+    starts.length,
+  );
+  envelope.notes.forEach((note, i) => {
+    expect(note.events.map((e) => [e.kind, e.value === 0])).toEqual([
+      ['set', true],
+      ['ramp', false],
+      ['set', false],
+      ['ramp', true],
+    ]);
+    expect(
+      note.start,
+      `${played[i]}: envelope starts with the note`,
+    ).toBeCloseTo(starts[i], 9);
+    expect(
+      note.end,
+      `${played[i]}: envelope reaches 0 the articulation gap before its end`,
+    ).toBeCloseTo(ends[i] - articulationGap, 9);
+  });
+  return {
+    log,
+    index,
+    envelope,
+    starts,
+    ends,
+    states: cueStates(played, starts, ends),
+  };
 }
 
 /**
- * The cue kept to the audio clock, and the same log moved by the full 50 ms
- * scheduling headroom either way is rejected: early by the lead limit, late
- * by the median limit. Returns the measured lags as evidence.
+ * The cue kept to the audio clock, frame by frame (issue #156; the rules are
+ * in helpers/audio.ts and the verification record): no change before its
+ * boundary, none later than one frame after the first frame that reached
+ * it, not systematically late, nothing missing or persisting, at most one
+ * state excused and never an essential one. Every deterministic negative
+ * control built from this run's own log must be rejected for its intended
+ * reason; the +50 ms shifted copy may instead be non-discriminating when
+ * frame opportunities were too sparse. Evidence and coverage are attached
+ * before anything is asserted.
  */
-function expectCueOnAudioClock(
-  events: CueEvent[],
-  played: string[],
-  starts: number[],
-  ends: number[],
-  options: { interrupted?: boolean } = {},
+async function expectCueOnAudioClock(
+  page: Page,
+  testInfo: TestInfo,
+  session: string,
+  states: CueState[],
+  options: CueTimingOptions & {
+    /** An interrupted session's last required state (it is stopped once
+     * this state is observed, so later states are not required). */
+    through?: string;
+  } = {},
 ) {
-  const timing = cueTiming(events, played, starts, ends, options);
-  expect(timing.problems, JSON.stringify(timing)).toEqual([]);
-  for (const offset of [-0.05, 0.05])
-    expect(
-      cueTiming(shiftedCues(events, offset), played, starts, ends, options)
-        .problems,
-      `a ${offset * 1000} ms offset is rejected`,
-    ).not.toEqual([]);
-  return timing;
+  // The transitions this test requires in every execution (the coverage
+  // gate's identities): all of them after a natural end, or through the
+  // state an interrupted session waits for.
+  const keys = states.map((state) => state.key);
+  if (options.interrupted && !options.through)
+    throw Error('an interrupted session must name its last required state');
+  const required = options.through
+    ? keys.slice(0, keys.indexOf(options.through) + 1)
+    : keys;
+  if (options.through && !keys.includes(options.through))
+    throw Error(`${options.through} is not a scheduled state`);
+  const recording = await cueRecording(page);
+  const timing = cueFrameTiming(recording, states, options);
+  const controls = cueControls(recording, states, options);
+  testInfo.annotations.push(
+    {
+      type: 'cue-coverage',
+      description: JSON.stringify({
+        session,
+        required,
+        observed: timing.transitions.map((tr) => tr.key),
+        excused: timing.excused,
+      }),
+    },
+    {
+      type: 'cue-timing',
+      description: JSON.stringify({
+        session,
+        problems: timing.problems,
+        transitions: timing.transitions.map(
+          ({ key, lagMs, offset, frame, firstFrame }) => ({
+            key,
+            lagMs: +lagMs.toFixed(1),
+            offset,
+            frame,
+            firstFrame,
+          }),
+        ),
+        lateCount: timing.lateCount,
+        systematic: timing.systematic,
+        maxFrameGapMs: +timing.maxFrameGapMs.toFixed(1),
+        ordering: timing.ordering,
+        naturalEnd: timing.naturalEnd && {
+          ...timing.naturalEnd,
+          earlierSessionEndings: recording.endings.filter(
+            (e) => e.seq < recording.startSeq,
+          ).length,
+        },
+        controls: controls.map(
+          ({ name, status, expected, kinds, offsets, exercised }) => ({
+            name,
+            status,
+            expected,
+            kinds,
+            offsets,
+            exercised,
+          }),
+        ),
+      }),
+    },
+  );
+  expect(recordingIssues(recording), 'recording integrity').toEqual([]);
+  expect(timing.problems, `cue timing (${session})`).toEqual([]);
+  for (const control of controls) {
+    expect(control.integrity, `${control.name}: consistent log`).toEqual([]);
+    if (control.name === 'shifted +50 ms')
+      expect(['rejected', 'non-discriminating']).toContain(control.status);
+    else if (control.expected === 'accepted') {
+      expect(
+        control.status,
+        `${control.name} (found ${control.kinds.join(', ') || 'nothing'})`,
+      ).toBe('accepted');
+      expect(control.exercised, `${control.name}: exception used`).toBe(true);
+    } else
+      expect(
+        control.status,
+        `${control.name}: rejected for ${control.intended.join('/')} (found ${control.kinds.join(', ') || 'nothing'})`,
+      ).toBe('rejected');
+  }
+  return { recording, timing, controls };
+}
+
+/** The clock reading of the app's first sample after the frames in which
+ * `tr` may be committed: every acceptable observation precedes it. */
+function latestAcceptable(
+  tr: TimedTransition,
+  reads: { a: number; frame: number }[],
+) {
+  if (tr.firstFrame === null) return Infinity;
+  const limit = tr.firstFrame + maxFramesLate;
+  return reads.find((read) => read.frame > limit)?.a ?? Infinity;
 }
 
 /**
@@ -222,6 +367,19 @@ function expectInterruptedPrefix(
     `a prefix of ${JSON.stringify(sequence)}`,
   ).toEqual(shown);
   expect(shown, `reached ${through}`).toContain(through);
+}
+
+/**
+ * A deliberately interrupted, timed performance: the cue reached `through`
+ * and cleared once when playback was stopped. Its order against the schedule
+ * is checked by `expectCueOnAudioClock`, which allows one excused state.
+ */
+function expectInterruptedEnd(observed: (string | null)[], through: string) {
+  expect(
+    observed.at(-1),
+    `ends cleared: ${JSON.stringify(observed)}`,
+  ).toBeNull();
+  expect(observed, `reached ${through}`).toContain(through);
 }
 
 // A cue on `id` has been recorded (read from the in-page log, so a brief
@@ -333,14 +491,26 @@ test.describe('start from selection and the cue on the audio clock', () => {
     await expect(note(page, 'p1')).toHaveAccessibleName(p1Name ?? '');
     await expect(toggle(page)).toBeFocused();
 
+    // Every note from p1 in order, clearing in each pause and at the end
+    // (p1, null, m, b, null, c, null), on the audio clock frame by frame.
+    // The first cue and both ends of the finalis silence are essential.
     const played = ids.slice(2);
-    const events = await cueEvents(page);
-    expect(
-      events.map((event) => event.id),
-      'every note from p1 in order, clearing in each pause and at the end',
-    ).toEqual(wholeSequence.slice(2));
-    const { starts, ends } = schedule(tail, played);
-    const timing = expectCueOnAudioClock(events, played, starts, ends);
+    const scheduled = await scheduledStates(page, played);
+    expect(scheduled.starts).toEqual(tail.times);
+    expect(scheduled.states.map((state) => state.id)).toEqual(
+      wholeSequence.slice(2),
+    );
+    const { recording, timing } = await expectCueOnAudioClock(
+      page,
+      testInfo,
+      'from p1',
+      scheduled.states,
+      {
+        essential: ['enter p1', 'clear after b-n', 'enter c-n'],
+        naturalEnd: { oscillator: scheduled.index },
+      },
+    );
+    const events = recording.events;
 
     // The selected, sounding note shows both cues; the cue is decorative:
     // aria-hidden, no role, no pointer events, never the hit target, and
@@ -361,13 +531,69 @@ test.describe('start from selection and the cue on the audio clock', () => {
         cueHit: true,
       });
 
-    // The finalis pause is silent: the cue clears at b's end and returns on
-    // c, scheduled three base notes (1.2 s) later.
-    const b = events.findIndex((event) => event.id === 'b-n');
-    const silence = (events[b + 2].t ?? NaN) - (events[b + 1].t ?? NaN);
-    expect(Math.abs(silence - 3 * baseNote), `finalis ${silence}`).toBeLessThan(
-      0.04,
+    // The finalis pause. Musically (the interpretation's timeline), c
+    // starts 1.2 s (three base notes) after b's end. On the gain events the
+    // app actually scheduled, b's envelope reaches 0 the articulation gap
+    // (40 ms, by design) before b's musical end, and nothing is scheduled
+    // on either gain until c's onset: 1.24 s of scheduled envelope silence.
+    // (This is the schedule, not a measurement of the audio output.)
+    const b = played.indexOf('b-n');
+    const [bEnvelope, cEnvelope] = scheduled.envelope.notes.slice(b, b + 2);
+    const scheduledPause = scheduled.starts[b + 1] - scheduled.ends[b];
+    expect(scheduledPause, 'musical finalis pause').toBeCloseTo(
+      3 * baseNote,
+      9,
     );
+    expect(bEnvelope.events.at(-1)).toMatchObject({ kind: 'ramp', value: 0 });
+    expect(bEnvelope.end).toBeCloseTo(scheduled.ends[b] - articulationGap, 9);
+    expect(cEnvelope.events[0]).toMatchObject({ kind: 'set', value: 0 });
+    const scheduledSilence = cEnvelope.start - bEnvelope.end;
+    expect(scheduledSilence, 'scheduled envelope silence').toBeCloseTo(
+      3 * baseNote + articulationGap,
+      9,
+    );
+    const between = (time: number) =>
+      time > bEnvelope.end + 1e-9 && time < cEnvelope.start - 1e-9;
+    expect(
+      scheduled.log.gains
+        .filter((gain) => gain.oscillator === scheduled.index)
+        .flatMap((gain) => gain.events)
+        .filter((event) => between(event.time)),
+      'silent until c: no gain event inside the pause',
+    ).toEqual([]);
+    // The cue: it cleared and returned at frame-acceptable times (both are
+    // timed transitions above), so the observed silence lies between the
+    // earliest and latest acceptable observations of its two ends.
+    const clear = timing.transitions.find((tr) => tr.key === 'clear after b-n');
+    const back = timing.transitions.find((tr) => tr.key === 'enter c-n');
+    if (!clear || !back) throw Error('finalis endpoints not observed');
+    // The cue follows the musical timeline, not the earlier envelope
+    // release: it clears at b's musical end (40 ms after the envelope
+    // reached 0) and returns at c's onset, both under the strict rules.
+    expect(clear.s, 'the cue clears at b’s musical end').toBeCloseTo(
+      scheduled.ends[b],
+      9,
+    );
+    expect(clear.s - bEnvelope.end).toBeCloseTo(articulationGap, 9);
+    expect(
+      clear.t,
+      'not cleared at the envelope release',
+    ).toBeGreaterThanOrEqual(scheduled.ends[b] - cueLeadTolerance);
+    expect(back.s, 'the cue returns at c’s onset').toBeCloseTo(
+      cEnvelope.start,
+      9,
+    );
+    expect(back.t).toBeGreaterThanOrEqual(cEnvelope.start - cueLeadTolerance);
+    const silence = back.t - clear.t;
+    const silenceBounds = {
+      min: back.s - latestAcceptable(clear, recording.reads),
+      max: latestAcceptable(back, recording.reads) - clear.s,
+    };
+    expect(
+      silence >= silenceBounds.min - 1e-6 &&
+        silence <= silenceBounds.max + 1e-6,
+      `finalis silence ${silence} within ${JSON.stringify(silenceBounds)}`,
+    ).toBe(true);
 
     // p1 directly follows p0, so it cannot show a leaked pause. The mora
     // note m follows the minor pause: starting there, nothing is silent
@@ -385,7 +611,12 @@ test.describe('start from selection and the cue on the audio clock', () => {
     await expect(soundingCues(page)).toHaveCount(0);
     testInfo.annotations.push({
       type: 'evidence',
-      description: JSON.stringify({ ...timing, finalisSilence: silence }),
+      description: JSON.stringify({
+        musicalPause: scheduledPause,
+        scheduledEnvelopeSilence: scheduledSilence,
+        observedCueSilence: silence,
+        silenceBounds,
+      }),
     });
   });
 
@@ -423,16 +654,20 @@ test.describe('start from selection and the cue on the audio clock', () => {
     await expect(note(page, 'b-n')).toHaveAttribute('aria-pressed', 'true');
     await frames(page);
 
-    const events = await cueEvents(page);
-    const observed = events.map((event) => event.id);
-    expectInterruptedPrefix(observed, wholeSequence, 'm-n');
-    const { starts, ends } = schedule(whole, ids);
-    const timing = expectCueOnAudioClock(events, ids, starts, ends, {
-      interrupted: true,
-    });
+    const observed = await cueIds(page);
+    expectInterruptedEnd(observed, 'm-n');
+    const scheduled = await scheduledStates(page, ids);
+    expect(scheduled.starts).toEqual(whole.times);
+    await expectCueOnAudioClock(
+      page,
+      testInfo,
+      'from beginning',
+      scheduled.states,
+      { interrupted: true, through: 'enter m-n' },
+    );
     testInfo.annotations.push({
       type: 'evidence',
-      description: JSON.stringify({ observed, ...timing }),
+      description: JSON.stringify({ observed }),
     });
   });
 
@@ -467,20 +702,24 @@ test.describe('start from selection and the cue on the audio clock', () => {
     await expectSilenced(page);
     await frames(page);
 
-    const events = await cueEvents(page);
-    const observed = events.map((event) => event.id);
-    expectInterruptedPrefix(observed, wholeSequence, 'b-n');
-    const { starts, ends } = schedule(slow, ids, 0.5);
-    const timing = expectCueOnAudioClock(events, ids, starts, ends, {
-      interrupted: true,
-    });
+    const observed = await cueIds(page);
+    expectInterruptedEnd(observed, 'b-n');
+    const scheduled = await scheduledStates(page, ids, 0.5);
+    expect(scheduled.starts).toEqual(slow.times);
+    await expectCueOnAudioClock(
+      page,
+      testInfo,
+      '0.5× from beginning',
+      scheduled.states,
+      { interrupted: true, through: 'enter b-n' },
+    );
     await undo(page).click();
     await expect
       .poll(() => savedDocument(page))
       .toEqual(JSON.parse(before ?? 'null').document);
     testInfo.annotations.push({
       type: 'evidence',
-      description: JSON.stringify({ observed, ...timing }),
+      description: JSON.stringify({ observed }),
     });
   });
 
@@ -502,9 +741,13 @@ test.describe('start from selection and the cue on the audio clock', () => {
 });
 
 /**
- * Follow geometry recorded in the page for each cue change, one frame after
- * it (the follow reveal runs when the sounding note changes). Sampling
- * every change in the page means no revealed note is missed.
+ * Follow geometry recorded in the page for each cue change, synchronously
+ * in the MutationObserver callback that sees the change. The follow reveal
+ * for a cue runs synchronously when the store changes, before React commits
+ * the cue, so the sample includes that cue's own reveal and nothing later
+ * (issue #156: sampling one frame later could include the next cue's
+ * reveal under load). Sampling every change in the page means no revealed
+ * note is missed.
  */
 interface FollowSample {
   id: string;
@@ -528,6 +771,8 @@ interface FollowSample {
   viewport: { left: number; right: number; scrollLeft: number };
   /** Top of the first note of the next system, if any. */
   nextSystemTop: number | null;
+  /** The probe's frame number when the sample was taken. */
+  frame: number;
 }
 interface FollowWindow {
   followSamples: FollowSample[];
@@ -545,60 +790,59 @@ const recordFollow = (page: Page) =>
       if (id === last) return;
       last = id;
       if (!id) return;
-      requestAnimationFrame(() => {
-        const note = document.querySelector<SVGElement>(
-          `.score__note[data-note-id="${id}"]`,
-        );
-        const bar = document.querySelector<HTMLElement>(
-          '.editor-sticky-toolbar',
-        );
-        const viewport = note?.closest('.score-viewport');
-        if (!note || !bar || !viewport) return;
-        const r = note.getBoundingClientRect();
-        const b = bar.getBoundingClientRect();
-        const sticky =
-          getComputedStyle(bar).position === 'sticky' &&
-          bar.dataset.tooTall !== 'true';
-        const hit = document.elementFromPoint(
-          r.x + r.width / 2,
-          r.y + r.height / 2,
-        );
-        const pinned = document
-          .querySelector('.editor-playback--pinned')
-          ?.getBoundingClientRect();
-        const v = viewport.getBoundingClientRect();
-        const system = note.closest<SVGElement>('[data-system-index]')?.dataset
-          .systemIndex;
-        const next =
-          system === undefined
-            ? null
-            : document.querySelector(
-                `[data-system-index="${Number(system) + 1}"] .score__note`,
-              );
-        host.followSamples.push({
-          id,
-          system: system ?? null,
-          top: r.top,
-          bottom: r.bottom,
-          left: r.left,
-          right: r.right,
-          usableTop: sticky ? Math.max(0, b.bottom) : 0,
-          innerHeight,
-          innerWidth,
-          topmost: !!hit && note.contains(hit),
-          pageContained: document.documentElement.scrollWidth <= innerWidth,
-          toolbarHeight: b.height,
-          scrollY,
-          pinned: pinned
-            ? { left: pinned.left, right: pinned.right, top: pinned.top }
-            : null,
-          viewport: {
-            left: v.left,
-            right: v.right,
-            scrollLeft: viewport.scrollLeft,
-          },
-          nextSystemTop: next?.getBoundingClientRect().top ?? null,
-        });
+      const note = document.querySelector<SVGElement>(
+        `.score__note[data-note-id="${id}"]`,
+      );
+      const bar = document.querySelector<HTMLElement>('.editor-sticky-toolbar');
+      const viewport = note?.closest('.score-viewport');
+      if (!note || !bar || !viewport) return;
+      const r = note.getBoundingClientRect();
+      const b = bar.getBoundingClientRect();
+      const sticky =
+        getComputedStyle(bar).position === 'sticky' &&
+        bar.dataset.tooTall !== 'true';
+      const hit = document.elementFromPoint(
+        r.x + r.width / 2,
+        r.y + r.height / 2,
+      );
+      const pinned = document
+        .querySelector('.editor-playback--pinned')
+        ?.getBoundingClientRect();
+      const v = viewport.getBoundingClientRect();
+      const system = note.closest<SVGElement>('[data-system-index]')?.dataset
+        .systemIndex;
+      const next =
+        system === undefined
+          ? null
+          : document.querySelector(
+              `[data-system-index="${Number(system) + 1}"] .score__note`,
+            );
+      host.followSamples.push({
+        id,
+        system: system ?? null,
+        top: r.top,
+        bottom: r.bottom,
+        left: r.left,
+        right: r.right,
+        usableTop: sticky ? Math.max(0, b.bottom) : 0,
+        innerHeight,
+        innerWidth,
+        topmost: !!hit && note.contains(hit),
+        pageContained: document.documentElement.scrollWidth <= innerWidth,
+        toolbarHeight: b.height,
+        scrollY,
+        pinned: pinned
+          ? { left: pinned.left, right: pinned.right, top: pinned.top }
+          : null,
+        viewport: {
+          left: v.left,
+          right: v.right,
+          scrollLeft: viewport.scrollLeft,
+        },
+        nextSystemTop: next?.getBoundingClientRect().top ?? null,
+        frame:
+          (window as unknown as { audioProbe?: { frame: number } }).audioProbe
+            ?.frame ?? -1,
       });
     }).observe(document.documentElement, { subtree: true, childList: true });
   });
@@ -678,13 +922,40 @@ test.describe('follow scrolling', () => {
         .locator('.editor-sticky-toolbar')
         .evaluate((bar) => bar.getBoundingClientRect().height);
 
+      // Static precondition, before Play: the next system starts below the
+      // window, so following into it needs a reveal.
+      const before = await page.evaluate(() => ({
+        scrollY,
+        innerHeight,
+        nextSystemTop:
+          document
+            .querySelector('[data-system-index="3"] .score__note')
+            ?.getBoundingClientRect().top ?? null,
+      }));
+      expect(
+        before.nextSystemTop,
+        "before Play, the next system's notes start below the window",
+      ).toBeGreaterThan(before.innerHeight);
+
       await recordFollow(page);
       await recordCues(page);
       await pressPlay(page);
+      // The start note's own cue, sampled as it was committed: its identity,
+      // and the scroll position from before Play (the start note needed no
+      // reveal, and no later reveal is included). Its cue establishes the
+      // behaviour under test (following from a visible note into the next
+      // system), so a start note that was never cued is not excused.
       const first = await sampleWhere(
         page,
-        (s) => s.id === startId,
-        'the start note was cued',
+        (s) => s.id === startId || s.system === '3',
+        'the start note (or else the next system) was cued',
+      );
+      if (first.id !== startId)
+        throw Error(
+          `insufficient verification: the start note was never cued before the next system's note ${first.id} (frame ${first.frame}), so following from it was not exercised`,
+        );
+      expect(first.scrollY, 'no reveal before the start note').toBe(
+        before.scrollY,
       );
       expect(inUsableView(first), 'the start note is revealed').toBe(true);
       expect(

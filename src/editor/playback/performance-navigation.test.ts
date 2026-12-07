@@ -263,6 +263,18 @@ describe('activeNoteAt', () => {
     expect(at(8)).toBeNull();
   });
 
+  it('is silent for the whole finalis pause, from b’s end to c’s start', () => {
+    // activeNoteAt keeps a note through end + 1 ns (its existing seam
+    // tolerance for floating-point gaps between notes), so the exact
+    // boundary at 7 still resolves to b. 7.001 is simply an unambiguous
+    // sample inside the pause, not a new timing tolerance; the pause is
+    // silent from just after b's end until c starts at 9.
+    expect(at(7)).toBe('bn');
+    expect(at(7.001)).toBeNull();
+    expect(at(8.999)).toBeNull();
+    expect(at(9)).toBe('cn');
+  });
+
   it('is silent at and after the end', () => {
     expect(at(9.5)).toBe('cn');
     expect(at(10.001)).toBeNull();
