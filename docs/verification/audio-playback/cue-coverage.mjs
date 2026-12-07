@@ -1,152 +1,246 @@
 #!/usr/bin/env node
-// Cue-coverage summary for the audio repeat matrix (issue #156).
+// Cue-coverage acceptance check for the audio repeat matrix (issue #156).
 //
-// Reads the Playwright JSON report of a repeat run of
-// tests/e2e/audio-follow-along.spec.ts and checks, from each execution's
-// `cue-coverage` annotation, that every transition the test requires (all
-// scheduled transitions after a natural end; those up to the state an
-// interrupted session waits for before stopping) was actually observed (not
-// excused) in at least 9 of every 10 executions of its test in each
-// browser. A transition's identity is its spec file, test
-// title, browser (project), playback session and state key, so observations
-// from different tests, browsers, sessions or notes never count for each
-// other. An execution without the annotation (for example one that failed
-// before its timing check) counts as not observing anything and is listed.
-// A malformed or incomplete annotation fails the check. Every excused
-// transition is listed; none is counted as observed.
+// Reads the Playwright JSON report of the repeat matrix and checks the
+// `cue-coverage` annotation that each AF1-AF3 execution of
+// tests/e2e/audio-follow-along.spec.ts attaches. It only reads the report:
+// it launches no browser and runs no test.
 //
-// It only reads an existing report: it launches no browser and runs no
-// tests. With the matrix's JSON report (see the verification README):
+// The contract below names the six expected test-and-browser pairs, each
+// pair's playback session and its required transitions, in order. AF1 ends
+// naturally and requires every scheduled transition. AF2 and AF3 are
+// stopped on purpose once a named state is observed (enter m-n, enter b-n);
+// they require the transitions through that state. A transition observed
+// after it (the stop can land just after the next note begins) is not
+// required, and is ignored.
 //
+// Input is incomplete or invalid (exit 3) unless:
+// - every expected pair is present, and no other test carries a record;
+// - each pair has exactly --expected-executions executions (no retries);
+// - each execution carries at most one record, with the pair's session and
+//   exactly the pair's required transitions, no key repeated in any list,
+//   and no transition both observed and excused;
+// - an execution without a record did not pass (a test that failed before
+//   its timing check has no record; it counts as observing nothing).
+//
+// With complete, valid input, every required transition must be observed
+// (excused never counts) in at least 9 of every 10 executions of its pair;
+// otherwise exit 1. Each transition counts at most once per execution.
+//
+// Usage (see the verification README for the matrix command):
 //   node docs/verification/audio-playback/cue-coverage.mjs report.json \
-//     --min-tests 6
-//
-// `--min-tests n` fails unless at least n test-and-browser pairs carry
-// coverage records (AF1-AF3 in Chromium and Firefox: 6), so a test whose
-// records are missing altogether cannot pass by absence.
-//
-// Exits 0 when every requirement is met, 1 when one is not (or the input is
-// incomplete), 2 on a usage error.
+//     --expected-executions 10
+// Exit codes: 0 accepted, 1 coverage below the requirement, 2 usage error,
+// 3 incomplete or invalid input.
 
 import { readFileSync } from 'node:fs';
 
-const [path, flag, value] = process.argv.slice(2);
-const minTests = flag === '--min-tests' ? Number(value) : 0;
-if (!path || (flag !== undefined && !(minTests >= 1))) {
+const file = 'audio-follow-along.spec.ts';
+const browsers = ['chromium', 'firefox'];
+const tests = [
+  {
+    title:
+      'a selected mid-Podatus note starts the exact tail; selection is not announced; the cue keeps to the audio clock through the finalis pause and clears at the end',
+    session: 'from p1',
+    required: [
+      'enter p1',
+      'clear after p1',
+      'enter m-n',
+      'enter b-n',
+      'clear after b-n',
+      'enter c-n',
+      'clear after c-n',
+    ],
+  },
+  {
+    title:
+      'Play from beginning ignores and keeps the selection; selecting during playback does not restart it; Stop clears the cue',
+    session: 'from beginning',
+    required: [
+      'enter a-n',
+      'enter p0',
+      'enter p1',
+      'clear after p1',
+      'enter m-n',
+    ],
+  },
+  {
+    title:
+      'at 0.5× every gap doubles, the speed is locked while playing, the cue keeps to the slowed audio clock and an edit stops it and clears the cue',
+    session: '0.5× from beginning',
+    required: [
+      'enter a-n',
+      'enter p0',
+      'enter p1',
+      'clear after p1',
+      'enter m-n',
+      'enter b-n',
+    ],
+  },
+];
+const pairId = (title, browser) => `${file} › ${title} [${browser}]`;
+const contract = new Map(
+  tests.flatMap((test) =>
+    browsers.map((browser) => [pairId(test.title, browser), test]),
+  ),
+);
+
+const args = process.argv.slice(2);
+const path = args[0];
+const flag = args.indexOf('--expected-executions');
+const expectedExecutions = flag > 0 ? Number(args[flag + 1]) : Number.NaN;
+if (
+  !path ||
+  path.startsWith('--') ||
+  args.length !== 3 ||
+  !Number.isInteger(expectedExecutions) ||
+  expectedExecutions < 1
+) {
   console.error(
-    'usage: cue-coverage.mjs <playwright-report.json> [--min-tests n]',
+    'usage: cue-coverage.mjs <playwright-report.json> --expected-executions <n>',
   );
   process.exit(2);
 }
-const report = JSON.parse(readFileSync(path, 'utf8'));
-const incomplete = [];
-const isStrings = (x) =>
-  Array.isArray(x) && x.every((k) => typeof k === 'string');
-/** The parsed record, or null (and an incomplete-input finding). */
-const parse = (where, description) => {
-  try {
-    const record = JSON.parse(description);
-    if (
-      typeof record.session === 'string' &&
-      isStrings(record.required) &&
-      record.required.length > 0 &&
-      isStrings(record.observed) &&
-      Array.isArray(record.excused) &&
-      record.excused.every((e) => typeof e?.key === 'string')
-    )
-      return record;
-  } catch {
-    // reported below
-  }
-  incomplete.push(`${where}: malformed cue-coverage record`);
-  return null;
-};
 
-/** Executions per test and browser; coverage per transition identity. */
-const tests = new Map();
+const invalid = [];
+const report = (() => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    console.error(`cannot read the report: ${error.message}`);
+    process.exit(3);
+  }
+})();
+
+/** Executions per pair, in report order. */
+const pairs = new Map();
 const visit = (suite) => {
   for (const child of suite.suites ?? []) visit(child);
   for (const spec of suite.specs ?? [])
-    for (const test of spec.tests) {
-      const id = `${spec.file} › ${spec.title} [${test.projectName}]`;
-      const entry = tests.get(id) ?? {
-        executions: 0,
-        transitions: new Map(),
-        excused: [],
-        unrecorded: [],
-      };
-      tests.set(id, entry);
-      for (const result of test.results) {
-        // Repeats are separate test entries; number them across the identity.
-        const execution = ++entry.executions;
+    for (const test of spec.tests ?? []) {
+      const id = pairId(spec.title, test.projectName);
+      for (const result of test.results ?? []) {
         const annotations = result.annotations?.length
           ? result.annotations
           : (test.annotations ?? []);
         const records = annotations.filter((a) => a.type === 'cue-coverage');
-        if (!records.length)
-          entry.unrecorded.push(
-            `execution ${execution}, retry ${result.retry}: ${result.status}`,
-          );
-        for (const annotation of records) {
-          const record = parse(
-            `${id} execution ${execution}`,
-            annotation.description,
-          );
-          if (!record) continue;
-          const { session, required, observed, excused } = record;
-          for (const key of required) {
-            const identity = `${session} :: ${key}`;
-            const t = entry.transitions.get(identity) ?? { observed: 0 };
-            entry.transitions.set(identity, t);
-            if (observed.includes(key)) t.observed += 1;
-          }
-          for (const e of excused)
-            entry.excused.push({
-              retry: result.retry,
-              execution,
-              session,
-              ...e,
-            });
+        if (!contract.has(id)) {
+          // Tests outside the contract (the specs' other tests) carry no
+          // record; one that does is an unexpected identity.
+          if (records.length)
+            invalid.push(`${id}: coverage record from an unexpected test`);
+          continue;
         }
+        const list = pairs.get(id) ?? [];
+        pairs.set(id, list);
+        list.push({ result, records });
       }
     }
 };
 for (const suite of report.suites ?? []) visit(suite);
 
+const unique = (list) => new Set(list).size === list.length;
+const isStrings = (x) =>
+  Array.isArray(x) && x.every((k) => typeof k === 'string');
+const sameList = (a, b) =>
+  a.length === b.length && a.every((k, i) => k === b[i]);
+
 let failures = 0;
-let covered = 0;
-for (const [id, { executions, transitions, excused, unrecorded }] of tests) {
-  // Tests without any coverage record (the spec's other tests) are not
-  // cue-timing tests; --min-tests guards against records missing entirely.
-  if (!transitions.size) continue;
-  covered += 1;
-  const required = executions - Math.floor(executions / 10);
-  console.log(
-    `${id}: ${executions} executions, each transition observed in at least ${required}`,
+const lines = [];
+for (const [id, test] of contract) {
+  const executions = pairs.get(id) ?? [];
+  if (!executions.length) {
+    invalid.push(`${id}: expected pair missing`);
+    continue;
+  }
+  if (executions.length !== expectedExecutions)
+    invalid.push(
+      `${id}: ${executions.length} executions, exactly ${expectedExecutions} expected`,
+    );
+  const observedIn = new Map(test.required.map((key) => [key, 0]));
+  const notes = [];
+  executions.forEach(({ result, records }, i) => {
+    const where = `${id} execution ${i + 1}`;
+    if (result.retry) invalid.push(`${where}: a retry (the matrix has none)`);
+    if (records.length > 1) {
+      invalid.push(`${where}: ${records.length} coverage records`);
+      return;
+    }
+    if (!records.length) {
+      if (result.status === 'passed')
+        invalid.push(`${where}: passed without a coverage record`);
+      else
+        notes.push(
+          `  no coverage record (${result.status}; counted as nothing observed): execution ${i + 1}`,
+        );
+      return;
+    }
+    let record;
+    try {
+      record = JSON.parse(records[0].description);
+    } catch {
+      invalid.push(`${where}: unreadable coverage record`);
+      return;
+    }
+    const { session, required, observed, excused } = record ?? {};
+    const excusedKeys = Array.isArray(excused)
+      ? excused.map((e) => e?.key)
+      : null;
+    const problems = [
+      session !== test.session && `session ${JSON.stringify(session)}`,
+      !isStrings(required) && 'required is not a list of keys',
+      isStrings(required) && !unique(required) && 'repeated required key',
+      isStrings(required) &&
+        unique(required) &&
+        !sameList(required, test.required) &&
+        'required transitions differ from the contract',
+      !isStrings(observed) && 'observed is not a list of keys',
+      isStrings(observed) && !unique(observed) && 'repeated observed key',
+      !isStrings(excusedKeys) && 'excused is not a list of transitions',
+      isStrings(excusedKeys) && !unique(excusedKeys) && 'repeated excused key',
+      isStrings(observed) &&
+        isStrings(excusedKeys) &&
+        excusedKeys.some((k) => observed.includes(k)) &&
+        'a transition both observed and excused',
+    ].filter(Boolean);
+    if (problems.length) {
+      invalid.push(`${where}: ${problems.join('; ')}`);
+      return;
+    }
+    for (const key of new Set(observed))
+      if (observedIn.has(key)) observedIn.set(key, observedIn.get(key) + 1);
+    for (const e of excused)
+      notes.push(
+        `  excused (execution ${i + 1}): ${e.key}, app samples ${e.before?.a} and ${e.after?.a}, ${Math.round(e.gapMs)} ms apart`,
+      );
+  });
+  const needed = expectedExecutions - Math.floor(expectedExecutions / 10);
+  lines.push(
+    `${id} (${test.session}): ${executions.length} executions, each transition observed in at least ${needed}`,
   );
-  for (const [identity, { observed }] of transitions) {
-    const ok = observed >= required;
+  for (const [key, count] of observedIn) {
+    const ok = count >= needed;
     if (!ok) failures += 1;
-    console.log(
-      `  ${ok ? 'ok  ' : 'FAIL'} ${identity}: observed ${observed}/${executions}`,
+    lines.push(
+      `  ${ok ? 'ok  ' : 'FAIL'} ${key}: observed ${count}/${expectedExecutions}`,
     );
   }
-  for (const e of excused)
-    console.log(
-      `  excused (execution ${e.execution}): ${e.session} :: ${e.key}, app samples ${e.before?.a} and ${e.after?.a}, ${Math.round(e.gapMs)} ms apart`,
-    );
-  for (const u of unrecorded)
-    console.log(`  no coverage record (counted as nothing observed): ${u}`);
+  lines.push(...notes);
 }
-for (const finding of incomplete) console.log(`INCOMPLETE ${finding}`);
-if (covered < minTests)
-  incomplete.push(
-    `coverage records for ${covered} test-and-browser pairs, at least ${minTests} required`,
+
+for (const line of lines) console.log(line);
+for (const problem of invalid) console.log(`INVALID ${problem}`);
+if (invalid.length) {
+  console.log(
+    `cue coverage NOT EVALUATED: ${invalid.length} incomplete or invalid input problem(s)`,
   );
-const ok = covered > 0 && failures === 0 && incomplete.length === 0;
-console.log(
-  ok
-    ? 'cue coverage: all transitions met the requirement'
-    : `cue coverage FAILED: ${failures} transition(s) below the requirement, ${incomplete.length} input problem(s)${covered ? '' : ', no coverage records'}${covered < minTests ? ` (${covered} of ${minTests} pairs)` : ''}`,
-);
-process.exit(ok ? 0 : 1);
+  process.exit(3);
+}
+if (failures) {
+  console.log(
+    `cue coverage FAILED: ${failures} transition(s) below the requirement`,
+  );
+  process.exit(1);
+}
+console.log('cue coverage: all transitions met the requirement');
+process.exit(0);

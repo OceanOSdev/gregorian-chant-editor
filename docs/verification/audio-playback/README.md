@@ -1135,26 +1135,72 @@ interrupted session, those through the state it waits for before Stop),
 what it observed and what was excused. Identities are spec, test, browser,
 session and state key (a repeated note is `#n`), so they never collide.
 
-The repeat matrix's configuration is unchanged. As an **additional
-acceptance check**, its JSON report is checked with
-[`cue-coverage.mjs`](cue-coverage.mjs), which reads the report only (it
-launches no browser and runs no test):
+The repeat matrix's execution configuration is unchanged: both audio specs,
+Chromium and Firefox, `--repeat-each=10`, `--workers=16`, zero retries (the
+Playwright configuration's `retries: 0`). JSON reporting and the coverage
+check are additional evidence and an **additional acceptance check**; they
+change nothing about how the tests run:
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_FILE=report.json npx playwright test \
   audio-playback audio-follow-along --project=chromium --project=firefox \
-  --repeat-each=10 --reporter=line,json
-node docs/verification/audio-playback/cue-coverage.mjs report.json --min-tests 6
+  --workers=16 --repeat-each=10 --reporter=line,json
+node docs/verification/audio-playback/cue-coverage.mjs report.json \
+  --expected-executions 10
 ```
 
-Every required transition must be observed in at least 9 of every 10
-executions of its test in each browser. Excused transitions are listed and
-never count as observed. An execution without a record counts as observing
-nothing and is listed; a malformed record fails; `--min-tests 6` fails
-unless all six AF1–AF3 test-and-browser pairs have records. It exits 0 on
-success, 1 on failure, 2 on a usage error. On a real ×10 report it passed;
-derived inputs with one miss passed, and with two misses, two excused, two
-missing records, a malformed record or `--min-tests 7` it failed.
+[`cue-coverage.mjs`](cue-coverage.mjs) reads the report only: it launches no
+browser, runs no test and has no dependencies. It holds a small explicit
+contract: the six expected pairs (AF1–AF3 in Chromium and Firefox), each
+pair's playback session and its required transitions, in order. AF1 ends
+naturally and requires all seven. AF2 and AF3 are stopped once `enter m-n`
+and `enter b-n` are observed and require the transitions through them; the
+stop can land just after the next note begins, so a transition observed
+after that point is ignored rather than required (the only intended
+variability).
+
+| Exit | Meaning                                                                                                         |
+| ---- | --------------------------------------------------------------------------------------------------------------- |
+| 0    | Accepted: every required transition observed (never excused) in at least 9 of the 10 executions of its pair     |
+| 1    | Coverage failure: the input is complete and valid, and some transition was observed in fewer than 9             |
+| 2    | Usage error                                                                                                     |
+| 3    | Incomplete or invalid input; coverage is not evaluated (the per-transition lines it prints are diagnostic only) |
+
+Input is incomplete or invalid (3) if an expected pair is missing, another
+test carries a record, a pair does not have exactly the expected number of
+executions, an execution is a retry, an execution carries more than one
+record, a record's session or required transitions differ from the
+contract, a key repeats in any list, a transition is both observed and
+excused, or an execution passed without a record. An execution that failed
+before its timing check has no record; it counts as observing nothing (1 if
+that leaves a transition short). Each transition counts at most once per
+execution. Excused transitions are listed.
+
+Demonstrations, derived from a real ×10 report (Firefox AF2 edited unless
+stated), with expected and actual exit codes all equal:
+
+| Input                                                          | Exit |
+| -------------------------------------------------------------- | ---- |
+| The real report                                                | 0    |
+| One execution missing `enter p0` (9/10)                        | 0    |
+| Two missing `enter p0` (8/10)                                  | 1    |
+| Two excused instead of observed (8/10)                         | 1    |
+| Two failed without a record (8/10)                             | 1    |
+| 8/10 plus duplicated records in two other executions           | 3    |
+| 8/10 plus a repeated required key, or a repeated observed key  | 3    |
+| Two executions removed, every remaining one complete (8 of 10) | 3    |
+| The pair relabelled to another browser (still six pairs)       | 3    |
+| One execution's required list omits `enter p0`                 | 3    |
+| Every execution omits `enter p0` from required and observed    | 3    |
+| One execution with another session                             | 3    |
+| A transition both observed and excused                         | 3    |
+| A passed execution without a record                            | 3    |
+| A retry                                                        | 3    |
+| The real report with `--expected-executions 11`                | 3    |
+| No `--expected-executions`, a non-number, or an extra argument | 2    |
+
+On the duplicated-records input, the earlier version of the utility counted
+`enter p0` as 10/10 and accepted it; this version rejects it.
 
 ### AF1: the finalis pause
 
