@@ -9,6 +9,7 @@ import {
   audioLog,
   cueControls,
   cueFrameTiming,
+  cueLeadTolerance,
   cueIds,
   cueRecording,
   cueStates,
@@ -27,6 +28,7 @@ import {
   soundingCues,
   maxFramesLate,
   type CueState,
+  type CueTimingOptions,
   type OscillatorRecord,
   type TimedTransition,
 } from './helpers/audio.ts';
@@ -244,8 +246,23 @@ async function expectCueOnAudioClock(
   testInfo: TestInfo,
   session: string,
   states: CueState[],
-  options: { interrupted?: boolean; essential?: string[] } = {},
+  options: CueTimingOptions & {
+    /** An interrupted session's last required state (it is stopped once
+     * this state is observed, so later states are not required). */
+    through?: string;
+  } = {},
 ) {
+  // The transitions this test requires in every execution (the coverage
+  // gate's identities): all of them after a natural end, or through the
+  // state an interrupted session waits for.
+  const keys = states.map((state) => state.key);
+  if (options.interrupted && !options.through)
+    throw Error('an interrupted session must name its last required state');
+  const required = options.through
+    ? keys.slice(0, keys.indexOf(options.through) + 1)
+    : keys;
+  if (options.through && !keys.includes(options.through))
+    throw Error(`${options.through} is not a scheduled state`);
   const recording = await cueRecording(page);
   const timing = cueFrameTiming(recording, states, options);
   const controls = cueControls(recording, states, options);
@@ -254,7 +271,7 @@ async function expectCueOnAudioClock(
       type: 'cue-coverage',
       description: JSON.stringify({
         session,
-        expected: timing.expected,
+        required,
         observed: timing.transitions.map((tr) => tr.key),
         excused: timing.excused,
       }),
@@ -277,12 +294,22 @@ async function expectCueOnAudioClock(
         systematic: timing.systematic,
         maxFrameGapMs: +timing.maxFrameGapMs.toFixed(1),
         ordering: timing.ordering,
-        controls: controls.map(({ name, status, kinds, offsets }) => ({
-          name,
-          status,
-          kinds,
-          offsets,
-        })),
+        naturalEnd: timing.naturalEnd && {
+          ...timing.naturalEnd,
+          earlierSessionEndings: recording.endings.filter(
+            (e) => e.seq < recording.startSeq,
+          ).length,
+        },
+        controls: controls.map(
+          ({ name, status, expected, kinds, offsets, exercised }) => ({
+            name,
+            status,
+            expected,
+            kinds,
+            offsets,
+            exercised,
+          }),
+        ),
       }),
     },
   );
@@ -292,7 +319,13 @@ async function expectCueOnAudioClock(
     expect(control.integrity, `${control.name}: consistent log`).toEqual([]);
     if (control.name === 'shifted +50 ms')
       expect(['rejected', 'non-discriminating']).toContain(control.status);
-    else
+    else if (control.expected === 'accepted') {
+      expect(
+        control.status,
+        `${control.name} (found ${control.kinds.join(', ') || 'nothing'})`,
+      ).toBe('accepted');
+      expect(control.exercised, `${control.name}: exception used`).toBe(true);
+    } else
       expect(
         control.status,
         `${control.name}: rejected for ${control.intended.join('/')} (found ${control.kinds.join(', ') || 'nothing'})`,
@@ -472,7 +505,10 @@ test.describe('start from selection and the cue on the audio clock', () => {
       testInfo,
       'from p1',
       scheduled.states,
-      { essential: ['enter p1', 'clear after b-n', 'enter c-n'] },
+      {
+        essential: ['enter p1', 'clear after b-n', 'enter c-n'],
+        naturalEnd: { oscillator: scheduled.index },
+      },
     );
     const events = recording.events;
 
@@ -495,15 +531,16 @@ test.describe('start from selection and the cue on the audio clock', () => {
         cueHit: true,
       });
 
-    // The finalis pause is silent. Audio scheduling, from the events the
-    // app scheduled: c starts 1.2 s (three base notes) after b's end; b's
-    // envelope reaches 0 at its intended end (the articulation gap before
-    // it); and nothing is scheduled on either gain until c starts, so the
-    // audible silence is the pause plus that gap.
+    // The finalis pause. Musically (the interpretation's timeline), c
+    // starts 1.2 s (three base notes) after b's end. On the gain events the
+    // app actually scheduled, b's envelope reaches 0 the articulation gap
+    // (40 ms, by design) before b's musical end, and nothing is scheduled
+    // on either gain until c's onset: 1.24 s of scheduled envelope silence.
+    // (This is the schedule, not a measurement of the audio output.)
     const b = played.indexOf('b-n');
     const [bEnvelope, cEnvelope] = scheduled.envelope.notes.slice(b, b + 2);
     const scheduledPause = scheduled.starts[b + 1] - scheduled.ends[b];
-    expect(scheduledPause, 'scheduled finalis pause').toBeCloseTo(
+    expect(scheduledPause, 'musical finalis pause').toBeCloseTo(
       3 * baseNote,
       9,
     );
@@ -511,7 +548,7 @@ test.describe('start from selection and the cue on the audio clock', () => {
     expect(bEnvelope.end).toBeCloseTo(scheduled.ends[b] - articulationGap, 9);
     expect(cEnvelope.events[0]).toMatchObject({ kind: 'set', value: 0 });
     const scheduledSilence = cEnvelope.start - bEnvelope.end;
-    expect(scheduledSilence, 'scheduled audible silence').toBeCloseTo(
+    expect(scheduledSilence, 'scheduled envelope silence').toBeCloseTo(
       3 * baseNote + articulationGap,
       9,
     );
@@ -530,6 +567,23 @@ test.describe('start from selection and the cue on the audio clock', () => {
     const clear = timing.transitions.find((tr) => tr.key === 'clear after b-n');
     const back = timing.transitions.find((tr) => tr.key === 'enter c-n');
     if (!clear || !back) throw Error('finalis endpoints not observed');
+    // The cue follows the musical timeline, not the earlier envelope
+    // release: it clears at b's musical end (40 ms after the envelope
+    // reached 0) and returns at c's onset, both under the strict rules.
+    expect(clear.s, 'the cue clears at b’s musical end').toBeCloseTo(
+      scheduled.ends[b],
+      9,
+    );
+    expect(clear.s - bEnvelope.end).toBeCloseTo(articulationGap, 9);
+    expect(
+      clear.t,
+      'not cleared at the envelope release',
+    ).toBeGreaterThanOrEqual(scheduled.ends[b] - cueLeadTolerance);
+    expect(back.s, 'the cue returns at c’s onset').toBeCloseTo(
+      cEnvelope.start,
+      9,
+    );
+    expect(back.t).toBeGreaterThanOrEqual(cEnvelope.start - cueLeadTolerance);
     const silence = back.t - clear.t;
     const silenceBounds = {
       min: back.s - latestAcceptable(clear, recording.reads),
@@ -558,9 +612,9 @@ test.describe('start from selection and the cue on the audio clock', () => {
     testInfo.annotations.push({
       type: 'evidence',
       description: JSON.stringify({
-        scheduledPause,
-        scheduledSilence,
-        finalisSilence: silence,
+        musicalPause: scheduledPause,
+        scheduledEnvelopeSilence: scheduledSilence,
+        observedCueSilence: silence,
         silenceBounds,
       }),
     });
@@ -609,9 +663,7 @@ test.describe('start from selection and the cue on the audio clock', () => {
       testInfo,
       'from beginning',
       scheduled.states,
-      {
-        interrupted: true,
-      },
+      { interrupted: true, through: 'enter m-n' },
     );
     testInfo.annotations.push({
       type: 'evidence',
@@ -659,9 +711,7 @@ test.describe('start from selection and the cue on the audio clock', () => {
       testInfo,
       '0.5× from beginning',
       scheduled.states,
-      {
-        interrupted: true,
-      },
+      { interrupted: true, through: 'enter b-n' },
     );
     await undo(page).click();
     await expect

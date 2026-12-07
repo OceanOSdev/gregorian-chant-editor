@@ -72,6 +72,29 @@ export interface FrameRecord {
   a: number | null;
 }
 
+/**
+ * An oscillator's `ended` event, as dispatched to the page. The probe's
+ * listener is added when the oscillator is created, before the app can set
+ * `onended`, so it runs before the app's handler.
+ */
+export interface EndedRecord {
+  /** Index of the oscillator in `AudioLog.oscillators`. */
+  oscillator: number;
+  /** Position in the probe's sequence of ended events and cue
+   * observations: orders them even where timestamps are equal. */
+  seq: number;
+  /** The frame number current when the event was dispatched. */
+  frame: number;
+  /** `performance.now()` at dispatch. */
+  w: number;
+  /** The context's `currentTime` at dispatch. */
+  a: number;
+  /** The oscillator's last scheduled stop time. */
+  stop: number | null;
+  /** The context's sample rate (one render quantum is 128 frames). */
+  sampleRate: number;
+}
+
 /** One read of `currentTime` by the page (during playback, the follow
  * loop's sample of the audio clock: `PlaybackController.elapsedSeconds`). */
 export interface ClockRead {
@@ -96,6 +119,10 @@ interface AudioProbeWindow {
     recording: boolean;
     frames: FrameRecord[];
     reads: ClockRead[];
+    /** Every oscillator's `ended` event (see `EndedRecord`). */
+    endings: EndedRecord[];
+    /** The last sequence number handed out (see `EndedRecord.seq`). */
+    seq: number;
   };
 }
 
@@ -118,6 +145,8 @@ function installProbe() {
     recording: false,
     frames: [],
     reads: [],
+    endings: [],
+    seq: 0,
   };
   (window as unknown as AudioProbeWindow).audioProbe = probe;
   // Frame log: requested here, before the app's scripts run.
@@ -153,6 +182,7 @@ function installProbe() {
     }
     createOscillator(): OscillatorNode {
       const oscillator = super.createOscillator();
+      const index = probe.oscillators.length;
       const record: OscillatorRecord = {
         clockRead: this.pageClockRead,
         createdAt: now(this),
@@ -182,6 +212,15 @@ function installProbe() {
       };
       oscillator.addEventListener('ended', () => {
         record.ended = true;
+        probe.endings.push({
+          oscillator: index,
+          seq: ++probe.seq,
+          frame: probe.frame,
+          w: performance.now(),
+          a: now(this),
+          stop: record.stops.at(-1) ?? null,
+          sampleRate: this.sampleRate,
+        });
       });
       return oscillator;
     }
@@ -368,6 +407,8 @@ export interface CueEvent {
   frame: number;
   /** `performance.now()` when the change was observed. */
   w: number;
+  /** Position in the probe's sequence (see `EndedRecord.seq`). */
+  seq: number;
   /** The page's latest clock read before the change was observed: during
    * playback, the follow loop's sample that published it. */
   read: ClockRead | null;
@@ -385,7 +426,11 @@ export interface CueEvent {
 }
 
 interface CueWindow {
-  cueRecorder?: { events: CueEvent[]; observer: MutationObserver };
+  cueRecorder?: {
+    events: CueEvent[];
+    observer: MutationObserver;
+    startSeq: number;
+  };
 }
 
 /**
@@ -404,6 +449,7 @@ export const recordCues = (page: Page): Promise<void> =>
     probe.frames = [];
     probe.reads = [];
     probe.recording = true;
+    const startSeq = ++probe.seq;
     const events: CueEvent[] = [];
     let last: string | null = null;
     const observer = new MutationObserver(() => {
@@ -437,6 +483,7 @@ export const recordCues = (page: Page): Promise<void> =>
         id,
         frame: probe.frame,
         w: performance.now(),
+        seq: ++probe.seq,
         read: read ? { ...read } : null,
         note: detail,
       });
@@ -445,7 +492,7 @@ export const recordCues = (page: Page): Promise<void> =>
       subtree: true,
       childList: true,
     });
-    host.cueRecorder = { events, observer };
+    host.cueRecorder = { events, observer, startSeq };
   });
 
 /** The cue changes recorded so far (the recorder keeps running). */
@@ -454,12 +501,15 @@ export const cueEvents = (page: Page): Promise<CueEvent[]> =>
     structuredClone((window as unknown as CueWindow).cueRecorder?.events ?? []),
   );
 
-/** Everything recorded since `recordCues`: cue changes, frames and the
- * page's clock reads. */
+/** Everything recorded since `recordCues`: cue changes, frames, the
+ * page's clock reads, and the oscillators' ended events (all of them, with
+ * the sequence number at which recording started). */
 export interface CueRecording {
   events: CueEvent[];
   frames: FrameRecord[];
   reads: ClockRead[];
+  endings: EndedRecord[];
+  startSeq: number;
 }
 
 export const cueRecording = (page: Page): Promise<CueRecording> =>
@@ -469,6 +519,8 @@ export const cueRecording = (page: Page): Promise<CueRecording> =>
       events: host.cueRecorder?.events ?? [],
       frames: host.audioProbe.frames,
       reads: host.audioProbe.reads,
+      endings: host.audioProbe.endings,
+      startSeq: host.cueRecorder?.startSeq ?? Number.NaN,
     });
   });
 
@@ -523,6 +575,19 @@ export const maxFramesLate = 1;
 export const minSystematicPopulation = 4;
 /** At most this many states may be excused per execution. */
 export const maxExcused = 1;
+/** Web Audio renders in quanta of 128 sample frames. */
+export const renderQuantumFrames = 128;
+
+/** Options for `cueFrameTiming` and `cueControls`. */
+export interface CueTimingOptions {
+  /** The session ended by Stop or an edit: its final change is excluded. */
+  interrupted?: boolean;
+  /** State keys that may never be excused. */
+  essential?: string[];
+  /** The session ended naturally: the final clearing may be caused by the
+   * session oscillator's `ended` event (see `cueFrameTiming`). */
+  naturalEnd?: { oscillator: number };
+}
 
 /** The scheduled states of `played`, with a clearing wherever the next note
  * starts after this one ends, and at the end. */
@@ -565,6 +630,7 @@ export type CueProblemKind =
   | 'essential'
   | 'insufficient'
   | 'empty'
+  | 'completion'
   | 'integrity';
 
 export interface CueProblem {
@@ -601,10 +667,6 @@ export interface ExcusedTransition {
 
 export interface CueFrameTiming {
   problems: CueProblem[];
-  /** Keys of the scheduled states this execution was expected to show:
-   * every state up to the last observed one, and any later state the app
-   * sampled the clock in. */
-  expected: string[];
   transitions: TimedTransition[];
   excused: ExcusedTransition[];
   lateCount: number;
@@ -619,7 +681,32 @@ export interface CueFrameTiming {
     probeBeforeRead: number;
     observedAfterRead: number;
   };
+  /** With `naturalEnd`: the session oscillator's ended event and how the
+   * final clearing relates to it. */
+  naturalEnd?: NaturalEnd;
 }
+
+export interface NaturalEnd {
+  ended: EndedRecord | null;
+  /** One render quantum, in seconds (null without an ended event). */
+  quantum: number | null;
+  /** The final clearing's clock minus its boundary, in ms. */
+  discrepancyMs: number | null;
+  /** The ended event's clock minus the oscillator's stop time, in ms. */
+  endedDiscrepancyMs: number | null;
+  /** The final clearing was observed after the ended event (by sequence). */
+  clearedAfterEnded: boolean | null;
+  /** The final clearing was accepted only under the natural-end rule. */
+  exceptionUsed: boolean;
+  /** Frame of the final clearing minus the ended event's frame. */
+  framesAfterEnded: number | null;
+}
+
+/** The session oscillator's ended event, dispatched after recording began. */
+const sessionEnding = (recording: CueRecording, oscillator: number) =>
+  recording.endings.find(
+    (e) => e.oscillator === oscillator && e.seq > recording.startSeq,
+  ) ?? null;
 
 /**
  * Checks a recording against the scheduled states:
@@ -638,18 +725,47 @@ export interface CueFrameTiming {
  *
  * `interrupted` excludes the final clearing (Stop or an edit) and anything
  * after it.
+ *
+ * `naturalEnd` (a session that played to its end; never with `interrupted`)
+ * admits one exception, for the final clearing only. The app clears the cue
+ * there from the session oscillator's `ended` event, and when that event is
+ * dispatched the page's `currentTime` can still trail the oscillator's stop
+ * by up to one render quantum. So the final clearing may be observed up to
+ * `128 / sampleRate` s (plus the 1 µs rounding allowance) before its
+ * boundary, if, and only if, it was observed after the `ended` event of the
+ * session's own oscillator (by the probe's sequence numbers, not
+ * timestamps). A final clearing observed after that event must also be
+ * committed by the frame after the first frame that began after it
+ * (`framesAfterEnded` ≤ 1 + `maxFramesLate`). The final clearing must be
+ * observed, and the session's ended event recorded. All other rules,
+ * including the frame-relative lateness bound, apply to it unchanged.
  */
 export function cueFrameTiming(
   recording: CueRecording,
   states: CueState[],
-  {
-    interrupted = false,
-    essential = [],
-  }: { interrupted?: boolean; essential?: string[] } = {},
+  { interrupted = false, essential = [], naturalEnd }: CueTimingOptions = {},
 ): CueFrameTiming {
   const problems: CueProblem[] = [];
   const problem = (kind: CueProblemKind, message: string) =>
     problems.push({ kind, message });
+  const finalKey = naturalEnd ? states.at(-1)?.key : undefined;
+  if (naturalEnd && interrupted)
+    problem(
+      'integrity',
+      'a session cannot both end naturally and be interrupted',
+    );
+  if (naturalEnd && states.at(-1)?.id !== null)
+    problem('integrity', 'the final scheduled state is not a clearing');
+  const ending = naturalEnd
+    ? sessionEnding(recording, naturalEnd.oscillator)
+    : null;
+  const quantum = ending ? renderQuantumFrames / ending.sampleRate : null;
+  if (naturalEnd && !ending)
+    problem(
+      'completion',
+      `no ended event for the session's oscillator ${naturalEnd.oscillator} after recording began`,
+    );
+  let exceptionUsed = false;
   const { events } = recording;
   const stop = interrupted ? events.at(-1) : undefined;
   const timed = interrupted ? events.slice(0, -1) : events;
@@ -733,10 +849,28 @@ export function cueFrameTiming(
       problem('integrity', `no audio clock for ${state.key}`);
       return;
     }
-    if (event.t < state.start - cueLeadTolerance)
+    const early = event.t < state.start - cueLeadTolerance;
+    const leadMs = ((state.start - event.t) * 1000).toFixed(2);
+    if (early && state.key === finalKey) {
+      const afterEnded = ending !== null && event.seq > ending.seq;
+      const withinQuantum =
+        quantum !== null && event.t >= state.start - quantum - cueLeadTolerance;
+      if (afterEnded && withinQuantum) exceptionUsed = true;
+      else
+        problem(
+          'premature',
+          `${state.key} observed ${leadMs} ms before the natural end, ${
+            !ending
+              ? "with no ended event from the session's oscillator"
+              : !afterEnded
+                ? "before the session oscillator's ended event"
+                : `more than one render quantum (${((quantum ?? 0) * 1000).toFixed(2)} ms) early`
+          }`,
+        );
+    } else if (early)
       problem(
         'premature',
-        `${state.key} observed ${((state.start - event.t) * 1000).toFixed(1)} ms before its boundary`,
+        `${state.key} observed ${leadMs} ms before its boundary`,
       );
     const fStar = firstFrame(state.start);
     const offset = fStar === null ? null : event.frame - fStar;
@@ -766,12 +900,42 @@ export function cueFrameTiming(
         problem('integrity', `${state.key} observed before the app's sample`);
     }
   });
-  const expected = states.slice(0, j).map((state) => state.key);
   for (let x = j; x < states.length; x++)
-    if (reads.some((read) => inside(states[x], read.a))) {
-      expected.push(states[x].key);
-      skip(states[x]);
-    }
+    if (reads.some((read) => inside(states[x], read.a))) skip(states[x]);
+
+  let natural: NaturalEnd | undefined;
+  if (naturalEnd) {
+    const final = transitions.find((tr) => tr.key === finalKey);
+    const finalEvent = final ? events[final.event] : undefined;
+    if (!final)
+      problem(
+        'persistent',
+        `persistent cue: ${String(finalKey)} never observed after natural completion`,
+      );
+    const clearedAfterEnded =
+      finalEvent && ending ? finalEvent.seq > ending.seq : null;
+    const framesAfterEnded =
+      finalEvent && ending ? finalEvent.frame - ending.frame : null;
+    if (
+      clearedAfterEnded &&
+      framesAfterEnded !== null &&
+      framesAfterEnded > 1 + maxFramesLate
+    )
+      problem(
+        'completion',
+        `${String(finalKey)} committed ${framesAfterEnded} frames after the ended event (at most ${1 + maxFramesLate})`,
+      );
+    natural = {
+      ended: ending,
+      quantum,
+      discrepancyMs: final ? (final.t - final.s) * 1000 : null,
+      endedDiscrepancyMs:
+        ending && ending.stop !== null ? (ending.a - ending.stop) * 1000 : null,
+      clearedAfterEnded,
+      exceptionUsed,
+      framesAfterEnded,
+    };
+  }
 
   if (excused.length > maxExcused)
     problem(
@@ -798,13 +962,13 @@ export function cueFrameTiming(
     maxFrameGapMs = Math.max(maxFrameGapMs, window[i].w - window[i - 1].w);
   return {
     problems,
-    expected,
     transitions,
     excused,
     lateCount,
     systematic,
     maxFrameGapMs,
     ordering,
+    naturalEnd: natural,
   };
 }
 
@@ -822,6 +986,20 @@ export function recordingIssues(recording: CueRecording): string[] {
     if (a.a !== null && b.a !== null && b.a < a.a)
       issues.push(`frame ${b.i} clock went back`);
   }
+  const sequenced = [
+    ...events.map((e, i) => ({ label: `event ${i}`, seq: e.seq, w: e.w })),
+    ...recording.endings.map((e) => ({
+      label: `ended ${e.oscillator}`,
+      seq: e.seq,
+      w: e.w,
+    })),
+  ].sort((a, b) => a.seq - b.seq);
+  for (let i = 1; i < sequenced.length; i++)
+    if (
+      sequenced[i].seq === sequenced[i - 1].seq ||
+      sequenced[i].w < sequenced[i - 1].w
+    )
+      issues.push(`${sequenced[i].label} out of sequence`);
   events.forEach((event, i) => {
     const previous = events[i - 1];
     if (previous) {
@@ -843,9 +1021,38 @@ export function recordingIssues(recording: CueRecording): string[] {
   return issues;
 }
 
+/**
+ * A fabricated log renumbered so that, after recording began, sequence
+ * order is wall-time order (ties keep their fabricated order): a control
+ * that moves a change moves its place among the ended events with it.
+ */
+function resequenced(recording: CueRecording): CueRecording {
+  const items: { w: number; seq: number }[] = [
+    ...recording.events,
+    ...recording.endings.filter((e) => e.seq > recording.startSeq),
+  ].sort((a, b) => a.w - b.w || a.seq - b.seq);
+  const seq = new Map<object, number>(
+    items.map((item, i) => [item, recording.startSeq + 1 + i]),
+  );
+  const renumber = <T extends { seq: number }>(item: T): T => {
+    const next = seq.get(item);
+    return next === undefined ? item : { ...item, seq: next };
+  };
+  return {
+    ...recording,
+    events: recording.events.map(renumber),
+    endings: recording.endings.map(renumber),
+  };
+}
+
 export interface CueControl {
   name: string;
   intended: CueProblemKind[];
+  /** What the checker must do with it: reject it for an intended kind, or
+   * (a positive control) accept it with no problem at all. */
+  expected: 'rejected' | 'accepted';
+  /** Positive natural-end control: the exception was what accepted it. */
+  exercised?: boolean;
   /** rejected: an intended problem was found; accepted: it was not;
    * non-discriminating: too few frame opportunities to tell (+50 ms only);
    * not constructible: the log offers no place to apply it. */
@@ -864,7 +1071,7 @@ export interface CueControl {
 export function cueControls(
   recording: CueRecording,
   states: CueState[],
-  options: { interrupted?: boolean; essential?: string[] } = {},
+  options: CueTimingOptions = {},
 ): CueControl[] {
   const base = cueFrameTiming(recording, states, options);
   const { events, frames, reads } = recording;
@@ -889,30 +1096,36 @@ export function cueControls(
     name: string,
     intended: CueProblemKind[],
     fabricated: CueEvent[] | null,
+    endings = recording.endings,
+    expected: CueControl['expected'] = 'rejected',
   ): CueControl => {
     if (!fabricated)
       return {
         name,
         intended,
+        expected,
         status: 'not constructible',
         kinds: [],
         integrity: [],
       };
-    const copy = { ...recording, events: fabricated };
+    const copy = resequenced({ ...recording, events: fabricated, endings });
     const integrity = recordingIssues(copy);
-    const kinds = [
-      ...new Set(
-        cueFrameTiming(copy, states, options).problems.map((p) => p.kind),
-      ),
-    ];
+    const timing = cueFrameTiming(copy, states, options);
+    const kinds = [...new Set(timing.problems.map((p) => p.kind))];
+    const rejected =
+      expected === 'accepted'
+        ? kinds.length > 0
+        : intended.some((kind) => kinds.includes(kind));
     return {
       name,
       intended,
-      status: intended.some((kind) => kinds.includes(kind))
-        ? 'rejected'
-        : 'accepted',
+      expected,
+      status: rejected ? 'rejected' : 'accepted',
       kinds,
       integrity,
+      ...(options.naturalEnd
+        ? { exercised: timing.naturalEnd?.exceptionUsed ?? false }
+        : {}),
     };
   };
   const timedTransitions = base.transitions.filter(
@@ -1012,6 +1225,99 @@ export function cueControls(
     ? events.filter((_, i) => i !== dropClear.event)
     : null;
 
+  // Natural end (with `naturalEnd` only): the final clearing re-timed
+  // around the session oscillator's real ended event.
+  function naturalEndControls(): CueControl[] {
+    if (!options.naturalEnd) return [];
+    const finalKey = states.at(-1)?.key;
+    const final = base.transitions.find((tr) => tr.key === finalKey);
+    const ending = sessionEnding(recording, options.naturalEnd.oscillator);
+    const names = {
+      accepted: 'natural end: within one quantum, after ended (accepted)',
+      beforeEnded: 'natural end: cleared before the ended event',
+      beyond: 'natural end: more than one quantum early',
+      never: 'natural end: final cue never cleared',
+      unrelated: 'natural end: ended event of an unrelated oscillator',
+      earlier: "natural end: only an earlier session's ended event",
+      slow: 'natural end: cleared too long after ended',
+    };
+    if (!final || !ending)
+      return Object.values(names).map((name) => run(name, [], null));
+    const event = events[final.event];
+    const previous = events[final.event - 1];
+    const quantum = renderQuantumFrames / ending.sampleRate;
+    const s = final.s;
+    // The final clearing observed at clock `t`, just after (or just before)
+    // the ended event, on the app's latest sample that could precede it.
+    const clearingAt = (t: number, afterEnded: boolean): CueEvent[] | null => {
+      const w = afterEnded
+        ? Math.max(event.w, ending.w + 0.01)
+        : ending.w - 0.01;
+      const frame = afterEnded
+        ? Math.max(event.frame, ending.frame)
+        : ending.frame;
+      const seq = ending.seq + (afterEnded ? 0.5 : -0.5);
+      const read = recording.reads
+        .filter((r) => r.w <= w && r.frame <= frame && r.a <= t)
+        .at(-1);
+      if (
+        !read ||
+        !previous ||
+        previous.w > w ||
+        previous.frame > frame ||
+        previous.seq > seq ||
+        (previous.t ?? Infinity) > t
+      )
+        return null;
+      return events.map((e, i) =>
+        i === final.event ? { ...e, t, w, frame, seq, read } : e,
+      );
+    };
+    const within = clearingAt(s - quantum / 2, true);
+    const others = recording.endings.filter((e) => e !== ending);
+    const unrelatedId =
+      Math.max(...recording.endings.map((e) => e.oscillator)) + 1;
+    // Too slow: committed in the second frame after the first frame that
+    // began after the ended event.
+    const slowFrame = recording.frames.find(
+      (f) => f.i === ending.frame + 2 + maxFramesLate,
+    );
+    const slowRead = recording.reads
+      .filter((r) => slowFrame && r.w <= slowFrame.w)
+      .at(-1);
+    const slow =
+      slowFrame?.a != null && slowFrame.a >= s && slowRead
+        ? events.map((e, i) =>
+            i === final.event
+              ? {
+                  ...e,
+                  t: slowFrame.a ?? s,
+                  w: slowFrame.w + 0.01,
+                  frame: slowFrame.i,
+                  seq: ending.seq + 0.5,
+                  read: slowRead,
+                }
+              : e,
+          )
+        : null;
+    return [
+      run(names.accepted, [], within, recording.endings, 'accepted'),
+      run(names.beforeEnded, ['premature'], clearingAt(s - quantum / 2, false)),
+      run(names.beyond, ['premature'], clearingAt(s - quantum - 0.0005, true)),
+      run(
+        names.never,
+        ['persistent'],
+        events.filter((_, i) => i !== final.event),
+      ),
+      run(names.unrelated, ['premature'], within, [
+        ...others,
+        { ...ending, oscillator: unrelatedId },
+      ]),
+      run(names.earlier, ['premature'], within, others),
+      run(names.slow, ['completion'], slow),
+    ];
+  }
+
   // The same log moved by the full 50 ms headroom: each change re-attributed
   // to the app's sample that would have produced it.
   const shifted = (seconds: number) => {
@@ -1063,5 +1369,6 @@ export function cueControls(
     run('persistent: a clearing dropped', ['persistent'], persistent),
     minus,
     plus,
+    ...naturalEndControls(),
   ];
 }
