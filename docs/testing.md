@@ -453,6 +453,14 @@ hands batched IntersectionObserver entries to the playback slot's own
 observer callback, in Chromium and Firefox
 ([record](verification/audio-playback/README.md#pinned-controls-with-batched-observer-entries-issue-156)).
 It is not part of the two audio specs' repeat matrix.
+`tests/e2e/follow-manual-scroll.spec.ts` is the issue #156 (AF6) regression
+for [manual scroll precedence](playback.md#follow-scrolling): a test-only
+hold on the page's audio clock, released from the input's own capture-phase
+listener, makes the input-then-decision order deterministic, and reveals are
+observed as the app's `scrollBy` calls. Touch scrolling is checked in
+Chromium only (DevTools protocol); Playwright cannot send a native touch
+scroll in Firefox, so the touch classification is otherwise unit-tested.
+It is also outside the repeat matrix.
 For issue #156, AF1–AF3 check the cue frame by frame against the audio clock
 (no change before its boundary, none more than one frame after the first
 frame that reached it, no systematic lateness; a bounded exception for the
@@ -786,8 +794,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   `playback-controller.test.ts` (fake Web Audio, including the audio-clock
   `elapsedSeconds` seam), `performance-navigation.test.ts` (start from
   selection, rebasing, speed, sounding-note lookup), `sounding-note.test.ts`
-  and `follow-sounding-note.test.ts`; `tests/e2e/audio-playback.spec.ts` and
-  `tests/e2e/audio-follow-along.spec.ts`; runner drivers `audio-playback` and
+  `follow-sounding-note.test.ts` and `manual-scroll-input.test.ts`;
+  `tests/e2e/audio-playback.spec.ts`, `tests/e2e/audio-follow-along.spec.ts`
+  and `tests/e2e/follow-manual-scroll.spec.ts`; runner drivers `audio-playback` and
   `audio-follow-along` (kept until M2.17). Automated checks never prove what is heard or that
   the cue looks in sync; record actual listening separately.
 - Pointer activation (issue #121): `pointer-activation-hold.test.ts`
