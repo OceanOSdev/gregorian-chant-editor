@@ -907,3 +907,87 @@ None found.
   those breaks changes which notes are measured, not the assertions.
 - CSS zoom is emulated on `<main>`, as in the driver; real browser zoom is
   not exercised.
+
+## Pinned controls with batched observer entries (issue #156)
+
+Status: **fixed; awaiting review.** This is the AF9 part of
+[issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
+The other intermittent audio failures (AF1, AF2, AF6) are not addressed here.
+
+### Cause
+
+`PlaybackControls` read only the first entry of each IntersectionObserver
+callback: `([entry]) => setSlotVisible(entry.intersectionRatio >= 0.99)`.
+Under load, one callback can carry two entries for the slot, oldest first.
+In every observed case they were `[ratio 1, ratio 0]`: the slot was
+visible, then scrolled away. The stale first entry won, so the controls
+never pinned and AF9 timed out waiting for `.editor-playback--pinned`. An
+empty batch would have thrown a `TypeError` inside the callback.
+
+### Correction
+
+The callback now uses the latest entry (`entries.at(-1)`) and ignores an
+empty batch. The slot is the observer's only target. The 0.99 visibility
+threshold, the observer thresholds `[0, 0.99, 1]` and all other playback
+behaviour are unchanged. AF9 is unchanged.
+
+### Regression
+
+`tests/e2e/playback-pinning.spec.ts` covers the batched-entry cases. A test
+init script wraps `IntersectionObserver` without changing any observer's
+callback, options or behaviour. It records only the observer that observes
+`.editor-playback-slot`, and each test checks that there is exactly one live
+observer. While Dies Irae plays at 320×600, with the slot really in view,
+the tests call that observer's own callback with constructed batches:
+
+| Test                | Batch                                                   | Expected                  |
+| ------------------- | ------------------------------------------------------- | ------------------------- |
+| Visible then hidden | `[1, 0]`                                                | The controls pin          |
+| Hidden then visible | `[0]` (setup: pins), then `[0, 1]`                      | The controls unpin        |
+| Empty batch         | `[]` while unpinned, then `[0]`, then `[]` while pinned | No error, state unchanged |
+
+The spec is separate from the two audio specs, so the approved 480-run
+repeat matrix (`audio-playback`, `audio-follow-along`) is not changed.
+
+**Against the original implementation** (revision `987de64`, product
+unchanged), all six runs (three tests in two browsers) failed at their
+intended assertion:
+
+- both directions timed out on the pinned state;
+- the empty batch threw `TypeError: Cannot read properties of undefined
+(reading 'intersectionRatio')` (Chromium) and `TypeError: can't access
+property "intersectionRatio", e is undefined` (Firefox).
+
+**With the correction:** 30/30 (`--repeat-each=5`, both browsers).
+
+### Load verification (D1 method)
+
+AF9 in Chromium, `--repeat-each` 40 or 80, 8 workers, with 16 busy threads
+of synthetic CPU load. A diagnostic copy of the spec (outside the tracked
+suite) logged every IntersectionObserver callback with a callback id. A
+"batch" is one callback carrying more than one entry for the slot.
+
+| Run                | Product   | Result | Batches          | Failures with a batch |
+| ------------------ | --------- | ------ | ---------------- | --------------------- |
+| D1 (investigation) | Original  | 35/40  | 5, all `[1, 0]`  | 5 of 5                |
+| Before, ×40        | Original  | 40/40  | 0                | None (inconclusive)   |
+| Before, ×80        | Original  | 75/80  | 5, all `[1, 0]`  | 5 of 5                |
+| After, ×40         | Corrected | 40/40  | 1, `[1, 0]`      | None                  |
+| After, ×80         | Corrected | 80/80  | 14, all `[1, 0]` | None                  |
+
+On the original, every batched run failed and no unbatched run failed. On
+the correction, all 15 batched runs passed. The ×40 "before" run had no
+batch, so it neither confirms nor rules out the defect. One further "after"
+run was invalid, and is excluded from the table: a naming error in the
+diagnostic logger stopped the app's callback from receiving entries (40/40
+failed). The tracked suite was not affected. All logs, reports and failure
+artifacts, including the invalid run, are kept outside the repository with
+the issue #156 evidence.
+
+### Limitations
+
+- The regression constructs the entries. It shows how the app handles a
+  batch, not that a browser delivers one. The load runs show the real
+  batches.
+- Only the `[1, 0]` order occurred under load. The `[0, 1]` direction is
+  covered by the deterministic regression only.

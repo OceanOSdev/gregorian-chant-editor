@@ -448,6 +448,11 @@ recorder in `audio.ts`) and follow scrolling in Chromium and Firefox. Its
 crosswalk and its correction of AP1's clock read are accepted; it also
 retires nothing
 ([crosswalk](verification/audio-playback/README.md#playwright-migration-m215b)).
+`tests/e2e/playback-pinning.spec.ts` is the issue #156 (AF9) regression: it
+hands batched IntersectionObserver entries to the playback slot's own
+observer callback, in Chromium and Firefox
+([record](verification/audio-playback/README.md#pinned-controls-with-batched-observer-entries-issue-156)).
+It is not part of the two audio specs' repeat matrix.
 The legacy runner intentionally keeps `audio-playback` and
 `audio-follow-along` (4 runnable pairs) and the `audio-playback` smoke
 preset. M2.16 audited the non-routine diagnostic scripts

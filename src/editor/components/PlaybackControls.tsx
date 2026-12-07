@@ -123,8 +123,13 @@ export function PlaybackControls({
   useEffect(() => {
     const element = slot.current;
     if (!element || typeof IntersectionObserver === 'undefined') return;
+    // One callback can carry several entries for the slot, oldest first;
+    // only the latest is its current state. An empty batch changes nothing.
     const observer = new IntersectionObserver(
-      ([entry]) => setSlotVisible(entry.intersectionRatio >= 0.99),
+      (entries) => {
+        const latest = entries.at(-1);
+        if (latest) setSlotVisible(latest.intersectionRatio >= 0.99);
+      },
       { threshold: [0, 0.99, 1] },
     );
     observer.observe(element);

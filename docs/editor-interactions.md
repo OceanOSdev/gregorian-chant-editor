@@ -1033,7 +1033,9 @@ every size, so the toolbar keeps its height.
   sticking (taller than half the viewport, or a viewport 600px or shorter) and
   the controls scroll out of view during playback, the same group pins to the
   viewport's bottom-right corner, below dialogs and contextual panels. Its slot
-  keeps its size, so nothing reflows. Follow scrolling keeps the sounding
+  keeps its size, so nothing reflows. The slot counts as out of view when less
+  than 99% of it is visible, judged by the latest observation when the
+  browser reports several at once. Follow scrolling keeps the sounding
   note clear of the pinned group where it covers the note's columns.
 
 No keyboard shortcuts are added, and the group carries no
