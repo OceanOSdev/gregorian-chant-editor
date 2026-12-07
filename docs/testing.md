@@ -460,7 +460,8 @@ listener, makes the input-then-decision order deterministic, and reveals are
 observed as the app's `scrollBy` calls. Touch scrolling is checked in
 Chromium only (DevTools protocol); Playwright cannot send a native touch
 scroll in Firefox, so the touch classification is otherwise unit-tested.
-It is also outside the repeat matrix.
+It is also outside the repeat matrix
+([record](verification/audio-playback/README.md#manual-scroll-precedence-issue-156-af6)).
 For issue #156, AF1–AF3 check the cue frame by frame against the audio clock
 (no change before its boundary, none more than one frame after the first
 frame that reached it, no systematic lateness; a bounded exception for the
