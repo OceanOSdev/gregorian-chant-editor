@@ -453,6 +453,15 @@ hands batched IntersectionObserver entries to the playback slot's own
 observer callback, in Chromium and Firefox
 ([record](verification/audio-playback/README.md#pinned-controls-with-batched-observer-entries-issue-156)).
 It is not part of the two audio specs' repeat matrix.
+For issue #156, AF1–AF3 check the cue frame by frame against the audio clock
+(no change before its boundary, none more than one frame after the first
+frame that reached it, no systematic lateness; a bounded exception for the
+natural end's final clearing), with deterministic negative controls built
+from each run's own log. AF5–AF11 sample follow geometry synchronously with
+each cue change. Each execution attaches a `cue-coverage` annotation;
+[`cue-coverage.mjs`](verification/audio-playback/cue-coverage.mjs) checks a
+repeat run's JSON report for per-transition coverage
+([record](verification/audio-playback/README.md#frame-relative-cue-timing-issue-156)).
 The legacy runner intentionally keeps `audio-playback` and
 `audio-follow-along` (4 runnable pairs) and the `audio-playback` smoke
 preset. M2.16 audited the non-routine diagnostic scripts

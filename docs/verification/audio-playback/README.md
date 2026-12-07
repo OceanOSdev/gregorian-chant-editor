@@ -608,6 +608,12 @@ recorder and a timing checker; the M2.15A probe is unchanged.
 - Nothing is polled from Node for timing. Tests wait for a cue by polling the
   in-page log (`expect.poll`), which cannot miss a transition.
 
+> Superseded for issue #156: `cueTiming`, its thresholds and the shifted
+> copies were replaced by frame-relative verification, and follow geometry
+> is now sampled synchronously with the cue change. See
+> [Frame-relative cue timing](#frame-relative-cue-timing-issue-156). The
+> text below records M2.15B as accepted.
+
 Follow geometry is recorded the same way: AF5–AF11 install a second
 observer that, one animation frame after each cue change, records the
 sounding note's painted client rect, the sticky toolbar's bottom when it
@@ -902,6 +908,8 @@ None found.
   not when a frame was presented or sound was output.
 - The cue lags reflect headless frame timing on this machine; the 25 ms
   median limit leaves about 6 ms of margin at the worst observed median.
+  (Superseded: the median limit failed under load and was replaced; see
+  [Frame-relative cue timing](#frame-relative-cue-timing-issue-156).)
 - The follow tests use the bundled Dies Irae and Salve Regina Dominican and
   their system breaks at these widths and fonts. A layout change that moves
   those breaks changes which notes are measured, not the assertions.
@@ -991,3 +999,253 @@ the issue #156 evidence.
   batches.
 - Only the `[1, 0]` order occurred under load. The `[0, 1]` direction is
   covered by the deterministic regression only.
+
+## Frame-relative cue timing (issue #156)
+
+Status: **awaiting review.** This is the AF1–AF3 and AF5–AF8 part of
+[issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
+It changes tests, test helpers and this record only; no production
+behaviour changed.
+
+### Cause
+
+M2.15B timed each cue change by its absolute lag behind the audio clock
+(no lead beyond 10 ms, median at most 25 ms). Under CPU load, frames arrive
+late or are skipped, so a correct app's lag grows with the frame interval,
+and the medians failed intermittently. Follow geometry was sampled one frame
+after each cue change, so under load the sample could already include the
+next cue's reveal (AF5–AF8: "the next system's notes start below the
+window").
+
+### Instrumentation
+
+The M2.15A probe in [`helpers/audio.ts`](../../../tests/e2e/helpers/audio.ts)
+now also records, during a cue recording:
+
+- every animation frame (its number, wall time and the clock as the frame
+  began), from a `requestAnimationFrame` loop requested before the app's;
+- every page read of `currentTime` (the follow loop's samples), with its
+  frame;
+- every GainNode event the app schedules (`setValueAtTime`,
+  `linearRampToValueAtTime`, `cancelScheduledValues`);
+- every oscillator's `ended` event, with its oscillator, frame, clock, stop
+  time and sample rate. The probe's listener is added when the oscillator is
+  created, before the app sets `onended`, so it runs first.
+
+Ended events and cue observations share one sequence number, so their order
+is known even where timestamps are equal. Each cue change records its frame,
+its sequence number and the app's latest sample.
+
+### Rules
+
+For each scheduled state with boundary s, and f\*, the first frame in which
+the probe's or the app's clock reading reached s:
+
+- **Boundary:** no change is observed before s (clock ≥ s − 1 µs).
+- **Lateness:** each change is committed by frame f\* + 1. A commit at
+  f\* − 1 is acceptable only if the boundary rule holds.
+- **Systematic lateness:** with n timed changes and L of them at f\* + 1 or
+  later, the run fails if 2L ≥ n. Early changes do not compensate. It is
+  evaluated from n = 4; with n = 0 the run fails (it verified nothing); with
+  1–3 changes it is reported as too few, and the other rules still apply.
+- **Missing and persistent:** a state the app sampled the clock in must be
+  shown. A skipped note is missing; a skipped clearing is a persistent cue.
+- **Excusal:** a state may be excused only if the app sampled the clock in
+  consecutive frames and neither sample fell inside it. At most one state
+  per execution may be excused. Essential states (AF1's start note and both
+  ends of the finalis silence) are never excused.
+- **Interruption:** Stop or an edit ends the session. Its clearing, the clock
+  read it makes and anything later are excluded.
+
+Every execution also checks that its own log is consistent, and the
+ordering the rules assume (the app's sample is in the commit's frame, the
+probe's frame callback ran before it, the observation read the clock after
+it). In calibration the probe always ran first and every observation read
+the clock after its sample; up to 8 of about 550 commits per run fell in
+the frame after their sample (see [calibration](#calibration)).
+
+### Natural end
+
+At a natural end the app clears the cue from the session oscillator's
+`ended` event, not from a clock sample. When that event is dispatched, the
+page's `currentTime` can still trail the oscillator's stop by up to one
+render quantum (128 frames). A standalone page, with no app code, read
+`currentTime` inside `onended` 60 times per browser:
+
+| Browser  | Load       | Below the stop time | Lowest   |
+| -------- | ---------- | ------------------- | -------- |
+| Chromium | none       | 0/60                | —        |
+| Chromium | 16 threads | 21/60               | −2.64 ms |
+| Firefox  | none       | 1/60                | −0.00 ms |
+| Firefox  | 16 threads | 0/60                | —        |
+
+The first calibration under load found the same in AF1: the final clearing
+observed 2.0 ms before its boundary. So, for the final clearing of a session
+that ends naturally (AF1 only), and nothing else:
+
+- it may be observed up to `128 / sampleRate` s (2.667 ms at 48 kHz) plus the
+  1 µs rounding allowance before its boundary, **only if** it was observed
+  after the `ended` event of the session's own oscillator (by sequence
+  number), recorded after the cue recording began;
+- if observed after that event, it must be committed no later than the
+  frame after the first frame that began after it (at most 2 frames);
+- it must be observed, and the session's `ended` event must be recorded.
+
+The lateness rule still applies to it. Stop, edits and other sessions never
+qualify: an interrupted session cannot also be a natural end, and only the
+session oscillator's own event counts.
+
+### Negative controls
+
+Every AF1–AF3 execution builds these from its own log and checks that each
+is rejected for its intended reason (and that each fabricated log is
+consistent). A change delayed to or past an interruption is never shown, so
+the fabricated log ends with the interruption there.
+
+| Control                                                                 | Must be                                                   |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| Premature: committed in the frame before f\*, on the app's sample there | rejected: premature                                       |
+| Late: committed at f\* + 2                                              | rejected: late                                            |
+| Systematic: every change one frame later                                | rejected: systematic                                      |
+| Missing: a non-essential note dropped                                   | rejected: missing                                         |
+| Persistent: a non-essential clearing dropped                            | rejected: persistent                                      |
+| Shifted −50 ms (each change on the sample that would have produced it)  | rejected: premature                                       |
+| Shifted +50 ms                                                          | rejected, or non-discriminating when no sample follows it |
+
+AF1 adds natural-end controls, built around the run's real `ended` event:
+
+| Control                                      | Must be                              |
+| -------------------------------------------- | ------------------------------------ |
+| Within one quantum, after `ended`            | **accepted**, using the exception    |
+| Within one quantum, before `ended`           | rejected: premature                  |
+| More than one quantum early, after `ended`   | rejected: premature                  |
+| Final cue never cleared                      | rejected: persistent                 |
+| Only an unrelated oscillator's `ended` event | rejected: premature (and completion) |
+| Only an earlier session's `ended` event      | rejected: premature (and completion) |
+| Committed two frames too late after `ended`  | rejected: completion (and late)      |
+
+Production negative controls (temporary edits to `src/`, AF1–AF3 in both
+browsers, then restored) are listed under [calibration](#calibration).
+
+### Coverage
+
+Each execution attaches a `cue-coverage` annotation: its session, the
+transitions it requires (all of them after a natural end; for an
+interrupted session, those through the state it waits for before Stop),
+what it observed and what was excused. Identities are spec, test, browser,
+session and state key (a repeated note is `#n`), so they never collide.
+
+The repeat matrix's configuration is unchanged. As an **additional
+acceptance check**, its JSON report is checked with
+[`cue-coverage.mjs`](cue-coverage.mjs), which reads the report only (it
+launches no browser and runs no test):
+
+```sh
+PLAYWRIGHT_JSON_OUTPUT_FILE=report.json npx playwright test \
+  audio-playback audio-follow-along --project=chromium --project=firefox \
+  --repeat-each=10 --reporter=line,json
+node docs/verification/audio-playback/cue-coverage.mjs report.json --min-tests 6
+```
+
+Every required transition must be observed in at least 9 of every 10
+executions of its test in each browser. Excused transitions are listed and
+never count as observed. An execution without a record counts as observing
+nothing and is listed; a malformed record fails; `--min-tests 6` fails
+unless all six AF1–AF3 test-and-browser pairs have records. It exits 0 on
+success, 1 on failure, 2 on a usage error. On a real ×10 report it passed;
+derived inputs with one miss passed, and with two misses, two excused, two
+missing records, a malformed record or `--min-tests 7` it failed.
+
+### AF1: the finalis pause
+
+From the gain events the app actually scheduled:
+
+- musically, c starts 1.2 s (three base notes) after b's end;
+- b's envelope reaches 0 the articulation gap (40 ms, by design) before b's
+  musical end, and nothing is scheduled on either gain until c's onset:
+  1.24 s of **scheduled envelope silence**. This is the schedule, not a
+  measurement of audio output;
+- the cue follows the musical timeline: it clears at b's musical end, not at
+  the envelope release, and returns at c's onset, both under the strict
+  rules. The observed cue silence must lie within bounds derived from the
+  frames.
+
+`performance-navigation.test.ts` checks the pause edges of `activeNoteAt`:
+b at 7 (its existing 1 ns seam tolerance still holds b at its exact end),
+silence at 7.001 and 8.999, and c at 9. The 7.001 sample is simply inside
+the pause, not a new tolerance.
+
+### Follow sampling
+
+`recordFollow` (AF5–AF11) now samples geometry synchronously in the
+MutationObserver callback that sees the cue change. The follow reveal runs
+synchronously when the store changes, before React commits the cue, so the
+sample includes that cue's reveal and nothing later. AF5–AF8 also check,
+before Play, that the next system starts below the window. The first sample
+of the start note or the next system must be the start note, at the
+pre-Play scroll position; otherwise the test fails with "insufficient
+verification", because following from the start note was not exercised.
+AF9–AF11 use the same samples unchanged.
+
+### Calibration
+
+Linux x64, AF1–AF3, Chromium and Firefox, `--repeat-each=15`; "load" is 16
+busy threads. Reports and summaries are kept outside the repository with
+the issue #156 evidence.
+
+| Run                                | Load | Result | Transitions | Offsets (frames) | Commit in the sample's next frame | Natural ends                                     |
+| ---------------------------------- | ---- | ------ | ----------- | ---------------- | --------------------------------- | ------------------------------------------------ |
+| Before Plan B (old median rules)   | yes  | 90/90  | —           | —                | —                                 | —                                                |
+| First calibration                  | no   | 89/90  | 543         | 0 or −1          | 1                                 | — (failed: Stop's own clock read counted)        |
+| Stop read excluded                 | no   | 90/90  | 544         | 0 or −1          | 0                                 | —                                                |
+| Stop read excluded                 | yes  | 90/90  | 550         | 0 or −1          | 5                                 | —                                                |
+| +50 ms fallback                    | no   | 85/90  | 547         | 0 or −1          | 3                                 | — (failed: systematic control after Stop)        |
+| +50 ms fallback                    | yes  | 89/90  | 552         | 0 or −1          | 4                                 | — (failed: natural end 2.0 ms early)             |
+| Systematic control corrected       | no   | 90/90  | 541         | 0 or −1          | 2                                 | —                                                |
+| Natural-end rule                   | no   | 90/90  | 546         | 0 or −1          | 2                                 | 30/30 after `ended`; exception not used          |
+| Natural-end rule                   | yes  | 90/90  | 548         | 0 or −1          | 8                                 | 30/30 after `ended`; exception not used          |
+| Natural-end rule, AF1 Chromium ×60 | yes  | 60/60  | 420         | 0 or −1          | 3                                 | 59 after, 1 before (clock ≥ s); exception used 1 |
+
+In every run no transition was a frame late, systematic lateness was
+evaluated in every execution (late fraction 0), nothing was excused, and
+apart from AF1's final clearing every change was at least 3.3 ms after its
+boundary. The exception was used naturally once: a final clearing 2.0 ms
+before its boundary, after the session's `ended` event, in its frame. The
+failed runs show what the rules above correct: Stop's own clock read
+counted as a follow sample, a systematic control placing a change after
+Stop (both checker defects), and the natural-end finding. All are kept with
+the evidence.
+
+Production negative controls, on the final rules: each is one temporary edit
+to `src/`, run on AF1–AF3 in both browsers (6 executions), then restored
+with `git checkout -- src`. All 48 executions failed. The ±50 ms controls
+also failed under load.
+
+| Control (edit)                           | Failed with                                               | Frame offsets         |
+| ---------------------------------------- | --------------------------------------------------------- | --------------------- |
+| 50 ms late: `elapsedSeconds()` − 0.05    | late, systematic                                          | +3 (natural end −1/0) |
+| 50 ms early: `elapsedSeconds()` + 0.05   | premature                                                 | −2 to −7              |
+| Store ignores `set(null)`                | the cue still shown after the end or Stop (before timing) | —                     |
+| Store ignores a change between two notes | missing (AF1, AF2); AF3 never reached b                   | 0                     |
+| Follow loop publishes one frame late     | systematic                                                | +1                    |
+| Follow loop publishes two frames late    | late, systematic                                          | +2                    |
+| Follow loop predicts one frame ahead     | premature (Firefox AF3 also missing, unexpected)          | 0 to −2               |
+| Pauses never cleared while playing       | persistent                                                | 0                     |
+
+AF5–AF8, Firefox, `--repeat-each=40`, load (the AF6 reproduction):
+
+| Run    | Result  | Failures                                                                              |
+| ------ | ------- | ------------------------------------------------------------------------------------- |
+| Before | 156/160 | 2 "the next system's notes start below the window"; 2 start note never cued (timeout) |
+| After  | 159/160 | 1 "insufficient verification": the start note was never cued                          |
+
+### Limitations
+
+- As before, nothing shows what is heard or that the cue looks in sync: the
+  recorder measures DOM changes against the audio clock.
+- Under heavy load the app can skip the start note's cue entirely. AF5–AF8
+  then fail with "insufficient verification"; that is not excused.
+- The natural-end exception rests on the browsers' `ended` dispatch and
+  render quantum; only 48 kHz contexts were observed.
+- The +50 ms copy can be non-discriminating where no sample follows it; it
+  was rejected in every calibration execution.
