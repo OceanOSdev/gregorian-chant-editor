@@ -33,11 +33,52 @@ export interface OscillatorRecord {
   ended: boolean;
 }
 
+/** One scheduled change of a GainNode's gain, as the app requested it. */
+export interface GainEvent {
+  kind: 'set' | 'ramp' | 'cancel';
+  value: number | null;
+  time: number;
+}
+
+export interface GainRecord {
+  /** Index in `oscillators` of the oscillator created just before this
+   * gain (the app creates its envelope, then its output gain, right after
+   * each performance's oscillator); -1 if none. */
+  oscillator: number;
+  events: GainEvent[];
+}
+
 export interface AudioLog {
   contexts: AudioContextState[];
   oscillators: OscillatorRecord[];
+  gains: GainRecord[];
   /** In-page `error` and `unhandledrejection` events. */
   errors: string[];
+}
+
+/**
+ * One animation frame, logged by the probe's own requestAnimationFrame
+ * callback. That callback is requested by the init script, before any of
+ * the app's, so in each frame it normally runs first: `a` is the latest
+ * context's clock as the frame began. Whether it did run first is checked
+ * per transition (`CueFrameTiming.ordering`), not assumed.
+ */
+export interface FrameRecord {
+  /** Frame number, counted from the first frame of the page. */
+  i: number;
+  /** `performance.now()` when the probe's callback ran. */
+  w: number;
+  /** The latest context's `currentTime`, or null before any context. */
+  a: number | null;
+}
+
+/** One read of `currentTime` by the page (during playback, the follow
+ * loop's sample of the audio clock: `PlaybackController.elapsedSeconds`). */
+export interface ClockRead {
+  a: number;
+  /** The frame number current when the page read the clock. */
+  frame: number;
+  w: number;
 }
 
 interface AudioProbeWindow {
@@ -47,6 +88,14 @@ interface AudioProbeWindow {
     errors: string[];
     /** Reads a context's real clock without recording it as a page read. */
     now: (context: BaseAudioContext) => number;
+    gains: GainRecord[];
+    /** The current frame number (see `FrameRecord`). */
+    frame: number;
+    /** While true (from `recordCues`), every frame and every page read of
+     * the clock is logged. */
+    recording: boolean;
+    frames: FrameRecord[];
+    reads: ClockRead[];
   };
 }
 
@@ -64,8 +113,27 @@ function installProbe() {
     oscillators: [],
     errors: [],
     now,
+    gains: [],
+    frame: 0,
+    recording: false,
+    frames: [],
+    reads: [],
   };
   (window as unknown as AudioProbeWindow).audioProbe = probe;
+  // Frame log: requested here, before the app's scripts run.
+  const tick = () => {
+    probe.frame += 1;
+    if (probe.recording) {
+      const context = probe.contexts.at(-1);
+      probe.frames.push({
+        i: probe.frame,
+        w: performance.now(),
+        a: context ? now(context) : null,
+      });
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
   addEventListener('error', (event) =>
     probe.errors.push(String(event.message)),
   );
@@ -117,6 +185,31 @@ function installProbe() {
       });
       return oscillator;
     }
+    createGain(): GainNode {
+      const node = super.createGain();
+      const record: GainRecord = {
+        oscillator: probe.oscillators.length - 1,
+        events: [],
+      };
+      probe.gains.push(record);
+      const gain = node.gain;
+      const set = gain.setValueAtTime.bind(gain);
+      const ramp = gain.linearRampToValueAtTime.bind(gain);
+      const cancel = gain.cancelScheduledValues.bind(gain);
+      gain.setValueAtTime = (value: number, time: number) => {
+        record.events.push({ kind: 'set', value, time });
+        return set(value, time);
+      };
+      gain.linearRampToValueAtTime = (value: number, time: number) => {
+        record.events.push({ kind: 'ramp', value, time });
+        return ramp(value, time);
+      };
+      gain.cancelScheduledValues = (time: number) => {
+        record.events.push({ kind: 'cancel', value: null, time });
+        return cancel(time);
+      };
+      return node;
+    }
   }
   // Every page read of currentTime returns the real getter's value,
   // unchanged, and is remembered so createOscillator can attribute it.
@@ -125,6 +218,8 @@ function installProbe() {
     get(this: RecordedAudioContext) {
       const time = now(this);
       this.pageClockRead = time;
+      if (probe.recording)
+        probe.reads.push({ a: time, frame: probe.frame, w: performance.now() });
       return time;
     },
   });
@@ -160,6 +255,7 @@ export const audioLog = (page: Page): Promise<AudioLog> =>
     return {
       contexts: probe.contexts.map((context) => context.state),
       oscillators: structuredClone(probe.oscillators),
+      gains: structuredClone(probe.gains),
       errors: [...probe.errors],
     };
   });
@@ -260,13 +356,21 @@ export async function pressStop(page: Page): Promise<void> {
 /**
  * One change of the sounding-note cue, observed in the page as it happened:
  * the latest context's `currentTime` (the clock the app schedules on), the
- * note now carrying the cue (null when it cleared) and, for that note, what
- * a reader and the pointer can reach at that instant.
+ * frame it happened in, the app's clock sample that produced it, the note
+ * now carrying the cue (null when it cleared) and, for that note, what a
+ * reader and the pointer can reach at that instant.
  */
 export interface CueEvent {
   /** Audio-clock time of the change; null before any context exists. */
   t: number | null;
   id: string | null;
+  /** The frame number current when the change was observed. */
+  frame: number;
+  /** `performance.now()` when the change was observed. */
+  w: number;
+  /** The page's latest clock read before the change was observed: during
+   * playback, the follow loop's sample that published it. */
+  read: ClockRead | null;
   note: {
     /** aria-pressed of the sounding note. */
     pressed: string | null;
@@ -285,16 +389,21 @@ interface CueWindow {
 }
 
 /**
- * Installs a fresh cue recorder before playback begins. A MutationObserver
- * on the whole document runs as a microtask right after React commits a cue
- * change, and reads the same AudioContext clock the scheduler wrote to, so
- * no transition can fall between two polls from Node. Each change is logged
+ * Installs a fresh cue recorder before playback begins, and starts the
+ * probe's frame and clock-read logs. A MutationObserver on the whole
+ * document runs as a microtask right after React commits a cue change, and
+ * reads the same AudioContext clock the scheduler wrote to, so no
+ * transition can fall between two polls from Node. Each change is logged
  * once; adding or removing the selection outline is not a cue change.
  */
 export const recordCues = (page: Page): Promise<void> =>
   page.evaluate(() => {
     const host = window as unknown as CueWindow & AudioProbeWindow;
     host.cueRecorder?.observer.disconnect();
+    const probe = host.audioProbe;
+    probe.frames = [];
+    probe.reads = [];
+    probe.recording = true;
     const events: CueEvent[] = [];
     let last: string | null = null;
     const observer = new MutationObserver(() => {
@@ -303,6 +412,9 @@ export const recordCues = (page: Page): Promise<void> =>
       const id = note?.dataset.noteId ?? null;
       if (id === last) return;
       last = id;
+      const context = probe.contexts.at(-1);
+      const t = context ? probe.now(context) : null;
+      const read = probe.reads.at(-1) ?? null;
       let detail: CueEvent['note'] = null;
       const wrapper = cue?.parentElement;
       if (cue && note && wrapper) {
@@ -320,10 +432,12 @@ export const recordCues = (page: Page): Promise<void> =>
           cueHit: !!hit && !hit.closest('.score__note-sounding'),
         };
       }
-      const context = host.audioProbe.contexts.at(-1);
       events.push({
-        t: context ? host.audioProbe.now(context) : null,
+        t,
         id,
+        frame: probe.frame,
+        w: performance.now(),
+        read: read ? { ...read } : null,
         note: detail,
       });
     });
@@ -340,6 +454,24 @@ export const cueEvents = (page: Page): Promise<CueEvent[]> =>
     structuredClone((window as unknown as CueWindow).cueRecorder?.events ?? []),
   );
 
+/** Everything recorded since `recordCues`: cue changes, frames and the
+ * page's clock reads. */
+export interface CueRecording {
+  events: CueEvent[];
+  frames: FrameRecord[];
+  reads: ClockRead[];
+}
+
+export const cueRecording = (page: Page): Promise<CueRecording> =>
+  page.evaluate(() => {
+    const host = window as unknown as CueWindow & AudioProbeWindow;
+    return structuredClone({
+      events: host.cueRecorder?.events ?? [],
+      frames: host.audioProbe.frames,
+      reads: host.audioProbe.reads,
+    });
+  });
+
 /** The recorded cue sequence: note IDs, null where the cue cleared. */
 export const cueIds = async (page: Page) =>
   (await cueEvents(page)).map((event) => event.id);
@@ -347,74 +479,577 @@ export const cueIds = async (page: Page) =>
 export const soundingCues = (page: Page) =>
   page.locator('.score__note-sounding');
 
-/** Largest accepted median lag of the cue after its note: a frame or two,
- * well under the 50 ms scheduling headroom (docs/playback.md). */
-export const maxMedianCueLag = 0.025;
-/** The cue must never lead its note by more than clock granularity. */
-export const maxCueLead = 0.01;
-
-export interface CueTiming {
-  /** Every problem found; empty when the cue kept to the audio clock. */
-  problems: string[];
-  startLagsMs: number[];
-  endLagsMs: number[];
+/**
+ * Each note's envelope on the gain the app created right after oscillator
+ * `oscillator`: per note, the scheduled events `set 0` at its start, a ramp
+ * up, `set` at the hold level and a ramp back to 0 at its end. Returns the
+ * groups as scheduled, so a test can compare each note's actual scheduled
+ * start and end (not ones derived from expected lengths).
+ */
+export function envelopeNotes(gains: GainRecord[], oscillator: number) {
+  const envelope = gains.find((gain) => gain.oscillator === oscillator);
+  const events = envelope?.events ?? [];
+  const notes: { start: number; end: number; events: GainEvent[] }[] = [];
+  for (let i = 0; i + 4 <= events.length; i += 4) {
+    const group = events.slice(i, i + 4);
+    notes.push({ start: group[0].time, end: group[3].time, events: group });
+  }
+  return { events, notes };
 }
 
-const median = (values: number[]) =>
-  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+// Frame-relative cue timing (issue #156). See
+// docs/verification/audio-playback/README.md#frame-relative-cue-timing-issue-156.
 
-/**
- * Compares recorded cue changes with the oscillator's scheduled audio-clock
- * times. `ids` are the scheduled notes, `starts` their scheduled start times
- * (the oscillator's frequency events) and `ends` their scheduled end times.
- * Each appearance is measured from its note's start and each clearing from
- * the end of the note it cleared. `interrupted` excludes the final clearing,
- * caused by Stop or an edit rather than the schedule. No lag may be below
- * −`maxCueLead`, and the median of each kind may not exceed
- * `maxMedianCueLag`.
- */
-export function cueTiming(
-  events: CueEvent[],
-  ids: string[],
+/** A state the cue passes through: a note sounding, or a clearing (a pause
+ * or the end), over [start, end) on the audio clock. */
+export interface CueState {
+  id: string | null;
+  /** Identity within one playback session: `enter <id>` or
+   * `clear after <id>` (with `#n` for a repeated note). */
+  key: string;
+  start: number;
+  end: number;
+}
+
+/** The app's tolerance for floating-point seams (`activeNoteAt`). */
+const seam = 1e-9;
+/** Float rounding allowed between the scheduled boundary and the observed
+ * clock (no lead is allowed beyond it). */
+export const cueLeadTolerance = 1e-6;
+/** A change may be committed at most this many frames after the first frame
+ * in which the clock reached its boundary (React's commit latency). */
+export const maxFramesLate = 1;
+/** Fewest timed transitions for the systematic-lateness rule. */
+export const minSystematicPopulation = 4;
+/** At most this many states may be excused per execution. */
+export const maxExcused = 1;
+
+/** The scheduled states of `played`, with a clearing wherever the next note
+ * starts after this one ends, and at the end. */
+export function cueStates(
+  played: string[],
   starts: number[],
   ends: number[],
-  { interrupted = false }: { interrupted?: boolean } = {},
-): CueTiming {
-  const problems: string[] = [];
-  const timed = interrupted ? events.slice(0, -1) : events;
-  const startLags: number[] = [];
-  const endLags: number[] = [];
-  let previous: string | null = null;
-  for (const event of timed) {
-    if (event.t === null) problems.push(`no audio clock for ${event.id}`);
-    else if (event.id !== null)
-      startLags.push(event.t - starts[ids.indexOf(event.id)]);
-    else if (previous !== null)
-      endLags.push(event.t - ends[ids.indexOf(previous)]);
-    previous = event.id;
-  }
-  for (const [name, lags] of [
-    ['start', startLags],
-    ['end', endLags],
-  ] as const) {
-    if (!lags.length) continue;
-    const early = Math.min(...lags);
-    if (early < -maxCueLead)
-      problems.push(`cue ${name} leads by ${(-early * 1000).toFixed(1)} ms`);
-    const typical = median(lags);
-    if (typical > maxMedianCueLag)
-      problems.push(
-        `cue ${name} median lag ${(typical * 1000).toFixed(1)} ms > ${maxMedianCueLag * 1000} ms`,
-      );
-  }
-  const ms = (lags: number[]) => lags.map((lag) => Math.round(lag * 1000));
-  return { problems, startLagsMs: ms(startLags), endLagsMs: ms(endLags) };
+): CueState[] {
+  const states: CueState[] = [];
+  const seen = new Map<string, number>();
+  played.forEach((id, i) => {
+    const n = (seen.get(id) ?? 0) + 1;
+    seen.set(id, n);
+    const suffix = n > 1 ? `#${n}` : '';
+    states.push({
+      id,
+      key: `enter ${id}${suffix}`,
+      start: starts[i],
+      end: ends[i],
+    });
+    const next = i + 1 < played.length ? starts[i + 1] : Infinity;
+    if (next > ends[i] + seam)
+      states.push({
+        id: null,
+        key: `clear after ${id}${suffix}`,
+        start: ends[i],
+        end: next,
+      });
+  });
+  return states;
 }
 
-/** The same events shifted on the audio clock, to show a checker rejects a
- * cue offset (a fixed shift, not a simulated clock). */
-export const shiftedCues = (events: CueEvent[], seconds: number) =>
-  events.map((event) => ({
+export type CueProblemKind =
+  | 'premature'
+  | 'late'
+  | 'systematic'
+  | 'missing'
+  | 'persistent'
+  | 'unexpected'
+  | 'essential'
+  | 'insufficient'
+  | 'empty'
+  | 'integrity';
+
+export interface CueProblem {
+  kind: CueProblemKind;
+  message: string;
+}
+
+export interface TimedTransition {
+  key: string;
+  /** Index of the event in the recording. */
+  event: number;
+  /** The scheduled boundary (the state's start). */
+  s: number;
+  t: number;
+  frame: number;
+  /** f*: the first frame in which the probe's or the app's clock reading
+   * reached the boundary; null if none was recorded. */
+  firstFrame: number | null;
+  /** frame − f*; null without f*. */
+  offset: number | null;
+  lagMs: number;
+}
+
+export interface ExcusedTransition {
+  key: string;
+  start: number;
+  end: number;
+  /** The app's clock samples either side of the state, in consecutive
+   * frames: neither fell inside it. */
+  before: ClockRead;
+  after: ClockRead;
+  gapMs: number;
+}
+
+export interface CueFrameTiming {
+  problems: CueProblem[];
+  /** Keys of the scheduled states this execution was expected to show:
+   * every state up to the last observed one, and any later state the app
+   * sampled the clock in. */
+  expected: string[];
+  transitions: TimedTransition[];
+  excused: ExcusedTransition[];
+  lateCount: number;
+  systematic: 'evaluated' | 'too few transitions';
+  maxFrameGapMs: number;
+  /** Checks of the assumed ordering, per timed transition: the app's
+   * sample was taken in the commit's frame; the probe's frame callback ran
+   * before the app's sample; the observation read the clock after it. */
+  ordering: {
+    total: number;
+    readInCommitFrame: number;
+    probeBeforeRead: number;
+    observedAfterRead: number;
+  };
+}
+
+/**
+ * Checks a recording against the scheduled states:
+ *
+ * - each observed change matches the next scheduled state in order;
+ * - no change is observed before its boundary s (clock ≥ s − 1 µs);
+ * - each change is committed no later than frame f* + 1;
+ * - fewer than half of the timed changes are late by a frame or more
+ *   (evaluated from 4 changes; with none, the run verified nothing);
+ * - a state the app had a chance to show (one of its clock samples fell
+ *   inside it) is never skipped: a skipped note is missing, a skipped
+ *   clearing is a persistent cue;
+ * - a state is excused only if the app sampled the clock in consecutive
+ *   frames and neither sample fell inside it; essential states are never
+ *   excused, and at most `maxExcused` are.
+ *
+ * `interrupted` excludes the final clearing (Stop or an edit) and anything
+ * after it.
+ */
+export function cueFrameTiming(
+  recording: CueRecording,
+  states: CueState[],
+  {
+    interrupted = false,
+    essential = [],
+  }: { interrupted?: boolean; essential?: string[] } = {},
+): CueFrameTiming {
+  const problems: CueProblem[] = [];
+  const problem = (kind: CueProblemKind, message: string) =>
+    problems.push({ kind, message });
+  const { events } = recording;
+  const stop = interrupted ? events.at(-1) : undefined;
+  const timed = interrupted ? events.slice(0, -1) : events;
+  // Stopping reads the clock too (to fade out); that read, recorded as the
+  // interrupting change's sample, and anything after it are not the follow
+  // loop's samples.
+  const cutoff = stop === undefined ? Infinity : (stop.read?.w ?? stop.w);
+  const before = (w: number) => w < cutoff;
+  const reads = recording.reads.filter((read) => before(read.w));
+  const frames = recording.frames.filter((frame) => before(frame.w));
+  const inside = (state: CueState, a: number) =>
+    a >= state.start - seam && a < state.end - seam;
+  const transitions: TimedTransition[] = [];
+  const excused: ExcusedTransition[] = [];
+  const ordering = {
+    total: 0,
+    readInCommitFrame: 0,
+    probeBeforeRead: 0,
+    observedAfterRead: 0,
+  };
+
+  const skip = (state: CueState) => {
+    const label = state.id === null ? 'persistent' : 'missing';
+    if (reads.some((read) => inside(state, read.a))) {
+      problem(
+        label,
+        state.id === null
+          ? `persistent cue: no ${state.key}, though the app sampled the clock in it`
+          : `missing cue: no ${state.key}, though the app sampled the clock in it`,
+      );
+      return;
+    }
+    const prior = reads.filter((read) => read.a < state.start - seam).at(-1);
+    const next = reads.find((read) => read.a >= state.end - seam);
+    if (!prior || !next || next.frame - prior.frame > 1) {
+      problem(
+        label,
+        `${state.key} not observed, and the app did not sample the clock in every frame around it`,
+      );
+      return;
+    }
+    if (essential.includes(state.key)) {
+      problem(
+        'essential',
+        `insufficient verification: essential ${state.key} had no frame opportunity (app samples ${prior.a.toFixed(4)} and ${next.a.toFixed(4)}, ${(next.w - prior.w).toFixed(0)} ms apart)`,
+      );
+      return;
+    }
+    excused.push({
+      key: state.key,
+      start: state.start,
+      end: state.end,
+      before: prior,
+      after: next,
+      gapMs: next.w - prior.w,
+    });
+  };
+
+  const firstFrame = (s: number) => {
+    const probe = frames.find((f) => f.a !== null && f.a >= s - seam)?.i;
+    const app = reads.find((read) => read.a >= s - seam)?.frame;
+    if (probe === undefined) return app ?? null;
+    return app === undefined ? probe : Math.min(probe, app);
+  };
+
+  let j = 0;
+  timed.forEach((event, index) => {
+    let m = j;
+    while (m < states.length && states[m].id !== event.id) m++;
+    if (m === states.length) {
+      problem(
+        'unexpected',
+        `unexpected cue ${String(event.id)} at event ${index}`,
+      );
+      return;
+    }
+    for (let x = j; x < m; x++) skip(states[x]);
+    j = m + 1;
+    const state = states[m];
+    if (event.t === null) {
+      problem('integrity', `no audio clock for ${state.key}`);
+      return;
+    }
+    if (event.t < state.start - cueLeadTolerance)
+      problem(
+        'premature',
+        `${state.key} observed ${((state.start - event.t) * 1000).toFixed(1)} ms before its boundary`,
+      );
+    const fStar = firstFrame(state.start);
+    const offset = fStar === null ? null : event.frame - fStar;
+    if (offset !== null && offset > maxFramesLate)
+      problem(
+        'late',
+        `${state.key} committed ${offset} frames after the first frame that reached its boundary`,
+      );
+    transitions.push({
+      key: state.key,
+      event: index,
+      s: state.start,
+      t: event.t,
+      frame: event.frame,
+      firstFrame: fStar,
+      offset,
+      lagMs: (event.t - state.start) * 1000,
+    });
+    if (event.read) {
+      const { read } = event;
+      ordering.total++;
+      if (read.frame === event.frame) ordering.readInCommitFrame++;
+      const probe = recording.frames.find((f) => f.i === read.frame);
+      if (probe && probe.w <= read.w) ordering.probeBeforeRead++;
+      if (event.t >= read.a) ordering.observedAfterRead++;
+      else
+        problem('integrity', `${state.key} observed before the app's sample`);
+    }
+  });
+  const expected = states.slice(0, j).map((state) => state.key);
+  for (let x = j; x < states.length; x++)
+    if (reads.some((read) => inside(states[x], read.a))) {
+      expected.push(states[x].key);
+      skip(states[x]);
+    }
+
+  if (excused.length > maxExcused)
+    problem(
+      'insufficient',
+      `insufficient frame opportunities: ${excused.length} states excused (${excused.map((e) => e.key).join(', ')})`,
+    );
+  const lateCount = transitions.filter((tr) => (tr.offset ?? 0) >= 1).length;
+  let systematic: CueFrameTiming['systematic'] = 'evaluated';
+  if (!transitions.length) problem('empty', 'no timed transitions');
+  else if (transitions.length < minSystematicPopulation)
+    systematic = 'too few transitions';
+  else if (2 * lateCount >= transitions.length)
+    problem(
+      'systematic',
+      `systematically late: ${lateCount} of ${transitions.length} changes committed a frame or more after f*`,
+    );
+  const window = timed.length
+    ? frames.filter(
+        (f) => f.w >= timed[0].w - 1000 && f.w <= (timed.at(-1)?.w ?? 0),
+      )
+    : [];
+  let maxFrameGapMs = 0;
+  for (let i = 1; i < window.length; i++)
+    maxFrameGapMs = Math.max(maxFrameGapMs, window[i].w - window[i - 1].w);
+  return {
+    problems,
+    expected,
+    transitions,
+    excused,
+    lateCount,
+    systematic,
+    maxFrameGapMs,
+    ordering,
+  };
+}
+
+/**
+ * Integrity of a recording (real or fabricated for a control): frames and
+ * events in order, each observation after the app's sample and in or after
+ * its frame, and no repeated consecutive cue. Empty when consistent.
+ */
+export function recordingIssues(recording: CueRecording): string[] {
+  const issues: string[] = [];
+  const { frames, events } = recording;
+  for (let i = 1; i < frames.length; i++) {
+    const [a, b] = [frames[i - 1], frames[i]];
+    if (b.i <= a.i || b.w < a.w) issues.push(`frame ${b.i} out of order`);
+    if (a.a !== null && b.a !== null && b.a < a.a)
+      issues.push(`frame ${b.i} clock went back`);
+  }
+  events.forEach((event, i) => {
+    const previous = events[i - 1];
+    if (previous) {
+      if (event.frame < previous.frame || event.w < previous.w)
+        issues.push(`event ${i} out of order`);
+      if (event.t !== null && previous.t !== null && event.t < previous.t)
+        issues.push(`event ${i} clock went back`);
+      if (event.id === previous.id) issues.push(`event ${i} repeats its cue`);
+    }
+    if (event.read) {
+      if (event.t !== null && event.t < event.read.a)
+        issues.push(`event ${i} observed before its sample`);
+      if (event.frame < event.read.frame)
+        issues.push(`event ${i} committed before its sample's frame`);
+      if (event.w < event.read.w)
+        issues.push(`event ${i} observed before its sample (wall time)`);
+    }
+  });
+  return issues;
+}
+
+export interface CueControl {
+  name: string;
+  intended: CueProblemKind[];
+  /** rejected: an intended problem was found; accepted: it was not;
+   * non-discriminating: too few frame opportunities to tell (+50 ms only);
+   * not constructible: the log offers no place to apply it. */
+  status: 'rejected' | 'accepted' | 'non-discriminating' | 'not constructible';
+  kinds: CueProblemKind[];
+  integrity: string[];
+  /** Frame offsets of the fabricated transitions (elapsed-time shifts). */
+  offsets?: (number | null)[];
+}
+
+/**
+ * Deterministic negative controls on a real recording: each fabricates one
+ * defect, keeping frames, samples, timestamps and cue identities consistent
+ * (`recordingIssues`), and must be rejected for its intended reason.
+ */
+export function cueControls(
+  recording: CueRecording,
+  states: CueState[],
+  options: { interrupted?: boolean; essential?: string[] } = {},
+): CueControl[] {
+  const base = cueFrameTiming(recording, states, options);
+  const { events, frames, reads } = recording;
+  const timedCount = options.interrupted ? events.length - 1 : events.length;
+  const essential = options.essential ?? [];
+  const frameAt = (i: number) => frames.find((f) => f.i === i);
+  // The app's (last) sample in frame `i`, or the probe's reading of it.
+  const sampleIn = (i: number): ClockRead | null => {
+    const read = reads.filter((r) => r.frame === i).at(-1);
+    if (read) return read;
+    const frame = frameAt(i);
+    return frame?.a == null ? null : { a: frame.a, frame: i, w: frame.w };
+  };
+  const moved = (event: CueEvent, sample: ClockRead, t: number): CueEvent => ({
     ...event,
-    t: event.t === null ? null : event.t + seconds,
-  }));
+    t,
+    frame: sample.frame,
+    w: sample.w + 0.01,
+    read: sample,
+  });
+  const run = (
+    name: string,
+    intended: CueProblemKind[],
+    fabricated: CueEvent[] | null,
+  ): CueControl => {
+    if (!fabricated)
+      return {
+        name,
+        intended,
+        status: 'not constructible',
+        kinds: [],
+        integrity: [],
+      };
+    const copy = { ...recording, events: fabricated };
+    const integrity = recordingIssues(copy);
+    const kinds = [
+      ...new Set(
+        cueFrameTiming(copy, states, options).problems.map((p) => p.kind),
+      ),
+    ];
+    return {
+      name,
+      intended,
+      status: intended.some((kind) => kinds.includes(kind))
+        ? 'rejected'
+        : 'accepted',
+      kinds,
+      integrity,
+    };
+  };
+  const timedTransitions = base.transitions.filter(
+    (tr) => tr.event < timedCount,
+  );
+  const neighbours = (index: number) => ({
+    prev: events[index - 1]?.frame ?? -Infinity,
+    next: events[index + 1]?.frame ?? Infinity,
+  });
+
+  // Premature: a change committed in the frame before f*, on the app's own
+  // sample there (which had not reached the boundary).
+  let premature: CueEvent[] | null = null;
+  for (const tr of timedTransitions) {
+    if (tr.firstFrame === null) continue;
+    const { prev } = neighbours(tr.event);
+    const sample = reads
+      .filter(
+        (r) =>
+          r.frame < (tr.firstFrame ?? 0) &&
+          r.frame > prev &&
+          r.a < tr.s - cueLeadTolerance,
+      )
+      .at(-1);
+    if (!sample) continue;
+    premature = events.map((e, i) =>
+      i === tr.event ? moved(e, sample, sample.a) : e,
+    );
+    break;
+  }
+
+  // Late: a change committed two frames after f* (before the next change).
+  let late: CueEvent[] | null = null;
+  for (const tr of timedTransitions) {
+    if (tr.firstFrame === null) continue;
+    const target = tr.firstFrame + maxFramesLate + 1;
+    const { prev, next } = neighbours(tr.event);
+    const sample = sampleIn(target);
+    if (!sample || target <= prev || target >= next || target <= tr.frame)
+      continue;
+    late = events.map((e, i) =>
+      i === tr.event ? moved(e, sample, Math.max(tr.t, sample.a)) : e,
+    );
+    break;
+  }
+
+  // Systematic: every timed change committed one frame later than observed.
+  let systematic: CueEvent[] | null = events.slice();
+  for (const tr of timedTransitions) {
+    const sample = sampleIn(tr.frame + 1);
+    if (!systematic || !sample) {
+      systematic = null;
+      break;
+    }
+    systematic[tr.event] = moved(
+      events[tr.event],
+      sample,
+      Math.max(tr.t, sample.a),
+    );
+  }
+
+  // Missing: a non-essential, non-first note change dropped.
+  const dropNote = timedTransitions.find(
+    (tr, k) =>
+      k > 0 && events[tr.event].id !== null && !essential.includes(tr.key),
+  );
+  const missing = dropNote
+    ? events.filter((_, i) => i !== dropNote.event)
+    : null;
+
+  // Persistent: a non-essential clearing dropped.
+  const dropClear = timedTransitions.find(
+    (tr) =>
+      events[tr.event].id === null &&
+      !essential.includes(tr.key) &&
+      events[tr.event + 1] !== undefined &&
+      events[tr.event + 1].id !== events[tr.event - 1]?.id,
+  );
+  const persistent = dropClear
+    ? events.filter((_, i) => i !== dropClear.event)
+    : null;
+
+  // The same log moved by the full 50 ms headroom: each change re-attributed
+  // to the app's sample that would have produced it.
+  const shifted = (seconds: number) => {
+    const out: CueEvent[] = events.slice(0, timedCount);
+    const offsets: (number | null)[] = [];
+    // After a natural end the app stops sampling; the probe's frames
+    // stand in for the samples it would have taken.
+    const probeSample = (frame: FrameRecord | undefined) =>
+      frame?.a == null ? undefined : { a: frame.a, frame: frame.i, w: frame.w };
+    const stop = options.interrupted ? events.at(-1) : undefined;
+    let keep = timedCount;
+    for (const tr of timedTransitions) {
+      const t = tr.t + seconds;
+      const sample =
+        seconds < 0
+          ? reads.filter((r) => r.a <= t).at(-1)
+          : (reads.find((r) => r.a >= t) ??
+            probeSample(frames.find((f) => f.a !== null && f.a >= t)));
+      // A change delayed past the interruption is never shown before it:
+      // the shifted log ends with the interruption there.
+      if (stop && (!sample || sample.w >= (stop.read?.w ?? stop.w))) {
+        keep = Math.min(keep, tr.event);
+        break;
+      }
+      if (!sample) return { events: null, offsets };
+      out[tr.event] = moved(events[tr.event], sample, Math.max(t, sample.a));
+      offsets.push(
+        tr.firstFrame === null ? null : sample.frame - tr.firstFrame,
+      );
+    }
+    const kept = out.slice(0, keep);
+    // If the kept log already ends cleared (in a pause), stopping there
+    // changes nothing visible and is not a separate change.
+    const end = stop && kept.at(-1)?.id !== stop.id ? [stop] : [];
+    return { events: [...kept, ...end], offsets };
+  };
+  const early = shifted(-0.05);
+  const later = shifted(0.05);
+  const plus = run('shifted +50 ms', ['late', 'systematic'], later.events);
+  if (
+    plus.status === 'accepted' &&
+    !later.offsets.some((o) => (o ?? 0) > maxFramesLate)
+  )
+    plus.status = 'non-discriminating';
+  if (plus.status === 'not constructible') plus.status = 'non-discriminating';
+  plus.offsets = later.offsets;
+  const minus = run('shifted −50 ms', ['premature'], early.events);
+  minus.offsets = early.offsets;
+  return [
+    run('premature: one frame before f*', ['premature'], premature),
+    run('late: committed at f* + 2', ['late'], late),
+    run('systematic: every change one frame later', ['systematic'], systematic),
+    run('missing: a note change dropped', ['missing'], missing),
+    run('persistent: a clearing dropped', ['persistent'], persistent),
+    minus,
+    plus,
+  ];
+}
