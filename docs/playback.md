@@ -267,6 +267,36 @@ but it never focuses or selects.
   and resumes when it is visible again. Division-pause silences do not reset
   this. The pinned controls are not subtracted from this check, because they
   can appear over a note that was revealed before they pinned.
+- **Manual scrolling takes precedence** (issue #156, AF6). The geometry rule
+  alone loses a race: a browser may apply a wheel scroll asynchronously
+  (Firefox), so a reveal decided just after the input can still see the old
+  position and pull the page back. The follow hook therefore also listens,
+  at the window's bubble phase, for input that announces a manual scroll
+  (`manual-scroll-input.ts`):
+  - counted, when trusted and not `defaultPrevented`: a wheel or trackpad
+    scroll (any vertical delta; a horizontal-only delta, including
+    Shift + wheel, only where the page or an element under the pointer can
+    scroll horizontally), not with Ctrl (zoom, trackpad pinch); a one-finger
+    `touchmove`; and PageUp, PageDown, Home, End, Space and the arrows
+    without Ctrl, Meta or Alt and outside text composition, unless the
+    target consumes them (text entry, other form controls, ARIA widgets,
+    and Space on a button, summary or link). Editor keys that act call
+    `preventDefault` and never count;
+  - not counted: programmatic scrolling, script-dispatched events, clicks,
+    `touchstart` and taps, pinch. Input that has no event to classify
+    (scrollbar dragging, find in page) keeps the geometry rule only.
+
+  The most recent counted input is held until the next reveal decision,
+  which takes it: if it is no older than `manualScrollEligibilityMs`
+  (250 ms, a heuristic from the issue #156 evidence, not a proven bound),
+  that decision skips its reveal and keeps the previous note as the
+  visibility reference; the next decision then pauses following if the
+  reader scrolled that note away, and resumes it if not. With no previous
+  note (a playback's first), the skipped note becomes the reference. An
+  older input is discarded without effect, an input counts only in the
+  playback it was made in (Stop and Play discard it), and there is no
+  timer and no deferred reveal.
+
 - **Behaviour:** reveals are instant, so there is no animation for
   reduced-motion preferences to affect. A note already inside the usable
   area causes no scroll. A note within 8px of an edge, or under pinned
