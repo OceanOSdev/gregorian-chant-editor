@@ -13,11 +13,18 @@ The `note-modifiers` and `note-shapes` drivers were retired in M2.12A, and
 `vertical-episemata` and `vertical-episemata-context` in M2.12B, and
 `b-accidentals` and `b-accidentals-acceptance` in M2.13, and
 `neume-ledger-lines` in M2.14A, and `dynamic-vertical-layout` in M2.14B.
+M2.17 retired the last two drivers, `audio-playback/browser-check.mjs` and
+`audio-playback/follow-along-check.mjs`, together with the runner itself
+([plan](../plans/playwright-m2-17-runner-retirement.md)). No standalone
+browser driver remains; Playwright (`npm run test:e2e`) is the single
+browser-test runner. The text below is the historical inventory.
 
-A human-readable inventory, not a runner manifest. The executable list is the
-[runner manifest](runner/manifest.mjs); run drivers with
-`npm run verify:browser` ([runner guide](runner/README.md)), which also holds
-the Maintenance B results. The table below keeps its dated Maintenance A
+A human-readable inventory, not a runner manifest. The executable list was
+the runner manifest
+([`manifest.mjs` at `3aee339`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/runner/manifest.mjs));
+drivers ran through `npm run verify:browser` until M2.17
+([runner guide](runner/README.md), which also holds the Maintenance B
+results). The table below keeps its dated Maintenance A
 "latest known" results; Maintenance B normalized the endpoints it lists:
 every routine Chromium driver now honours `CHANT_CHROMIUM_URL` (default 9230)
 and `mid-score-clefs` (retired in M2.11B) honoured `CHANT_EDITOR_URL`
@@ -36,12 +43,17 @@ browser because they navigate and resize one shared tab. Screenshots and logs
 go to fresh system temporary directories. **CDP** drivers need Chromium with
 `--remote-debugging-port`; **BiDi** means Firefox is additionally supported
 through `CHANT_FIREFOX_URL=ws://127.0.0.1:<port>/session`. **Dev fixture**
-drivers load `placement/browser-fixture.html` from Vite (`npm run dev`) and
+drivers loaded the dev fixture (now
+[`tests/e2e/fixtures/browser-fixture.html`](../../tests/e2e/fixtures/browser-fixture.html))
+from Vite (`npm run dev`) and
 take `CHANT_EDITOR_URL` where noted; **preview** drivers load the built app
 from `vite preview` and take `CHANT_PREVIEW_URL` (and `CHANT_CHROMIUM_URL` for
 a non-default DevTools endpoint).
 
 ### Current runnable regression drivers
+
+None since M2.17. The last two rows, kept as historical records, were
+retired then; see [Drivers retired to Playwright](#drivers-retired-to-playwright).
 
 | Driver                                                                                   | Browsers  | Server and endpoints                                 | Latest known result                                                                 |
 | ---------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -80,7 +92,9 @@ Committed evidence and records were not changed.
 - **Not tools:** `word-composition/corpus.ts`, `et-lux.ts`, `auditione.ts`,
   `inspect-corpus.ts`, `assert-rendered-corpus.ts` and
   `intra-syllable-grouping/fixtures.ts` are imported by Vitest and stay.
-  `placement/browser-fixture.html` is the Playwright dev fixture.
+  The Playwright dev fixture moved from `placement/browser-fixture.html` to
+  [`tests/e2e/fixtures/browser-fixture.html`](../../tests/e2e/fixtures/browser-fixture.html)
+  in M2.17.
 
 ### Reference provenance generators
 
@@ -135,6 +149,8 @@ once the owner accepts its Playwright crosswalk. Its record and evidence stay.
 | `b-accidentals/acceptance-browser-check.mjs`    | M2.13   | `tests/e2e/b-accidentals-acceptance.spec.ts` (with `helpers/lyrics.ts`, `palette.ts`, `preview-document.ts`, `score.ts`); see the [migration record](b-accidentals/README.md#playwright-migration-m213)                                                                                                                                                                                                                    |
 | `neume-ledger-lines/browser-check.mjs`          | M2.14A  | `tests/e2e/neume-ledger-lines.spec.ts` (with `helpers/palette.ts`, `preview-document.ts`, `score.ts`, `clefs.ts`); its extreme-pitch containment test (NL9) is reused by M2.14B; see the [migration record](neume-ledger-lines/README.md#playwright-migration-m214a), which also holds the results and negative controls                                                                                                   |
 | `dynamic-vertical-layout/browser-check.mjs`     | M2.14B  | `tests/e2e/dynamic-vertical-layout.spec.ts` (with `helpers/palette.ts`, `preview-document.ts`, `score.ts`, `clefs.ts`, `lyrics.ts`); reuses `neume-ledger-lines.spec.ts` NL9 for extreme-pitch ledger containment; see the [migration record](dynamic-vertical-layout/README.md#playwright-migration-m214b), which also holds the results, negative controls and the Firefox scroll-workaround and issue #139 distinctions |
+| `audio-playback/browser-check.mjs`              | M2.17   | `tests/e2e/audio-playback.spec.ts` (with `helpers/audio.ts`; AP1–AP8); crosswalk accepted in M2.15A; see the [M2.15A crosswalk](audio-playback/README.md#playwright-migration-m215a) and the [M2.17 record](audio-playback/README.md#m217-runner-retirement)                                                                                                                                                               |
+| `audio-playback/follow-along-check.mjs`         | M2.17   | `tests/e2e/audio-follow-along.spec.ts` (with `helpers/audio.ts`; AF1–AF16), with `playback-pinning.spec.ts` and `follow-manual-scroll.spec.ts` (issue #156); crosswalk accepted in M2.15B; see the [M2.15B crosswalk](audio-playback/README.md#playwright-migration-m215b) and the [M2.17 record](audio-playback/README.md#m217-runner-retirement)                                                                         |
 
 ### Historical drivers (deleted in M2.16)
 
@@ -145,7 +161,8 @@ READMEs keep the recorded scenarios and results, and `git show
 140a29e:docs/verification/<folder>/browser-check.mjs` recovers them. Current
 lyric and placement coverage is in Playwright (see the
 [audit](../plans/playwright-m2-diagnostic-audit.md#historical-drivers)).
-`placement/browser-fixture.html` is unaffected.
+`placement/browser-fixture.html` was unaffected (M2.17 later moved it to
+`tests/e2e/fixtures/`).
 
 Their status before deletion, unchanged:
 

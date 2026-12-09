@@ -3,6 +3,12 @@
 The [playback guide](../../playback.md) owns the contract. This record covers
 what automated checks prove, what they cannot prove, and the dated results.
 
+**M2.17 (2026-12-09):** both legacy drivers, `browser-check.mjs` and
+`follow-along-check.mjs`, were deleted with the custom runner and its
+`audio-playback` smoke preset; Playwright's `audio-playback.spec.ts` and
+`audio-follow-along.spec.ts` replace them. Mentions of the drivers below are
+historical; see [M2.17 runner retirement](#m217-runner-retirement).
+
 ## Automated checks
 
 Vitest (no browser, no audio device):
@@ -292,8 +298,9 @@ Pending, in Chromium and Firefox:
 
 ## Playwright migration (M2.15A)
 
-Status: **crosswalk accepted; driver kept.** The owner approved this
-crosswalk, the spec and the shared Web Audio instrumentation at `22a4093`.
+Status: **crosswalk accepted; driver retired in M2.17** (until M2.17:
+"driver kept"; see [M2.17 runner retirement](#m217-runner-retirement)). The
+owner approved this crosswalk, the spec and the shared Web Audio instrumentation at `22a4093`.
 M2.15 is split into M2.15A (this driver, `browser-check.mjs`, Basic Audio
 Playback) and M2.15B (`follow-along-check.mjs`: selection, speed and
 follow-along). Both legacy scripts, their runner manifest entries and the
@@ -539,7 +546,9 @@ None found.
 
 ## Playwright migration (M2.15B)
 
-Status: **crosswalk accepted; driver kept.** The owner accepted AF1–AF16,
+Status: **crosswalk accepted; driver retired in M2.17** (until M2.17:
+"driver kept"; see [M2.17 runner retirement](#m217-runner-retirement)). The
+owner accepted AF1–AF16,
 this crosswalk and the [AP1 clock-read correction](#ap1s-clock-read-corrected-in-m215b)
 at `7c4c2e3`. AF6's single unreproduced Firefox failure stays documented
 [below](#unreproduced-af6-in-firefox-once) as a nonblocking risk; its
@@ -918,7 +927,8 @@ None found.
 
 ## Pinned controls with batched observer entries (issue #156)
 
-Status: **fixed; awaiting review.** This is the AF9 part of
+Status: **fixed; merged in PR #157 (`7b8a2dc`).** (This line read "awaiting
+review" until M2.17 updated it.) This is the AF9 part of
 [issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
 The other intermittent audio failures (AF1, AF2, AF6) are not addressed here.
 
@@ -1002,7 +1012,8 @@ the issue #156 evidence.
 
 ## Frame-relative cue timing (issue #156)
 
-Status: **awaiting review.** This is the AF1–AF3 and AF5–AF8 part of
+Status: **merged in PR #158 (`2d3f4bb`).** (This line read "awaiting review"
+until M2.17 updated it.) This is the AF1–AF3 and AF5–AF8 part of
 [issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
 It changes tests, test helpers and this record only; no production
 behaviour changed.
@@ -1298,7 +1309,8 @@ AF5–AF8, Firefox, `--repeat-each=40`, load (the AF6 reproduction):
 
 ## Manual scroll precedence (issue #156, AF6)
 
-Status: **awaiting review.** This is the AF6 part of
+Status: **merged in PR #159 (`3aee339`).** (This line read "awaiting review"
+until M2.17 updated it.) This is the AF6 part of
 [issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
 The contract is in [playback](../../playback.md#follow-scrolling).
 
@@ -1394,3 +1406,34 @@ the pre-wheel `scrollY`, the condition that produced the residual.
 - Scrollbar dragging, find in page and other scrolls with no classifiable
   input keep the geometry rule only.
 - Native touch is verified in Chromium only.
+
+## M2.17 runner retirement
+
+Status: **retired** (2026-12-09,
+[M2.17 plan](../../plans/playwright-m2-17-runner-retirement.md)). M2.17
+deleted `browser-check.mjs` and `follow-along-check.mjs`, their runner
+manifest entries and the legacy `audio-playback` smoke preset, together with
+the custom runner, on the crosswalks accepted in
+[M2.15A](#playwright-migration-m215a) and
+[M2.15B](#playwright-migration-m215b). The hosted `@smoke` selection is
+unchanged and still does not exercise audio; that disposition is intentional.
+The last revision with the drivers is `3aee339`:
+[`browser-check.mjs`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/audio-playback/browser-check.mjs)
+and
+[`follow-along-check.mjs`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/audio-playback/follow-along-check.mjs);
+`git show 3aee339:docs/verification/audio-playback/<file>` recovers them.
+Everything else in this folder stays, including
+[`cue-coverage.mjs`](cue-coverage.mjs), the report checker for repeat runs
+([coverage](#coverage)).
+
+The base moved from `987de64` (the plan's merge) to `3aee339` by owner decision,
+after the issue #156 work merged: PR #157 (AF9, `7b8a2dc`), PR #158
+(frame-relative cue timing, `2d3f4bb`) and PR #159 (manual scroll precedence,
+`3aee339`). Those PRs added `tests/e2e/playback-pinning.spec.ts` and
+`tests/e2e/follow-manual-scroll.spec.ts`; they run in the full suite, not in
+the audio repeat matrix. The baseline audio matrix is the owner-accepted
+combined-stabilization run at `3aee339` (480/480, with a passing coverage
+audit), reused rather than repeated. Issue #156 was closed after that
+acceptance. The final matrix and its coverage audit on the M2.17 revision are
+recorded in the [M2 plan](../../plans/playwright-m2-migration.md) and the
+pull request.

@@ -41,10 +41,12 @@ Roadmap items are non-binding, have no promised order or date, and may change.
 - There is no GABC import/export or other interchange adapter.
 - There is no backend.
 - Vitest runs pure TypeScript tests without a DOM or React component-test
-  environment. Separate standalone drivers exercise the real editor in Chromium
-  (CDP) and Firefox (BiDi), including native input, DOM/ARIA, geometry and
-  responsive checks; these drivers are outside Vitest and hosted CI. See the
-  [testing guide](testing.md) and [Stage 4D evidence](verification/stage-4d/README.md).
+  environment. Playwright end-to-end specs (`npm run test:e2e`) exercise the
+  real editor in Chromium and Firefox, including native input, DOM/ARIA,
+  geometry and responsive checks; they replaced the standalone drivers, whose
+  runner was retired in M2.17. Hosted CI runs only their non-required smoke
+  selection. See the [testing guide](testing.md) and
+  [Stage 4D evidence](verification/stage-4d/README.md) (historical).
   Headless automation is distinct from foreground manual keyboard/zoom/IME
   testing and spoken screen-reader verification. The owner reported successful
   non-screen-reader manual workflows without itemized scenarios/environment;

@@ -130,20 +130,21 @@ Match verification effort to the change; the [testing guide](testing.md)
 owns the commands.
 
 1. **Focused implementation checks** while iterating: the narrowest relevant
-   unit tests and targeted browser drivers
-   (`npm run verify:browser -- --driver <id>`).
+   unit tests and targeted Playwright specs
+   (`npm run test:e2e -- <spec>`).
 2. **Substantive completion:** the standard gate (`format:check`, `lint`,
-   `test`, `build`, `git diff --check`) plus the browser drivers affected by
+   `test`, `build`, `git diff --check`) plus the Playwright specs affected by
    the change, in each affected browser.
 3. **Comprehensive regression** only when warranted (broad interaction,
-   layout, persistence or infrastructure changes, or owner request):
-   `npm run verify:browser -- --preset full --browser both`.
+   layout, persistence or infrastructure changes, or owner request): the
+   full Playwright suite in both browsers (`npm run test:e2e`).
 4. **Documentation-only closeout:** formatting and link checks; do not repeat
    browser runs.
 
-Use the [browser verification runner](verification/runner/README.md) instead
-of manually starting servers, browsers and profiles. Report concise results
-(outcomes, timings, run directory) and inspect logs only for failures. Do not
+Let Playwright start the servers and browsers (its `webServer` and
+projects; see the [testing guide](testing.md#playwright-end-to-end-tests-m1-pilot))
+instead of starting them manually. Report concise results (outcomes, timings,
+report or trace location) and inspect logs only for failures. Do not
 repeat an expensive run whose evidence still applies; state which revision it
 covered. Use Git commits as checkpoints for major approved stages such as research/design,
 implementation, and integrated acceptance. At a checkpoint, record the revision,

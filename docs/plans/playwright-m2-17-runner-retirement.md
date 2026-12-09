@@ -3,8 +3,12 @@
 Branch: `docs/playwright-m2-17-runner-retirement` (this plan only)
 Target: `master` (investigation baseline `8654dd7`, the M2.16 merge; the
 implementation base is a later revision, see [Implementation base](#implementation-base))
-Status: **Direction approved; awaiting review of this plan.** No file is
-deleted, moved or changed for M2.17 before this plan is approved. Parent plan:
+Status: **Approved; implemented on `chore/playwright-m2-17-runner-retirement`
+from B = `3aee339`, awaiting independent review.** (Until the plan was approved:
+"Direction approved; awaiting review of this plan. No file is deleted, moved
+or changed for M2.17 before this plan is approved.") V3 step 1 was amended by
+owner decision during implementation; see
+[V3 shutdown amendment](#v3-shutdown-amendment-owner-decision-2026-12-09). Parent plan:
 [M2 migration, M2.17](playwright-m2-migration.md#m217-runner-removal-and-relocation).
 Handoff: [what M2.17 will need](playwright-m2-diagnostic-audit.md#what-m217-will-need-afterwards)
 from the M2.16 audit.
@@ -356,6 +360,49 @@ directory:
    `reuseExistingServer: false` check, recorded separately from the
    launcher's.
 
+#### V3 shutdown amendment (owner decision 2026-12-09)
+
+The criterion "the launcher exits 0" in step 1 is kept above as originally
+approved, and it is **superseded** by the following.
+
+**Finding.** V3 on B (the original, untrimmed launcher at
+`docs/verification/runner/vite-server.mjs`) failed step 1 in both modes:
+after SIGTERM the launcher exited with status **143**, not 0. Every other V3
+check passed (startup, HTTP 200, port release and relisten, occupied-port
+rejection with the sentinel undisturbed, no orphans, Playwright
+integration). Implementation stopped and the mismatch was reported.
+
+**Cause.** Vite 8.1.5 (the version locked at `8654dd7` and at B) registers
+its own `process.once('SIGTERM')` listener when a dev or preview server is
+created (`setupSIGTERMListener` in `vite/dist/node/chunks/node.js`), before
+the launcher registers its handler. Vite's handler closes the server and
+calls `process.exit()` with `process.exitCode ??= 128 + 15`, so the process
+exits voluntarily with 143 before the launcher's `process.exit(0)` runs. The
+criterion assumed behaviour the original launcher never had; Playwright's
+`gracefulShutdown` accepts it.
+
+**Owner decision (option 1, explicitly approved 2026-12-09).** After a
+successful start on an available explicit port and a successful HTTP
+response, SIGTERM must lead to all of:
+
+- the launcher handles SIGTERM and exits voluntarily within the bounded
+  shutdown period;
+- its numeric exit status is 0 or 143;
+- it was not terminated directly by a signal (Node's child-process `exit`
+  event reports a numeric `code` and `signal` null, as opposed to code null
+  and signal `SIGTERM`);
+- the server closes and releases the port, and the port accepts a new
+  listener;
+- no associated launcher or Vite process remains.
+
+The relocated and trimmed launchers must exit exactly as the original does
+(voluntary 143 in both modes); a difference is a stop condition. Handler
+order is not changed, Vite's exit status is not overridden and shutdown is
+not redesigned. The original V3 evidence on B is accepted under this
+criterion without a rerun: dev exited with code 143, signal null, in 28 ms;
+preview with code 143, signal null, in 10 ms; both ports accepted a new
+listener and no process remained.
+
 ### V4. Final behavioural verification on T
 
 On T, after relocation, trimming, retirement and the documentation update.
@@ -434,9 +481,11 @@ On H (which is T when there is no evidence commit):
       48/48 and the baseline repeat matrix.
 - [ ] The relocation commit is a pure rename plus consumer paths; V2 passes.
 - [ ] The trimmed launcher passes V3 in both modes: startup on an available
-      explicit port, rejection of an occupied one with the occupant
-      undisturbed, and no orphan processes; recorded at base, after
-      relocation and after trimming.
+      explicit port, voluntary shutdown on SIGTERM under the
+      [amended criterion](#v3-shutdown-amendment-owner-decision-2026-12-09)
+      with the same exit status as the original, rejection of an occupied
+      one with the occupant undisturbed, and no orphan processes; recorded at
+      base, after relocation and after trimming.
 - [ ] Both audio drivers, the manifest, the `smoke` preset, the runner
       modules and tests, the two npm scripts and the `.verification-runs/`
       ignore entries are removed; `docs/verification/runner/` holds only the

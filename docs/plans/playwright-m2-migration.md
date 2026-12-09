@@ -14,7 +14,8 @@ real-browser editor workflows in Chromium and Firefox. Its
 [verification record](../verification/playwright-m1/README.md) ported a subset
 of two drivers and retired none. Routine browser coverage still lives in 31
 standalone drivers registered in
-[`docs/verification/runner/manifest.mjs`](../verification/runner/manifest.mjs)
+[`docs/verification/runner/manifest.mjs`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/runner/manifest.mjs)
+(retired in M2.17; permanent link to `3aee339`)
 (about 24,400 lines). Each driver implements its own CDP/BiDi transport, input
 synthesis, waiting and assertions. The custom runner launches them.
 
@@ -494,6 +495,43 @@ awaiting owner review. The owner has decided that the runner README stays in
 place as an archival record instead of moving its results into
 `testing-history.md` (a deviation from the list above), and that no new ADR
 is needed. Nothing is deleted or relocated before the plan is approved.
+
+**Outcome (implemented 2026-12-09, awaiting independent review).** From
+B = `3aee339` (moved from `987de64` by owner decision after PRs #157, #158 and
+#159 merged the issue #156 work), M2.17:
+
+- relocated the launcher to `tests/e2e/support/vite-server.mjs` and the dev
+  fixture to `tests/e2e/fixtures/browser-fixture.html` as pure renames, then
+  trimmed the launcher (no dynamic port, no retry, no ready line; `--port`
+  required for dev and preview);
+- deleted both legacy audio drivers, the manifest and its `smoke` preset,
+  the runner modules and tests, the `verify:browser` and `test:verify-runner`
+  scripts and the `.verification-runs/` ignore entries; the runner README
+  stays as an archival record;
+- updated the testing guide, AI workflow tiers, `AGENTS.md`, the
+  verification index and the audio and placement records.
+
+Recorded decisions:
+
+- **Smoke disposition.** The legacy `audio-playback` smoke preset is retired
+  without a replacement; the hosted `@smoke` selection is unchanged and still
+  does not exercise audio. Audio is covered by the full suite and the repeat
+  matrix.
+- **Decision-1 deviation.** The runner README stays in place as an archival
+  record; its Maintenance B and C results are not moved into
+  `testing-history.md` (see the
+  [M2.17 plan](playwright-m2-17-runner-retirement.md#owner-decisions)).
+- **No ADR.** Playwright as the single browser-test runner is test tooling,
+  owned by the testing guide and this plan; the ADRs record product
+  architecture.
+- **V3 shutdown amendment.** The launcher exits with 143 on SIGTERM (Vite's
+  own handler), not 0; the owner amended the criterion
+  ([record](playwright-m2-17-runner-retirement.md#v3-shutdown-amendment-owner-decision-2026-12-09)).
+
+The baseline audio matrix reuses the accepted combined-stabilization run at
+`3aee339`. The final matrix, cue-coverage audit and suite totals are recorded in
+the pull request and in the M2.17 evidence below when available. Overall M2
+closeout is separate and not begun.
 
 ## Acceptance criteria (M2 as a whole)
 

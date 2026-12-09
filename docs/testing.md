@@ -21,7 +21,8 @@ Two separate runners own two kinds of test:
   their source modules (`*.test.ts`). It has no DOM test environment,
   component testing library or coverage requirement.
 - **Playwright Test** (`npm run test:e2e`) runs real-browser end-to-end
-  workflows under `tests/e2e/` (`*.spec.ts`). It is an M1 pilot; see
+  workflows under `tests/e2e/` (`*.spec.ts`). Since M2.17 it is the only
+  browser-test runner; see
   [Playwright end-to-end tests](#playwright-end-to-end-tests-m1-pilot).
 
 `vite.config.ts` excludes `tests/e2e/**` from Vitest, so `npm test` never
@@ -65,7 +66,7 @@ Assertions should cover more than final values when identity matters:
 
 The Vitest suite covers pure accessibility descriptions and interaction
 decisions. It does not execute actual React or browser behavior; the
-standalone browser drivers and the Playwright pilot do, headlessly.
+Playwright end-to-end suite does, headlessly.
 
 Manually verify important changes involving:
 
@@ -341,24 +342,26 @@ These scripts remain separate from Vitest and CI.
 
 ## Browser verification runner
 
-`npm run verify:browser` runs the routine standalone drivers against isolated,
-runner-owned Vite servers and headless browsers (default: Chromium smoke at
-concurrency 2; `--preset full --browser both` for a final regression run).
-`npm run test:verify-runner` runs its Node tests without a browser. Commands,
-selection, isolation, outputs and results are in the
-[runner guide](verification/runner/README.md). The runner is local only; the
-standard gate above is unchanged. Individual drivers remain runnable
-standalone with their documented default endpoints.
+Retired in M2.17. The custom browser verification runner
+(`npm run verify:browser`, `npm run test:verify-runner`), its manifest and
+`smoke` preset and its last two drivers (the audio drivers) were removed;
+Playwright is the single browser-test runner. Its launcher and the dev
+fixture page moved to `tests/e2e/` (see
+[Servers, isolation and output](#servers-isolation-and-output)). The
+[runner guide](verification/runner/README.md) remains as an archival record
+with recovery commands. The non-routine scripts under
+[`scripts/verification/`](../scripts/verification/README.md) are manual
+tools, not tests.
 
 ## Playwright end-to-end tests (M1 pilot)
 
-Playwright Test is being evaluated beside, not instead of, the standalone
-drivers and the runner above; all of them stay in use. Results, the
-scenario-by-scenario crosswalk to the legacy drivers and known differences are
-in the [M1 verification record](verification/playwright-m1/README.md).
+Playwright Test began as the M1 pilot beside the standalone drivers and the
+runner; M2 migrated every driver, and M2.17 retired the runner. The M1
+results, crosswalk and known differences are in the
+[M1 verification record](verification/playwright-m1/README.md).
 
-The [M2 plan](plans/playwright-m2-migration.md) migrates the remaining drivers
-one group at a time. Each migration adds a "Playwright migration" crosswalk to
+The [M2 plan](plans/playwright-m2-migration.md) migrated the drivers one
+group at a time. Each migration adds a "Playwright migration" crosswalk to
 the driver's own verification record. A driver is retired only after the
 owner accepts that crosswalk. M2.1 retired the divisions driver; see the
 [divisions record](verification/divisions/README.md#playwright-migration-m21).
@@ -471,20 +474,22 @@ each cue change. Each execution attaches a `cue-coverage` annotation;
 [`cue-coverage.mjs`](verification/audio-playback/cue-coverage.mjs) checks a
 repeat run's JSON report for per-transition coverage
 ([record](verification/audio-playback/README.md#frame-relative-cue-timing-issue-156)).
-The legacy runner intentionally keeps `audio-playback` and
-`audio-follow-along` (4 runnable pairs) and the `audio-playback` smoke
-preset. M2.16 audited the non-routine diagnostic scripts
+M2.16 audited the non-routine diagnostic scripts
 ([audit](plans/playwright-m2-diagnostic-audit.md)): it relocated the geometry
 comparison to [`scripts/verification/`](../scripts/verification/README.md),
 deleted 22 superseded scripts and kept five reference generators in place
 ([index](verification/README.md#reference-provenance-generators)). None of
-them is a routine or CI check. M2.17 then removes
-both audio scripts with the runner itself (see the
+them is a routine or CI check. M2.17 removed both audio drivers with the
+runner itself, on the accepted M2.15A and M2.15B crosswalks, and moved the
+launcher and the dev fixture into `tests/e2e/` (see the
+[M2.17 plan](plans/playwright-m2-17-runner-retirement.md), the
 [M2 plan](plans/playwright-m2-migration.md#milestones) and the
-[audio record](verification/audio-playback/README.md#playwright-migration-m215a)).
-After M2.6 the legacy runner's `smoke` preset has no Firefox dev-fixture job:
-cross-browser interaction smoke coverage is the hosted
-[`@smoke` selection](#e2e-smoke-playwright), and the runner stays until M2.17.
+[audio record](verification/audio-playback/README.md#m217-runner-retirement)).
+The legacy `audio-playback` smoke preset was intentionally retired with it;
+hosted E2E smoke still does not exercise audio.
+After M2.6 the legacy runner's `smoke` preset had no Firefox dev-fixture
+job: cross-browser interaction smoke coverage is the hosted
+[`@smoke` selection](#e2e-smoke-playwright). The runner was retired in M2.17.
 M2.4 investigated the issue #123 driver failures with focused specs
 (`extended-scandicus-climacus`, `word-composition`, `note-modifiers`); see the
 [investigation record](verification/issue-123/README.md). M2.8 absorbed the
@@ -535,8 +540,11 @@ in the full port.
   `Storage.prototype.setItem`, a corrupt cache) are controlled setup through
   `page.evaluate`; say so in a comment. Synthetic events stand in for user
   input only when no native path exists, and the test name says so (for
-  example the `isComposing` guard check). Real IME composition uses Chromium's
-  CDP input-method commands through `CDPSession`, and only in Chromium.
+  example the `isComposing` guard check). `CDPSession` is used only where
+  Playwright has no native path, and only in Chromium: real IME composition
+  (input-method commands), page-scale pinch zoom
+  (`Emulation.setPageScaleFactor`) and native touch input for follow
+  scrolling (`Input.dispatchTouchEvent`).
 
 ### Setup
 
@@ -547,10 +555,8 @@ npx playwright install chromium firefox
 
 Playwright downloads its own Chromium and **patched Playwright Firefox**
 (Juggler protocol) into `~/.cache/ms-playwright`, pinned to the exact
-`@playwright/test` version in `package.json`. These are not the installed
-Chromium/Firefox that `npm run verify:browser` discovers on `PATH` (Firefox
-there is driven through WebDriver BiDi), so a result in one does not stand in
-for the other. On a Linux machine missing shared libraries, install them with
+`@playwright/test` version in `package.json`, not any Chromium or Firefox
+installed on `PATH`. On a Linux machine missing shared libraries, install them with
 `sudo npx playwright install-deps chromium firefox` (or `install --with-deps`).
 
 ### Commands
@@ -569,12 +575,15 @@ npx playwright show-trace <trace.zip>             # failure trace
 ### Servers, isolation and output
 
 Playwright's `webServer` starts two servers for every invocation through the
-runner's existing [`vite-server.mjs`](verification/runner/vite-server.mjs)
-launcher (the repository's own `vite.config.ts`, loopback, strict port):
+[`tests/e2e/support/vite-server.mjs`](../tests/e2e/support/vite-server.mjs)
+launcher (the repository's own `vite.config.ts`, loopback, the given port,
+strict: an occupied port fails the start instead of being retried; moved from
+`docs/verification/runner/` and trimmed in M2.17):
 
 - the Vite **dev** server at `http://127.0.0.1:5180` with a private dependency
   cache, for the development-only
-  `docs/verification/placement/browser-fixture.html` fixture;
+  [`tests/e2e/fixtures/browser-fixture.html`](../tests/e2e/fixtures/browser-fixture.html)
+  fixture (moved from `docs/verification/placement/` in M2.17);
 - a fresh `vite build` into `.playwright/preview-dist/` served by
   **`vite preview`** at `http://127.0.0.1:4180`, so preview specs exercise
   built assets, never the dev server or `dist/`.
@@ -592,10 +601,11 @@ committed.
 
 The specs replace the drivers retired in M2.1, M2.2, M2.5, M2.6, M2.7, M2.8,
 M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B, M2.13, M2.14A and
-M2.14B.
+M2.14B, and the audio drivers (M2.15A and M2.15B crosswalks; removed in
+M2.17).
 Playwright is not part of the standard local gate. Hosted CI runs only the
-non-required [`@smoke` selection](#e2e-smoke-playwright). Like the drivers,
-it is headless: it does not establish foreground window focus, OS zoom, native
+non-required [`@smoke` selection](#e2e-smoke-playwright). Like the retired
+drivers, it is headless: it does not establish foreground window focus, OS zoom, native
 popups such as the select list, an OS IME (Chromium's input-method
 composition is exercised through CDP) or spoken screen-reader output. WebKit,
 visual snapshots and the full suite in hosted CI are later milestones.
@@ -610,7 +620,7 @@ and consult the owning record for feature-specific assertions and manual checks.
 - [Persistent placement](verification/testing-history.md#persistent-graphical-placement-regressions), [lyrics and word composition](verification/testing-history.md#anchored-lyric-regression-coverage), and [clefs and custodes](verification/testing-history.md#stage-6b-explicit-clefs-and-custodes).
 - [Persistence, note modifiers and authored note forms](verification/testing-history.md#local-persistence-verification-stage-7a), [episemata and accidentals](verification/testing-history.md#authored-vertical-episemata-stage-8c), and [repeated and extended neumes](verification/testing-history.md#repeated-note-neumes-stage-9a).
 - [Stage 9C intra-syllable grouping](verification/intra-syllable-grouping/README.md), including checkpoint-specific evidence and acceptance status.
-- [Browser verification runner](verification/runner/README.md) for commands, selection, isolation and outputs; [verification index](verification/README.md) for evidence policy.
+- [Browser verification runner](verification/runner/README.md) (archival since M2.17) for its historical Maintenance B and C results; [verification index](verification/README.md) for evidence policy.
 
 - Neume palette A: [repeated-note neumes](verification/repeated-note-neumes/README.md),
   [Pes subpunctis](verification/pes-subpunctis/README.md) and
@@ -797,8 +807,8 @@ and consult the owning record for feature-specific assertions and manual checks.
   selection, rebasing, speed, sounding-note lookup), `sounding-note.test.ts`
   `follow-sounding-note.test.ts` and `manual-scroll-input.test.ts`;
   `tests/e2e/audio-playback.spec.ts`, `tests/e2e/audio-follow-along.spec.ts`
-  and `tests/e2e/follow-manual-scroll.spec.ts`; runner drivers `audio-playback` and
-  `audio-follow-along` (kept until M2.17). Automated checks never prove what is heard or that
+  and `tests/e2e/follow-manual-scroll.spec.ts`; the legacy drivers
+  `audio-playback` and `audio-follow-along` were retired in M2.17. Automated checks never prove what is heard or that
   the cue looks in sync; record actual listening separately.
 - Pointer activation (issue #121): `pointer-activation-hold.test.ts`
   (settle ordering, interruption signals, secondary buttons, stale click
