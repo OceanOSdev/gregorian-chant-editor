@@ -87,7 +87,7 @@ with a merge commit.
 | Verification record | [`docs/verification/playwright-m1/README.md`](../verification/playwright-m1/README.md) (crosswalk, results) |
 
 The resulting contracts are owned by the
-[testing guide](../testing.md#playwright-end-to-end-tests-m1-pilot).
+[testing guide](../testing.md#playwright-end-to-end-tests).
 
 ### Outstanding, not resolved by M1
 

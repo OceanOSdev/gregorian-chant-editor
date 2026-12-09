@@ -519,7 +519,7 @@ reuses `dev-fixture.ts`, `score.ts`, `preview-document.ts` and `lyrics.ts`,
 and adds [`tests/e2e/helpers/clefs.ts`](../../../tests/e2e/helpers/clefs.ts),
 shared with `clefs.spec.ts`. This section also holds the shared results,
 negative controls and browser findings for both M2.11 drivers; the
-[initial clef record](../clefs/README.md#playwright-migration-m211) holds the
+[initial clef record](../clefs/README.md#playwright-migration-m211a) holds the
 `clefs` crosswalk.
 
 **Input methods.** The driver used CDP or BiDi pointer and key input, but

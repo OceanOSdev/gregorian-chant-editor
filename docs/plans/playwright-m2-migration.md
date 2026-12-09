@@ -2,10 +2,13 @@
 
 Branch: `docs/playwright-m2-plan` (this plan only)
 Target: `master`
-Status: **Approved direction; awaiting review of this revision.** Each
-implementation milestone below gets its own branch from `master` and its own
-PR. This plan records intent and acceptance criteria; PRs and verification
-records hold actual results.
+Status: **Complete; overall closeout recorded in the
+[final outcome](#final-outcome-m2-closeout), taking effect when the owner
+approves and merges the closeout PR.** All milestones M2.1–M2.17 are merged.
+(Until the closeout: "Approved direction; awaiting review of this revision.")
+Each implementation milestone below had its own branch from `master` and its
+own PR. This plan records intent and acceptance criteria; PRs and
+verification records hold actual results.
 
 ## Problem and goal
 
@@ -59,7 +62,7 @@ historical verification records stay under `docs/verification/`.
    M2.13:** the owner dropped automated historical-build testing; see
    [M2.13](#m213-accidentals-and-compatibility).
 6. **Unchanged M1 conventions.** The rules in the
-   [testing guide](../testing.md#playwright-end-to-end-tests-m1-pilot) still
+   [testing guide](../testing.md#playwright-end-to-end-tests) still
    apply:
    - Playwright owns browsers and servers.
    - Specs live in `tests/e2e/<area>.spec.ts`, with shared code only in
@@ -181,7 +184,7 @@ its diff becomes hard to review.
 | M2.17 | Runner removal and relocation      | runner, launcher, fixture                                                     | runner                                  |
 
 Progress: each completed milestone's retirements and crosswalk links are
-listed in the [testing guide](../testing.md#playwright-end-to-end-tests-m1-pilot)
+listed in the [testing guide](../testing.md#playwright-end-to-end-tests)
 and the [verification index](../verification/README.md). M2.9 (Lyrics A)
 retires `continuous-lyrics` and `lyric-move`, both now run in Chromium and
 Firefox, and adds the lyric-entry workflow to hosted smoke (9 per browser).
@@ -496,7 +499,7 @@ place as an archival record instead of moving its results into
 `testing-history.md` (a deviation from the list above), and that no new ADR
 is needed. Nothing is deleted or relocated before the plan is approved.
 
-**Outcome (implemented 2026-12-09, awaiting independent review).** From
+**Outcome (accepted and merged in [PR #160](https://github.com/OceanOSdev/gregorian-chant-editor/pull/160), merge `434a0e0`, 2026-12-09; until then "implemented 2026-12-09, awaiting independent review").** From
 B = `3aee339` (moved from `987de64` by owner decision after PRs #157, #158 and
 #159 merged the issue #156 work), M2.17:
 
@@ -534,38 +537,223 @@ retries and a passing cue-coverage audit, the full suite ran 1218 tests
 (1212 passed, 6 Firefox skips by design), smoke passed 20/20, and the
 launcher lifecycle matched the original at every stage; see the
 [M2.17 verification record](../verification/audio-playback/README.md#m217-verification-2026-12-09).
-Overall M2 closeout is separate and not begun.
+The overall M2 closeout is recorded separately in the
+[final outcome](#final-outcome-m2-closeout).
 
 ## Acceptance criteria (M2 as a whole)
 
-- [ ] M2.1 and M2.2 retire `divisions` and `local-persistence`, with
+- [x] M2.1 and M2.2 retire `divisions` and `local-persistence`, with
       complete crosswalks and same-revision evidence, before M2.4 begins.
-- [ ] A non-required `E2E smoke` CI job runs both browsers on PRs. It
+      Evidence: PR #126 (`5e59ec2`) and PR #128 (`334c712`) merged before
+      PR #130 (M2.4, `222ea05`); same-revision legacy runs in both browsers,
+      repeat runs and a negative control are in the
+      [divisions](../verification/divisions/README.md#playwright-migration-m21)
+      and [local persistence](../verification/local-persistence/README.md#playwright-migration-m22)
+      records. Approved exception: PR #126 merged with the scoped issue #127
+      exception.
+- [x] A non-required `E2E smoke` CI job runs both browsers on PRs. It
       includes neume-palette placement by the end of M2, and its hosted
       results are recorded.
-- [ ] Each #123 failure is classified with evidence. Product regressions
+      Evidence: added in PR #129; no required status checks in branch
+      protection or the ruleset; neume-palette placement (`pes-subpunctis`)
+      since M2.7; ten tests per browser since M2.10B. Hosted record: 60 runs
+      containing the job, all passed (34 `pull_request`, 26 `push`), from
+      run 45145831510 to 48249386600; see the
+      [testing guide](../testing.md#e2e-smoke-playwright). The aggregate
+      record was added at the closeout.
+- [x] Each #123 failure is classified with evidence. Product regressions
       are fixed in separate PRs or tracked with `test.fail()`. No assertion
       is weakened without a cited contract and owner approval.
-- [ ] Every manifest driver is either retired with a crosswalk or
+      Evidence: the [issue #123 record](../verification/issue-123/README.md)
+      (M2.4) classifies two outdated test assumptions and one race in the
+      legacy driver itself; no product regression, so no `fix:` PR or
+      `test.fail()` was needed. The assumptions were dropped with cited
+      contracts in the M2.8 (PR #135), M2.10B (PR #138) and M2.12A (PR #145)
+      crosswalks, accepted by the owner.
+- [x] Every manifest driver is either retired with a crosswalk or
       explicitly deferred by the owner with a reason. Every dropped
       assertion has a written justification.
-- [ ] Specs from single-browser drivers have results in both browsers, and
+      Evidence: all 31 manifest drivers retired with accepted crosswalks
+      ([dispositions](#driver-dispositions)). The closeout audit confirmed
+      that each crosswalk has an acceptance status and removal records; it
+      relied on each milestone's accepted review for the individual
+      justifications rather than re-evaluating every assertion. Approved
+      deviations: the audio drivers were deleted in M2.17, not in their
+      migration PRs (sequencing confirmed at M2.15B); `mid-score-clefs` was
+      retired after its fixes (owner authorization, 2026-12-01); M2.14B
+      dropped the legacy Firefox stale-scroll workaround.
+- [x] Specs from single-browser drivers have results in both browsers, and
       any limits are recorded.
-- [ ] The cross-build checks are analysed and covered, or their retirement
+      Evidence: the Chromium-only `continuous-lyrics`, `lyric-move`,
+      `vowel-alignment` and `clefs` drivers and the Firefox-only
+      `lyric-spacing-selection-cue` driver now run in both browsers (their
+      M2.9, M2.10A and M2.11A records). Recorded limits: no genuine Firefox
+      IME composition, and pinch zoom and native touch in Chromium only (the
+      six Firefox skips; see the
+      [testing guide](../testing.md#playwright-end-to-end-tests)).
+- [x] The cross-build checks are analysed and covered, or their retirement
       is an explicit owner decision.
-- [ ] Each diagnostic script is classified, and kept tools are relocated
+      Evidence: the owner's M2.13 decision (2026-12-01) to drop automated
+      historical-build testing, in the
+      [b-accidentals record](../verification/b-accidentals/README.md#cross-build-compatibility-decision-m213);
+      the current-build half is BA9.
+- [x] Each diagnostic script is classified, and kept tools are relocated
       with usage notes.
-- [ ] The runner is removed only after its precondition holds. No custom
+      Evidence: the [M2.16 audit](playwright-m2-diagnostic-audit.md),
+      accepted at `63cdffd`: 1 relocated to `scripts/verification/` with a
+      README, 22 deleted with recovery notes, 5 retained as reference
+      provenance (the owner's amended third category).
+- [x] The runner is removed only after its precondition holds. No custom
       CDP/BiDi transport infrastructure (hand-written WebSocket clients,
       protocol message plumbing or input synthesis) remains in routine
       coverage. A justified, documented use of Playwright's own protocol
       access, such as a `CDPSession` for IME testing, is acceptable. The
       historical records under `docs/verification/` are intact.
-- [ ] Every PR records actual results of `format:check`, `lint`, `test`,
+      Evidence: the runner was removed in M2.17 after its last two drivers'
+      crosswalks were accepted. No tracked non-Markdown file contains a
+      hand-written protocol transport (closeout scan). `CDPSession` is used
+      only for Chromium IME composition, page-scale pinch zoom and native
+      touch, as documented in the testing guide. No committed evidence file
+      was deleted in M2; deleted scripts have recovery notes. Approved
+      deviation: the runner README stays in place as an archival record
+      (M2.17 decision 1).
+- [x] Every PR records actual results of `format:check`, `lint`, `test`,
       `build`, `git diff --check` and `test:e2e`, plus
       `test:verify-runner` and the relevant legacy drivers while the runner
       exists.
-- [ ] Production code changes only in separately planned `fix:` PRs.
+      Accepted by owner decision with documented historical exceptions; see
+      [criterion 9](#criterion-9-verification-records).
+- [x] Production code changes only in separately planned `fix:` PRs.
+      Evidence: production code under `src/` changed only in the `fix:` PRs
+      #142, #143, #147, #157 and #159, each tied to an issue (#140, #139,
+      #146, #156); migration PRs touched `src/` only for Vitest tests. By
+      owner decision, the issue and PR diagnoses are sufficient planning; a
+      committed plan document was not required.
+
+## Final outcome (M2 closeout)
+
+The owner accepted the closeout audit on 2026-12-09 at `master` `434a0e0`
+(PR #160's merge; post-merge CI run 48249386600 and Pages deployment
+48249386593 passed). The ten criteria above are ticked on that audit, with
+their evidence and deviations recorded beside each. **Overall M2 acceptance
+takes effect when the owner approves and merges the documentation-only
+closeout PR.** Playwright Test is now the only browser-test runner: real
+Chromium and Firefox through `npm run test:e2e`, with a non-required hosted
+`@smoke` selection. Vitest keeps the pure tests.
+
+### Driver dispositions
+
+All 31 drivers in the plan-time manifest (`0ae32be`) were retired to
+Playwright with owner-accepted crosswalks; none was deferred. The
+[verification index](../verification/README.md#drivers-retired-to-playwright)
+links each crosswalk.
+
+| Milestone | PR         | Drivers retired                                                                        |
+| --------- | ---------- | -------------------------------------------------------------------------------------- |
+| M2.1      | #126       | `divisions`                                                                            |
+| M2.2      | #128       | `local-persistence`                                                                    |
+| M2.5      | #132       | `bundled-example`, `editor-toolbar`, `score-focus-reparenting`, `css-zoom-toolbars`    |
+| M2.6      | #133       | `contiguous-selection`, `musical-passage-clipboard`                                    |
+| M2.7      | #134       | `repeated-note-neumes`, `pes-subpunctis`, `compound-directional-neumes`                |
+| M2.8      | #135       | `extended-scandicus-climacus`, `liquescent-notation`                                   |
+| M2.9      | #136       | `continuous-lyrics`, `lyric-move`                                                      |
+| M2.10A    | #137       | `vowel-alignment`, `lyric-spacing`, `lyric-spacing-selection-cue`                      |
+| M2.10B    | #138       | `word-composition`                                                                     |
+| M2.11A    | #141       | `clefs`                                                                                |
+| M2.11B    | #144       | `mid-score-clefs`                                                                      |
+| M2.12A    | #145       | `note-modifiers`, `note-shapes`                                                        |
+| M2.12B    | #148       | `vertical-episemata`, `vertical-episemata-context`                                     |
+| M2.13     | #149       | `b-accidentals`, `b-accidentals-acceptance`                                            |
+| M2.14A    | #150       | `neume-ledger-lines`                                                                   |
+| M2.14B    | #151       | `dynamic-vertical-layout`                                                              |
+| M2.15A/B  | #152, #153 | `audio-playback`, `audio-follow-along` (crosswalks; scripts deleted in M2.17, PR #160) |
+
+Diagnostic scripts (M2.16, PR #154): 1 relocated to
+[`scripts/verification/`](../../scripts/verification/README.md), 22 deleted
+as superseded and 5 retained in place as
+[reference provenance](../verification/README.md#reference-provenance-generators).
+M2.17 (PR #160) removed the runner, its manifest and `smoke` preset and the
+two npm scripts, moved the launcher and dev fixture into `tests/e2e/`, and
+kept the runner README as an archival record.
+
+### Criterion 9: verification records
+
+Criterion 9 is accepted by owner decision with documented historical
+exceptions. Its wording above is unchanged. The exceptions are recorded, not
+repaired: no old revision was rerun to produce retrospective evidence, and
+none of the missing commands is claimed to have run or passed.
+
+**Historical verification-record gaps** (explicitly accepted):
+
+- PR #145 records no `npm test` result.
+- PR #129 records no `test:verify-runner` result.
+- PRs #142 and #143 record no `git diff --check` result.
+- PRs #142, #143, #147, #157, #158 and #159, merged while the runner
+  existed, record no `test:verify-runner` result.
+- PR #159 (an audio fix) records no run of the then-existing legacy audio
+  drivers.
+
+**Accepted scoped verification:**
+
+- The documentation-only planning PRs #125 and #155 recorded formatting
+  checks only; hosted CI skips Markdown-only changes.
+- The separately scoped fix PRs #142, #143, #147 and #157 ran focused specs
+  and the standard checks they record, and disclosed that the full
+  Playwright suite was not run. Legacy drivers ran only in #143.
+- The test-only stabilization PR #158 ran the verification it was
+  authorized to run; the full suite and repeat matrix were omitted as
+  instructed.
+
+**Previously accepted evidence reuse and deviations:**
+
+- PR #144's closeout reused its earlier full-suite run (per owner).
+- M2.17 reused the combined-stabilization repeat matrix as its V1 baseline.
+- M2.17 amended its V3 shutdown criterion
+  ([record](playwright-m2-17-runner-retirement.md#v3-shutdown-amendment-owner-decision-2026-12-09)).
+- PRs #126 and #138 merged with scoped issue #127 exceptions.
+- The other owner-approved deviations recorded with each milestone.
+
+Later complete Playwright suites (M2.17's tested revision: 1218 tests, 1212
+passed, 6 Firefox skips by design), the final 480/480 audio repeat matrix,
+the local gates and the passing post-merge CI give confidence in the
+integrated system. They do not retroactively establish the missing
+historical results.
+
+### Issue dispositions
+
+Approved by the owner at the closeout (2026-12-09):
+
+- [#123](https://github.com/OceanOSdev/gregorian-chant-editor/issues/123):
+  closed as completed. Its three legacy failures were two outdated test
+  assumptions and one race in the legacy driver itself, not product
+  regressions; its own closure condition (all three drivers retired, in
+  M2.8, M2.10B and M2.12A) is met.
+- [#127](https://github.com/OceanOSdev/gregorian-chant-editor/issues/127):
+  open, rescoped as independent future work. The Firefox fast double-click
+  intermittent is unresolved; it does not block M2 and stays out of
+  `@smoke`.
+- [#139](https://github.com/OceanOSdev/gregorian-chant-editor/issues/139):
+  closed. Finding 1 was completed by PR #143 and its regression coverage;
+  finding 2 is superseded by the retirement of the legacy driver that
+  showed it.
+- [#156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156):
+  closed (2026-12-09), after the combined stabilization was accepted.
+- [#96](https://github.com/OceanOSdev/gregorian-chant-editor/issues/96):
+  open and unchanged; outside M2.
+
+### No ADR
+
+No architecture decision record was added. The ADRs record product
+architecture; Playwright as the single browser-test runner is test tooling,
+owned by the [testing guide](../testing.md#playwright-end-to-end-tests) and
+this plan.
+
+### Optional future decisions (outside M2)
+
+None of these is authorized or a prerequisite for M2: making hosted E2E smoke
+required, running the full Playwright suite in hosted CI, WebKit,
+visual-snapshot baselines and page objects. Each would need its own owner
+decision.
 
 ## Exclusions
 
@@ -586,6 +774,14 @@ Stop and report options when:
 Open questions for later milestones: the IME approach (M2.2) and when to
 make the smoke job required
 (after M2.3 has a run history).
+
+Resolution at the closeout: the IME approach was decided in M2.2 (Chromium
+input-method composition through `CDPSession`; a synthetic `isComposing`
+guard check in both browsers, labelled as such; no genuine Firefox
+composition, which Playwright does not expose; see the
+[local persistence record](../verification/local-persistence/README.md#ime-approach)).
+Making the smoke job required remains an optional future owner decision,
+outside M2.
 
 ## Delivery
 

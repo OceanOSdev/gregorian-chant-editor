@@ -2,7 +2,7 @@
 
 Plan: [`docs/plans/playwright-m1-pilot.md`](../../plans/playwright-m1-pilot.md).
 Setup, commands and conventions:
-[testing guide](../../testing.md#playwright-end-to-end-tests-m1-pilot).
+[testing guide](../../testing.md#playwright-end-to-end-tests).
 Specs: [`tests/e2e/divisions.spec.ts`](../../../tests/e2e/divisions.spec.ts)
 (development fixture) and
 [`tests/e2e/local-persistence.spec.ts`](../../../tests/e2e/local-persistence.spec.ts)

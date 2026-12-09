@@ -142,7 +142,7 @@ owns the commands.
    browser runs.
 
 Let Playwright start the servers and browsers (its `webServer` and
-projects; see the [testing guide](testing.md#playwright-end-to-end-tests-m1-pilot))
+projects; see the [testing guide](testing.md#playwright-end-to-end-tests))
 instead of starting them manually. Report concise results (outcomes, timings,
 report or trace location) and inspect logs only for failures. Do not
 repeat an expensive run whose evidence still applies; state which revision it

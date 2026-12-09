@@ -2,7 +2,7 @@
 
 > **Retired in M2.17 (2026-12-09).** This guide is an archival record.
 > Playwright (`npm run test:e2e`) is the single browser-test runner; see the
-> [testing guide](../../testing.md#playwright-end-to-end-tests-m1-pilot) and
+> [testing guide](../../testing.md#playwright-end-to-end-tests) and
 > the [M2.17 plan](../../plans/playwright-m2-17-runner-retirement.md). The
 > `verify:browser` and `test:verify-runner` scripts, every file in this folder
 > except this README, the last two drivers

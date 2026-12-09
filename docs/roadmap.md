@@ -475,3 +475,17 @@ cue and is kept in view across systems; audition speed is 0.5×–1.5×
 [record](verification/audio-playback/README.md#audio-2-follow-along)). Play
 and Stop became one toggle to make room in the toolbar at 320px. Pause/resume,
 seeking, looping and stored audio preferences remain future work.
+
+## Playwright browser-test migration (M2, complete)
+
+M2 replaced the 31 standalone browser drivers and their custom runner with
+Playwright Test ([plan](plans/playwright-m2-migration.md#final-outcome-m2-closeout),
+[testing guide](testing.md#playwright-end-to-end-tests)). Playwright is now
+the only browser-test runner: real Chromium and Firefox through
+`npm run test:e2e`, with the launcher and dev fixture under `tests/e2e/`.
+Hosted CI runs only a non-required `@smoke` selection. Vitest keeps the pure
+tests, and `scripts/verification/` holds manual tools that are not tests.
+Overall acceptance takes effect when the closeout PR is merged. No further
+testing milestone is planned or authorized: making hosted smoke required,
+running the full suite in hosted CI, WebKit and visual snapshots are
+optional future decisions.
