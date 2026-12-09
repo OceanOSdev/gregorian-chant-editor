@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 // The development-only fixture page mounts the real StrictMode ChantEditor
 // with a supplied document. It exists only on the Vite dev server.
-const fixturePath = '/docs/verification/placement/browser-fixture.html';
+const fixturePath = '/tests/e2e/fixtures/browser-fixture.html';
 
 declare global {
   interface Window {

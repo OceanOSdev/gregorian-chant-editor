@@ -8,11 +8,11 @@ import {
 } from './tests/e2e/helpers/origins.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-// Reuses the verification runner's launcher: the repository's own
-// vite.config.ts on 127.0.0.1 with a strict port, plus a private dependency
-// cache (dev) or output directory (preview) so these servers never share
-// state with an owner's `npm run dev` or `dist/`.
-const viteServer = 'node docs/verification/runner/vite-server.mjs --root .';
+// The Playwright launcher: the repository's own vite.config.ts on 127.0.0.1
+// with a strict port, plus a private dependency cache (dev) or output
+// directory (preview) so these servers never share state with an owner's
+// `npm run dev` or `dist/`.
+const viteServer = 'node tests/e2e/support/vite-server.mjs --root .';
 const previewOut = '.playwright/preview-dist';
 
 export default defineConfig({
@@ -57,7 +57,7 @@ export default defineConfig({
       name: 'dev fixture',
       command: `${viteServer} --mode dev --cache-dir .playwright/vite-cache --port ${devPort}`,
       cwd: root,
-      url: `${devOrigin}/docs/verification/placement/browser-fixture.html`,
+      url: `${devOrigin}/tests/e2e/fixtures/browser-fixture.html`,
       reuseExistingServer: false,
       timeout: 60_000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
