@@ -465,6 +465,28 @@ test.describe('follow scrolling yields to manual scroll input', () => {
     await pressStop(page);
   });
 
+  test('Space on a focused link scrolls, so it suppresses the reveal', async ({
+    page,
+  }) => {
+    await playHeldBeforeNextSystem(page);
+    // Test-only fixture: the editor renders no links. Enter follows a link;
+    // Space scrolls the page (checked natively in both browsers).
+    await page.evaluate(() => {
+      const link = document.createElement('a');
+      link.href = '#fixture-link';
+      link.textContent = 'fixture link';
+      link.style.cssText = 'position:fixed;top:0;right:0;z-index:2147483647';
+      document.body.append(link);
+    });
+    await page.locator('a[href="#fixture-link"]').focus();
+    await releaseOn(page, 'keydown');
+    await page.keyboard.press(' ');
+    const { trace: t, reveals } = await nextSystemDecision(page);
+    expect(t.inputs[0].bubble?.defaultPrevented).toBe(false);
+    expect(reveals, 'the reveal was suppressed').toEqual([]);
+    await pressStop(page);
+  });
+
   test('a scrolling key on the page suppresses the reveal', async ({
     page,
   }) => {

@@ -1343,7 +1343,9 @@ the app's `scrollBy` calls.
   applied the scroll in 10 of 10.
 - An input older than 250 ms, a script `scrollBy` plus a script-dispatched
   `WheelEvent`, Shift+ArrowLeft and Space consumed by a note, and Space on
-  the Playback options button do not suppress. PageUp on the page does.
+  the Playback options button do not suppress. PageUp on the page does, and so does Space on a focused
+  link (a test-only `<a href>`): Space scrolls from a link in both browsers
+  rather than activating it.
 - Stop and Play within 250 ms of a pending wheel: the new playback's first
   note is revealed; if the restart took longer, the test fails as
   "insufficient verification".

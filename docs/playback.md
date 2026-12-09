@@ -280,7 +280,8 @@ but it never focuses or selects.
     `touchmove`; and PageUp, PageDown, Home, End, Space and the arrows
     without Ctrl, Meta or Alt and outside text composition, unless the
     target consumes them (text entry, other form controls, ARIA widgets,
-    and Space on a button, summary or link). Editor keys that act call
+    and Space on a button or summary, which it activates; Space on a
+    link scrolls and counts). Editor keys that act call
     `preventDefault` and never count;
   - not counted: programmatic scrolling, script-dispatched events, clicks,
     `touchstart` and taps, pinch. Input that has no event to classify

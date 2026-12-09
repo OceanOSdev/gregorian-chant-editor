@@ -156,7 +156,8 @@ describe('keyTarget', () => {
     ['a tab role', facts({ tagName: 'DIV', role: 'tab' }), 'widget'],
     ['a button', facts({ tagName: 'BUTTON' }), 'activatable'],
     ['a button role', facts({ tagName: 'g', role: 'button' }), 'activatable'],
-    ['a link', facts({ tagName: 'A' }), 'activatable'],
+    ['a link', facts({ tagName: 'A' }), 'other'],
+    ['a link role', facts({ tagName: 'SPAN', role: 'link' }), 'other'],
     ['a summary', facts({ tagName: 'SUMMARY' }), 'activatable'],
   ] as const)('%s is %s', (_name, input, kind) =>
     expect(keyTarget(input)).toBe(kind),
@@ -204,6 +205,16 @@ describe('isManualScrollKey', () => {
     for (const target of ['text-entry', 'form-control', 'widget'] as const)
       for (const k of ['PageDown', ' ', 'ArrowDown', 'Home'])
         expect(isManualScrollKey(key({ key: k, target }))).toBe(false);
+  });
+
+  it('counts Space on a link, which scrolls rather than activating it', () => {
+    for (const link of [
+      facts({ tagName: 'A' }),
+      facts({ tagName: 'SPAN', role: 'link' }),
+    ])
+      expect(
+        isManualScrollKey(key({ key: ' ', target: keyTarget(link) })),
+      ).toBe(true);
   });
 
   it('ignores Space on a control it activates, but counts paging keys there', () => {

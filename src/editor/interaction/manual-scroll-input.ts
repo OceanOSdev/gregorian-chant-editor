@@ -18,7 +18,8 @@
  * - a key that scrolls the viewport (PageUp, PageDown, Home, End, Space,
  *   arrows) without Ctrl, Meta or Alt and outside text composition, unless
  *   its target consumes it: text entry and form controls, ARIA widgets, and
- *   Space on a control it activates. Editor navigation calls
+ *   Space on a button or summary, which it activates (Space on a link
+ *   scrolls, so it counts). Editor navigation calls
  *   `preventDefault`, so it never counts.
  *
  * Not counted: programmatic scrolling, script-dispatched events, clicks,
@@ -80,7 +81,8 @@ export type KeyTarget =
   | 'form-control'
   /** An ARIA widget that handles its own keys (slider, tab, option…). */
   | 'widget'
-  /** A control Space activates: button, summary, link. */
+  /** A control Space activates instead of scrolling: button, summary.
+   * Links are not: Enter follows a link, and Space on it scrolls. */
   | 'activatable'
   | 'other';
 
@@ -145,13 +147,7 @@ export function keyTarget(facts: KeyTargetFacts): KeyTarget {
       : 'form-control';
   const role = facts.role?.trim().split(/\s+/)[0]?.toLowerCase() ?? null;
   if (role && widgetRoles.has(role)) return 'widget';
-  if (
-    role === 'button' ||
-    role === 'link' ||
-    tag === 'BUTTON' ||
-    tag === 'SUMMARY' ||
-    tag === 'A'
-  )
+  if (role === 'button' || tag === 'BUTTON' || tag === 'SUMMARY')
     return 'activatable';
   return 'other';
 }
