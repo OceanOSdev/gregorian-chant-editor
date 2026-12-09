@@ -529,9 +529,12 @@ Recorded decisions:
   ([record](playwright-m2-17-runner-retirement.md#v3-shutdown-amendment-owner-decision-2026-12-09)).
 
 The baseline audio matrix reuses the accepted combined-stabilization run at
-`3aee339`. The final matrix, cue-coverage audit and suite totals are recorded in
-the pull request and in the M2.17 evidence below when available. Overall M2
-closeout is separate and not begun.
+`3aee339`. On T = `3a5b50f`, the final matrix passed 480/480 with zero
+retries and a passing cue-coverage audit, the full suite ran 1218 tests
+(1212 passed, 6 Firefox skips by design), smoke passed 20/20, and the
+launcher lifecycle matched the original at every stage; see the
+[M2.17 verification record](../verification/audio-playback/README.md#m217-verification-2026-12-09).
+Overall M2 closeout is separate and not begun.
 
 ## Acceptance criteria (M2 as a whole)
 

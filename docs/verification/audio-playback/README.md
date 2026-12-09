@@ -1437,3 +1437,78 @@ audit), reused rather than repeated. Issue #156 was closed after that
 acceptance. The final matrix and its coverage audit on the M2.17 revision are
 recorded in the [M2 plan](../../plans/playwright-m2-migration.md) and the
 pull request.
+
+### M2.17 verification (2026-12-09)
+
+Revisions: B = `3aee339` (implementation base), relocation `3ab6263`, trim
+`a172f5a`, retirement `f06a2bc`, T = `3a5b50f` (docs; the tested revision).
+This section is a documentation-only commit after T; no behavioural result
+here is attributed to it. Playwright 1.65.1 (Chromium 159.0.8154.6, Firefox
+159.0), Node v24.12.0, Vite 8.1.5; the legacy drivers ran against system
+Chromium 157.0.8103.38 and Firefox 146.0.
+
+**V1 on B.** `npm run verify:browser -- --preset full --browser both`: 4/4
+(54 s); the `smoke` preset in both browsers: 2/2 (11 s);
+`npm run test:verify-runner`: 28/28 (17 s); both audio specs once: 48/48
+(29 s). The baseline repeat matrix is the accepted combined-stabilization run
+at B, reused by owner decision.
+
+**Repeat matrix.** `npx playwright test audio-playback audio-follow-along
+--project=chromium --project=firefox --workers=16 --repeat-each=10`
+(retries 0):
+
+| Run               | Revision | Executions | Failed | Retries | Wall  |
+| ----------------- | -------- | ---------- | ------ | ------- | ----- |
+| Baseline (reused) | B        | 480/480    | 0      | 0       | 240 s |
+| Final             | T        | 480/480    | 0      | 0       | 246 s |
+
+Per spec and browser both runs have 80 `audio-playback` and 160
+`audio-follow-along` executions. `node
+docs/verification/audio-playback/cue-coverage.mjs <report>
+--expected-executions 10` exited 0 on both reports: every required
+transition of every session was observed in all ten executions. AP1's
+clock-read skew was 0–4 render quanta in Chromium and 0 in Firefox in both
+runs. Cue lag (`cue-timing` `lagMs`) ranged 3.3–62 ms (Play from beginning),
+3.3–35.3 ms (mid-Podatus) and 3.3–163.3 ms in Chromium and 3.3–35.3 ms in
+Firefox at 0.5× (baseline 3.3–72.7, 3.3–35.3, 3.3–67.3 and 3.3–14 ms). The
+0.5× Chromium maximum is higher than the baseline's; the frame-relative rules
+([Rules](#rules)) and the coverage audit passed for every execution, so it
+is recorded, not excused.
+
+**Full suite.** `npm run test:e2e` (both browsers, 8 workers): 1218 tests,
+1212 passed, 6 skipped, after relocation (`3ab6263`, 385 s), after trimming
+(`a172f5a`, 386 s) and on T (385 s). The six skips are Firefox-only by
+design: two Chromium IME tests, two Chromium pinch-zoom tests, and the two
+touch tests in
+`follow-manual-scroll.spec.ts` (PR #159; Playwright sends no native touch
+scroll in Firefox). `npm run test:e2e:smoke` on T: 20/20 (10 per browser,
+15 s). No orphan launcher, Vite or browser process remained after any run.
+
+**Launcher lifecycle (V3).** Ports 5291 (dev) and 4291 (preview); the check
+script is kept outside the repository. Exit status on SIGTERM, from Node's
+child-process `exit` event:
+
+| Launcher             | Revision  | Dev exit         | Preview exit     | Port released | Occupied port rejected, sentinel kept | Orphans |
+| -------------------- | --------- | ---------------- | ---------------- | ------------- | ------------------------------------- | ------- |
+| Original             | B         | 143, signal null | 143, signal null | yes           | yes                                   | none    |
+| Relocated, untrimmed | `3ab6263` | 143, signal null | 143, signal null | yes           | yes                                   | none    |
+| Trimmed              | `a172f5a` | 143, signal null | 143, signal null | yes           | yes                                   | none    |
+
+The run on B failed the original criterion ("exits 0"); see the
+[V3 shutdown amendment](../../plans/playwright-m2-17-runner-retirement.md#v3-shutdown-amendment-owner-decision-2026-12-09)
+for the finding, its cause in Vite 8.1.5's own SIGTERM handler and the
+owner's decision. The relocated and trimmed launchers exit exactly as the
+original. The trimmed launcher exits 1 with `--port is required` when dev or
+preview mode has no `--port`. With a sentinel on 5180, Playwright refused to
+start (its `reuseExistingServer: false` check) and the sentinel was
+undisturbed.
+
+**Reference audit and gate on T.** No live executable dependency on retired
+infrastructure and no obsolete operational instruction remain; the other
+matches are the relocated launcher and fixture, links to the archival runner
+README, spec header comments naming retired drivers and dated records. No
+relative Markdown link points to a missing file; four fragment links that
+were already broken at B are unchanged. `format:check`, `lint`, `npm test`
+(2768 tests), `build`, `tsc -p tsconfig.e2e.json` and `git diff --check`
+passed; nothing under `src/`, `.github/` or `package-lock.json` changed, and
+`package.json` lost only the two runner scripts.
