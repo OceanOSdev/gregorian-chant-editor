@@ -10,3 +10,7 @@ coverage/
 # Preserve bundled musical sources byte-for-byte.
 src/editor/examples/*.chant.json
 .playwright/
+
+# Preserve the original compositional-neume audit byte-for-byte (checksum recorded
+# in its README).
+docs/verification/compositional-neume-architecture/architectural-audit-2026-12-09.md
