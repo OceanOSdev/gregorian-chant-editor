@@ -1,12 +1,28 @@
 # Browser verification runner (Maintenance B)
 
+> **Retired in M2.17 (2026-12-09).** This guide is an archival record.
+> Playwright (`npm run test:e2e`) is the single browser-test runner; see the
+> [testing guide](../../testing.md#playwright-end-to-end-tests-m1-pilot) and
+> the [M2.17 plan](../../plans/playwright-m2-17-runner-retirement.md). The
+> `verify:browser` and `test:verify-runner` scripts, every file in this folder
+> except this README, the last two drivers
+> (`audio-playback/browser-check.mjs`, `audio-playback/follow-along-check.mjs`)
+> and the `.verification-runs/` ignore entries were removed. Commands and
+> results below are historical. The last revision with the runner is
+> [`3aee339`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/runner/); recover a file with
+> `git show 3aee339:docs/verification/runner/<file>`. Its launcher,
+> `vite-server.mjs`, moved to
+> [`tests/e2e/support/vite-server.mjs`](../../../tests/e2e/support/vite-server.mjs)
+> and was trimmed to what Playwright uses (an explicit port, no retry, no
+> ready line).
+
 One local entry point for the routine standalone browser drivers. It starts
 runner-owned Vite servers and headless browsers on dynamic loopback ports,
 gives each job an isolated profile, origin and protocol endpoint, runs the
 unchanged driver, and records outcomes. It is not a test framework, is not
 part of Vitest, and does not run in hosted CI.
 
-[`manifest.mjs`](manifest.mjs) is the executable list of drivers, transports,
+[`manifest.mjs`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/runner/manifest.mjs) was the executable list of drivers, transports,
 server kinds and presets. The human-readable
 [driver inventory](../README.md#current-standalone-browser-drivers-maintenance-a-2026-11-13)
 links here and does not duplicate it.
@@ -79,7 +95,7 @@ both` for a final regression run.
   preview server starts, written into the run directory with the repository's
   `vite.config.ts`. Dev-only selections never build. This is `vite build` only;
   `npm run build` (with `tsc -b`) remains the standard gate.
-- Every job owns: a Vite dev or preview server ([`vite-server.mjs`](vite-server.mjs),
+- Every job owns: a Vite dev or preview server ([`vite-server.mjs`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/runner/vite-server.mjs),
   strict port, job-private dependency cache), a headless browser with a fresh
   profile and debug port 0, and its own `TMPDIR`, so driver screenshots land in
   the job directory. Readiness waits for the owned endpoints: the server's own

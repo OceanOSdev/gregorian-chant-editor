@@ -126,10 +126,13 @@ Keep transient pointer state, such as an in-progress drag position, separate fro
 - `npm run preview` serves the production build locally for a final smoke test.
 - `npm test` runs the Vitest suite once.
 - `npm run test:watch` runs Vitest in watch mode.
-- `npm run test:e2e` runs the Playwright end-to-end pilot in `tests/e2e/`
-  (Chromium and Firefox; see the [testing guide](docs/testing.md)).
+- `npm run test:e2e` runs the Playwright end-to-end suite in `tests/e2e/`
+  (Chromium and Firefox; see the [testing guide](docs/testing.md)), the only
+  browser-test runner.
 - `npm run test:e2e:smoke` runs the `@smoke`-tagged Playwright selection that
   the non-required hosted `CI / E2E smoke` job runs.
+- `scripts/verification/` holds manual, non-routine verification tools (see
+  its README); they are not tests and not part of any gate.
 
 Follow the [testing guide](docs/testing.md) for authoritative setup, required
 verification commands, relevant tests, and manual browser responsibilities.
@@ -207,7 +210,7 @@ Prefer completing one small vertical slice over scaffolding many unfinished syst
 
 Vitest is configured for plain TypeScript unit tests. No DOM test environment,
 component testing library, or coverage requirement is configured. Playwright
-Test runs a small real-browser end-to-end pilot under `tests/e2e/`.
+Test runs the real-browser end-to-end suite under `tests/e2e/`.
 
 - Use names such as `layoutChant.test.ts` or `ChantEditor.test.tsx`.
 - Prioritize tests for domain transformations, editing commands, parsers, serializers, and layout logic.

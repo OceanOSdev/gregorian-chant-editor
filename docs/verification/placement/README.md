@@ -1,6 +1,6 @@
 # Simplified entry and caret/ghost placement verification
 
-> **M2.16 (2026-12-05).** `browser-check.mjs` was deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/placement/browser-check.mjs`. `browser-fixture.html` is unaffected and remains the current shared dev fixture.
+> **M2.16 (2026-12-05).** `browser-check.mjs` was deleted as superseded ([diagnostic-script audit](../../plans/playwright-m2-diagnostic-audit.md)). Commands and results below that use it are historical; recover with `git show 140a29e:docs/verification/placement/browser-check.mjs`. `browser-fixture.html` was unaffected and remained the shared dev fixture; M2.17 (2026-12-09) moved it, unchanged, to [`tests/e2e/fixtures/browser-fixture.html`](../../../tests/e2e/fixtures/browser-fixture.html), where it is the Playwright dev fixture.
 
 PR #35; 2026-10-19. The persistent palette, contextual Insert command, I/T and
 roving keyboard navigation are unchanged. Moving the pointer now communicates
@@ -19,8 +19,8 @@ assertions have been removed here. Use [editor interactions](../../editor-intera
 for current behavior and [Stage 2 checks](../continuous-lyrics/README.md) for
 working lyric verification.
 
-The shared [fixture page](browser-fixture.html) remains current and is used by
-the Stage 2 driver. Recorded JSON and screenshots below are historical evidence,
+The shared [fixture page](../../../tests/e2e/fixtures/browser-fixture.html)
+(moved there in M2.17) remains current; Playwright's dev-fixture specs use it. Recorded JSON and screenshots below are historical evidence,
 not asserted regression baselines. They are conservatively retained pending a
 separate assessment of their placement/scrolling reference value.
 
@@ -109,7 +109,7 @@ CHANT_EDITOR_URL=http://127.0.0.1:5173 node docs/verification/placement/browser-
 Use browser flags appropriate to the environment. `CHANT_CHROME_URL` overrides
 the endpoint (default `http://127.0.0.1:9250`). Run from the repo root. Results
 and screenshots are written to a fresh system temporary directory whose path is
-printed by the driver; tracked historical outputs are not overwritten. The [development fixture](browser-fixture.html)
+printed by the driver; tracked historical outputs are not overwritten. The [development fixture](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/placement/browser-fixture.html)
 mounts production components with explicit documents and no production debug API.
 
 ## Tests and limits

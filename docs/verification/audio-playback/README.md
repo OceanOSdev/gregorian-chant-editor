@@ -3,6 +3,12 @@
 The [playback guide](../../playback.md) owns the contract. This record covers
 what automated checks prove, what they cannot prove, and the dated results.
 
+**M2.17 (2026-12-09):** both legacy drivers, `browser-check.mjs` and
+`follow-along-check.mjs`, were deleted with the custom runner and its
+`audio-playback` smoke preset; Playwright's `audio-playback.spec.ts` and
+`audio-follow-along.spec.ts` replace them. Mentions of the drivers below are
+historical; see [M2.17 runner retirement](#m217-runner-retirement).
+
 ## Automated checks
 
 Vitest (no browser, no audio device):
@@ -292,8 +298,9 @@ Pending, in Chromium and Firefox:
 
 ## Playwright migration (M2.15A)
 
-Status: **crosswalk accepted; driver kept.** The owner approved this
-crosswalk, the spec and the shared Web Audio instrumentation at `22a4093`.
+Status: **crosswalk accepted; driver retired in M2.17** (until M2.17:
+"driver kept"; see [M2.17 runner retirement](#m217-runner-retirement)). The
+owner approved this crosswalk, the spec and the shared Web Audio instrumentation at `22a4093`.
 M2.15 is split into M2.15A (this driver, `browser-check.mjs`, Basic Audio
 Playback) and M2.15B (`follow-along-check.mjs`: selection, speed and
 follow-along). Both legacy scripts, their runner manifest entries and the
@@ -539,7 +546,9 @@ None found.
 
 ## Playwright migration (M2.15B)
 
-Status: **crosswalk accepted; driver kept.** The owner accepted AF1–AF16,
+Status: **crosswalk accepted; driver retired in M2.17** (until M2.17:
+"driver kept"; see [M2.17 runner retirement](#m217-runner-retirement)). The
+owner accepted AF1–AF16,
 this crosswalk and the [AP1 clock-read correction](#ap1s-clock-read-corrected-in-m215b)
 at `7c4c2e3`. AF6's single unreproduced Firefox failure stays documented
 [below](#unreproduced-af6-in-firefox-once) as a nonblocking risk; its
@@ -918,7 +927,8 @@ None found.
 
 ## Pinned controls with batched observer entries (issue #156)
 
-Status: **fixed; awaiting review.** This is the AF9 part of
+Status: **fixed; merged in PR #157 (`7b8a2dc`).** (This line read "awaiting
+review" until M2.17 updated it.) This is the AF9 part of
 [issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
 The other intermittent audio failures (AF1, AF2, AF6) are not addressed here.
 
@@ -1002,7 +1012,8 @@ the issue #156 evidence.
 
 ## Frame-relative cue timing (issue #156)
 
-Status: **awaiting review.** This is the AF1–AF3 and AF5–AF8 part of
+Status: **merged in PR #158 (`2d3f4bb`).** (This line read "awaiting review"
+until M2.17 updated it.) This is the AF1–AF3 and AF5–AF8 part of
 [issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
 It changes tests, test helpers and this record only; no production
 behaviour changed.
@@ -1298,7 +1309,8 @@ AF5–AF8, Firefox, `--repeat-each=40`, load (the AF6 reproduction):
 
 ## Manual scroll precedence (issue #156, AF6)
 
-Status: **awaiting review.** This is the AF6 part of
+Status: **merged in PR #159 (`3aee339`).** (This line read "awaiting review"
+until M2.17 updated it.) This is the AF6 part of
 [issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
 The contract is in [playback](../../playback.md#follow-scrolling).
 
@@ -1394,3 +1406,109 @@ the pre-wheel `scrollY`, the condition that produced the residual.
 - Scrollbar dragging, find in page and other scrolls with no classifiable
   input keep the geometry rule only.
 - Native touch is verified in Chromium only.
+
+## M2.17 runner retirement
+
+Status: **retired** (2026-12-09,
+[M2.17 plan](../../plans/playwright-m2-17-runner-retirement.md)). M2.17
+deleted `browser-check.mjs` and `follow-along-check.mjs`, their runner
+manifest entries and the legacy `audio-playback` smoke preset, together with
+the custom runner, on the crosswalks accepted in
+[M2.15A](#playwright-migration-m215a) and
+[M2.15B](#playwright-migration-m215b). The hosted `@smoke` selection is
+unchanged and still does not exercise audio; that disposition is intentional.
+The last revision with the drivers is `3aee339`:
+[`browser-check.mjs`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/audio-playback/browser-check.mjs)
+and
+[`follow-along-check.mjs`](https://github.com/OceanOSdev/gregorian-chant-editor/blob/3aee339695d8737768ca825d8a28f979929f3b66/docs/verification/audio-playback/follow-along-check.mjs);
+`git show 3aee339:docs/verification/audio-playback/<file>` recovers them.
+Everything else in this folder stays, including
+[`cue-coverage.mjs`](cue-coverage.mjs), the report checker for repeat runs
+([coverage](#coverage)).
+
+The base moved from `987de64` (the plan's merge) to `3aee339` by owner decision,
+after the issue #156 work merged: PR #157 (AF9, `7b8a2dc`), PR #158
+(frame-relative cue timing, `2d3f4bb`) and PR #159 (manual scroll precedence,
+`3aee339`). Those PRs added `tests/e2e/playback-pinning.spec.ts` and
+`tests/e2e/follow-manual-scroll.spec.ts`; they run in the full suite, not in
+the audio repeat matrix. The baseline audio matrix is the owner-accepted
+combined-stabilization run at `3aee339` (480/480, with a passing coverage
+audit), reused rather than repeated. Issue #156 was closed after that
+acceptance. The final matrix and its coverage audit on the M2.17 revision are
+recorded in the [M2 plan](../../plans/playwright-m2-migration.md) and the
+pull request.
+
+### M2.17 verification (2026-12-09)
+
+Revisions: B = `3aee339` (implementation base), relocation `3ab6263`, trim
+`a172f5a`, retirement `f06a2bc`, T = `3a5b50f` (docs; the tested revision).
+This section is a documentation-only commit after T; no behavioural result
+here is attributed to it. Playwright 1.65.1 (Chromium 159.0.8154.6, Firefox
+159.0), Node v24.12.0, Vite 8.1.5; the legacy drivers ran against system
+Chromium 157.0.8103.38 and Firefox 146.0.
+
+**V1 on B.** `npm run verify:browser -- --preset full --browser both`: 4/4
+(54 s); the `smoke` preset in both browsers: 2/2 (11 s);
+`npm run test:verify-runner`: 28/28 (17 s); both audio specs once: 48/48
+(29 s). The baseline repeat matrix is the accepted combined-stabilization run
+at B, reused by owner decision.
+
+**Repeat matrix.** `npx playwright test audio-playback audio-follow-along
+--project=chromium --project=firefox --workers=16 --repeat-each=10`
+(retries 0):
+
+| Run               | Revision | Executions | Failed | Retries | Wall  |
+| ----------------- | -------- | ---------- | ------ | ------- | ----- |
+| Baseline (reused) | B        | 480/480    | 0      | 0       | 240 s |
+| Final             | T        | 480/480    | 0      | 0       | 246 s |
+
+Per spec and browser both runs have 80 `audio-playback` and 160
+`audio-follow-along` executions. `node
+docs/verification/audio-playback/cue-coverage.mjs <report>
+--expected-executions 10` exited 0 on both reports: every required
+transition of every session was observed in all ten executions. AP1's
+clock-read skew was 0–4 render quanta in Chromium and 0 in Firefox in both
+runs. Cue lag (`cue-timing` `lagMs`) ranged 3.3–62 ms (Play from beginning),
+3.3–35.3 ms (mid-Podatus) and 3.3–163.3 ms in Chromium and 3.3–35.3 ms in
+Firefox at 0.5× (baseline 3.3–72.7, 3.3–35.3, 3.3–67.3 and 3.3–14 ms). The
+0.5× Chromium maximum is higher than the baseline's; the frame-relative rules
+([Rules](#rules)) and the coverage audit passed for every execution, so it
+is recorded, not excused.
+
+**Full suite.** `npm run test:e2e` (both browsers, 8 workers): 1218 tests,
+1212 passed, 6 skipped, after relocation (`3ab6263`, 385 s), after trimming
+(`a172f5a`, 386 s) and on T (385 s). The six skips are Firefox-only by
+design: two Chromium IME tests, two Chromium pinch-zoom tests, and the two
+touch tests in
+`follow-manual-scroll.spec.ts` (PR #159; Playwright sends no native touch
+scroll in Firefox). `npm run test:e2e:smoke` on T: 20/20 (10 per browser,
+15 s). No orphan launcher, Vite or browser process remained after any run.
+
+**Launcher lifecycle (V3).** Ports 5291 (dev) and 4291 (preview); the check
+script is kept outside the repository. Exit status on SIGTERM, from Node's
+child-process `exit` event:
+
+| Launcher             | Revision  | Dev exit         | Preview exit     | Port released | Occupied port rejected, sentinel kept | Orphans |
+| -------------------- | --------- | ---------------- | ---------------- | ------------- | ------------------------------------- | ------- |
+| Original             | B         | 143, signal null | 143, signal null | yes           | yes                                   | none    |
+| Relocated, untrimmed | `3ab6263` | 143, signal null | 143, signal null | yes           | yes                                   | none    |
+| Trimmed              | `a172f5a` | 143, signal null | 143, signal null | yes           | yes                                   | none    |
+
+The run on B failed the original criterion ("exits 0"); see the
+[V3 shutdown amendment](../../plans/playwright-m2-17-runner-retirement.md#v3-shutdown-amendment-owner-decision-2026-12-09)
+for the finding, its cause in Vite 8.1.5's own SIGTERM handler and the
+owner's decision. The relocated and trimmed launchers exit exactly as the
+original. The trimmed launcher exits 1 with `--port is required` when dev or
+preview mode has no `--port`. With a sentinel on 5180, Playwright refused to
+start (its `reuseExistingServer: false` check) and the sentinel was
+undisturbed.
+
+**Reference audit and gate on T.** No live executable dependency on retired
+infrastructure and no obsolete operational instruction remain; the other
+matches are the relocated launcher and fixture, links to the archival runner
+README, spec header comments naming retired drivers and dated records. No
+relative Markdown link points to a missing file; four fragment links that
+were already broken at B are unchanged. `format:check`, `lint`, `npm test`
+(2768 tests), `build`, `tsc -p tsconfig.e2e.json` and `git diff --check`
+passed; nothing under `src/`, `.github/` or `package-lock.json` changed, and
+`package.json` lost only the two runner scripts.
