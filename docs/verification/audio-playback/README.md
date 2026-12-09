@@ -232,7 +232,7 @@ second session.
 
 ### Audio 2 results, first submission (2026-11-18)
 
-Superseded by the [review follow-up results](#audio-2-review-follow-up-results-2026-11-18).
+Superseded by the [review follow-up results](https://github.com/OceanOSdev/gregorian-chant-editor/pull/102#issuecomment-6972185388).
 Linux x64, Node 24.12.0, Chromium 157.0.8103.38 (snap), Firefox 146.0,
 headless, runner-owned preview servers, at implementation commit `2c3ad16`
 (with docs `6825930`).

@@ -23,7 +23,7 @@ Two separate runners own two kinds of test:
 - **Playwright Test** (`npm run test:e2e`) runs real-browser end-to-end
   workflows under `tests/e2e/` (`*.spec.ts`). Since M2.17 it is the only
   browser-test runner; see
-  [Playwright end-to-end tests](#playwright-end-to-end-tests-m1-pilot).
+  [Playwright end-to-end tests](#playwright-end-to-end-tests).
 
 `vite.config.ts` excludes `tests/e2e/**` from Vitest, so `npm test` never
 collects a Playwright spec.
@@ -236,6 +236,23 @@ two, M2.7 added the neume-palette placement test, M2.8 the
 real-transcription workflow, M2.9 the lyric-entry workflow and M2.10B the
 Kyrie XI accidental selection. The CI count check follows this number.
 
+**Hosted run record (M2 closeout audit, 2026-12-09, at `master` `434a0e0`).**
+Every `CI` workflow run created from 2026-11-23 to 2026-12-09 was listed
+(`gh run list --workflow CI`), and each run's jobs were read through the
+Actions API. 67 runs were found. 60 contained the `E2E smoke` job and all 60
+passed it, with no failure: 34 `pull_request` and 26 `push` runs. The other
+7 (4 `pull_request`, 3 `push`) ran before the job existed. The first run
+with the job was 45145831510 (2026-11-23, the M2.3 branch, at `ce4cc7c`); the
+last was 48249386600 (2026-12-09, the push of `434a0e0`). Each run tested
+both Chromium and Firefox with the selection current at its revision. The
+selection grew over this period: four tests per browser at M2.3, with
+neume-palette placement (`pes-subpunctis`) from M2.7 and ten tests per browser
+since M2.10B. So early runs did not contain every current smoke test.
+Markdown-only changes skip the workflow and are not counted. The job stayed
+non-required throughout; whether to require it is a separate owner decision,
+outside M2. The raw run list is kept with the owner's M2 closeout audit
+evidence.
+
 Selection rules: tag with `{ tag: '@smoke' }` only representative, fast tests
 that are not sensitive to fonts or to large geometry matrices, and none with a
 known open intermittent failure. The #121 double-click test (issue #127) is
@@ -353,7 +370,7 @@ with recovery commands. The non-routine scripts under
 [`scripts/verification/`](../scripts/verification/README.md) are manual
 tools, not tests.
 
-## Playwright end-to-end tests (M1 pilot)
+## Playwright end-to-end tests
 
 Playwright Test began as the M1 pilot beside the standalone drivers and the
 runner; M2 migrated every driver, and M2.17 retired the runner. The M1

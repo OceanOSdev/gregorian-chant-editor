@@ -3,8 +3,11 @@
 Branch: `docs/playwright-m2-17-runner-retirement` (this plan only)
 Target: `master` (investigation baseline `8654dd7`, the M2.16 merge; the
 implementation base is a later revision, see [Implementation base](#implementation-base))
-Status: **Approved; implemented on `chore/playwright-m2-17-runner-retirement`
-from B = `3aee339`, awaiting independent review.** (Until the plan was approved:
+Status: **Accepted and merged** in
+[PR #160](https://github.com/OceanOSdev/gregorian-chant-editor/pull/160)
+(merge `434a0e0`, 2026-12-09), implemented from B = `3aee339`. (Until the
+merge: "Approved; implemented on `chore/playwright-m2-17-runner-retirement`
+from B = `3aee339`, awaiting independent review.") (Until the plan was approved:
 "Direction approved; awaiting review of this plan. No file is deleted, moved
 or changed for M2.17 before this plan is approved.") V3 step 1 was amended by
 owner decision during implementation; see
@@ -474,44 +477,69 @@ On H (which is T when there is no evidence commit):
 
 ## Acceptance criteria (M2.17)
 
-- [ ] The implementation base B is a synchronized, clean `master` after
+- [x] The implementation base B is a synchronized, clean `master` after
       this plan's merge, and its exact SHA is recorded.
-- [ ] V1 is recorded on B: both legacy audio drivers pass in both browsers
+- [x] V1 is recorded on B: both legacy audio drivers pass in both browsers
       (full and smoke presets), `test:verify-runner` 28/28, both audio specs
       48/48 and the baseline repeat matrix.
-- [ ] The relocation commit is a pure rename plus consumer paths; V2 passes.
-- [ ] The trimmed launcher passes V3 in both modes: startup on an available
+- [x] The relocation commit is a pure rename plus consumer paths; V2 passes.
+- [x] The trimmed launcher passes V3 in both modes: startup on an available
       explicit port, voluntary shutdown on SIGTERM under the
       [amended criterion](#v3-shutdown-amendment-owner-decision-2026-12-09)
       with the same exit status as the original, rejection of an occupied
       one with the occupant undisturbed, and no orphan processes; recorded at
       base, after relocation and after trimming.
-- [ ] Both audio drivers, the manifest, the `smoke` preset, the runner
+- [x] Both audio drivers, the manifest, the `smoke` preset, the runner
       modules and tests, the two npm scripts and the `.verification-runs/`
       ignore entries are removed; `docs/verification/runner/` holds only the
       README with its retirement note.
-- [ ] All of V4 passes on T: the final repeat matrix (recorded beside the
+- [x] All of V4 passes on T: the final repeat matrix (recorded beside the
       baseline one), the complete Playwright suite in both browsers, the
       smoke selection and every orphan check. Any failure evidence is
       preserved and recorded separately, and no V4 failure is unresolved;
       a recorded failure is not a pass.
-- [ ] V5 on T and H: zero live executable dependencies on retired
+- [x] V5 on T and H: zero live executable dependencies on retired
       infrastructure, zero obsolete operational instructions, every residual
       match classified (including valid references to the relocated launcher
       and fixture), zero broken relative Markdown links.
-- [ ] V6 passes on T.
-- [ ] V7 passes on H: if H ≠ T, no executable or configuration file differs
+- [x] V6 passes on T.
+- [x] V7 passes on H: if H ≠ T, no executable or configuration file differs
       between T and H; the gate and audit pass on H; hosted CI passes on H,
       including E2E smoke.
-- [ ] Every recorded result names the revision it ran on (B, T or an
+- [x] Every recorded result names the revision it ran on (B, T or an
       intermediate commit), and no behavioural result is attributed to H
       unless H = T.
-- [ ] The smoke disposition, the decision-1 deviation and the no-ADR decision
+- [x] The smoke disposition, the decision-1 deviation and the no-ADR decision
       are recorded in the M2 plan.
-- [ ] Every [preservation boundary](#preservation-boundaries) holds.
-- [ ] Only M2.17's own outcome is recorded as accepted.
+- [x] Every [preservation boundary](#preservation-boundaries) holds.
+- [x] Only M2.17's own outcome is recorded as accepted.
+
+**Acceptance record (2026-12-09).** The owner accepted M2.17 on review of
+PR #160 and approved its merge; every item above is ticked on that accepted
+evidence, recorded in the
+[M2.17 verification record](../verification/audio-playback/README.md#m217-verification-2026-12-09)
+and the PR. Revisions: B = `3aee339`, T = `3a5b50f`, H = `c8194cb`, merge
+`434a0e0`. Recorded exceptions, all approved by the owner:
+
+- V1's baseline repeat matrix is the reused, accepted combined-stabilization
+  run at B, not a new run.
+- V3 uses the [amended shutdown criterion](#v3-shutdown-amendment-owner-decision-2026-12-09);
+  the original "exits 0" finding stays recorded.
+- V5's "zero broken relative Markdown links" took a baseline exception: four
+  fragment links already broken at B (in `docs/domain-model.md` and the
+  audio-playback, dynamic-vertical-layout and mid-score-clefs records) were
+  unchanged by M2.17. No new broken link was accepted. The overall M2
+  closeout corrected all four.
+- The roadmap's current-state testing line, outside the documentation table,
+  was corrected.
+- The higher Chromium 0.5× cue-lag maximum on T is a recorded observation;
+  the frame-relative rules and the coverage audit passed.
 
 ## Overall M2 closeout (separate from M2.17)
+
+**Done.** The separate closeout audit was completed and accepted by the
+owner on 2026-12-09 at `master` `434a0e0`; its results and decisions are in
+the [M2 plan](playwright-m2-migration.md#final-outcome-m2-closeout).
 
 M2.17 records only its own outcome; it does not mark M2 accepted or tick the
 [M2 acceptance criteria](playwright-m2-migration.md#acceptance-criteria-m2-as-a-whole).

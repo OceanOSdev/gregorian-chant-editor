@@ -270,7 +270,7 @@ for its transaction boundary.
 
 ## Native interchange boundary (Stage 7A)
 
-The [native v1 codec](persistence.md#native-version-1) validates complete runtime
+The [native v1 codec](persistence.md#native-versions-18) validates complete runtime
 objects before they enter the semantic model, preserving valid IDs and order.
 The semantic model itself still contains no schema, history or browser fields;
 the version belongs to the external envelope. The musical passage clipboard is

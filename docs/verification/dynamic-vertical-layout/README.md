@@ -686,7 +686,7 @@ with the measurement arithmetic in
   ascent 6, mixed 18/5.
 - **B. Review screenshots.** `et-jesum-*.png` were written to a temporary
   directory for human review and compared with nothing. Under the
-  [verification artifact policy](../runner/README.md#verification-artifact-policy)
+  [verification artifact policy](../../testing.md#verification-artifact-policy)
   they are not golden images; the committed [`et-jesum-1440.png`](et-jesum-1440.png)
   stays the approved evidence, and DV3 asserts the geometry it shows.
 - **C. Firefox PDF output.** Playwright produces PDFs only in Chromium. The
