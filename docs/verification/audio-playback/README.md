@@ -1295,3 +1295,102 @@ AF5–AF8, Firefox, `--repeat-each=40`, load (the AF6 reproduction):
   render quantum; only 48 kHz contexts were observed.
 - The +50 ms copy can be non-discriminating where no sample follows it; it
   was rejected in every calibration execution.
+
+## Manual scroll precedence (issue #156, AF6)
+
+Status: **awaiting review.** This is the AF6 part of
+[issue #156](https://github.com/OceanOSdev/gregorian-chant-editor/issues/156).
+The contract is in [playback](../../playback.md#follow-scrolling).
+
+### Cause
+
+Follow scrolling paused only when the previous sounding note was off screen,
+which it read from geometry. Firefox applies a wheel scroll asynchronously:
+the app revealed the next system's note 3–10 ms (M2.17 diagnostic D5) and
+14–32 ms (the before run below) after the test's wheel, while
+`scrollY` still showed the pre-wheel 543.17 px. Wheel and reveal then
+coalesced into one scroll that ended 14.3 px below the top, and AF6
+("a manual scroll away is respected": `scrollY` 0) failed.
+
+### Change
+
+The follow hook also listens for input that announces a manual scroll
+(`manual-scroll-input.ts`; classification in
+[playback](../../playback.md#follow-scrolling)). The next reveal decision
+within 250 ms of such an input is skipped and keeps the previous note as
+the visibility reference. The interval is a heuristic with margin over the
+observed 3–32 ms, not a proven bound. In headless Chromium, a Playwright
+wheel's `timeStamp` preceded its dispatch by up to ~115 ms; that delay is
+counted against the interval, and both clocks share the document's time
+origin.
+
+### Regression
+
+`tests/e2e/follow-manual-scroll.spec.ts` (Dies Irae, 320×900, 1.5×, from
+the last note of the third system 40 px above the window's bottom). A
+test-only hold on the page's audio clock keeps the cue on that note; the
+input's own capture-phase listener releases it, and the page's clock then
+resumes 10 ms after the next system's first note. Reveals are observed as
+the app's `scrollBy` calls.
+
+- Without input the note is revealed (control).
+- A trusted vertical wheel over a fixture scroller (it scrolls itself,
+  never the page) suppresses the reveal while `scrollY` and every note are
+  unchanged at the decision; following resumes at the next note. This
+  stands in for stale geometry; it is not a page scroll.
+- A real 40 px page wheel: no reveal at the decision. Firefox still showed
+  the pre-wheel `scrollY` at the decision in 10 of 10 repeats; Chromium had
+  applied the scroll in 10 of 10.
+- An input older than 250 ms, a script `scrollBy` plus a script-dispatched
+  `WheelEvent`, Shift+ArrowLeft and Space consumed by a note, and Space on
+  the Playback options button do not suppress. PageUp on the page does, and so does Space on a focused
+  link (a test-only `<a href>`): Space scrolls from a link in both browsers
+  rather than activating it.
+- Stop and Play within 250 ms of a pending wheel: the new playback's first
+  note is revealed; if the restart took longer, the test fails as
+  "insufficient verification".
+- Chromium only: a native one-finger touch drag (DevTools protocol
+  `Input.dispatchTouchEvent`) suppresses; a tap does not. Playwright cannot
+  send native touch in Firefox; `synthesizeScrollGesture` delivered no
+  `touchmove` to the page headless. Touch, Ctrl-wheel (zoom, pinch),
+  composition, horizontal-only wheels and key targets are also unit-tested.
+
+`--repeat-each=10`, both browsers: 220/220 (20 skipped: touch in Firefox).
+
+Negative controls, each a single temporary source mutation, restored and
+checksum-verified:
+
+| Mutation                               | Unit tests | Spec (failing tests)                                    |
+| -------------------------------------- | ---------- | ------------------------------------------------------- |
+| Hook ignores the pending input         | pass       | fixture wheel, real wheel, PageUp; and touch (Chromium) |
+| No expiry                              | 2 fail     | input older than 250 ms                                 |
+| Untrusted wheels count                 | 1 fails    | script scroll and wheel                                 |
+| Space on an activatable control counts | 1 fails    | Space on Playback options                               |
+| Skip advances the reference            | 1 fails    | fixture wheel ("following resumed")                     |
+| Input survives Stop and Play           | 1 fails    | Stop and Play                                           |
+
+### Load verification
+
+AF6 only (`at 1.5× Dies Irae 320×900`), Firefox 159.0, Playwright 1.65.1,
+`--repeat-each=200 --workers=8`, 16-thread CPU load, from an instrumented
+copy of the tracked spec outside the repository (wheel, scroll calls and
+per-frame `scrollY`):
+
+| Run                | Result  | 14.3 px residual | App scroll after the wheel | Insufficient verification (start note never cued) |
+| ------------------ | ------- | ---------------- | -------------------------- | ------------------------------------------------- |
+| Before (`2d3f4bb`) | 193/200 | 4                | 4 (14–32 ms after)         | 3                                                 |
+| After (`6ef8eac`)  | 196/200 | 0                | 0                          | 4                                                 |
+
+In both runs, a cue change followed the wheel within 250 ms in 162
+executions; in 11 (before) and 12 (after) the frame before it still showed
+the pre-wheel `scrollY`, the condition that produced the residual.
+
+### Limitations
+
+- 250 ms is a heuristic. A browser that applies a scroll later still
+  falls back to the geometry rule; a deliberate reveal within 250 ms of an
+  unrelated qualifying input (for example PageDown just before a system
+  change) is skipped once.
+- Scrollbar dragging, find in page and other scrolls with no classifiable
+  input keep the geometry rule only.
+- Native touch is verified in Chromium only.
