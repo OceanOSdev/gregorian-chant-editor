@@ -136,23 +136,120 @@ separate, narrowly scoped later step. CN-1a does not wait for it.
 ### CN-1a: the classifier
 
 A new pure domain module (working name `classify-contour.ts`) with one
-function from an ordered pitch sequence to a current kind or `null`.
+function from an ordered sequence of domain notes or staff positions to a
+current kind or `null`. The exact signature is a CN-1a implementation decision
+within the contract below.
 
-Input contract to confirm during implementation:
+#### Domain validity of a staff position
 
-- It reads staff positions only. IDs, forms, marks and liquescence are not
-  inputs, so they cannot affect the result.
-- It is total and never throws. It returns `null` for an empty sequence, more
-  than five notes, a contour outside the current vocabulary, a hole or
-  `undefined` entry, and a position that is not a safe integer.
-- It does not mutate its input.
-- It answers "which current figure has this contour". It does not answer "is
-  this neume valid". `isValidNeume` remains the validity authority and is not
-  changed.
+Three places treat staff positions today, and they are not the same:
+
+| Where                                                             | Check                                                | Role                   |
+| ----------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| `staffPosition()` (`src/editor/domain/chant-document.ts`)         | `Number.isInteger`                                   | Domain construction    |
+| `isValidNeume` (`src/editor/domain/neume.ts`)                     | Ordering comparisons only; no integer or range check | Domain validity        |
+| Native note parsing (`src/editor/persistence/native-document.ts`) | `typeof` number and `Number.isSafeInteger`           | Import-boundary policy |
+
+So the domain admits integers beyond `Number.MAX_SAFE_INTEGER`, and only
+import rejects them. This was checked on 2026-12-09 against the source at
+`f167bfa`: `isValidNeume` accepts a Podatus whose notes are
+`staffPosition(2 ** 60)` and `staffPosition(2 ** 61)`. An earlier draft of
+this plan had the classifier return `null` for positions that are not safe
+integers. That would have made classification stricter than domain validity
+and broken agreement with `isValidNeume` without anyone deciding it. The
+contract below replaces it.
+
+CN-0 and CN-1a change none of `staffPosition`, `isValidNeume` or persistence
+validation. Whether the domain should adopt the import boundary's
+safe-integer rule is a separate question for the owner. It is not part of
+this initiative.
+
+#### Input contract
+
+- **Typed domain input.** The classifier takes typed domain values: notes
+  (`ChantNote`) or their `StaffPosition`s, in order. It does not accept
+  `unknown`, and it does not repeat the import boundary's validation. Every
+  `StaffPosition` that `staffPosition()` can construct is in contract,
+  including integers that are not safe. For each of them the classifier
+  agrees with `isValidNeume`.
+- **Positions only.** It reads staff positions only. IDs, forms, marks and
+  liquescence are not inputs, so they cannot affect the result.
+- **Unsupported contour results.** For in-contract input, `null` is an
+  ordinary result. It means that no current kind has this contour: an empty
+  sequence, six or more notes, or one of the 102 adjacent-direction
+  signatures of length 1–5 outside the 19 supported (see the inventory
+  below). It is not an error and is not reported as invalid input.
+- **Defensive handling of malformed input.** One case is supported
+  explicitly. A sparse array or an `undefined` entry, which the type forbids
+  but `isValidNeume` already tolerates by returning `false`, returns `null`.
+  Nothing else is validated. A position that is not an integer (`NaN`, a
+  fraction, an infinity) is outside the contract. The classifier gives it no
+  specified result, and tests do not treat any result for it as a contract.
+  CN-1a must not add such a rejection to get agreement, because
+  `isValidNeume` accepts, for example, a one-note Punctum at `NaN`.
+- **Total over its contract.** It never throws on in-contract input or on the
+  sparse and `undefined` cases above.
+- **Pure.** It does not mutate its input.
+- **Classification, not validity.** It answers "which current figure has this
+  contour". It does not answer "is this neume valid". Forms, marks and
+  liquescence can still make a correctly classified neume invalid.
+  `isValidNeume` remains the validity authority and is not changed.
 
 No production call site changes in CN-1a.
 
 ### CN-1a: agreement tests
+
+These are requirements for CN-1a. None is implemented in CN-0.
+
+#### Adjacent-direction-signature inventory
+
+Between each pair of adjacent notes the direction is ascending (`+`),
+descending (`-`) or equal (`=`). A sequence of _n_ notes has 3^(_n_ − 1)
+possible signatures.
+
+| Length | Possible signatures | Supported signatures |
+| ------ | ------------------: | -------------------: |
+| 1      |                   1 |                    1 |
+| 2      |                   3 |                    3 |
+| 3      |                   9 |                    5 |
+| 4      |                  27 |                    7 |
+| 5      |                  81 |                    3 |
+| Total  |                 121 |                   19 |
+
+The supported signatures and their kinds:
+
+| Length | Signature → kind                                                                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | (none) → Punctum                                                                                                                                                        |
+| 2      | `+` → Podatus; `-` → Clivis; `=` → Bistropha                                                                                                                            |
+| 3      | `++` → Scandicus; `--` → Climacus; `+-` → Torculus; `-+` → Porrectus; `==` → Tristropha                                                                                 |
+| 4      | `+++` → Scandicus; `---` → Climacus; `+--` → Pes subpunctis; `++-` → Scandicus flexus; `+-+` → Torculus resupinus; `-+-` → Porrectus flexus; `--+` → Climacus resupinus |
+| 5      | `++++` → Scandicus; `----` → Climacus; `+---` → Pes subpunctis                                                                                                          |
+
+These counts were confirmed independently on 2026-12-09 against the source at
+`f167bfa`. A throwaway enumeration, not committed, built every signature of
+length 1–5 at unit and three-step intervals and three transpositions,
+including off-staff positions, and asked the current `isValidNeume` about an
+unmarked candidate of each of the 14 kinds. Each of the 19 signatures was
+accepted for exactly one kind, the same kind at every interval and
+transposition. The other 102 were accepted for none. No sequence was valid
+under two kinds.
+
+CN-1a commits this inventory as a test:
+
+- Generate the 121 signatures from the three directions. Do not list them by
+  hand. Assert the per-length and total counts in the first table.
+- For **every** signature, including the 102 unsupported ones, realize it as
+  concrete sequences and assert that the classifier returns the one kind
+  `isValidNeume` accepts for an unmarked candidate, or `null` when it accepts
+  none.
+- Assert that the set of supported signatures, and the kind each one gives,
+  equals the second table exactly.
+
+The inventory proves agreement per signature. It does not replace the
+concrete pitch-window enumeration below, which checks actual pitches.
+
+#### Further agreement tests
 
 1. **Agreement with the validator.** For every pitch sequence of length 1–5
    over a fixed pitch window, build an unmarked candidate of each of the 14
@@ -167,12 +264,17 @@ No production call site changes in CN-1a.
    accepts classifies to its own kind.
 3. **Bundled examples.** Every neume of every bundled example classifies to
    its stored kind.
-4. **Contour invariance.** Sequences with the same adjacent direction vector
-   classify identically.
-5. **Unsupported and malformed input.** The unsupported four- and five-note
-   contours, mixed unison contours, six or more notes, empty input, sparse
-   arrays, `undefined` entries, `NaN` and non-integers return `null`.
-6. **Purity.** Frozen input is accepted and unchanged.
+4. **Interval and transposition invariance.** Sequences with the same
+   adjacent-direction signature classify identically, whatever the interval
+   sizes and whatever the transposition. This includes a transposition beyond
+   `Number.MAX_SAFE_INTEGER` built with `staffPosition()`, such as the Podatus
+   at 2^60 and 2^61, which must classify as the kind `isValidNeume` accepts.
+5. **Unsupported contours.** Six or more notes, empty input and the
+   unsupported signatures (covered in full by the inventory) return `null`.
+6. **Supported defensive cases.** Sparse arrays and `undefined` entries
+   return `null` and do not throw. Positions that are not integers are out of
+   contract and are not asserted.
+7. **Purity.** Frozen input is accepted and unchanged.
 
 The agreement test also checks the audit's central finding. If any pitch
 sequence is valid under two kinds, that finding is false and work stops.

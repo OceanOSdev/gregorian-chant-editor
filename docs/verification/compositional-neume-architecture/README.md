@@ -45,7 +45,7 @@ where it was superseded or sharpened. The audit text is unchanged.
 
 ## Additional source checks made for CN-0
 
-These were read from source at the same baseline while preparing the plan.
+These were checked against source at the same baseline while preparing the plan.
 They were not run as tests.
 
 - `normalizeNeumeAfterNoteDeletion` (`src/editor/domain/neume.ts`) validates
@@ -58,6 +58,17 @@ They were not run as tests.
   (`src/editor/domain/neume.test.ts`, "returns the exact Torculus when equal
   outer notes are unrepresentable"; `src/editor/commands/delete-note.test.ts`,
   "rejects equal-outer middle deletion without document or history changes").
+- Staff-position validity is not uniform. `staffPosition()` accepts any
+  integer (`Number.isInteger`). `isValidNeume` makes no integer check. Native
+  import requires safe integers (`Number.isSafeInteger`). The CN plan's
+  classifier input contract follows the domain, not the import boundary. See
+  "Domain validity of a staff position" in the
+  [CN plan](../../plans/compositional-neume-architecture.md#domain-validity-of-a-staff-position).
+  The audit says nothing about this.
+- The adjacent-direction-signature counts in the CN plan (121 possible, 19
+  supported, for lengths 1–5) were confirmed by a throwaway enumeration over
+  `isValidNeume`. It was run once and not committed. CN-1a commits the real
+  test.
 - The two-note fallthrough builds `{ id, kind: 'punctum', notes }`, which is
   how a liquescent pair's appearance is dropped (ADR 0027 D5). That is an
   editing policy, not a classification result.
