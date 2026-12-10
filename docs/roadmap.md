@@ -489,3 +489,12 @@ Overall acceptance takes effect when the closeout PR is merged. No further
 testing milestone is planned or authorized: making hosted smoke required,
 running the full suite in hosted CI, WebKit and visual snapshots are
 optional future decisions.
+
+## Compositional neume architecture (CN, proposed)
+
+Product development resumes with a compositional neume model, followed by a
+transcription UX built on it. [Proposed ADR 0029](adrs/0029-derive-neume-figures-from-open-note-groups.md)
+and the [CN plan](plans/compositional-neume-architecture.md) record the
+direction the owner approved in principle on 2026-12-09 and the provisional
+milestones CN-0 to CN-6. Only CN-0 (documentation) is authorized. The domain
+model, validation, engraving and native v10 format are unchanged.
