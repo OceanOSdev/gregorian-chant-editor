@@ -98,7 +98,7 @@ classifier. Results on 2026-12-09: 25 tests passed, about 1.5 s in total.
 | Bundled examples                 | All 10 `*.chant.json` files, 1,221 neumes: 880 Punctum, 120 Clivis, 88 Podatus, 65 Climacus, 26 Porrectus, 16 Pes subpunctis, 13 Scandicus, 7 Torculus, 2 each Bistropha, Torculus resupinus, Porrectus flexus. | Every neume classifies to its stored kind.                                                                                                                         |
 | Unsupported lengths and contours | 0, 6 and 12 notes, and named unsupported 4- and 5-note contours.                                                                                                                                                | `null`. No kind validates any of them.                                                                                                                             |
 | `undefined` entries              | Every incomplete pattern of 1–5 slots in 3 pitch shapes: 171 arrays.                                                                                                                                            | `null`, no throw. `isValidNeume` rejects every kind: agreement.                                                                                                    |
-| Holes (sparse arrays)            | The same 171 patterns, as holes.                                                                                                                                                                                | Classifier: `null`, no throw. The validator diverges; see the finding below.                                                                                       |
+| Holes (sparse arrays)            | The same 171 patterns, as holes.                                                                                                                                                                                | Classifier: `null`, no throw, as an independent guarantee. The validator has a known defect (#163); see the finding below.                                         |
 | Purity                           | A proxy records property reads. Frozen input is used.                                                                                                                                                           | Only `staffPosition` is read. Input is unchanged.                                                                                                                  |
 
 Precision. From 2^53, a +1 step can round back to the same value. Of the 121
@@ -109,23 +109,51 @@ signatures. The confirmed 2^60 → 2^61 Podatus classifies as `podatus`, and
 `[-MAX_VALUE, MAX_VALUE, -MAX_VALUE, MAX_VALUE]` classifies as
 `torculus-resupinus` in agreement with the validator.
 
-### Finding: the validator does not reject every sparse array
+### Finding: `isValidNeume` does not reject every sparse array (known defect)
 
-The plan's contract says that sparse arrays, "which the type forbids but
-`isValidNeume` already tolerates by returning `false`", return `null`. For
-holes that assumption is false. `isValidNeume`'s `some` and `every` checks
-skip holes. Over the 171 sparse arrays × 14 kinds (2,394 cases):
+The CN-1a plan first said that sparse arrays, "which the type forbids but
+`isValidNeume` already tolerates by returning `false`", return `null`. The
+CN-1a tests showed that for sparse arrays both halves of that are wrong.
+TypeScript allows sparse arrays: `new Array<ChantNote>(2)` is a well-typed
+`ChantNote[]` with two holes. And the validator does not reject all of them.
+The owner approved option A on 2026-12-09. The classifier keeps returning
+`null`, the plan now separates agreement from defensive handling (see "Input
+contract" in the
+[CN plan](../../plans/compositional-neume-architecture.md#input-contract)),
+and the validator defect is tracked separately as
+[issue #163](https://github.com/OceanOSdev/gregorian-chant-editor/issues/163).
+It is not fixed in CN-1a.
 
-- 2,362 are rejected.
-- 14 are accepted. All are Bistropha or Tristropha whose present notes are
-  unisons, or arrays that are all holes. For example, two holes are a valid
-  Bistropha.
-- 18 throw a `TypeError`. These are Bistropha or Tristropha with a hole in
-  the first slot, and Pes subpunctis with a hole after the apex.
+**Cause.** The validator's array helpers skip holes. The opening
+`neume.notes.some((note) => !note || …)` (`src/editor/domain/neume.ts:71`)
+never sees a missing slot. The Bistropha/Tristropha branch (`:105-110`) uses
+`every`, which also skips holes, and reads `neume.notes[0].staffPosition`.
+The Pes subpunctis branch (`:89-103`) destructures `[first, apex, ...tail]`,
+which turns holes into `undefined`, and then dereferences them in
+`tail.every`. The other branches check every slot and reject holes.
 
-`undefined` entries are unaffected: every one is rejected. The classifier
-returns `null` for all holes, as its contract requires, and so disagrees with
-the validator in those 32 cases. The divergence is pinned by a
-characterization test. It is not changed, because changing `isValidNeume` is
-outside CN-1a. This is a CN-1a stop condition and is reported to the owner for
-a decision.
+**Evidence.** 171 sparse arrays: every array of 1–5 slots with at least one
+hole (1 + 3 + 7 + 15 + 31 hole patterns), each with unison, ascending and
+descending pitches. Each was tested against all 14 kinds, for 2,394
+validator cases:
+
+| Validator outcome             | Cases | Kinds and representative examples                                                                                                                                          |
+| ----------------------------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rejected (`false`)            | 2,362 | All kinds                                                                                                                                                                  |
+| Incorrectly accepted (`true`) |    14 | Bistropha and Tristropha only: all-hole arrays (two holes is a "valid" Bistropha, three a Tristropha), and arrays whose present notes are a unison, such as `[n(3), hole]` |
+| Threw `TypeError`             |    18 | Bistropha and Tristropha with a hole in slot 0 and a later note, such as `[hole, n(3)]`. Pes subpunctis with a hole after the apex, such as `[n(0), n(1), hole, hole]`.    |
+
+The classifier returned `null`, without throwing, for every one of the 171
+sparse arrays. That is an independent defensive guarantee, not an agreement
+claim.
+
+Explicit `undefined` entries, in the same 171 patterns, are handled
+correctly. `isValidNeume` rejects every one for every kind, and the
+classifier returns `null`, so here the two agree.
+
+`src/editor/domain/classify-contour.test.ts` keeps a characterization test,
+"characterizes the known isValidNeume sparse-array defect (#163)". It pins
+the current, defective validator behavior so that it is neither hidden nor
+silently changed. It is not a contract. When #163 is fixed, it must be
+revisited: the validator should then reject every sparse array without
+throwing, agreeing with the classifier.

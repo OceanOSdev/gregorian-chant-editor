@@ -577,6 +577,7 @@ describe('classifyContour unsupported and defensive input', () => {
     expect(count).toBe(incompleteCount);
   });
 
+  // An independent guarantee, not an agreement claim: see issue #163.
   it('returns null, without throwing, for every sparse array', () => {
     let count = 0;
     for (const { label, notes } of incompleteArrays('hole')) {
@@ -586,13 +587,15 @@ describe('classifyContour unsupported and defensive input', () => {
     expect(count).toBe(incompleteCount);
   });
 
-  // FINDING (CN-1a, pending owner decision). The plan assumed isValidNeume
-  // returns false for every sparse array. It does not: its `some` and
-  // `every` checks skip holes. This pins the pre-existing validator
-  // behaviour so it is neither hidden nor changed here; changing
-  // isValidNeume is outside CN-1a. The classifier follows its approved
-  // contract and returns null for all of these.
-  it('characterizes where isValidNeume diverges on sparse arrays', () => {
+  // KNOWN DEFECT, NOT A CONTRACT: issue #163
+  // (https://github.com/OceanOSdev/gregorian-chant-editor/issues/163).
+  // isValidNeume's `some` and `every` checks skip holes, so it accepts or
+  // throws on some sparse arrays instead of rejecting them. This pins the
+  // current, defective behaviour so it is neither hidden nor changed in
+  // CN-1a. When #163 is fixed, replace these assertions: the validator
+  // should then reject every sparse array without throwing, agreeing with
+  // the classifier's null.
+  it('characterizes the known isValidNeume sparse-array defect (#163)', () => {
     let rejected = 0;
     const accepted = new Set<Kind>();
     const threw = new Set<Kind>();

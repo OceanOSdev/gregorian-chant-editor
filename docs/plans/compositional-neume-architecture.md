@@ -170,8 +170,12 @@ this initiative.
   (`ChantNote`) or their `StaffPosition`s, in order. It does not accept
   `unknown`, and it does not repeat the import boundary's validation. Every
   `StaffPosition` that `staffPosition()` can construct is in contract,
-  including integers that are not safe. For each of them the classifier
-  agrees with `isValidNeume`.
+  including integers that are not safe.
+- **Agreement claim.** The classifier agrees with `isValidNeume` over valid,
+  dense typed-domain pitch sequences: every slot holds a note, and every
+  position is a constructible `StaffPosition`. For each such sequence it
+  returns the one kind the validator accepts for the unmarked notes, or
+  `null` when the validator accepts none.
 - **Positions only.** It reads staff positions only. IDs, forms, marks and
   liquescence are not inputs, so they cannot affect the result.
 - **Unsupported contour results.** For in-contract input, `null` is an
@@ -179,10 +183,19 @@ this initiative.
   sequence, six or more notes, or one of the 102 adjacent-direction
   signatures of length 1–5 outside the 19 supported (see the inventory
   below). It is not an error and is not reported as invalid input.
-- **Defensive handling of malformed input.** One case is supported
-  explicitly. A sparse array or an `undefined` entry, which the type forbids
-  but `isValidNeume` already tolerates by returning `false`, returns `null`.
-  Nothing else is validated. A position that is not an integer (`NaN`, a
+- **Defensive handling of explicit `undefined` entries.** An `undefined`
+  entry, which the type forbids, returns `null`. Here the classifier also
+  agrees with `isValidNeume`, which rejects every such array for every kind.
+- **Independent defensive guarantee for sparse arrays.** A sparse array
+  returns `null` without throwing. TypeScript allows sparse arrays (for
+  example, `new Array<ChantNote>(2)` is a well-typed `ChantNote[]` with two
+  holes), but they are outside the valid semantic domain even when their
+  static type looks right. This guarantee does not depend on `isValidNeume`
+  and is not an agreement claim. The validator currently accepts or throws
+  on some sparse arrays, a known defect tracked separately in
+  [issue #163](https://github.com/OceanOSdev/gregorian-chant-editor/issues/163).
+  The classifier must not copy that behaviour.
+- **Nothing else is validated.** A position that is not an integer (`NaN`, a
   fraction, an infinity) is outside the contract. The classifier gives it no
   specified result, and tests do not treat any result for it as a contract.
   CN-1a must not add such a rejection to get agreement, because
@@ -271,9 +284,11 @@ concrete pitch-window enumeration below, which checks actual pitches.
    at 2^60 and 2^61, which must classify as the kind `isValidNeume` accepts.
 5. **Unsupported contours.** Six or more notes, empty input and the
    unsupported signatures (covered in full by the inventory) return `null`.
-6. **Supported defensive cases.** Sparse arrays and `undefined` entries
-   return `null` and do not throw. Positions that are not integers are out of
-   contract and are not asserted.
+6. **Supported defensive cases.** `undefined` entries return `null` and
+   agree with `isValidNeume`. Sparse arrays return `null` without throwing,
+   whatever the validator does. A separate characterization pins the
+   validator's known sparse-array defect (issue #163) until it is fixed.
+   Positions that are not integers are out of contract and are not asserted.
 7. **Purity.** Frozen input is accepted and unchanged.
 
 The agreement test also checks the audit's central finding. If any pitch

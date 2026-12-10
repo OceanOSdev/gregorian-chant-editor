@@ -43,8 +43,10 @@ const maxClassifiedNotes = 5;
  * Contract (CN plan, "Input contract"): every `StaffPosition` that
  * `staffPosition()` constructs, including integers beyond
  * `Number.MAX_SAFE_INTEGER`. Positions are compared, never subtracted, so
- * large integers keep their represented order. A hole or `undefined` entry,
- * which the type forbids but `isValidNeume` tolerates, returns `null`.
+ * large integers keep their represented order. An explicit `undefined` entry
+ * returns `null`. A sparse array (legal TypeScript, as `new Array(2)`, but
+ * outside the semantic domain) also returns `null`, independently of
+ * `isValidNeume`, which does not yet reject every sparse array (issue #163).
  * Non-integer positions are outside the contract and have no specified
  * result. Never throws on its contract; never mutates its input.
  */
