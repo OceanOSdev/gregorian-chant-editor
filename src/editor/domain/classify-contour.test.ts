@@ -381,26 +381,35 @@ describe('classifyContour on decorated neumes', () => {
       );
   }
 
+  /**
+   * Every allowed form choice for each note from `index` to the end. The
+   * total `length` is passed unchanged, because the allowed forms depend on
+   * the neume's cardinality (the three-note Scandicus quilisma).
+   */
   function* formChoices(
     kind: Kind,
-    count: number,
+    length: number,
+    index = 0,
   ): Generator<(NoteForm | undefined)[]> {
-    if (count === 0) {
+    if (index === length) {
       yield [];
       return;
     }
-    for (const prefix of formChoices(kind, count - 1))
-      for (const form of [
-        undefined,
-        ...allowedNoteForms(kind, count - 1, count),
-      ])
-        yield [...prefix, form];
+    for (const form of [undefined, ...allowedNoteForms(kind, index, length)])
+      for (const rest of formChoices(kind, length, index + 1))
+        yield [form, ...rest];
   }
+
+  /** A kind, length and form pattern, such as `scandicus/3:-,quilisma,-`. */
+  const formPattern = (kind: Kind, forms: readonly (NoteForm | undefined)[]) =>
+    `${kind}/${forms.length}:${forms.map((form) => form ?? '-').join(',')}`;
 
   it('classifies every accepted decoration of every same-length kind', () => {
     let candidates = 0;
     let accepted = 0;
     const acceptedByKind = new Map<Kind, number>();
+    const generatedForms = new Set<string>();
+    const acceptedForms = new Set<string>();
 
     for (const [signature] of expectedSupported) {
       const positions = realize(signature, 2, [1, 3]);
@@ -416,7 +425,9 @@ describe('classifyContour on decorated neumes', () => {
       );
 
       for (const candidateKind of sameLength) {
-        for (const forms of formChoices(candidateKind, length))
+        for (const forms of formChoices(candidateKind, length)) {
+          const pattern = formPattern(candidateKind, forms);
+          generatedForms.add(pattern);
           for (const mora of subsets(length))
             for (const episema of subsets(length))
               for (const vertical of subsets(length))
@@ -443,22 +454,49 @@ describe('classifyContour on decorated neumes', () => {
                   );
                   expect(candidateKind).toBe(kind);
                   expect(classifyContour(notes)).toBe(candidateKind);
+                  acceptedForms.add(pattern);
                 }
+        }
       }
     }
+
+    // Every allowed form is exercised and accepted.
+    for (const pattern of [
+      'punctum/1:-',
+      'punctum/1:virga',
+      'punctum/1:inclinatum',
+      'podatus/2:-,-',
+      'podatus/2:quilisma,-',
+      'scandicus/3:-,-,-',
+      'scandicus/3:-,quilisma,-',
+    ])
+      expect(acceptedForms, pattern).toContain(pattern);
+    // Longer Scandicus groups never inherit the three-note quilisma option.
+    const scandicusForms = (length: number) =>
+      [...generatedForms].filter((pattern) =>
+        pattern.startsWith(`scandicus/${length}:`),
+      );
+    expect(scandicusForms(3).sort()).toEqual([
+      'scandicus/3:-,-,-',
+      'scandicus/3:-,quilisma,-',
+    ]);
+    expect(scandicusForms(4)).toEqual(['scandicus/4:-,-,-,-']);
+    expect(scandicusForms(5)).toEqual(['scandicus/5:-,-,-,-,-']);
 
     expect({ candidates, accepted }).toEqual(expectedDecoratedCounts);
     expect(Object.fromEntries(acceptedByKind)).toEqual(expectedDecoratedByKind);
   });
 });
 
-const expectedDecoratedCounts = { candidates: 1_527_624, accepted: 10_816 };
+// Includes the quilismatic three-note Scandicus: 7,680 candidates (5
+// three-note contours x 512 mark subsets x 3 liquescences), 192 accepted.
+const expectedDecoratedCounts = { candidates: 1_535_304, accepted: 11_008 };
 const expectedDecoratedByKind: Record<Kind, number> = {
   punctum: 24,
   podatus: 144,
   clivis: 72,
   bistropha: 16,
-  scandicus: 2_752,
+  scandicus: 2_944,
   climacus: 2_752,
   torculus: 192,
   porrectus: 192,
