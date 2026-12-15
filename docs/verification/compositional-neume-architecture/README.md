@@ -286,7 +286,86 @@ of these inputs: invalid neumes (`native-document.ts:208`) and duplicate IDs
 - The old function threw a `TypeError` on a two-note "Climacus" (2 cases).
   On a descending "Scandicus" `0,2,1` it returned an invalid descending
   Podatus.
-- The new function never throws on the sample, and never returns an invalid
-  neume.
+- Over this sample (sparse arrays are excluded), the new function does not
+  throw and does not construct an invalid replacement neume. It may return
+  an invalid original unchanged. (Narrowed in CN-2 from an earlier, broader
+  wording; the test comment says the same.)
 - With duplicate IDs, the new function removes every note with that ID. The
   old one varied by branch.
+
+## CN-2: structural neume commands
+
+Branch `feat/cn-2-structural-commands`, base
+`a052dfdba60d05cc1a7af19a7db6195b44a23876` (the CN-2 planning merge, PR
+#166). The [CN-2 plan](../../plans/cn-2-structural-neume-commands.md) states
+the contract, the bounded inventories T1–T6 and the inverse contract. The
+oracles here do not reuse the code under test. A group's expected kind is
+the unique kind among all 14 that `isValidNeume` accepts, never
+`classifyContour`. The T3 oracle computes a sign's canonical owner as the
+first note of the owner's neume at the same staff position, without
+`canonicalBOwner` or the finalizer.
+
+### Asserted inventories
+
+| Tier                        | Cases                                    | Outcome                                                                                                      |
+| --------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| T1 insert                   | 64,876 (1,883 sources)                   | matches the oracle; every 2–5-note signature reached; 6-note results reject                                  |
+| T1 split                    | 5,502                                    | no rejection; parts are exactly the supported prefixes and suffixes                                          |
+| T1 merge                    | 30,535 pairs                             | matches the oracle; every 2–5-note signature reached; all 21,685 six-note pairs reject                       |
+| T2 insert                   | 8,655 (553 marked sources)               | 923 accepted, 988 `authored-notation`, 6,744 `unsupported-contour`                                           |
+| T2 split                    | 1,341 (529 sources)                      | 1,283 accepted, 58 `authored-notation`                                                                       |
+| T2 merge                    | 25,056                                   | 1,104 accepted, 2,364 `authored-notation`, 21,588 `unsupported-contour`                                      |
+| T2 named marked × marked    | 15                                       | each as named                                                                                                |
+| T3 inputs                   | 834 documents                            | —                                                                                                            |
+| T3 insert                   | 8,838                                    | 3,756 accepted, 330 `accidental-ownership-transfer`, 4,752 `unsupported-contour`                             |
+| T3 split                    | 1,278                                    | all accepted; the `accidentals` array is reused every time                                                   |
+| T3 merge                    | 834                                      | 288 accepted, 27 accepted with a canonical owner move, 108 conflict, 90 placement, 27 pitch, 294 unsupported |
+| Inverse: insert then delete | 9,513 accepted (T1 + T2 sources)         | restored except 84, all X1 (49 Torculus, 35 Porrectus)                                                       |
+| Inverse: split then merge   | 6,785 (every accepted T1 and T2 split)   | all restored, notes by reference                                                                             |
+| Inverse: merge then split   | 1,134 accepted T1 pairs up to five notes | all restored                                                                                                 |
+| T3 inverses                 | —                                        | inserts restored except 132 X1; splits all restored; merges restored except the 27 X2, pitches unchanged     |
+| Persistence classes         | 2,023 (operation, source, result, marks) | each passes `validateDocument` unchanged and round-trips at v10                                              |
+| Bundled examples (10)       | 508 splits, 1,211 adjacent merges        | 495 + 19 accepted, each passes `validateDocument`; every rejection returns the input; files unchanged        |
+
+Every accepted T3 result also round-trips at v10. The bundled sweep's merge
+rejections are mostly `structural-boundary` (1,087), because most neumes
+there start a syllable.
+
+### Differences from the planning probe
+
+- **Marked sources: 553, not about 400.** The probe counted horizontal
+  episema patterns as 2(n + 1) with duplicates, over 17 signatures. The suite
+  uses none, or one note with a horizontal, vertical or both episemata
+  (1 + 3n), over all 19 signatures. T2 insertion cases (8,655) and split
+  cases (1,341) stay within the plan's estimates.
+- **T2 merge: 25,056, slightly above the 20,000–25,000 estimate,** for the
+  same reason: 553 marked operands instead of 394.
+- **T3: 834 inputs, about 8,800 insertions, rather than "low thousands".**
+  The plan's dimensions (context sign, punctum sign, explicit placement)
+  multiply the probe's input space, which had no placement dimension.
+  Rejections of insertion by placement or pitch do not occur in T3, because
+  its only explicit anchor is the neume before the target and D2 fixes
+  every owner. A7 covers insertion placement with a hand-built document.
+- **X1 counts differ from the probe's 120** because the sources differ (the
+  CN-1b window and the T2 realizations, not `[0, 1, 2, 4]`). Every exception
+  is still X1, as required.
+
+### Runtime
+
+Isolated runs (`npx vitest run <file>`), test time only: `neume-of-contour`
+63 ms, `structural-neume-edit` 10 ms, `insert-note-in-neume` 660 ms,
+`split-neume` 247 ms, `merge-neumes` 678 ms, `structural-neume-accidentals`
+784 ms, `structural-neume-contracts` 2.68 s, of which the bundled-example
+sweep is about 1.8 s. The sweep runs each command once per boundary on the
+largest example (Dies Irae, 457 neumes), where one command call costs about
+1 ms because it resolves every effective pitch in the document. The full
+unit suite's wall time went from 22.2–22.4 s at the base to 22.7–23.1 s
+(two runs each).
+
+### Not changed
+
+`classifyContour`, `isValidNeume`, `staffPosition`, the rule tables,
+`normalizeNeumeAfterNoteDeletion`, every accidental helper, the native
+format and every runtime call site are unchanged, so the geometry baseline
+and Playwright were not required. The CN-1a and CN-1b suites pass unchanged,
+apart from the step 0 comment.

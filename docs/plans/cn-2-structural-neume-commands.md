@@ -3,9 +3,11 @@
 Branch: `docs/cn-2-structural-commands-plan` (this plan only)
 Target: `master`, baseline `5b883221127f42415c4d96aab3bf37590d6fa8f2` (the
 CN-1b merge, PR #165)
-Status: **planning only, revised after independent review.** The owner
-approved the CN-2 direction and decided D1–D8 (section 13). No CN-2
-implementation is authorized yet.
+Status: **approved and merged (PR #166); implementation authorized.** The
+owner approved the CN-2 direction and decided D1–D8 (section 13). The
+implementation (branch `feat/cn-2-structural-commands`, base `a052dfd`)
+awaits independent review; its evidence is in the
+[CN-2 verification record](../verification/compositional-neume-architecture/README.md#cn-2-structural-neume-commands).
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
 Decision record: [Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
