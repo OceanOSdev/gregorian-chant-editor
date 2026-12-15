@@ -1,3 +1,4 @@
+import { classifyContour } from './classify-contour';
 import { hasValidNoteForms } from './note-forms';
 import { getMoraScope } from './mora';
 import {
@@ -14,10 +15,7 @@ import {
   type CompoundDirectionalKind,
   type ChantDocument,
   type ChantNote,
-  type ClivisNeume,
   type Neume,
-  type PodatusNeume,
-  type PunctumNeume,
 } from './chant-document';
 
 export interface LocatedNote {
@@ -203,194 +201,79 @@ function hasCompoundContour(
   return true;
 }
 
-/**
- * Three survivors of a compound four-note neume become the three-note kind
- * named by their adjacent contour (ADR 0025): ++ Scandicus, -- Climacus,
- * +- Torculus, -+ Porrectus. An adjacent unison, or a surviving mark the
- * result does not allow, rejects by returning the input.
- */
-function normalizeCompoundSurvivors(
-  neume: Neume,
-  survivors: readonly ChantNote[],
-): Neume {
-  const [a, b, c] = survivors;
-  if (!a || !b || !c || survivors.length !== 3) return neume;
-  const first = Math.sign(b.staffPosition - a.staffPosition);
-  const second = Math.sign(c.staffPosition - b.staffPosition);
-  if (first === 0 || second === 0) return neume;
-  const kind =
-    first > 0
-      ? second > 0
-        ? 'scandicus'
-        : 'torculus'
-      : second < 0
-        ? 'climacus'
-        : 'porrectus';
-  const result: Neume = { id: neume.id, kind, notes: [a, b, c] };
-  return isValidNeume(result) ? result : neume;
+/** The neume of `kind` over exactly these notes, or null if they do not fit. */
+function neumeOfKind(
+  id: string,
+  kind: Neume['kind'],
+  notes: readonly ChantNote[],
+): Neume | null {
+  const [a, b, c, ...rest] = notes;
+  switch (kind) {
+    case 'punctum':
+      return a && !b ? { id, kind, notes: [a] } : null;
+    case 'podatus':
+    case 'clivis':
+    case 'bistropha':
+      return a && b && !c ? { id, kind, notes: [a, b] } : null;
+    case 'torculus':
+    case 'porrectus':
+    case 'tristropha':
+      return a && b && c && !rest.length
+        ? { id, kind, notes: [a, b, c] }
+        : null;
+    case 'scandicus':
+    case 'climacus': {
+      const tuple = monotonicNotes(notes);
+      return tuple ? { id, kind, notes: tuple } : null;
+    }
+    case 'pes-subpunctis': {
+      const tuple = pesSubpunctisNotes(notes);
+      return tuple ? { id, kind, notes: tuple } : null;
+    }
+    case 'torculus-resupinus':
+    case 'porrectus-flexus':
+    case 'scandicus-flexus':
+    case 'climacus-resupinus': {
+      const tuple = fourNotes(notes);
+      return tuple ? { id, kind, notes: tuple } : null;
+    }
+  }
 }
 
+const isRepeatedNoteKind = (kind: Neume['kind']) =>
+  kind === 'bistropha' || kind === 'tristropha';
+
 /**
- * Preserves the owning neume ID and every surviving note ID while reducing
- * three-note kinds to a supported two-note contour, two-note kinds to Punctum,
- * or Punctum to no neume. Unsupported equal-pitch survivors reject deletion.
+ * Deletes one note and names the survivors' figure (ADR 0029, CN-1b).
+ * `classifyContour` names the figure, this function applies editing policy,
+ * and `isValidNeume` decides validity:
+ *
+ * - An unknown note ID changes nothing. Deleting a Punctum's note removes the
+ *   neume (`null`).
+ * - The result keeps the neume ID and the surviving note objects in order.
+ *   It is rebuilt as `{ id, kind, notes }`, so no neume-level field carries
+ *   over: a liquescent pair's survivor is an ordinary Punctum (ADR 0027 D5).
+ * - A directional figure never reduces to a repeated-note one, so equal
+ *   outer notes left by a Torculus or Porrectus reject the deletion.
+ * - An unsupported contour, or a surviving form or mark that the result does
+ *   not allow, rejects the deletion. Rejection returns the input itself.
+ *
+ * Equivalent to the pre-CN-1b branch-by-branch implementation over valid
+ * neumes (`deletion-normalization.test.ts`).
  */
 export function normalizeNeumeAfterNoteDeletion(
   neume: Neume,
   noteId: string,
 ): Neume | null {
-  const noteIndex = neume.notes.findIndex((note) => note.id === noteId);
-
-  if (noteIndex < 0) {
+  if (!neume.notes.some((note) => note.id === noteId)) return neume;
+  const survivors = neume.notes.filter((note) => note.id !== noteId);
+  if (!survivors.length) return null;
+  const kind = classifyContour(survivors);
+  if (!kind || (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(neume.kind)))
     return neume;
-  }
-
-  if (neume.kind === 'punctum') {
-    return null;
-  }
-
-  if (isCompoundDirectionalKind(neume.kind)) {
-    return normalizeCompoundSurvivors(
-      neume,
-      neume.notes.filter((note) => note.id !== noteId),
-    );
-  }
-
-  if (neume.kind === 'pes-subpunctis') {
-    return normalizePesSubpunctisSurvivors(
-      neume,
-      neume.notes.filter((note) => note.id !== noteId),
-    );
-  }
-
-  if (neume.kind === 'bistropha' || neume.kind === 'tristropha') {
-    const survivors = neume.notes.filter((note) => note.id !== noteId);
-    const [a, b] = survivors;
-    if (!a) return neume;
-    const normalized: Neume = b
-      ? { id: neume.id, kind: 'bistropha', notes: [a, b] }
-      : { id: neume.id, kind: 'punctum', notes: [a] };
-    return isValidNeume(normalized) ? normalized : neume;
-  }
-
-  if (
-    (neume.kind === 'scandicus' || neume.kind === 'climacus') &&
-    neume.notes.length > 3
-  ) {
-    // Five to four and four to three keep the family. Survivors of a strict
-    // contour stay strict; any form or mora that the shorter group does not
-    // allow rejects the deletion rather than being dropped or transferred.
-    const notes = monotonicNotes(
-      neume.notes.filter((note) => note.id !== noteId),
-    );
-    if (!notes) return neume;
-    const shorter: Neume = { id: neume.id, kind: neume.kind, notes };
-    return isValidNeume(shorter) ? shorter : neume;
-  }
-
-  if (neume.kind === 'scandicus') {
-    const [firstNote, secondNote, thirdNote] = neume.notes;
-    let survivingNotes: [ChantNote, ChantNote];
-
-    if (noteIndex === 0) {
-      survivingNotes = [secondNote, thirdNote];
-    } else if (noteIndex === 1) {
-      survivingNotes = [firstNote, thirdNote];
-    } else {
-      survivingNotes = [firstNote, secondNote];
-    }
-
-    const podatus: PodatusNeume = {
-      id: neume.id,
-      kind: 'podatus',
-      notes: survivingNotes,
-    };
-
-    return hasValidNoteForms(podatus) ? podatus : neume;
-  }
-
-  if (
-    neume.kind === 'torculus' ||
-    neume.kind === 'climacus' ||
-    neume.kind === 'porrectus'
-  ) {
-    const [firstNote, secondNote, thirdNote] = neume.notes;
-    let survivingNotes: [ChantNote, ChantNote];
-
-    if (noteIndex === 0) {
-      survivingNotes = [secondNote, thirdNote];
-    } else if (noteIndex === 1) {
-      survivingNotes = [firstNote, thirdNote];
-    } else {
-      survivingNotes = [firstNote, secondNote];
-    }
-
-    if (survivingNotes[0].staffPosition === survivingNotes[1].staffPosition) {
-      // Equal outer notes cannot form either supported two-note neume.
-      return neume;
-    }
-
-    if (survivingNotes[0].staffPosition < survivingNotes[1].staffPosition) {
-      const podatus: PodatusNeume = {
-        id: neume.id,
-        kind: 'podatus',
-        notes: survivingNotes,
-      };
-
-      return hasValidNoteForms(podatus) ? podatus : neume;
-    }
-
-    const clivis: ClivisNeume = {
-      id: neume.id,
-      kind: 'clivis',
-      notes: survivingNotes,
-    };
-
-    return hasValidNoteForms(clivis) ? clivis : neume;
-  }
-
-  // Accepted ADR 0027 D5: a liquescent pair's appearance belongs to the
-  // two-note figure, so its survivor becomes an ordinary Punctum. It keeps its
-  // ID, pitch and compatible marks; the neume field is not transferred, and no
-  // single-note liquescent is synthesized.
-  const [firstNote, secondNote] = neume.notes;
-  const survivingNote = noteIndex === 0 ? secondNote : firstNote;
-  const punctum: PunctumNeume = {
-    id: neume.id,
-    kind: 'punctum',
-    notes: [survivingNote],
-  };
-
-  return hasValidNoteForms(punctum) ? punctum : neume;
+  const result = neumeOfKind(neume.id, kind, survivors);
+  return result && isValidNeume(result) ? result : neume;
 }
-
-/**
- * Decided from the surviving contour, not the deleted index. Four survivors
- * of a five-note group stay a Pes subpunctis when they still rise to the apex,
- * or become a four-note Climacus when they strictly descend (ADR 0023
- * amendment, ADR 0024). Three survivors become the three-note kind whose rule
- * they satisfy. Anything else (equal adjacent pitches) or any surviving mark
- * the result does not allow is rejected by returning the input.
- */
-function normalizePesSubpunctisSurvivors(
-  neume: Neume,
-  survivors: readonly ChantNote[],
-): Neume {
-  const [a, b, c] = survivors;
-  const candidates: Neume[] = [];
-  const tuple = pesSubpunctisNotes(survivors);
-  const monotonic = monotonicNotes(survivors);
-  if (tuple) {
-    candidates.push({ id: neume.id, kind: 'pes-subpunctis', notes: tuple });
-    if (monotonic && survivors.length === 4)
-      candidates.push({ id: neume.id, kind: 'climacus', notes: monotonic });
-  } else if (a && b && c && survivors.length === 3)
-    // Survivors of p0 < p1 > p2 > p3 can only rise-fall or strictly descend.
-    for (const kind of ['torculus', 'climacus'] as const)
-      candidates.push({ id: neume.id, kind, notes: [a, b, c] });
-  return candidates.find(isValidNeume) ?? neume;
-}
-
 /**
  * Lowercase descriptive name derived from the actual count: Pes subpunctis
  * by its traditional names, extended Scandicus/Climacus by their note count.

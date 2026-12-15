@@ -1,84 +1,221 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fourNotes,
+  isCompoundDirectionalKind,
   monotonicNotes,
   pesSubpunctisNotes,
   staffPosition,
   type ChantNote,
+  type ClivisNeume,
   type Neume,
   type NoteForm,
+  type PodatusNeume,
+  type PunctumNeume,
 } from './chant-document';
-import { classifyContour } from './classify-contour';
 import { allowedLiquescences } from './liquescence';
 import { moraChoices, moraIndexes } from './mora';
 import { isValidNeume, normalizeNeumeAfterNoteDeletion } from './neume';
-import { allowedNoteForms } from './note-forms';
+import { allowedNoteForms, hasValidNoteForms } from './note-forms';
 
 // CN-1b differential evidence (docs/plans/compositional-neume-architecture.md).
-// PHASE A: a test-local candidate is compared with the unchanged production
-// normalizeNeumeAfterNoteDeletion over one shared, kind-independent case
-// inventory. Expected behaviour is never derived from the candidate.
+// The classifier-based production normalizeNeumeAfterNoteDeletion is compared
+// with the frozen pre-CN-1b implementation over one shared, kind-independent
+// case inventory. Expected behaviour is never derived from the subject.
 
 type Kind = Neume['kind'];
 
 // ---------------------------------------------------------------------------
-// Candidate: classification by classifyContour plus explicit editing policy.
+// Frozen reference: the production normalizeNeumeAfterNoteDeletion exactly as
+// it stood before CN-1b (master at 85eb637, src/editor/domain/neume.ts), with
+// its two helpers. It is the oracle that the classifier-based production
+// function must match, so it is kept verbatim and must not be edited, except
+// to remove it once the owner no longer needs the differential guard.
 
-const isRepeatedNoteKind = (kind: Kind) =>
-  kind === 'bistropha' || kind === 'tristropha';
-
-/** The neume of `kind` over exactly these notes, or null if they do not fit. */
-function neumeOfKind(
-  id: string,
-  kind: Kind,
-  notes: readonly ChantNote[],
-): Neume | null {
-  const [a, b, c, ...rest] = notes;
-  switch (kind) {
-    case 'punctum':
-      return a && !b ? { id, kind, notes: [a] } : null;
-    case 'podatus':
-    case 'clivis':
-    case 'bistropha':
-      return a && b && !c ? { id, kind, notes: [a, b] } : null;
-    case 'torculus':
-    case 'porrectus':
-    case 'tristropha':
-      return a && b && c && !rest.length
-        ? { id, kind, notes: [a, b, c] }
-        : null;
-    case 'scandicus':
-    case 'climacus': {
-      const tuple = monotonicNotes(notes);
-      return tuple ? { id, kind, notes: tuple } : null;
-    }
-    case 'pes-subpunctis': {
-      const tuple = pesSubpunctisNotes(notes);
-      return tuple ? { id, kind, notes: tuple } : null;
-    }
-    case 'torculus-resupinus':
-    case 'porrectus-flexus':
-    case 'scandicus-flexus':
-    case 'climacus-resupinus': {
-      const tuple = fourNotes(notes);
-      return tuple ? { id, kind, notes: tuple } : null;
-    }
-  }
+/**
+ * Three survivors of a compound four-note neume become the three-note kind
+ * named by their adjacent contour (ADR 0025): ++ Scandicus, -- Climacus,
+ * +- Torculus, -+ Porrectus. An adjacent unison, or a surviving mark the
+ * result does not allow, rejects by returning the input.
+ */
+function normalizeCompoundSurvivors(
+  neume: Neume,
+  survivors: readonly ChantNote[],
+): Neume {
+  const [a, b, c] = survivors;
+  if (!a || !b || !c || survivors.length !== 3) return neume;
+  const first = Math.sign(b.staffPosition - a.staffPosition);
+  const second = Math.sign(c.staffPosition - b.staffPosition);
+  if (first === 0 || second === 0) return neume;
+  const kind =
+    first > 0
+      ? second > 0
+        ? 'scandicus'
+        : 'torculus'
+      : second < 0
+        ? 'climacus'
+        : 'porrectus';
+  const result: Neume = { id: neume.id, kind, notes: [a, b, c] };
+  return isValidNeume(result) ? result : neume;
 }
 
-function candidateNormalize(neume: Neume, noteId: string): Neume | null {
-  if (!neume.notes.some((note) => note.id === noteId)) return neume;
-  const survivors = neume.notes.filter((note) => note.id !== noteId);
-  if (!survivors.length) return null;
-  const kind = classifyContour(survivors);
-  // Editing policy, not classification: a directional figure never reduces
-  // to a repeated-note one (equal-outer Torculus/Porrectus deletion rejects).
-  if (!kind || (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(neume.kind)))
+/**
+ * Preserves the owning neume ID and every surviving note ID while reducing
+ * three-note kinds to a supported two-note contour, two-note kinds to Punctum,
+ * or Punctum to no neume. Unsupported equal-pitch survivors reject deletion.
+ */
+function legacyNormalizeNeumeAfterNoteDeletion(
+  neume: Neume,
+  noteId: string,
+): Neume | null {
+  const noteIndex = neume.notes.findIndex((note) => note.id === noteId);
+
+  if (noteIndex < 0) {
     return neume;
-  // Rebuilt as { id, kind, notes }: no neume-level field is carried, so a
-  // liquescent pair's survivor is an ordinary Punctum (ADR 0027 D5).
-  const result = neumeOfKind(neume.id, kind, survivors);
-  return result && isValidNeume(result) ? result : neume;
+  }
+
+  if (neume.kind === 'punctum') {
+    return null;
+  }
+
+  if (isCompoundDirectionalKind(neume.kind)) {
+    return normalizeCompoundSurvivors(
+      neume,
+      neume.notes.filter((note) => note.id !== noteId),
+    );
+  }
+
+  if (neume.kind === 'pes-subpunctis') {
+    return normalizePesSubpunctisSurvivors(
+      neume,
+      neume.notes.filter((note) => note.id !== noteId),
+    );
+  }
+
+  if (neume.kind === 'bistropha' || neume.kind === 'tristropha') {
+    const survivors = neume.notes.filter((note) => note.id !== noteId);
+    const [a, b] = survivors;
+    if (!a) return neume;
+    const normalized: Neume = b
+      ? { id: neume.id, kind: 'bistropha', notes: [a, b] }
+      : { id: neume.id, kind: 'punctum', notes: [a] };
+    return isValidNeume(normalized) ? normalized : neume;
+  }
+
+  if (
+    (neume.kind === 'scandicus' || neume.kind === 'climacus') &&
+    neume.notes.length > 3
+  ) {
+    // Five to four and four to three keep the family. Survivors of a strict
+    // contour stay strict; any form or mora that the shorter group does not
+    // allow rejects the deletion rather than being dropped or transferred.
+    const notes = monotonicNotes(
+      neume.notes.filter((note) => note.id !== noteId),
+    );
+    if (!notes) return neume;
+    const shorter: Neume = { id: neume.id, kind: neume.kind, notes };
+    return isValidNeume(shorter) ? shorter : neume;
+  }
+
+  if (neume.kind === 'scandicus') {
+    const [firstNote, secondNote, thirdNote] = neume.notes;
+    let survivingNotes: [ChantNote, ChantNote];
+
+    if (noteIndex === 0) {
+      survivingNotes = [secondNote, thirdNote];
+    } else if (noteIndex === 1) {
+      survivingNotes = [firstNote, thirdNote];
+    } else {
+      survivingNotes = [firstNote, secondNote];
+    }
+
+    const podatus: PodatusNeume = {
+      id: neume.id,
+      kind: 'podatus',
+      notes: survivingNotes,
+    };
+
+    return hasValidNoteForms(podatus) ? podatus : neume;
+  }
+
+  if (
+    neume.kind === 'torculus' ||
+    neume.kind === 'climacus' ||
+    neume.kind === 'porrectus'
+  ) {
+    const [firstNote, secondNote, thirdNote] = neume.notes;
+    let survivingNotes: [ChantNote, ChantNote];
+
+    if (noteIndex === 0) {
+      survivingNotes = [secondNote, thirdNote];
+    } else if (noteIndex === 1) {
+      survivingNotes = [firstNote, thirdNote];
+    } else {
+      survivingNotes = [firstNote, secondNote];
+    }
+
+    if (survivingNotes[0].staffPosition === survivingNotes[1].staffPosition) {
+      // Equal outer notes cannot form either supported two-note neume.
+      return neume;
+    }
+
+    if (survivingNotes[0].staffPosition < survivingNotes[1].staffPosition) {
+      const podatus: PodatusNeume = {
+        id: neume.id,
+        kind: 'podatus',
+        notes: survivingNotes,
+      };
+
+      return hasValidNoteForms(podatus) ? podatus : neume;
+    }
+
+    const clivis: ClivisNeume = {
+      id: neume.id,
+      kind: 'clivis',
+      notes: survivingNotes,
+    };
+
+    return hasValidNoteForms(clivis) ? clivis : neume;
+  }
+
+  // Accepted ADR 0027 D5: a liquescent pair's appearance belongs to the
+  // two-note figure, so its survivor becomes an ordinary Punctum. It keeps its
+  // ID, pitch and compatible marks; the neume field is not transferred, and no
+  // single-note liquescent is synthesized.
+  const [firstNote, secondNote] = neume.notes;
+  const survivingNote = noteIndex === 0 ? secondNote : firstNote;
+  const punctum: PunctumNeume = {
+    id: neume.id,
+    kind: 'punctum',
+    notes: [survivingNote],
+  };
+
+  return hasValidNoteForms(punctum) ? punctum : neume;
+}
+
+/**
+ * Decided from the surviving contour, not the deleted index. Four survivors
+ * of a five-note group stay a Pes subpunctis when they still rise to the apex,
+ * or become a four-note Climacus when they strictly descend (ADR 0023
+ * amendment, ADR 0024). Three survivors become the three-note kind whose rule
+ * they satisfy. Anything else (equal adjacent pitches) or any surviving mark
+ * the result does not allow is rejected by returning the input.
+ */
+function normalizePesSubpunctisSurvivors(
+  neume: Neume,
+  survivors: readonly ChantNote[],
+): Neume {
+  const [a, b, c] = survivors;
+  const candidates: Neume[] = [];
+  const tuple = pesSubpunctisNotes(survivors);
+  const monotonic = monotonicNotes(survivors);
+  if (tuple) {
+    candidates.push({ id: neume.id, kind: 'pes-subpunctis', notes: tuple });
+    if (monotonic && survivors.length === 4)
+      candidates.push({ id: neume.id, kind: 'climacus', notes: monotonic });
+  } else if (a && b && c && survivors.length === 3)
+    // Survivors of p0 < p1 > p2 > p3 can only rise-fall or strictly descend.
+    for (const kind of ['torculus', 'climacus'] as const)
+      candidates.push({ id: neume.id, kind, notes: [a, b, c] });
+  return candidates.find(isValidNeume) ?? neume;
 }
 
 // ---------------------------------------------------------------------------
@@ -495,11 +632,12 @@ function malformedSample(): { name: string; neume: Neume }[] {
 }
 
 // ---------------------------------------------------------------------------
-// Which implementations are compared. PHASE A: the unchanged production
-// function is the reference and the test-local candidate is the subject.
+// Which implementations are compared: the frozen pre-CN-1b reference and the
+// production function. (Phase A compared the same inventory with the
+// production function as reference and a test-local candidate as subject.)
 
-const reference: Normalize = normalizeNeumeAfterNoteDeletion;
-const subject: Normalize = candidateNormalize;
+const reference: Normalize = legacyNormalizeNeumeAfterNoteDeletion;
+const subject: Normalize = normalizeNeumeAfterNoteDeletion;
 
 /** The deletion-policy inventory: every transition the inventory reaches. */
 const expectedTransitions = [
@@ -578,7 +716,7 @@ const formPattern = (neume: Neume) =>
     .map((note) => note.form ?? '-')
     .join(',')}`;
 
-describe('CN-1b deletion normalization differential', () => {
+describe('CN-1b deletion normalization: production versus frozen reference', () => {
   const inventory = buildInventory();
 
   it('covers every kind, cardinality, form, liquescence and mark tier', () => {
@@ -872,10 +1010,9 @@ describe('CN-1b deletion normalization differential', () => {
         );
         // The new implementation never throws and never returns an invalid
         // neume, whatever the input.
-        const fresh = subject === candidateNormalize ? actual : expected;
-        expect(fresh).not.toBe(threw);
-        if (fresh && typeof fresh !== 'symbol' && fresh !== neume)
-          expect(isValidNeume(fresh), name).toBe(true);
+        expect(actual, name).not.toBe(threw);
+        if (actual && typeof actual !== 'symbol' && actual !== neume)
+          expect(isValidNeume(actual), name).toBe(true);
         if (why)
           report.push(
             `${name}, delete ${noteId}: ${outcomeOf(neume, expected)} -> ${outcomeOf(neume, actual)}`,
