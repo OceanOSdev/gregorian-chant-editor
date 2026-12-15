@@ -496,5 +496,8 @@ Product development resumes with a compositional neume model, followed by a
 transcription UX built on it. [Proposed ADR 0029](adrs/0029-derive-neume-figures-from-open-note-groups.md)
 and the [CN plan](plans/compositional-neume-architecture.md) record the
 direction the owner approved in principle on 2026-12-09 and the provisional
-milestones CN-0 to CN-6. Only CN-0 (documentation) is authorized. The domain
-model, validation, engraving and native v10 format are unchanged.
+milestones CN-0 to CN-6. CN-0 and CN-1 (the contour classifier, PR #164, and
+deletion normalization through it, PR #165) are merged. CN-2 structural
+commands are at the [planning stage](plans/cn-2-structural-neume-commands.md)
+and not authorized for implementation. The domain model, validation,
+engraving and native v10 format are unchanged.

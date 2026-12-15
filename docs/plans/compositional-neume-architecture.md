@@ -107,10 +107,14 @@ Notes on later milestones, to be developed in their own plans:
   existing accidental means or what an author wrote. Operations across an
   anchor or boundary whose meaning cannot be kept are rejected. Structural
   anchors are distinct from transient selection, which is reconciled
-  afterwards.
+  afterwards. Detailed in the [CN-2 plan](cn-2-structural-neume-commands.md)
+  (planning only; implementation not authorized).
 - **CN-3.** The geometry baseline tool enumerates through `isValidNeume` and
   `geometryKindFor`. Its enumeration and dump must keep producing the same case
   inventory on both sides (see [Verification](#verification-requirements)).
+  Reassess, and preferably retire, the CN-1b frozen deletion reference here,
+  keeping independent regression coverage and the historical equivalence
+  evidence (owner review of PR #165).
 - **CN-5A.** Must settle oversized-group layout before any open-ended group
   exists, grounded in the existing engraving contracts (ADRs 0010, 0026, 0028)
   and notation evidence. Default segmentation must be deterministic and
