@@ -355,12 +355,15 @@ there start a syllable.
 Isolated runs (`npx vitest run <file>`), test time only: `neume-of-contour`
 63 ms, `structural-neume-edit` 10 ms, `insert-note-in-neume` 660 ms,
 `split-neume` 247 ms, `merge-neumes` 678 ms, `structural-neume-accidentals`
-784 ms, `structural-neume-contracts` 2.68 s, of which the bundled-example
-sweep is about 1.8 s. The sweep runs each command once per boundary on the
-largest example (Dies Irae, 457 neumes), where one command call costs about
-1 ms because it resolves every effective pitch in the document. The full
-unit suite's wall time went from 22.2–22.4 s at the base to 22.7–23.1 s
-(two runs each).
+784 ms, `structural-neume-contracts` 1.86 s. The bundled-example sweep is
+one test per example; the largest, Dies Irae (457 neumes, 612 operations),
+takes about 0.64 s, because each command resolves every effective pitch in
+the document. The first hosted run had one sweep test over all examples,
+with deep-frozen inputs: it took 8.0 s on the runner and hit Vitest's
+default 5 s timeout. Freezing doubled the sweep's cost, so the sweep now
+guards against mutation with a snapshot instead (atomicity on frozen inputs
+stays covered by the command suites), and no timeout was raised. The full
+unit suite's wall time went from 22.2–22.4 s at the base to about 23 s.
 
 ### Not changed
 

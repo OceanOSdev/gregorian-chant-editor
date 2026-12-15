@@ -429,11 +429,16 @@ describe('structural commands: document validity (test-only)', () => {
 });
 
 describe('structural commands: bundled examples', () => {
-  it('every split boundary and adjacent merge rejects with the input or passes validateDocument', () => {
-    const failures: string[] = [];
-    const tally = new Map<string, number>();
-    for (const { id } of bundledExamples) {
-      const document = deepFreeze(loadBundledExample(id));
+  const tally = new Map<string, number>();
+
+  // One test per example. Atomicity on frozen inputs is covered by the
+  // command suites; here one snapshot guards against mutation, because
+  // freezing these large documents doubles the sweep's cost.
+  it.each(bundledExamples.map(({ id }) => id))(
+    '%s: every split boundary and adjacent merge rejects with the input or passes validateDocument',
+    (id) => {
+      const failures: string[] = [];
+      const document = loadBundledExample(id);
       const pristine = canonicalJson(document);
       expect(isFreshId(document, 'cn2-sweep')).toBe(true);
       const check = (label: string, result: StructuralEditResult) => {
@@ -441,13 +446,13 @@ describe('structural commands: bundled examples', () => {
         tally.set(key, (tally.get(key) ?? 0) + 1);
         if (result.rejection) {
           if (result.document !== document)
-            failures.push(`${id} ${label}: rejected with a new document`);
+            failures.push(`${label}: rejected with a new document`);
           return;
         }
         try {
           validateDocument(result.document);
         } catch (error) {
-          failures.push(`${id} ${label}: ${String(error)}`);
+          failures.push(`${label}: ${String(error)}`);
         }
       };
       document.neumes.forEach((neume, index) => {
@@ -465,10 +470,13 @@ describe('structural commands: bundled examples', () => {
             mergeNeumesResult(document, neume.id, next.id),
           );
       });
+      expect(failures).toEqual([]);
       expect(canonicalJson(document)).toBe(pristine);
-      expect(loadBundledExample(id)).toEqual(document);
-    }
-    expect(failures).toEqual([]);
+    },
+  );
+
+  it('swept every example (runs after the per-example tests)', () => {
+    expect(bundledExamples).toHaveLength(10);
     expect(Object.fromEntries([...tally].sort())).toEqual({
       'merge accepted': 19,
       'merge accidental-placement': 1,
