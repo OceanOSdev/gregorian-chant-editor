@@ -178,6 +178,14 @@ Normalization preserves the neume ID, its lyric anchor, and the IDs of
 surviving notes. Stable identity therefore remains valid for surviving
 selection and history references.
 
+Since CN-1b, `normalizeNeumeAfterNoteDeletion` derives these results rather
+than encoding each one. `classifyContour` names the survivors' figure. One
+editing policy rejects any reduction of a directional figure to a
+repeated-note one, which is the equal-outer rule above. `isValidNeume` then
+accepts or rejects the rebuilt `{ id, kind, notes }`. The rules are unchanged
+(see the
+[CN-1b evidence](verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification)).
+
 ## Validation boundaries
 
 Insertion commands check whole-neume boundaries, identity collisions and
