@@ -181,3 +181,112 @@ the current, defective validator behavior so that it is neither hidden nor
 silently changed. It is not a contract. When #163 is fixed, it must be
 revisited: the validator should then reject every sparse array without
 throwing, agreeing with the classifier.
+
+## CN-1b: deletion normalization through classification
+
+Base: CN-1a merge `85eb637c9fb86115b149ae77eaac8b9bc334f9b2` (PR #164). ADR 0029
+remains Proposed. Issue #163 is out of scope; no sparse array is compared.
+
+### Existing deletion policy (pre-CN-1b, read from source and confirmed by the differential)
+
+| Source                                     | Transition                                                                                                       | Validity check               |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Any, unknown note ID                       | Input returned unchanged                                                                                         | —                            |
+| Punctum                                    | `null` (the neume is removed)                                                                                    | —                            |
+| Podatus, Clivis, including liquescent ones | Punctum `{ id, kind, notes }`; the liquescence is dropped (ADR 0027 D5)                                          | `hasValidNoteForms`          |
+| Bistropha / Tristropha                     | Punctum / Bistropha                                                                                              | `isValidNeume`               |
+| Three-note Scandicus / Climacus            | Podatus / Clivis                                                                                                 | `hasValidNoteForms`          |
+| Torculus, Porrectus                        | Podatus or Clivis by the survivors' order. Equal survivors reject, although a classifier calls them a Bistropha. | `hasValidNoteForms`          |
+| Four- and five-note Scandicus / Climacus   | Same family, one note shorter                                                                                    | `isValidNeume`               |
+| Pes subtripunctis                          | Pes subbipunctis, else four-note Climacus; anything else rejects                                                 | `isValidNeume` (first valid) |
+| Pes subbipunctis                           | Torculus, else three-note Climacus; anything else rejects                                                        | `isValidNeume` (first valid) |
+| Compound four-note kinds                   | The three-note kind named by the survivors' contour; an adjacent unison rejects                                  | `isValidNeume`               |
+
+Every accepted result keeps the neume ID and the surviving note objects in
+order, and is rebuilt as `{ id, kind, notes }`. A form or mark that the
+result does not allow rejects the deletion instead of being dropped or moved.
+Rejection returns the input reference itself.
+
+### Candidate and replacement
+
+The production function is now (`src/editor/domain/neume.ts`):
+
+1. Return the input when the ID is absent, and `null` when no note survives.
+2. Name the survivors' figure with `classifyContour`.
+3. Apply one editing policy: a directional figure never reduces to a
+   repeated-note one (Bistropha, Tristropha). This is the equal-outer
+   Torculus/Porrectus rejection.
+4. Rebuild `{ id, kind, notes }` with a small kind-to-tuple helper, so D5
+   liquescence removal is unchanged.
+5. Accept the result only if `isValidNeume` accepts it, otherwise return the
+   input.
+
+Before: `normalizeNeumeAfterNoteDeletion` and two helpers, 188 lines with
+ten branches and two validity checks. After: one function and one
+kind-to-tuple helper, 73 lines including documentation. `neume.ts` is
++64/−181. Using `isValidNeume` everywhere, in place of the
+`hasValidNoteForms` branches, was a hypothesis in the plan. The differential
+confirms it on valid input: every two-note mora subset is a valid
+Podatus/Clivis scope, and the rebuilt result has no liquescence.
+
+### Differential evidence
+
+`src/editor/domain/deletion-normalization.test.ts`. One kind-independent
+inventory: each sequence's kind is the unique kind `isValidNeume` accepts,
+never the subject's answer. Every note of every neume, plus an absent ID, is
+deleted through both implementations.
+
+- **Pitch tier.** Every valid sequence of 1–5 notes over `[-4, -1, 0, 1, 3, 6,
+10]`, with every allowed form (with the cardinality preserved, so the
+  quilismatic three-note Scandicus is present), every mora scope allowed for
+  each liquescence, and every liquescence: 4,431 neumes.
+- **Mark tier.** Every horizontal-episema × vertical-episema subset as well.
+  For 1–3 notes this covers every valid sequence over `[0, 1, 2, 4]`. For 4–5
+  notes it is reduced, as the plan allows, to 15 named realizations: one per
+  supported signature plus survivors that meet in a unison. 24,752 neumes.
+- **Totals.** 29,183 valid neumes, 143,909 deletions, 22 source variants
+  (kind, length and liquescence), and 42 distinct transitions. The tests
+  assert the full transition set and that an absent ID is a no-op for every
+  source. They also assert named form coverage (ordinary, virga and
+  inclinatum Punctum; ordinary and quilismatic Podatus and three-note
+  Scandicus; no quilisma on four- or five-note Scandicus) and episema and
+  vertical-episema coverage on every note slot of every source.
+- **Assertions per case.** Both return the input reference, or both return
+  `null`, or both return results with the same own keys and values, the same
+  neume ID and the same note objects by reference in survivor order. So no ID,
+  order or authored mark differs, and none moves between notes.
+- **17 named cases.** Equal-outer Torculus and Porrectus. Quilismatic Podatus
+  and Scandicus, accepted and rejected. Epiphonus, augmentative pes and
+  cephalicus survivors (no `liquescence` key). Pes subtripunctis to four-note
+  Climacus, and its apex deletion leaving a unison. Torculus resupinus and
+  Porrectus flexus deletions leaving a unison. Tristropha, Bistropha, Punctum
+  and an unknown ID. Each expectation is written from the documented policy
+  and checked against both implementations.
+
+Results:
+
+- **Phase A** (commit `37bb64a`): the unchanged production function against
+  a test-local candidate. 0 mismatches in 143,909 deletions.
+- **Phase B** (commit `c1b62af`): the candidate became the production
+  function. The pre-CN-1b function is kept verbatim in the test as a frozen
+  reference, checked identical to `85eb637` except for one trailing blank
+  line. Same inventory, 0 mismatches. The 20 tests run in about 0.35 s.
+- **Mutation check.** With the repeated-note policy removed from production,
+  4 tests fail: the differential, both equal-outer named cases and the
+  malformed report.
+
+### Malformed-input observations (outside the equivalence claim)
+
+134 deletions over 34 malformed neumes were compared: contour-invalid
+neumes, wrong cardinality, disallowed marks or liquescence, and duplicate
+note IDs. 21 differ. All are listed in the test. Decoding rejects every one
+of these inputs: invalid neumes (`native-document.ts:208`) and duplicate IDs
+(`:303`).
+
+- The old function threw a `TypeError` on a two-note "Climacus" (2 cases).
+  On a descending "Scandicus" `0,2,1` it returned an invalid descending
+  Podatus.
+- The new function never throws on the sample, and never returns an invalid
+  neume.
+- With duplicate IDs, the new function removes every note with that ID. The
+  old one varied by branch.

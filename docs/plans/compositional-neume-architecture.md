@@ -296,6 +296,11 @@ sequence is valid under two kinds, that finding is false and work stops.
 
 ### CN-1b: the deletion equivalence issue
 
+**Outcome (2026-12-14).** The differential showed exact equivalence over valid
+neumes, and the replacement was made. The branch-validity hypothesis below was
+confirmed. Malformed-input differences are reported, not resolved. See the
+[CN-1b evidence](../verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification).
+
 `normalizeNeumeAfterNoteDeletion` is editing policy, and it is not the same as
 "classify the survivors". Known differences, read from source:
 
