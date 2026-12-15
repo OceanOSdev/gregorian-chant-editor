@@ -11,10 +11,23 @@ import {
   type PodatusNeume,
   type PunctumNeume,
 } from './chant-document';
+import {
+  deepFreeze,
+  signatureOf,
+} from '../commands/structural-neume-test-support';
+import { classifyContour } from './classify-contour';
 import { allowedLiquescences } from './liquescence';
 import { moraChoices, moraIndexes } from './mora';
 import { isValidNeume, normalizeNeumeAfterNoteDeletion } from './neume';
 import { allowedNoteForms, hasValidNoteForms } from './note-forms';
+import {
+  dumpOutcomeLines,
+  neumeText,
+  outcomeLine,
+  pinsOf,
+  type OutcomeLine,
+  type OutcomePin,
+} from './outcome-digest-test-support';
 
 // CN-1b differential evidence (docs/plans/compositional-neume-architecture.md).
 // The classifier-based production normalizeNeumeAfterNoteDeletion is compared
@@ -1049,3 +1062,204 @@ const expectedMalformedDifferences = [
   'pes subpunctis with duplicate IDs, delete d: unchanged -> clivis/2',
   'torculus resupinus with duplicate IDs, delete d: unchanged -> podatus/2',
 ];
+
+// ---------------------------------------------------------------------------
+// CN-3a.1 per-case outcome digest (CN-3 plan, section 7.3). One canonical line
+// per case of the valid inventory above, in its generator order. Pinned
+// against the unchanged figure-based production function and certified by
+// the frozen reference: both must write the same line for every case. The
+// digest is permanent; the reference is retired only after CN-3d (O4).
+
+/** One SHA-256 and the outcome counts per source variant, and in total. */
+const pinnedDeletionOutcomes: Record<string, OutcomePin> = {
+  'bistropha/2': {
+    digest: 'f5fe270afcc45fd46f0a2711816dacc5e12ee46f3210d2c139932b4c65374405',
+    counts: { unchanged: 71, normalized: 142 },
+  },
+  'climacus-resupinus/4': {
+    digest: '1f27b7e4bb4ad6e1986dcd27fbf9dc8fa1bca771ea5dc89cedbfd3c4ca37ce3c',
+    counts: { unchanged: 932, normalized: 3378 },
+  },
+  'climacus/3': {
+    digest: '8f3cb3d84bcf2598c9a5d4d5ceb0ab8a674794a2404fb06a74c1401619962c69',
+    counts: { unchanged: 873, normalized: 2619 },
+  },
+  'climacus/4': {
+    digest: '3b2a8170eefdf465b28cbcf33ba6d96ac4fb12fed8b4756b75e63acb7cceea33',
+    counts: { unchanged: 582, normalized: 2328 },
+  },
+  'climacus/5': {
+    digest: '3ded996c1e6c0848673f97acbd82dcd1c86037a6312751672b52dd30336531fc',
+    counts: { unchanged: 2090, normalized: 10450 },
+  },
+  'clivis/2': {
+    digest: '11a2a24e9929a67ce2f1d1c0048139dc67f4aaa8f6f48809ae6e26b766df32b8',
+    counts: { unchanged: 468, normalized: 936 },
+  },
+  'clivis/2~diminutive': {
+    digest: '3d53c3aa608344741833512bf1570eda1611258b753afba44e3d4b5f0c73b825',
+    counts: { unchanged: 90, normalized: 180 },
+  },
+  'pes-subpunctis/4': {
+    digest: '9971c0101ee80b0bb744cc653b69adfabf29d854cd52c69885540c5e8837bbb1',
+    counts: { unchanged: 932, normalized: 3378 },
+  },
+  'pes-subpunctis/5': {
+    digest: 'dcb2c3b8e8018e29a88902f272005d46748a0d177656de062efad731e7e346d6',
+    counts: { unchanged: 8640, normalized: 30492 },
+  },
+  'podatus/2': {
+    digest: 'effd826fea8a2bd746a137782aa30a8d2e079007f792703fd6741155ddd83269',
+    counts: { unchanged: 1404, normalized: 1404 },
+  },
+  'podatus/2~augmentative-descending': {
+    digest: '54c1bbee2bdbeb5b67efdaca58a312b298bd30325a2864363c24c560ec06d259',
+    counts: { unchanged: 90, normalized: 180 },
+  },
+  'podatus/2~diminutive': {
+    digest: '136441de9c8f8e975c2b298ef15d9aed0fa089fc6e4ef1dbf8c0e323d2b05a86',
+    counts: { unchanged: 90, normalized: 180 },
+  },
+  'porrectus-flexus/4': {
+    digest: '6fdd2eda2a27fa540432e408e96ec159dc13639f21f84216a450344b338bf03e',
+    counts: { unchanged: 3154, normalized: 5676 },
+  },
+  'porrectus/3': {
+    digest: 'b71f77593c9cefb3ec74c19bab9459181231d0f37e6faca6e475fcd7514b28f7',
+    counts: { unchanged: 4176, normalized: 7668 },
+  },
+  'punctum/1': {
+    digest: '9611f07d33052dfbec4fedec60b73c57e74dfc83d4d1c5c68bcfe2e62fef7165',
+    counts: { unchanged: 138, removed: 138 },
+  },
+  'scandicus-flexus/4': {
+    digest: '5efe8760c9e5ee7cc46eab8efe274354f38be754a6a9a3b6c24a8fa9d7fed49b',
+    counts: { unchanged: 932, normalized: 3378 },
+  },
+  'scandicus/3': {
+    digest: '2ee938fbcf080b2362bba6c227e01414123bfbe20d727b35be7a10ab1b1ab77b',
+    counts: { unchanged: 2619, normalized: 4365 },
+  },
+  'scandicus/4': {
+    digest: 'b2eaed393faeace7c6efd9280b59fb3817397902b76c56323e7c9f7598313027',
+    counts: { unchanged: 582, normalized: 2328 },
+  },
+  'scandicus/5': {
+    digest: '8d686f33e9706dd1674afdc979ea3230d8d9f7d1a77cbb328a60e98387c47a45',
+    counts: { unchanged: 2090, normalized: 10450 },
+  },
+  'torculus-resupinus/4': {
+    digest: '3bc8b9040536ea70fee9c00045ccdb41eab45d6a9a71a7e0eb7bc5c85343b2c6',
+    counts: { unchanged: 4178, normalized: 7212 },
+  },
+  'torculus/3': {
+    digest: '87182a8416b2254316c9adb211c97990a64062beeadd137040448401fa3f6efc',
+    counts: { unchanged: 4176, normalized: 7668 },
+  },
+  total: {
+    digest: 'f57052a96d00b26341e9431933ad29b1ab14cebdc38097821d8922c48a0ded1e',
+    counts: { unchanged: 38570, removed: 138, normalized: 105201 },
+  },
+  'tristropha/3': {
+    digest: 'b879cf6ea4a54fae61ef8d27fce84402121d98475f58ab83b12a70344e6e7b28',
+    counts: { unchanged: 263, normalized: 789 },
+  },
+};
+
+function deletionLine(
+  index: number,
+  neume: Neume,
+  source: string,
+  noteId: string,
+  result: Neume | null,
+): OutcomeLine {
+  const at = (category: string, detail?: string) =>
+    outcomeLine(sourceOf(neume), index, source, noteId, category, detail);
+  if (result === neume) return at('unchanged');
+  if (result === null) return at('removed');
+  return at('normalized', neumeText(result));
+}
+
+const positionsOf = (neume: Neume) =>
+  neume.notes.map((note) => note.staffPosition);
+
+/** The direct assertions kept beside the digest (7.3); empty when all hold. */
+function deletionPostconditions(
+  neume: Neume,
+  noteId: string,
+  result: Neume | null,
+): string[] {
+  const failures: string[] = [];
+  const fail = (why: string) =>
+    failures.push(`${why}: ${neumeText(neume)} delete ${noteId}`);
+  const present = noteId !== 'absent';
+  if (neume.kind === 'punctum' && present && result !== null)
+    fail('a Punctum deletion keeps the neume');
+  if (result === null) {
+    if (neume.kind !== 'punctum' || !present) fail('removed a non-Punctum');
+    return failures;
+  }
+  if (result === neume) return failures;
+  if (!present) fail('an absent ID changed the neume');
+  if (result.id !== neume.id) fail('neume ID');
+  if (Object.keys(result).sort().join() !== 'id,kind,notes')
+    fail(`own keys ${Object.keys(result).sort().join()}`);
+  if (!isValidNeume(result)) fail('invalid result');
+  if (classifyContour(result.notes) !== result.kind)
+    fail('result kind differs from classifyContour');
+  const survivors = neume.notes.filter((note) => note.id !== noteId);
+  if (
+    result.notes.length !== survivors.length ||
+    result.notes.some((note, index) => note !== survivors[index])
+  )
+    fail('surviving note identity or order');
+  // A directional figure never reduces through equal survivors, checked from
+  // signatures, not from classifyContour.
+  if (
+    !signatureOf(positionsOf(neume)).includes('=') &&
+    signatureOf(positionsOf(result)).includes('=')
+  )
+    fail('a directional figure became a repeated-note one');
+  return failures;
+}
+
+describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
+  // Built once, as the differential above builds its inventory.
+  const inventory = buildInventory();
+
+  it('pins one digest per source variant, certified case by case by the frozen reference', async () => {
+    const lines: OutcomeLine[] = [];
+    const failures: string[] = [];
+    for (const { neume } of inventory) {
+      // Immutability: any write by either implementation throws.
+      deepFreeze(neume);
+      const source = neumeText(neume);
+      if (classifyContour(neume.notes) !== neume.kind)
+        failures.push(`input kind differs: ${source}`);
+      for (const noteId of deletionIds(neume)) {
+        const actual = subject(neume, noteId);
+        const line = deletionLine(lines.length, neume, source, noteId, actual);
+        const certified = deletionLine(
+          lines.length,
+          neume,
+          source,
+          noteId,
+          reference(neume, noteId),
+        );
+        if (certified.line !== line.line)
+          failures.push(`reference ${certified.line} subject ${line.line}`);
+        failures.push(...deletionPostconditions(neume, noteId, actual));
+        lines.push(line);
+      }
+    }
+    dumpOutcomeLines(lines);
+    expect(failures.slice(0, 10)).toEqual([]);
+    expect(failures).toHaveLength(0);
+    expect(lines).toHaveLength(143_909);
+    const pins = await pinsOf(lines);
+    expect(Object.keys(pins).sort()).toEqual(
+      [...expectedSources, 'total'].sort(),
+    );
+    expect(pins).toEqual(pinnedDeletionOutcomes);
+  });
+});
