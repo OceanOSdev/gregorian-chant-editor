@@ -6,7 +6,9 @@ import {
   type Neume,
 } from '../domain/chant-document';
 import { mergeNeumes, mergeNeumesResult } from './merge-neumes';
+import { splitNeume } from './split-neume';
 import {
+  canonicalJson,
   deepFreeze,
   documentOf,
   expectedGroup,
@@ -36,6 +38,31 @@ const group = (
   return uncheckedNeume(id, kind, notes, liquescence);
 };
 const kinds = (document: ChantDocument) => document.neumes.map((x) => x.kind);
+
+/**
+ * Inverse contract, level 2: splitting an accepted merge at the original
+ * operand boundary, with the retired right ID, restores the input document
+ * and every note object, in order. Returns a failure message or null.
+ */
+function splitBackFailure(
+  document: ChantDocument,
+  merged: ChantDocument,
+): string | null {
+  const [left, right] = document.neumes;
+  const back = splitNeume(merged, left.id, right.notes[0].id, right.id);
+  if (back === merged) return 'split-back rejected';
+  if (canonicalJson(back) !== canonicalJson(document))
+    return 'split-back differs from the input';
+  const original = [...left.notes, ...right.notes];
+  const restored = back.neumes.flatMap((x) => [...x.notes]);
+  if (
+    back.neumes.length !== 2 ||
+    back.neumes[0].notes.length !== left.notes.length ||
+    restored.some((note, i) => note !== original[i])
+  )
+    return 'note objects not restored in order';
+  return null;
+}
 const pair = (
   left: readonly ChantNote[],
   right: readonly ChantNote[],
@@ -365,12 +392,13 @@ describe('mergeNeumes: bounded inventories', () => {
     );
   });
 
-  it('T2: every marked operand against one unmarked realization of each signature, both sides', () => {
+  it('T2: every T2 marked operand against one unmarked realization of each signature, both sides', () => {
     const failures: string[] = [];
     const outcomes = new Map<string, number>();
     const realizations = signatureRealizations();
     let marked = 0;
     let cases = 0;
+    let inverses = 0;
     for (const positions of realizations)
       for (const notes of markedVariants(positions, 'm-')) {
         marked++;
@@ -402,12 +430,24 @@ describe('mergeNeumes: bounded inventories', () => {
                   ? outcome
                   : 'accepted';
               outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
+              if (key === 'accepted') {
+                const document = documentOf([left, right]);
+                inverses++;
+                const failure = splitBackFailure(
+                  document,
+                  mergeNeumes(document, 'l', 'r'),
+                );
+                if (failure)
+                  failures.push(`${left.kind}+${right.kind}: ${failure}`);
+              }
             }
         }
       }
     expect(failures).toEqual([]);
     // 553 marked operands (as in the insert T2), each against the 19
     // realizations within six notes, at three transpositions, on both sides.
+    // Every accepted marked merge also splits back to its input (level 2).
+    expect(inverses).toBe(1104);
     expect({ marked, cases, outcomes: Object.fromEntries(outcomes) }).toEqual({
       marked: 553,
       cases: 25_056,
@@ -512,6 +552,7 @@ describe('mergeNeumes: bounded inventories', () => {
         'bistropha',
       ],
     ];
+    let inverses = 0;
     for (const [name, left, right, expected] of cases) {
       const document = pair(left, right);
       const result = mergeNeumesResult(document, 'l', 'r');
@@ -519,7 +560,12 @@ describe('mergeNeumes: bounded inventories', () => {
         expected,
       );
       expect(expectedGroup([...left, ...right]), name).toBe(expected);
+      if (result.rejection) continue;
+      inverses++;
+      expect(splitBackFailure(document, result.document), name).toBeNull();
     }
     expect(cases).toHaveLength(15);
+    // The 9 accepted named cases each split back to their input.
+    expect(inverses).toBe(9);
   });
 });
