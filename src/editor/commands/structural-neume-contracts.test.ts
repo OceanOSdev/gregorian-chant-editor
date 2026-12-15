@@ -1,0 +1,484 @@
+import { describe, expect, it } from 'vitest';
+import {
+  staffPosition,
+  type ChantDocument,
+  type ChantNote,
+  type Neume,
+} from '../domain/chant-document';
+import {
+  bundledExamples,
+  loadBundledExample,
+} from '../examples/bundled-examples';
+import { validateDocument } from '../persistence/native-document';
+import {
+  applyDocumentEdit,
+  createDocumentHistory,
+  redoDocumentEdit,
+  undoDocumentEdit,
+} from '../state/document-history';
+import {
+  reconcileSelection,
+  selectNeume,
+  selectNote,
+  type EditorSelection,
+} from '../state/selection';
+import { deleteNote, deleteNoteResult } from './delete-note';
+import {
+  insertNoteInNeume,
+  insertNoteInNeumeResult,
+} from './insert-note-in-neume';
+import { mergeNeumes, mergeNeumesResult } from './merge-neumes';
+import { splitNeume, splitNeumeResult } from './split-neume';
+import { isFreshId, type StructuralEditResult } from './structural-neume-edit';
+import {
+  canonicalJson,
+  deepFreeze,
+  documentOf,
+  markedVariants,
+  mergeWindow,
+  neumeAt,
+  oracleKind,
+  persistsAtV10,
+  pitchWindow,
+  sign,
+  signatureRealizations,
+  supportedSequences,
+  uncheckedNeume,
+} from './structural-neume-test-support';
+
+const n = (id: string, position: number): ChantNote => ({
+  id,
+  staffPosition: staffPosition(position),
+});
+const fresh = (position: number, id = 'x') => ({
+  id,
+  staffPosition: staffPosition(position),
+});
+const group = (id: string, notes: readonly ChantNote[]) => {
+  const kind = oracleKind(notes);
+  if (!kind) throw new Error(`invalid test group ${id}`);
+  return uncheckedNeume(id, kind, notes);
+};
+const markKey = (notes: readonly ChantNote[]) =>
+  notes
+    .map((note) =>
+      [
+        note.form ?? '',
+        note.mora ? 'm' : '',
+        note.episema ? 'e' : '',
+        note.verticalEpisema ? 'v' : '',
+      ].join(''),
+    )
+    .join('|');
+
+/**
+ * Sources for the inverse and persistence sweeps: every T1 unmarked source
+ * (CN-1b window) and every T2 marked realization.
+ */
+function sources(): Neume[] {
+  const unmarked = supportedSequences(pitchWindow, [1, 2, 3, 4, 5]).map(
+    (positions) => neumeAt('g', positions),
+  );
+  const marked = signatureRealizations().flatMap((positions) =>
+    markedVariants(positions, 'g-').map((notes) => {
+      const kind = oracleKind(notes);
+      if (!kind) throw new Error('marked source must be valid');
+      return uncheckedNeume('g', kind, notes);
+    }),
+  );
+  return [...unmarked, ...marked];
+}
+
+describe('structural commands: inverse-operation contract (level 2)', () => {
+  const all = sources();
+
+  it('deleteNote(insertNoteInNeume(d)) restores d, except X1', () => {
+    const failures: string[] = [];
+    const x1 = new Map<string, number>();
+    let accepted = 0;
+    for (const source of all) {
+      const document = documentOf([source]);
+      const positions = source.notes.map((note) => note.staffPosition);
+      for (let index = 0; index <= positions.length; index++)
+        for (const position of new Set([...pitchWindow, ...positions])) {
+          const result = insertNoteInNeumeResult(
+            document,
+            'g',
+            source.notes[index]?.id ?? null,
+            fresh(position),
+          );
+          if (result.rejection) continue;
+          accepted++;
+          const deleted = deleteNoteResult(result.document, 'x').document;
+          if (canonicalJson(deleted) === canonicalJson(document)) {
+            if (deleted.neumes[0].notes.some((x, i) => x !== source.notes[i]))
+              failures.push(
+                `${source.kind} +${position}@${index}: notes not reused`,
+              );
+            continue;
+          }
+          const resultKind = result.document.neumes[0].kind;
+          const isX1 =
+            source.kind === 'bistropha' &&
+            index === 1 &&
+            position !== positions[0] &&
+            deleted === result.document;
+          if (isX1) x1.set(resultKind, (x1.get(resultKind) ?? 0) + 1);
+          else
+            failures.push(
+              `${source.kind} +${position}@${index} → ${resultKind}`,
+            );
+        }
+    }
+    expect(failures).toEqual([]);
+    // T1 and T2 sources, every position, every window pitch and every pitch
+    // already in the source. Exceptions are exactly X1.
+    expect({ accepted, x1: Object.fromEntries(x1) }).toEqual({
+      accepted: 9513,
+      x1: { porrectus: 35, torculus: 49 },
+    });
+  });
+
+  it('mergeNeumes(splitNeume(d)) restores d, with no exception', () => {
+    const failures: string[] = [];
+    let accepted = 0;
+    for (const source of all) {
+      const document = documentOf([source]);
+      for (let boundary = 1; boundary < source.notes.length; boundary++) {
+        const split = splitNeumeResult(
+          document,
+          'g',
+          source.notes[boundary].id,
+          'r',
+        );
+        if (split.rejection) continue;
+        accepted++;
+        const merged = mergeNeumes(split.document, 'g', 'r');
+        if (
+          canonicalJson(merged) !== canonicalJson(document) ||
+          merged.neumes[0].notes.some((x, i) => x !== source.notes[i])
+        )
+          failures.push(`${source.kind} /${boundary}`);
+      }
+    }
+    expect(failures).toEqual([]);
+    // Every accepted T1 split (5,502) and T2 split (1,283).
+    expect(accepted).toBe(6785);
+  });
+
+  it('splitNeume(mergeNeumes(d)) restores d over T1 pairs, with no exception', () => {
+    const failures: string[] = [];
+    const operands = supportedSequences(mergeWindow, [1, 2, 3, 4]);
+    let accepted = 0;
+    for (const left of operands)
+      for (const right of operands) {
+        if (left.length + right.length > 5) continue;
+        const document = documentOf([neumeAt('l', left), neumeAt('r', right)]);
+        const merged = mergeNeumesResult(document, 'l', 'r');
+        if (merged.rejection) continue;
+        accepted++;
+        const back = splitNeume(merged.document, 'l', 'r-0', 'r');
+        if (canonicalJson(back) !== canonicalJson(document))
+          failures.push(`${left.join(',')} + ${right.join(',')}`);
+      }
+    expect(failures).toEqual([]);
+    expect(accepted).toBe(1134);
+  });
+});
+
+describe('structural commands: named asymmetries', () => {
+  it('X1: a Bistropha middle insertion cannot be deleted back; undo is the inverse', () => {
+    for (const [position, kind] of [
+      [5, 'torculus'],
+      [1, 'porrectus'],
+    ] as const) {
+      const document = documentOf([group('g', [n('a', 3), n('b', 3)])]);
+      const inserted = insertNoteInNeume(document, 'g', 'b', fresh(position));
+      expect(inserted.neumes[0].kind).toBe(kind);
+      expect(inserted.neumes[0].notes.map((x) => x.id)).toEqual([
+        'a',
+        'x',
+        'b',
+      ]);
+      expect(deleteNote(inserted, 'x')).toBe(inserted);
+      const history = applyDocumentEdit(createDocumentHistory(document), (d) =>
+        insertNoteInNeume(d, 'g', 'b', fresh(position)),
+      );
+      expect(undoDocumentEdit(history).present).toBe(document);
+    }
+    // Repeated-note insertions do round-trip (D1).
+    for (const [notes, kind] of [
+      [[n('a', 3)], 'bistropha'],
+      [[n('a', 3), n('b', 3)], 'tristropha'],
+    ] as const) {
+      const document = documentOf([group('g', notes)]);
+      const inserted = insertNoteInNeume(document, 'g', null, fresh(3));
+      expect(inserted.neumes[0].kind).toBe(kind);
+      expect(deleteNote(inserted, 'x')).toEqual(document);
+    }
+  });
+
+  // A4 (C clef on line 3): B = 3, G = 1.
+  const a4 = () => {
+    const first = sign('s0', 'flat', 'b0');
+    const redundant = sign('s1', 'flat', 'b2');
+    return documentOf(
+      [
+        group('z', [n('b0', 3)]),
+        group('y', [n('g', 1)]),
+        group('l', [n('b1', 3)]),
+        group('r', [n('b2', 3)]),
+      ],
+      { accidentals: [first, redundant] },
+    );
+  };
+
+  it('X2: split after a canonical owner move restores all but the owner', () => {
+    const document = a4();
+    const merged = mergeNeumes(document, 'l', 'r');
+    expect(merged.accidentals[1]).toEqual({
+      id: 's1',
+      kind: 'flat',
+      ownerNoteId: 'b1',
+    });
+    const back = splitNeume(merged, 'l', 'b2', 'r');
+    expect(back).toEqual({
+      ...document,
+      accidentals: [
+        document.accidentals[0],
+        { ...document.accidentals[1], ownerNoteId: 'b1' },
+      ],
+    });
+    expect(back.neumes.flatMap((x) => [...x.notes])).toEqual(
+      document.neumes.flatMap((x) => [...x.notes]),
+    );
+  });
+
+  it('D3 deletion consequence: the moved sign follows its new owner; undo restores', () => {
+    const document = a4();
+    const history = applyDocumentEdit(createDocumentHistory(document), (d) =>
+      mergeNeumes(d, 'l', 'r'),
+    );
+    const merged = history.present;
+    expect(deleteNote(merged, 'b1').accidentals.map((x) => x.id)).toEqual([
+      's0',
+    ]);
+    expect(deleteNote(merged, 'b2').accidentals).toEqual(merged.accidentals);
+    const undone = undoDocumentEdit(history);
+    expect(undone.present).toBe(document);
+    expect(undone.present.accidentals[1].ownerNoteId).toBe('b2');
+    expect(undone.present.neumes.map((x) => x.id)).toContain('r');
+  });
+});
+
+describe('structural commands: history (level 1)', () => {
+  const base = () =>
+    deepFreeze(
+      documentOf([
+        group('p', [n('p0', 1)]),
+        group('g', [n('a', 0), n('b', 3)]),
+        group('h', [n('c', 2)]),
+      ]),
+    );
+  const operations: [
+    string,
+    (d: ChantDocument) => StructuralEditResult,
+    (d: ChantDocument) => StructuralEditResult,
+  ][] = [
+    [
+      'insert',
+      (d) => insertNoteInNeumeResult(d, 'g', 'b', fresh(1)),
+      (d) => insertNoteInNeumeResult(d, 'g', 'b', fresh(3)),
+    ],
+    [
+      'split',
+      (d) => splitNeumeResult(d, 'g', 'b', 'r'),
+      (d) => splitNeumeResult(d, 'g', 'a', 'r'),
+    ],
+    [
+      'merge',
+      (d) => mergeNeumesResult(d, 'g', 'h'),
+      (d) => mergeNeumesResult(d, 'p', 'h'),
+    ],
+  ];
+
+  it.each(operations)(
+    '%s: one entry per accept, the same history on reject, exact undo and redo',
+    (_, accept, reject) => {
+      const document = base();
+      const history = createDocumentHistory(document);
+      expect(reject(document).rejection).not.toBeNull();
+      expect(applyDocumentEdit(history, (d) => reject(d).document)).toBe(
+        history,
+      );
+      const after = accept(document);
+      expect(after.rejection).toBeNull();
+      const applied = applyDocumentEdit(history, (d) => accept(d).document);
+      expect(applied.past).toEqual([document]);
+      expect(applied.past[0]).toBe(document);
+      const undone = undoDocumentEdit(applied);
+      expect(undone.present).toBe(document);
+      const redone = redoDocumentEdit(undone);
+      expect(redone.present).toBe(applied.present);
+      expect(redone.present).toEqual(after.document);
+    },
+  );
+});
+
+describe('structural commands: existing selection reconciliation', () => {
+  const document = documentOf([
+    group('l', [n('a', 0), n('b', 2)]),
+    group('r', [n('c', 3), n('d', 1)]),
+    group('q', [n('e', 4)]),
+  ]);
+  const survives = (after: ChantDocument, selection: EditorSelection) =>
+    reconcileSelection(after, selection) === selection;
+
+  it('insert keeps note and neume selections', () => {
+    const after = insertNoteInNeume(document, 'l', null, fresh(4));
+    expect(after).not.toBe(document);
+    expect(survives(after, selectNote('a'))).toBe(true);
+    expect(survives(after, selectNeume('l'))).toBe(true);
+  });
+
+  it('split keeps a selection of the source neume and of its notes', () => {
+    const after = splitNeume(document, 'r', 'd', 'r2');
+    expect(after).not.toBe(document);
+    expect(survives(after, selectNeume('r'))).toBe(true);
+    expect(survives(after, selectNote('d'))).toBe(true);
+  });
+
+  it('merge clears a selection of the retired neume but keeps its notes', () => {
+    const after = mergeNeumes(document, 'l', 'r');
+    expect(after).not.toBe(document);
+    expect(reconcileSelection(after, selectNeume('r'))).toEqual({
+      kind: 'none',
+    });
+    expect(survives(after, selectNote('c'))).toBe(true);
+    expect(survives(after, selectNeume('l'))).toBe(true);
+    const range = {
+      kind: 'neume-range',
+      anchorNeumeId: 'r',
+      endpointNeumeId: 'q',
+    } as const;
+    expect(reconcileSelection(after, range)).toEqual({ kind: 'none' });
+    const rangeToRight = {
+      kind: 'neume-range',
+      anchorNeumeId: 'l',
+      endpointNeumeId: 'r',
+    } as const;
+    expect(reconcileSelection(after, rangeToRight)).toEqual({ kind: 'none' });
+  });
+});
+
+describe('structural commands: document validity (test-only)', () => {
+  it('one accepted result per (operation, source, result, marks) class persists at v10', () => {
+    const classes = new Map<string, ChantDocument>();
+    const record = (key: string, result: StructuralEditResult) => {
+      if (!result.rejection && !classes.has(key))
+        classes.set(key, result.document);
+    };
+    const all = sources();
+    for (const source of all) {
+      const document = documentOf([source]);
+      const positions = source.notes.map((note) => note.staffPosition);
+      for (let index = 0; index <= positions.length; index++)
+        for (const position of new Set(
+          positions.flatMap((p) => [p - 1, p, p + 1]),
+        )) {
+          const result = insertNoteInNeumeResult(
+            document,
+            'g',
+            source.notes[index]?.id ?? null,
+            fresh(position),
+          );
+          record(
+            `insert ${source.kind} ${markKey(source.notes)} → ${result.document.neumes[0].kind}`,
+            result,
+          );
+        }
+      for (let boundary = 1; boundary < positions.length; boundary++) {
+        const result = splitNeumeResult(
+          document,
+          'g',
+          source.notes[boundary].id,
+          'r',
+        );
+        record(
+          `split ${source.kind} ${markKey(source.notes)} → ${result.document.neumes.map((x) => x.kind).join('+')}`,
+          result,
+        );
+      }
+    }
+    for (const left of all)
+      for (const right of supportedSequences(mergeWindow, [1, 2])) {
+        if (left.notes.length + right.length > 5) continue;
+        const document = documentOf([left, neumeAt('r', right)]);
+        const result = mergeNeumesResult(document, 'g', 'r');
+        record(
+          `merge ${left.kind} ${markKey(left.notes)} + ${right.length} → ${result.document.neumes[0].kind}`,
+          result,
+        );
+      }
+    const failures = [...classes]
+      .filter(([, document]) => !persistsAtV10(document))
+      .map(([key]) => key);
+    expect(failures).toEqual([]);
+    expect(classes.size).toBe(2023);
+  });
+});
+
+describe('structural commands: bundled examples', () => {
+  it('every split boundary and adjacent merge rejects with the input or passes validateDocument', () => {
+    const failures: string[] = [];
+    const tally = new Map<string, number>();
+    for (const { id } of bundledExamples) {
+      const document = deepFreeze(loadBundledExample(id));
+      const pristine = canonicalJson(document);
+      expect(isFreshId(document, 'cn2-sweep')).toBe(true);
+      const check = (label: string, result: StructuralEditResult) => {
+        const key = `${label.split(' ')[0]} ${result.rejection ?? 'accepted'}`;
+        tally.set(key, (tally.get(key) ?? 0) + 1);
+        if (result.rejection) {
+          if (result.document !== document)
+            failures.push(`${id} ${label}: rejected with a new document`);
+          return;
+        }
+        try {
+          validateDocument(result.document);
+        } catch (error) {
+          failures.push(`${id} ${label}: ${String(error)}`);
+        }
+      };
+      document.neumes.forEach((neume, index) => {
+        neume.notes.forEach((note, k) => {
+          if (k > 0)
+            check(
+              `split ${neume.id}/${k}`,
+              splitNeumeResult(document, neume.id, note.id, 'cn2-sweep'),
+            );
+        });
+        const next = document.neumes[index + 1];
+        if (next)
+          check(
+            `merge ${neume.id}+${next.id}`,
+            mergeNeumesResult(document, neume.id, next.id),
+          );
+      });
+      expect(canonicalJson(document)).toBe(pristine);
+      expect(loadBundledExample(id)).toEqual(document);
+    }
+    expect(failures).toEqual([]);
+    expect(Object.fromEntries([...tally].sort())).toEqual({
+      'merge accepted': 19,
+      'merge accidental-placement': 1,
+      'merge authored-notation': 19,
+      'merge liquescence': 3,
+      'merge structural-boundary': 1087,
+      'merge unsupported-contour': 82,
+      'split accepted': 495,
+      'split authored-notation': 7,
+      'split liquescence': 6,
+    });
+  });
+});

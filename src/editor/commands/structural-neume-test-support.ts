@@ -18,6 +18,11 @@ import {
 import { moraChoices, moraIndexes } from '../domain/mora';
 import { isValidNeume } from '../domain/neume';
 import { allowedNoteForms } from '../domain/note-forms';
+import {
+  decodeDocument,
+  encodeDocument,
+  validateDocument,
+} from '../persistence/native-document';
 import type { StructuralEditRejection } from './structural-neume-edit';
 
 export type Kind = Neume['kind'];
@@ -268,4 +273,38 @@ export function sign(
       ? { placement: { kind: 'above-note', noteId: placementNoteId } }
       : {}),
   };
+}
+
+/**
+ * JSON with object keys sorted, so that structural equality can be checked
+ * in tight loops without `toEqual` and independent of key order.
+ */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    typeof item === 'object' && item !== null && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        )
+      : item,
+  );
+}
+
+/**
+ * Test-only persistence property (CN-2 plan, section 3): the document passes
+ * `validateDocument` unchanged, encodes at schema version 10, and decodes to
+ * an equal document. Production commands never call the parser.
+ */
+export function persistsAtV10(document: ChantDocument): boolean {
+  const encoded = encodeDocument(document);
+  const parsed: unknown = JSON.parse(encoded);
+  const version =
+    typeof parsed === 'object' && parsed !== null && 'version' in parsed
+      ? parsed.version
+      : undefined;
+  return (
+    version === 10 &&
+    canonicalJson(validateDocument(JSON.parse(JSON.stringify(document)))) ===
+      canonicalJson(document) &&
+    canonicalJson(decodeDocument(encoded)) === canonicalJson(document)
+  );
 }

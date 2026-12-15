@@ -369,6 +369,8 @@ describe('insertNoteInNeume: bounded inventories', () => {
           cases++;
           const outcome = check(source, index, position, failures);
           outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+          if (positions.length === 5 && outcome !== 'unsupported-contour')
+            failures.push(`six notes accepted: ${outcome}`);
         }
     }
     expect(failures).toEqual([]);

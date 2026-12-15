@@ -285,6 +285,7 @@ describe('isFreshId', () => {
     for (const id of ['', '  ', 'n', 'x', 'syl', 'div', 'clf'])
       expect(isFreshId(document, id), id).toBe(false);
     expect(isFreshId(withSign, 'acc')).toBe(false);
+    // An ID from outside the type system (for example a decoded payload).
     expect(isFreshId(document, 42 as unknown as string)).toBe(false);
     expect(isFreshId(document, 'fresh')).toBe(true);
   });

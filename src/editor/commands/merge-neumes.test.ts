@@ -329,25 +329,34 @@ describe('mergeNeumes: bounded inventories', () => {
     const outcomes = new Map<string, number>();
     const operands = supportedSequences(mergeWindow, [1, 2, 3, 4, 5]);
     let cases = 0;
+    let sixNotes = 0;
     for (const leftPositions of operands)
       for (const rightPositions of operands) {
-        if (leftPositions.length + rightPositions.length > 6) continue;
+        const length = leftPositions.length + rightPositions.length;
+        if (length > 6) continue;
         cases++;
         const outcome = check(
           neumeAt('l', leftPositions),
           neumeAt('r', rightPositions),
           failures,
         );
-        const key = outcome.length === 5 ? `${outcome} (5 notes)` : outcome;
-        outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
+        outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+        if (length === 6) {
+          sixNotes++;
+          if (outcome !== 'unsupported-contour')
+            failures.push(`six notes accepted: ${outcome}`);
+        }
       }
     expect(failures).toEqual([]);
     expect(cases).toBe(30_535);
+    // Six-note results always reject. Operands by length are 5, 25, 85, 285
+    // and 21, so (5 x 21 + 25 x 285) x 2 + 85 x 85 pairs reach six notes.
+    expect(sixNotes).toBe(21_685);
     expect(outcomes.has('authored-notation')).toBe(false);
     // Every supported signature of two to five notes is reachable by merge.
-    const accepted = [...outcomes.keys()]
-      .filter((k) => k !== 'unsupported-contour')
-      .map((k) => k.replace(' (5 notes)', ''));
+    const accepted = [...outcomes.keys()].filter(
+      (k) => k !== 'unsupported-contour',
+    );
     expect(accepted.sort()).toEqual(
       signatureRealizations()
         .filter((p) => p.length >= 2)
