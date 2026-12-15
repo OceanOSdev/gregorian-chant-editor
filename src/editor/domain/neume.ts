@@ -3,8 +3,10 @@ import { hasValidNoteForms } from './note-forms';
 import { getMoraScope } from './mora';
 import {
   hasValidLiquescence,
+  isLiquescenceFor,
   liquescentFigure,
   liquescentFigureNames,
+  type NeumeLiquescence,
 } from './liquescence';
 import {
   compoundDirectionalContours,
@@ -15,7 +17,11 @@ import {
   type CompoundDirectionalKind,
   type ChantDocument,
   type ChantNote,
+  type ClivisNeume,
+  type GroupNotes,
   type Neume,
+  type NoteGroup,
+  type PodatusNeume,
 } from './chant-document';
 
 export interface LocatedNote {
@@ -253,6 +259,153 @@ export function neumeOfContour(
 ): Neume | null {
   const kind = classifyContour(notes);
   return kind && neumeOfKind(id, kind, notes);
+}
+
+// ---------------------------------------------------------------------------
+// The CN-3 domain seam (CN-3 plan, sections 3.1-3.4). Additive in CN-3a.1:
+// documents still store `Neume`, and no existing caller uses these yet.
+
+/**
+ * A fresh tuple of the same length over the mapped notes, mapped in order.
+ * The length discriminates the tuple union, so this is total over
+ * `GroupNotes`; a figure's mutable tuple is accepted as one.
+ */
+function ownTuple(
+  notes: GroupNotes,
+  map: (note: ChantNote, index: number) => ChantNote = (note) => note,
+): GroupNotes {
+  switch (notes.length) {
+    case 1:
+      return [map(notes[0], 0)];
+    case 2:
+      return [map(notes[0], 0), map(notes[1], 1)];
+    case 3:
+      return [map(notes[0], 0), map(notes[1], 1), map(notes[2], 2)];
+    case 4:
+      return [
+        map(notes[0], 0),
+        map(notes[1], 1),
+        map(notes[2], 2),
+        map(notes[3], 3),
+      ];
+    case 5:
+      return [
+        map(notes[0], 0),
+        map(notes[1], 1),
+        map(notes[2], 2),
+        map(notes[3], 3),
+        map(notes[4], 4),
+      ];
+    default:
+      // Unreachable without a cast: a tuple of any other length.
+      throw new RangeError('A note group has one to five notes');
+  }
+}
+
+/**
+ * The figure with this authored appearance (ADR 0027), or null unless
+ * `isLiquescenceFor(figure.kind, liquescence)`: undefined, and any value the
+ * figure cannot carry, give null; nothing is dropped silently. Explicit
+ * construction of exactly id, kind, notes and liquescence, over the figure's
+ * own tuple (a figure-to-figure step). An ordinary appearance is expressed
+ * by omitting the field, never by this function.
+ */
+export function withAppearance(
+  figure: Neume,
+  liquescence: NeumeLiquescence | undefined,
+): PodatusNeume | ClivisNeume | null {
+  if (!isLiquescenceFor(figure.kind, liquescence)) return null;
+  if (figure.kind === 'podatus')
+    return { id: figure.id, kind: 'podatus', notes: figure.notes, liquescence };
+  if (figure.kind === 'clivis' && liquescence === 'diminutive')
+    return { id: figure.id, kind: 'clivis', notes: figure.notes, liquescence };
+  return null;
+}
+
+/** The group's figure of this kind, with its own appearance, if any. */
+function figureOfKind(group: NoteGroup, kind: Neume['kind']): Neume | null {
+  const figure = neumeOfKind(group.id, kind, group.notes);
+  if (!figure) return null;
+  return Object.hasOwn(group, 'liquescence')
+    ? withAppearance(figure, group.liquescence)
+    : figure;
+}
+
+/**
+ * The classified figure of a group, or null when its contour has no current
+ * figure or it has a `liquescence` property (an own `undefined` included)
+ * that this figure cannot carry. Classification and typed construction only:
+ * the result is NOT validated; forms, marks and mora are decided by
+ * `isValidNeume` (use `validateGroup`). The figure has a fresh tuple over the
+ * group's note objects.
+ */
+export function neumeFigure(group: NoteGroup): Neume | null {
+  const kind = classifyContour(group.notes);
+  return kind && figureOfKind(group, kind);
+}
+
+/**
+ * The stored form of a figure: its ID, a fresh tuple over the same note
+ * objects, and its liquescence only when that is an own property (an own
+ * `undefined` stays own, to be rejected by `validateGroup`). Never a `kind`.
+ * Total and NOT validated: it drops the kind, so it does not even keep the
+ * figure's claim about it (use `figureAs` for that).
+ */
+export function groupOfFigure(figure: Neume): NoteGroup {
+  const group = { id: figure.id, notes: ownTuple(figure.notes) };
+  return Object.hasOwn(figure, 'liquescence') && 'liquescence' in figure
+    ? { ...group, liquescence: figure.liquescence }
+    : group;
+}
+
+export type GroupRejection = 'unsupported-contour' | 'authored-notation';
+
+export type GroupValidation =
+  | { figure: Neume; rejection: null }
+  | { figure: null; rejection: GroupRejection };
+
+/**
+ * The one group-level validity check: the group's figure when the group is
+ * valid on its own merits, or why it has none. `unsupported-contour` when
+ * no current figure has its contour; `authored-notation` when its appearance
+ * does not fit that figure or `isValidNeume` rejects the figure. It knows no
+ * intended or stored kind (use `figureAs`) and checks no IDs.
+ */
+export function validateGroup(group: NoteGroup): GroupValidation {
+  const kind = classifyContour(group.notes);
+  if (!kind) return { figure: null, rejection: 'unsupported-contour' };
+  const figure = figureOfKind(group, kind);
+  return figure && isValidNeume(figure)
+    ? { figure, rejection: null }
+    : { figure: null, rejection: 'authored-notation' };
+}
+
+/**
+ * `validateGroup`, and the figure is the named one, for producers that carry
+ * an intended or stored kind. Over the supported domain,
+ * `figureAs(f.kind, groupOfFigure(f))` accepts exactly when `isValidNeume(f)`
+ * does; `validateGroup` alone would accept a mistyped figure whose notes form
+ * another valid figure.
+ */
+export function figureAs(kind: Neume['kind'], group: NoteGroup): Neume | null {
+  const { figure } = validateGroup(group);
+  return figure?.kind === kind ? figure : null;
+}
+
+/**
+ * A one-to-one note mapping that keeps the group's ID, cardinality,
+ * appearance and figure, over a fresh tuple. Null when the group has no
+ * figure or the mapped notes would classify differently: it never
+ * reclassifies. The result is a CANDIDATE, not validated; the caller must
+ * call `validateGroup`.
+ */
+export function mapGroupNotes(
+  group: NoteGroup,
+  map: (note: ChantNote, index: number) => ChantNote,
+): NoteGroup | null {
+  const kind = classifyContour(group.notes);
+  const notes = ownTuple(group.notes, map);
+  return kind && classifyContour(notes) === kind ? { ...group, notes } : null;
 }
 
 const isRepeatedNoteKind = (kind: Neume['kind']) =>

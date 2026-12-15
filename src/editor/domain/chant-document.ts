@@ -250,6 +250,64 @@ export type Neume =
   | ClimacusNeume
   | PorrectusNeume;
 
+/**
+ * One to five notes in semantic order: the cardinality bound of the current
+ * vocabulary (ADR 0029; CN-3 plan, 3.1). Not tied to a figure. Readonly, so a
+ * group's tuple cannot be grown, shrunk or index-assigned without a cast. The
+ * readonly is shallow and compile-time only: the notes themselves stay
+ * mutable and shared, and nothing is frozen.
+ */
+export type GroupNotes =
+  | readonly [ChantNote]
+  | readonly [ChantNote, ChantNote]
+  | readonly [ChantNote, ChantNote, ChantNote]
+  | readonly [ChantNote, ChantNote, ChantNote, ChantNote]
+  | readonly [ChantNote, ChantNote, ChantNote, ChantNote, ChantNote];
+
+/**
+ * A fresh bounded tuple over exactly these notes, in order, or null for no
+ * notes, more than five, or a missing slot. Cardinality only: no contour,
+ * form or mark is checked.
+ */
+export function groupNotes(notes: readonly ChantNote[]): GroupNotes | null {
+  const [a, b, c, d, e, ...rest] = notes;
+  if (!a || rest.length) return null;
+  const tuple: GroupNotes = !b
+    ? [a]
+    : !c
+      ? [a, b]
+      : !d
+        ? [a, b, c]
+        : !e
+          ? [a, b, c, d]
+          : [a, b, c, d, e];
+  return tuple.length === notes.length ? tuple : null;
+}
+
+/**
+ * The authored grouping of notes, with no stored figure (ADR 0029; CN-3 plan,
+ * 3.1): identity, ordered notes and neume-level appearance. Its figure is
+ * derived by `neumeFigure`, and `validateGroup` decides whether it is valid;
+ * the type alone means "structurally a group", not "valid".
+ *
+ * CN-3a.1 adds this type beside `Neume`. `ChantDocument` still stores
+ * `Neume` until the CN-3d representation switch.
+ */
+export interface NoteGroup {
+  readonly id: string;
+  readonly notes: GroupNotes;
+  /** Authored appearance (ADR 0027): the values of `NeumeLiquescence`. */
+  readonly liquescence?: PodatusLiquescence | ClivisLiquescence;
+  /**
+   * Never stored: the figure is derived (decision O9). This makes an ordinary
+   * kind-bearing `Neume` unassignable to a group. It is a compile-time
+   * exclusion only, not proof that no own `kind` exists at run time: under
+   * the current compiler settings an own `kind: undefined` type-checks, and so
+   * does any value behind a cast.
+   */
+  readonly kind?: never;
+}
+
 export type DivisionKind = 'minima' | 'minor' | 'maior' | 'finalis';
 
 export interface ChantDivision {
