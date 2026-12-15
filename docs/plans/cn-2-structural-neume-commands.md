@@ -744,6 +744,12 @@ Justified reductions:
   are validated per kind, length and index, not per pitch. Marked × marked
   is reduced to named cases, since validity depends only on the combined
   mark pattern, which T2 covers from either side.
+- **Episema patterns (as implemented).** Forms and mora scopes are
+  exhaustive in T2. Episemata are representative: none, or one note with a
+  horizontal, vertical or both episemata (1 + 3n patterns), not every
+  combination across notes. Named insert and split cases put episemata on
+  several existing notes at once; merge's named marked × marked cases mark
+  both operands.
 - **Accidental tier.** Small documents suffice, because ownership, placement
   and scope depend on note order, degree and neume boundaries, not on
   absolute pitch.

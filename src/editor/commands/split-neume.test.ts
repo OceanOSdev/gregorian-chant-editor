@@ -248,6 +248,75 @@ describe('splitNeume: targets, IDs, anchors and identity', () => {
   });
 });
 
+describe('splitNeume: episemata on several existing notes', () => {
+  const e = { episema: true } as const;
+  const v = { verticalEpisema: true } as const;
+  const ev = { episema: true, verticalEpisema: true } as const;
+  const cases: [string, ChantNote[], string[]][] = [
+    [
+      'Torculus e, v, ev',
+      [n('a', 0, e), n('b', 3, v), n('c', 2, ev)],
+      ['punctum+clivis', 'podatus+punctum'],
+    ],
+    [
+      'Scandicus flexus e, v, ev, e',
+      [n('a', 0, e), n('b', 2, v), n('c', 4, ev), n('d', 3, e)],
+      ['punctum+torculus', 'podatus+clivis', 'scandicus+punctum'],
+    ],
+    [
+      'Pes subbipunctis v, e, ev, v',
+      [n('a', 0, v), n('b', 3, e), n('c', 2, ev), n('d', 1, v)],
+      ['punctum+climacus', 'podatus+clivis', 'torculus+punctum'],
+    ],
+    [
+      'Tristropha ev, e, v',
+      [n('a', 3, ev), n('b', 3, e), n('c', 3, v)],
+      ['punctum+bistropha', 'bistropha+punctum'],
+    ],
+    [
+      'Climacus e, v, ev with final mora',
+      [n('a', 4, e), n('b', 3, v), n('c', 2, { mora: 1, ...ev })],
+      ['punctum+clivis', 'clivis+punctum'],
+    ],
+    [
+      'quilismatic Scandicus e, quilisma+v, ev',
+      [n('a', 0, e), n('q', 2, { form: 'quilisma', ...v }), n('c', 4, ev)],
+      ['punctum+podatus', 'authored-notation'],
+    ],
+  ];
+
+  it.each(cases)('%s, at every boundary', (_, notes, expected) => {
+    const source = group('g', notes);
+    const snapshot = JSON.stringify(source.notes);
+    const document = deepFreeze(documentOf([source]));
+    const outcomes: string[] = [];
+    for (let boundary = 1; boundary < notes.length; boundary++) {
+      const left = expectedGroup(source.notes.slice(0, boundary));
+      const right = expectedGroup(source.notes.slice(boundary));
+      const result = splitNeumeResult(
+        document,
+        'g',
+        source.notes[boundary].id,
+        'r',
+      );
+      if (left === 'authored-notation' || right === 'authored-notation') {
+        expect(result.rejection).toBe('authored-notation');
+        expect(result.document).toBe(document);
+        outcomes.push('authored-notation');
+        continue;
+      }
+      expect(result.rejection).toBeNull();
+      expect(kinds(result.document)).toEqual([left, right]);
+      const all = result.document.neumes.flatMap((x) => [...x.notes]);
+      expect(all).toHaveLength(source.notes.length);
+      all.forEach((x, i) => expect(x).toBe(source.notes[i]));
+      expect(JSON.stringify(all)).toBe(snapshot);
+      outcomes.push(kinds(result.document).join('+'));
+    }
+    expect(outcomes).toEqual(expected);
+  });
+});
+
 describe('splitNeume: bounded inventories', () => {
   /** One case against the oracle; mismatches go to `failures`. */
   function check(
@@ -329,7 +398,7 @@ describe('splitNeume: bounded inventories', () => {
     expect([...parts].sort()).toEqual([...affixes].sort());
   });
 
-  it('T2: every mark pattern of one realization per signature, every boundary', () => {
+  it('T2: exhaustive forms and mora with single-note episema patterns, every boundary', () => {
     const failures: string[] = [];
     const outcomes = new Map<string, number>();
     let sources = 0;

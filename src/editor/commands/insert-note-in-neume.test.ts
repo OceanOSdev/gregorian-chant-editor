@@ -300,6 +300,91 @@ describe('insertNoteInNeume: targets, IDs, precedence and identity', () => {
   });
 });
 
+describe('insertNoteInNeume: episemata on several existing notes', () => {
+  const e = { episema: true } as const;
+  const v = { verticalEpisema: true } as const;
+  const ev = { episema: true, verticalEpisema: true } as const;
+  const cases: [string, ChantNote[], string | null, number, string][] = [
+    [
+      'append to Podatus e, v',
+      [n('a', 0, e), n('b', 2, v)],
+      null,
+      4,
+      'scandicus',
+    ],
+    [
+      'between Podatus ev, e',
+      [n('a', 0, ev), n('b', 4, e)],
+      'b',
+      2,
+      'scandicus',
+    ],
+    [
+      'before Clivis ev, ev',
+      [n('a', 4, ev), n('b', 3, ev)],
+      'a',
+      5,
+      'climacus',
+    ],
+    [
+      'append to Torculus e, v, ev',
+      [n('a', 0, e), n('b', 3, v), n('c', 2, ev)],
+      null,
+      1,
+      'pes-subpunctis',
+    ],
+    [
+      'before quilismatic Podatus with e, v',
+      [n('q', 2, { form: 'quilisma', ...e }), n('b', 4, v)],
+      'q',
+      0,
+      'scandicus',
+    ],
+    [
+      'into Clivis with mora both and e, v',
+      [n('a', 4, { mora: 1, ...e }), n('b', 3, { mora: 1, ...v })],
+      'a',
+      2,
+      'torculus',
+    ],
+    [
+      'between Bistropha e, ev',
+      [n('a', 3, e), n('b', 3, ev)],
+      'b',
+      5,
+      'torculus',
+    ],
+  ];
+
+  it.each(cases)('%s', (_, notes, before, position, kind) => {
+    const source = group('g', notes);
+    const snapshot = JSON.stringify(source.notes);
+    const document = deepFreeze(documentOf([source]));
+    const index =
+      before === null ? notes.length : notes.findIndex((x) => x.id === before);
+    const expectedNotes = [...source.notes];
+    expectedNotes.splice(index, 0, n('new', position));
+    expect(expectedGroup(expectedNotes)).toBe(kind);
+    const result = insertNoteInNeumeResult(
+      document,
+      'g',
+      before,
+      fresh(position),
+    );
+    expect(result.rejection).toBeNull();
+    const [regrouped] = result.document.neumes;
+    expect(regrouped.kind).toBe(kind);
+    const existing = regrouped.notes.filter((x) => x.id !== 'new');
+    expect(existing).toHaveLength(source.notes.length);
+    existing.forEach((x, i) => expect(x).toBe(source.notes[i]));
+    expect(JSON.stringify(existing)).toBe(snapshot);
+    expect(regrouped.notes[index]).toEqual({
+      id: 'new',
+      staffPosition: position,
+    });
+  });
+});
+
 describe('insertNoteInNeume: bounded inventories', () => {
   /**
    * One case against the oracle. Returns the outcome (the accepted result's
@@ -388,7 +473,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
     expect(outcomes.has('authored-notation')).toBe(false);
   });
 
-  it('T2: every mark pattern of one realization per signature', () => {
+  it('T2: exhaustive forms and mora with single-note episema patterns, one realization per signature', () => {
     let sources = 0;
     let cases = 0;
     const failures: string[] = [];

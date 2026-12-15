@@ -183,9 +183,12 @@ export function signatureRealizations(): number[][] {
 type MarkPatch = Partial<Omit<ChantNote, 'id' | 'staffPosition'>>;
 
 /**
- * Every allowed mark pattern of an unmarked valid group: each combination of
- * allowed forms, each allowed mora scope, and either no episema or one note
- * carrying a horizontal episema, a vertical episema or both. Only patterns
+ * The T2 marked variants of an unmarked valid group. Forms and mora are
+ * exhaustive: every combination of allowed forms per note and every allowed
+ * mora scope. Episemata are representative, not exhaustive: no episema, or
+ * exactly one note carrying a horizontal episema, a vertical episema or both
+ * (1 + 3n patterns, not every combination across the n notes). Episemata on
+ * several notes at once are covered by named cases. Only patterns that
  * `isValidNeume` accepts are returned.
  */
 export function markedVariants(
