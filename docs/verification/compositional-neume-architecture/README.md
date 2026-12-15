@@ -305,6 +305,16 @@ the unique kind among all 14 that `isValidNeume` accepts, never
 first note of the owner's neume at the same staff position, without
 `canonicalBOwner` or the finalizer.
 
+**T2 marked variants.** Forms and mora are exhaustive: every combination of
+allowed forms per note and every allowed mora scope, for one realization of
+each of the 19 signatures. Episemata are representative, not exhaustive: no
+episema, or exactly one note with a horizontal, a vertical or both episemata
+(1 + 3n patterns for n notes, not every combination across notes). Named
+cases cover episemata on several existing notes at once: 7 insertions and 6
+split sources (14 boundaries, one rejected as `authored-notation`) assert
+that every existing note survives as the same object, in order, with its
+marks; merge's 15 named marked × marked cases mark both operands.
+
 ### Asserted inventories
 
 | Tier                        | Cases                                    | Outcome                                                                                                      |
@@ -314,15 +324,15 @@ first note of the owner's neume at the same staff position, without
 | T1 merge                    | 30,535 pairs                             | matches the oracle; every 2–5-note signature reached; all 21,685 six-note pairs reject                       |
 | T2 insert                   | 8,655 (553 marked sources)               | 923 accepted, 988 `authored-notation`, 6,744 `unsupported-contour`                                           |
 | T2 split                    | 1,341 (529 sources)                      | 1,283 accepted, 58 `authored-notation`                                                                       |
-| T2 merge                    | 25,056                                   | 1,104 accepted, 2,364 `authored-notation`, 21,588 `unsupported-contour`                                      |
-| T2 named marked × marked    | 15                                       | each as named                                                                                                |
+| T2 merge                    | 25,056                                   | 1,104 accepted, 2,364 `authored-notation`, 21,588 `unsupported-contour`; every accepted merge splits back    |
+| T2 named marked × marked    | 15                                       | each as named; the 9 accepted split back                                                                     |
 | T3 inputs                   | 834 documents                            | —                                                                                                            |
 | T3 insert                   | 8,838                                    | 3,756 accepted, 330 `accidental-ownership-transfer`, 4,752 `unsupported-contour`                             |
 | T3 split                    | 1,278                                    | all accepted; the `accidentals` array is reused every time                                                   |
 | T3 merge                    | 834                                      | 288 accepted, 27 accepted with a canonical owner move, 108 conflict, 90 placement, 27 pitch, 294 unsupported |
 | Inverse: insert then delete | 9,513 accepted (T1 + T2 sources)         | restored except 84, all X1 (49 Torculus, 35 Porrectus)                                                       |
 | Inverse: split then merge   | 6,785 (every accepted T1 and T2 split)   | all restored, notes by reference                                                                             |
-| Inverse: merge then split   | 1,134 accepted T1 pairs up to five notes | all restored                                                                                                 |
+| Inverse: merge then split   | 1,134 T1 + 1,104 T2 + 9 named accepted   | all 2,247 restored, notes by reference and in order                                                          |
 | T3 inverses                 | —                                        | inserts restored except 132 X1; splits all restored; merges restored except the 27 X2, pitches unchanged     |
 | Persistence classes         | 2,023 (operation, source, result, marks) | each passes `validateDocument` unchanged and round-trips at v10                                              |
 | Bundled examples (10)       | 508 splits, 1,211 adjacent merges        | 495 + 19 accepted, each passes `validateDocument`; every rejection returns the input; files unchanged        |
@@ -331,12 +341,32 @@ Every accepted T3 result also round-trips at v10. The bundled sweep's merge
 rejections are mostly `structural-boundary` (1,087), because most neumes
 there start a syllable.
 
+Bundled-example sweep, one independent test per example with its own
+asserted counts (the sums equal the row above; a separate test checks that
+exactly these ten examples are registered):
+
+| Example                    | Splits                      | Merges                                                                           |
+| -------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| Blessing (Compline)        | —                           | 23 boundary                                                                      |
+| Canticle of Simeon         | 17 accepted                 | 116 boundary                                                                     |
+| De profundis antiphon      | 2 accepted                  | 11 boundary                                                                      |
+| Dies Irae                  | 156 accepted                | 455 boundary, 1 unsupported                                                      |
+| Kyrie XI                   | 42 accepted                 | 26 boundary, 12 unsupported, 1 authored                                          |
+| Pater noster               | 8 accepted                  | 102 boundary                                                                     |
+| Requiem aeternam (Gradual) | 142 accepted, 7 authored    | 13 accepted, 56 boundary, 54 unsupported, 17 authored                            |
+| Salva nos                  | 10 accepted                 | 41 boundary                                                                      |
+| Salve Regina (Dominican)   | 115 accepted, 6 liquescence | 6 accepted, 128 boundary, 15 unsupported, 1 authored, 3 liquescence, 1 placement |
+| Te lucis ante terminum     | 3 accepted                  | 129 boundary                                                                     |
+
+Each example's test passes when run alone (`-t`), and the file passes in
+shuffled order (seeds 1, 7 and 42).
+
 ### Differences from the planning probe
 
 - **Marked sources: 553, not about 400.** The probe counted horizontal
   episema patterns as 2(n + 1) with duplicates, over 17 signatures. The suite
-  uses none, or one note with a horizontal, vertical or both episemata
-  (1 + 3n), over all 19 signatures. T2 insertion cases (8,655) and split
+  uses the representative single-note episema patterns (1 + 3n), over all
+  19 signatures. T2 insertion cases (8,655) and split
   cases (1,341) stay within the plan's estimates.
 - **T2 merge: 25,056, slightly above the 20,000–25,000 estimate,** for the
   same reason: 553 marked operands instead of 394.
@@ -353,9 +383,10 @@ there start a syllable.
 ### Runtime
 
 Isolated runs (`npx vitest run <file>`), test time only: `neume-of-contour`
-63 ms, `structural-neume-edit` 10 ms, `insert-note-in-neume` 660 ms,
-`split-neume` 247 ms, `merge-neumes` 678 ms, `structural-neume-accidentals`
-784 ms, `structural-neume-contracts` 1.86 s. The bundled-example sweep is
+63 ms, `structural-neume-edit` 10 ms, `insert-note-in-neume` 658 ms,
+`split-neume` 297 ms, `merge-neumes` 606 ms (including the marked
+split-backs), `structural-neume-accidentals` 784 ms,
+`structural-neume-contracts` 1.90 s. The bundled-example sweep is
 one test per example; the largest, Dies Irae (457 neumes, 612 operations),
 takes about 0.64 s, because each command resolves every effective pitch in
 the document. The first hosted run had one sweep test over all examples,
