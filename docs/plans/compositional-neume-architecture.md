@@ -107,8 +107,9 @@ Notes on later milestones, to be developed in their own plans:
   existing accidental means or what an author wrote. Operations across an
   anchor or boundary whose meaning cannot be kept are rejected. Structural
   anchors are distinct from transient selection, which is reconciled
-  afterwards. Detailed in the [CN-2 plan](cn-2-structural-neume-commands.md)
-  (planning only; implementation not authorized).
+  afterwards. Detailed in the [CN-2 plan](cn-2-structural-neume-commands.md);
+  implemented as pure commands (no editor integration), awaiting independent
+  review. Evidence: [CN-2](../verification/compositional-neume-architecture/README.md#cn-2-structural-neume-commands).
 - **CN-3.** The geometry baseline tool enumerates through `isValidNeume` and
   `geometryKindFor`. Its enumeration and dump must keep producing the same case
   inventory on both sides (see [Verification](#verification-requirements)).

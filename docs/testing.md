@@ -650,6 +650,15 @@ and consult the owning record for feature-specific assertions and manual checks.
   native placement, contextual editing, normalization and persistence at
   1440px and 320px in Chromium and Firefox). The legacy drivers were retired
   in M2.7.
+- [Compositional neume architecture](verification/compositional-neume-architecture/README.md):
+  CN-1a `classify-contour.test.ts`, CN-1b `deletion-normalization.test.ts`,
+  and CN-2 `neume-of-contour.test.ts`, `structural-neume-edit.test.ts`,
+  `insert-note-in-neume.test.ts`, `split-neume.test.ts`,
+  `merge-neumes.test.ts`, `structural-neume-accidentals.test.ts` and
+  `structural-neume-contracts.test.ts` (bounded inventories T1–T6 with
+  asserted case counts, the inverse contract with X1 and X2, history,
+  selection, test-only persistence and the bundled-example sweep). Vitest
+  only: no call site or browser contract changes.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired

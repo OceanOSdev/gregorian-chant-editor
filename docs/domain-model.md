@@ -186,6 +186,29 @@ accepts or rejects the rebuilt `{ id, kind, notes }`. The rules are unchanged
 (see the
 [CN-1b evidence](verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification)).
 
+## Structural note groups (CN-2)
+
+`neumeOfContour(id, notes)` builds `{ id, kind, notes }` with the kind's
+typed tuple for the current figure over exactly those notes, or returns
+`null` when no current kind has their contour. It uses the notes as given,
+adds no neume-level field and decides no validity: callers apply
+`isValidNeume` and their own editing policy. Deletion normalization keeps
+its own path through the private construction helper.
+
+The [structural neume commands](commands-and-history.md#structural-neume-commands-cn-2)
+follow these identity rules:
+
+- every existing note keeps its object, ID and order; a split or merge moves
+  whole notes between groups and changes no pitch or mark;
+- a split keeps the source neume's ID on the left part and gives the right
+  part a new ID; a merge keeps the left ID and retires the right;
+- syllable, division and clef-change anchors never move. A split's right part
+  is a member of the left part's syllable; a merge never removes an anchored
+  neume;
+- an accidental keeps its ID, kind and placement. Only a merge may change its
+  owner, and only to the ADR 0021 canonical owner, when every effective pitch
+  is unchanged.
+
 ## Validation boundaries
 
 Insertion commands check whole-neume boundaries, identity collisions and

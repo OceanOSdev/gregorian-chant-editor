@@ -28,7 +28,9 @@ Current command families cover:
 - moving one note vertically;
 - moving every note of a neume vertically as one unit;
 - deleting one note with normalization;
-- deleting a complete neume.
+- deleting a complete neume;
+- inserting a note into a neume, splitting a neume and explicitly merging two
+  adjacent neumes ([structural neume commands](#structural-neume-commands-cn-2)).
 
 Insertion resolvers calculate unrestricted complete-neume boundaries from musical selection or pointer intent. Their output is semantic intent, not layout.
 
@@ -479,3 +481,55 @@ single-note deletion: one undoable edit whose survivor is an ordinary Punctum,
 announced as "Note deleted from the epiphonus. The remaining note is now an
 ordinary punctum. Undo restores the epiphonus." Second-note mark edits on a
 liquescent pair are rejected atomically with an explanation.
+
+## Structural neume commands (CN-2)
+
+`insertNoteInNeume`, `splitNeume` and `mergeNeumes` (in `commands/`) change
+which notes form a neume, within the current vocabulary. Each has a
+`…Result` variant returning `StructuralEditResult` (`{ document, rejection }`
+from `structural-neume-edit.ts`) and a plain wrapper returning the document.
+A rejection returns the exact input document, so history and autosave skip
+it. The [CN-2 plan](plans/cn-2-structural-neume-commands.md) owns the full
+contract, its examples and the accepted decisions D1–D8.
+
+- `insertNoteInNeume(document, neumeId, beforeNoteId, note)` adds exactly
+  `{ id, staffPosition }` from `note` (D6) before `beforeNoteId`, or at the
+  end when it is `null`, keeping the neume ID and every existing note
+  object.
+- `splitNeume(document, neumeId, rightFirstNoteId, rightNeumeId)` keeps the
+  left part's ID and places the right part, with the fresh ID, directly after
+  it. Nothing is anchored on it, so it belongs to the left part's syllable.
+  This is a semantic group boundary, not an engraving partition.
+- `mergeNeumes(document, leftNeumeId, rightNeumeId)` joins a neume with the
+  next one, keeping the left ID and retiring the right. No other command
+  merges neumes.
+
+Each command regroups through `neumeOfContour` and requires `isValidNeume`
+for every resulting group, so explicit repeated-note results are allowed (D1)
+and existing forms, mora and episemata are never altered. Liquescent
+participants reject (D4). Merge rejects when a syllable, division or clef
+change is anchored on the right neume. Fresh IDs come from the caller, which
+checks them against every semantic and division ID; the commands generate
+none.
+
+Accidentals are finalized strictly, without `reconcileAccidentals`
+(approach B in the plan): no sign is created, removed or re-placed, and every
+existing note keeps its effective degree and alteration. Insert and split
+keep every owner (`fixed`, D2). Merge may move an owner only to its
+`canonicalBOwner` (`canonical`, D3). Authored placements that would become
+invalid reject (D5).
+
+Rejections, in precedence order: `invalid-document`, `missing-target`,
+`invalid-position`, `invalid-id`, `unsafe-pitch`, `not-adjacent`,
+`structural-boundary`, `liquescence`, `unsupported-contour`,
+`authored-notation`, `accidental-ownership-transfer`,
+`accidental-ownership-conflict`, `accidental-placement`, `accidental-pitch`.
+
+Undo and redo restore exact snapshots through `applyDocumentEdit`.
+`mergeNeumes(splitNeume(d))` restores `d`. `splitNeume(mergeNeumes(d))` and
+`deleteNote(insertNoteInNeume(d))` restore `d` except for two named
+asymmetries (plan, section 6): X2, where a merge moved an owner, and X1, a
+Bistropha middle insertion whose deletion the repeated-note policy rejects.
+No editor action, selection remapping, ID allocation or control dispatches
+these commands yet; the existing `reconcileSelection` clears a selection of a
+retired neume and keeps note selections.

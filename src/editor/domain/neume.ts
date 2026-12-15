@@ -240,6 +240,21 @@ function neumeOfKind(
   }
 }
 
+/**
+ * The current figure over exactly these notes, built as `{ id, kind, notes }`
+ * with the kind's typed tuple, or `null` when no current kind has their
+ * contour (ADR 0029, CN-2). Classification and construction only: the note
+ * objects are used as given, no neume-level field is added, and validity
+ * (forms, marks) is left to `isValidNeume` and editing policy to the caller.
+ */
+export function neumeOfContour(
+  id: string,
+  notes: readonly ChantNote[],
+): Neume | null {
+  const kind = classifyContour(notes);
+  return kind && neumeOfKind(id, kind, notes);
+}
+
 const isRepeatedNoteKind = (kind: Neume['kind']) =>
   kind === 'bistropha' || kind === 'tristropha';
 

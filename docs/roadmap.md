@@ -498,6 +498,6 @@ and the [CN plan](plans/compositional-neume-architecture.md) record the
 direction the owner approved in principle on 2026-12-09 and the provisional
 milestones CN-0 to CN-6. CN-0 and CN-1 (the contour classifier, PR #164, and
 deletion normalization through it, PR #165) are merged. CN-2 structural
-commands are at the [planning stage](plans/cn-2-structural-neume-commands.md)
-and not authorized for implementation. The domain model, validation,
-engraving and native v10 format are unchanged.
+commands ([plan](plans/cn-2-structural-neume-commands.md)) are implemented as
+pure commands without editor integration and await independent review. The
+validation rules, engraving and native v10 format are unchanged.
