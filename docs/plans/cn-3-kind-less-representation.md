@@ -3,10 +3,10 @@
 Branch: `docs/cn-3-kind-less-representation-plan` (this plan only)
 Target: `master`, baseline `ce09695d59827e0eb32b16d06fb4e5689a49008d` (the
 CN-2 merge, PR #167)
-Status: **investigation and migration plan, revised after owner review
-(PR #168 at `9c4047b`), awaiting independent architectural review.** Owner
-decisions O1–O8 are recorded in section 13; O9–O11 are new and open. No CN-3
-implementation is authorized.
+Status: **investigation and migration plan, revised after two owner reviews
+(PR #168 at `9c4047b` and at `2159fdc`), awaiting final independent planning
+review.** Owner decisions O1–O11 are recorded in section 13; none is open.
+No CN-3 implementation is authorized, CN-3a.1 included.
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
 Decision record: [Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
@@ -275,6 +275,10 @@ These are not recorded in ADR 0029 or the CN plan:
      would compile and store a `kind` again. "No stored kind" would then be a
      convention, not a type fact.
    - Consequence: decision O9 (section 3.1).
+   - Compiler settings: `tsconfig.app.json` enables neither `strict`,
+     `strictNullChecks` nor `exactOptionalPropertyTypes`. Every type-level
+     claim in this plan is made under those settings and is qualified
+     accordingly (3.6). CN-3 does not change compiler settings.
 9. **Validity reads `liquescence` as an own property.**
    - Where: `hasValidLiquescence` (`domain/liquescence.ts:84`) and the reader
      (`native-document.ts:104`) both test `Object.hasOwn`. An own
@@ -393,19 +397,34 @@ figure union, `ChantDocument` and its arrays keep their current mutability.
   (`map`, `filter`, `some`, `findIndex`, `entries`, destructuring) exists on
   readonly arrays. Commands already build new objects by spread.
 - _Compatibility with the figure tuples._ A figure's mutable tuple is
-  assignable to `GroupNotes`, so `groupOfFigure` needs no cast. The reverse
-  is not assignable, and it is not needed: `neumeOfKind`
-  (`domain/neume.ts:205`) already takes `readonly ChantNote[]` and builds a
-  fresh tuple for the figure.
-- _What it does not do._ It is a compile-time property. Nothing is frozen at
-  run time, and a cast defeats it.
+  assignable to `GroupNotes`. For that reason a conversion must not hand the
+  same array to both sides: the figure's side could still `push` to it, and
+  the readonly group would change without a cast. Both conversions build a
+  fresh tuple (3.2).
+- _What it does not do._ Readonly is **shallow and compile-time only**. It
+  covers the tuple and the three properties, not the note objects in the
+  tuple, which stay mutable and shared. Nothing is frozen at run time, and a
+  cast defeats it. Shared notes, documents and any other mutable alias are
+  governed by the immutable-editing convention (3.6, class 3).
 
-**`kind?: never` (decision O9, open).** A group must not carry the figure
-that classification derives. Without this member a classified `Neume` is a
-valid `NoteGroup` (2.7 item 8). With it, storing a figure is a compile
-error, and the CN-3d switch becomes compiler-audited: every site that still
-puts a figure into a document fails to build. It is not a brand. It implies
-nothing about validity; it states one fact that the compiler does enforce.
+**`kind?: never` (decision O9, accepted).** A group must not carry the
+figure that classification derives. Without this member a classified `Neume`
+is a valid `NoteGroup` (2.7 item 8). With it, assigning an ordinary
+kind-bearing figure to a `NoteGroup` is a compile error, and the CN-3d
+switch becomes compiler-audited: every site that still puts a figure into a
+document fails to build. It is not a brand, and it implies nothing about
+validity.
+
+What it is, exactly: a **compile-time exclusion of ordinary kind-bearing
+figures**. It is not proof that a group has no own `kind` property at run
+time:
+
+- under the current compiler settings (2.7 item 8) an own `kind: undefined`
+  type-checks, and so does any value behind a cast;
+- the runtime safeguards therefore stay: every producer constructs a group
+  explicitly from `id`, `notes` and the own `liquescence`, never by
+  spreading a figure, and the encoder's strict shape rejects any own `kind`
+  key, `undefined` included (5.2).
 
 **Not the kind under another name.** The group stores nothing that
 classification derives. **Not an unrestricted array.**
@@ -444,7 +463,10 @@ export function neumeFigure(group: NoteGroup): Neume | null {
     : figure;
 }
 
-/** The stored form of a figure: identity, notes, appearance, no kind. Total. */
+/**
+ * The stored form of a figure: its id, a fresh tuple over the same note
+ * objects, and its own liquescence. Never a `kind`. Total. Not validated.
+ */
 export function groupOfFigure(figure: Neume): NoteGroup;
 ```
 
@@ -465,11 +487,29 @@ export function groupOfFigure(figure: Neume): NoteGroup;
   (section 8, CN-3c).
 - **Engraving** stays `geometryKindFor(figure)`.
 
-**Array ownership.** `neumeFigure` shares the note objects and not the
-array: `figure.notes !== group.notes`. `groupOfFigure` copies `id` and the
-own `liquescence`, and reuses the figure's tuple under the readonly type.
-Its callers build the figure themselves and do not keep it (the reader, the
-typed insert wrappers, fixtures).
+**Tuple ownership.** Each side owns its tuple. Both conversions build a
+**fresh bounded tuple over the same note objects**:
+
+- `neumeFigure` does so through `neumeOfKind`, as today.
+- `groupOfFigure` does so through one private helper that copies a bounded
+  tuple by its length (`[a]`, `[a, b]`, … up to five). The length
+  discriminates the tuple union, so the helper is total over `GroupNotes`
+  and needs no assertion and no `null` branch; a figure's mutable tuple is
+  assignable to its parameter. This was checked against the sketch types
+  under the current compiler settings. The existing constructors
+  (`monotonicNotes`, `pesSubpunctisNotes`, `fourNotes`, and the new
+  `groupNotes`) return `null` for other lengths and stay the entry points
+  for note lists of unknown length.
+- `mapGroupNotes` builds its tuple from the mapped notes in the same way.
+
+Notes are neither copied nor frozen: `group.notes[i] === figure.notes[i]`,
+with every authored field and own property as it was. `groupOfFigure` copies
+the `liquescence` only when the figure has it as an own property, so an own
+`liquescence: undefined` stays an own property and is rejected later, as
+today (2.7 item 9). Neither conversion mutates its input.
+
+Consequently `figure.notes.push(c)` after `groupOfFigure(figure)` does not
+change the group's cardinality or order.
 
 ### 3.3 API alternatives for reaching a figure (source examples)
 
@@ -556,7 +596,7 @@ What each function returns:
 | --------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
 | `groupNotes`    | a bounded tuple or `null`   | Cardinality only                                                                           |
 | `neumeFigure`   | a figure or `null`          | **No.** Classified and typed only                                                          |
-| `groupOfFigure` | a group                     | **No.** As valid as the figure it was given                                                |
+| `groupOfFigure` | a group with its own tuple  | **No.** It drops the kind, so it does not even keep the figure's stored-kind claim         |
 | `mapGroupNotes` | a candidate group or `null` | **No.** Figure-preserving only. The caller must call `validateGroup`                       |
 | `validateGroup` | the figure, or a rejection  | **Yes.** The single authority for group validity                                           |
 | `figureAs`      | the figure or `null`        | **Yes.** `validateGroup`, and `figure.kind === kind`                                       |
@@ -567,10 +607,37 @@ What each function returns:
   and `authored-notation` when the appearance does not fit or `isValidNeume`
   rejects. CN-2 keeps its own `liquescence` rejection, which it raises
   earlier (D-decisions unchanged).
-  - _Agreement with today._ For every dense note array and every kind,
-    `validateGroup(groupOfFigure(f)).figure` is non-null exactly when
-    `isValidNeume(f)` is true, and then it has `f`'s kind (CN-1a). Sparse
-    arrays are outside this claim (2.7 item 12).
+  - It judges a group **on its own merits**. It knows no intended or
+    stored kind.
+- **Three distinct contracts.** They are stated over the supported input
+  domain: one to five notes with no holes, staff positions as
+  `staffPosition()` constructs them (the `classifyContour` contract,
+  integers beyond the safe range included), and typed authored fields. They
+  are not claimed for sparse arrays (2.7 item 12), non-integer positions or
+  other malformed numeric data.
+  1. _Validity of a group on its own merits:_ `validateGroup(group)`.
+  2. _Agreement with an intended or stored kind:_ for every figure-shaped
+     value `f` in the domain, of any kind, well-formed or not,
+
+     ```ts
+     isValidNeume(f) === (figureAs(f.kind, groupOfFigure(f)) !== null);
+     ```
+
+     This is the stored-kind agreement that the reader relies on (O7).
+     `validateGroup` alone does **not** satisfy it: `groupOfFigure` drops a
+     wrong kind, and the notes may then be a valid group of another figure.
+     The named case: `{ kind: 'podatus' }` over two descending notes.
+     `isValidNeume` rejects it; `validateGroup` of its group accepts it as a
+     Clivis; `figureAs('podatus', group)` is `null`.
+
+  3. _Round trip for valid figures:_ if `isValidNeume(f)`, then
+     `neumeFigure(groupOfFigure(f))` deep-equals `f`, with the same note
+     objects, the same kind and the same own liquescence. And for a group
+     that `validateGroup` accepts, `groupOfFigure(neumeFigure(group))`
+     deep-equals the group.
+
+  `isValidNeume` and `classifyContour` are not changed by any of this.
+
 - **`figureAs`.** Its callers are entry (the palette tool's figure), the
   native reader (the stored kind) and checked fixtures (the intended
   figure).
@@ -624,14 +691,20 @@ convention; no type records it (3.6).
 `NoteGroup` means "structurally a group". It does not mean "valid". This is
 the strength of today's `Neume` (2.2), stated exactly:
 
-**1. Enforced by the types** (absent a cast):
+**1. Enforced by the types** (absent a cast, and under the current
+compiler settings, which do not exclude `null` or `undefined` from any
+type):
 
-- a group has one to five notes, and its tuple cannot be grown, shrunk or
-  reassigned in place;
+- a group's tuple has one to five slots, and it cannot be grown, shrunk or
+  index-assigned through the group;
 - `id`, `notes` and `liquescence` cannot be reassigned on a group;
-- `liquescence`, if present, is one of the three authored values;
-- a group has no `kind`, and a classified `Neume` is not a group (O9);
+- `liquescence`, if present and defined, is one of the three authored
+  values;
+- an ordinary kind-bearing `Neume` is not assignable to `NoteGroup` (O9).
+  This does not prove the absence of an own `kind` at run time (3.1);
 - a figure's tuple length matches its kind (unchanged, ADR 0004).
+
+Readonly is shallow: none of this covers the note objects.
 
 **2. Validated at run time** by `validateGroup`:
 
@@ -640,9 +713,11 @@ the strength of today's `Neume` (2.2), stated exactly:
 - forms, marks, mora scope and the liquescent restrictions hold
   (`isValidNeume` on the derived figure).
 
-And by the wire reader only: the stored kind equals the classification
-(O7), the version gates, strict shapes, safe-integer positions, and the
-document-level checks.
+And by the persistence boundary only: the stored kind equals the
+classification (O7), the version gates, strict shapes, safe-integer
+positions and the document-level checks on read; and on write, the strict
+group shape, which rejects any own key other than `id`, `notes` and
+`liquescence`.
 
 **3. Preserved by convention** (no type or check enforces these):
 
@@ -654,10 +729,15 @@ document-level checks.
 - a rejected edit returns the same document reference, and deletion returns
   the same group reference;
 - a figure is a transient view: it is derived, read and dropped, never
-  stored (the type enforces "never stored" under O9).
+  stored. The type excludes the ordinary case (O9); explicit construction
+  without `kind` covers the rest;
+- a tuple has one owner. Conversions build fresh tuples (3.2), so no
+  mutable alias of a group's tuple is created by the seam. Aliases that
+  code creates by other means are covered by the first two points.
 
-Class 3 is exactly today's convention set. CN-3 moves "no stored kind" and
-"bounded tuple" from class 3 into class 1 and moves nothing the other way.
+Class 3 is today's convention set. CN-3 moves "bounded tuple" and "no
+ordinary figure stored" from class 3 into class 1 and moves nothing the
+other way.
 
 ## 4. Helper responsibilities and dependency direction
 
@@ -911,21 +991,21 @@ Every command keeps its contract, its rejection identities and its exact
 history snapshots. No transformation is added. The families are the
 checkpoints of CN-3a (section 8).
 
-| Family            | Command or consumer                                                           | Migration                                                                                                                                                                                                                        | Preservation argument                                                                         |
-| ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Figure-preserving | `moveNoteVertically`                                                          | `mapGroupNotes` + `validateGroup`                                                                                                                                                                                                | Same accept set (3.4); same reconciliation call                                               |
-| Figure-preserving | `moveNeumeVertically`, `transposeNeume`                                       | `mapGroupNotes`; `null` rejects before the safe-integer check                                                                                                                                                                    | `null` arises only from inexact sums, which the safe-integer check rejects today (2.7.10)     |
-| Figure-preserving | Clef change (`edit-clef-change.ts:89`)                                        | `transposeNeume`; a `null` returns the existing `overflow` rejection                                                                                                                                                             | Unreachable after the safe-integer check at `:77`; never a silent fallback                    |
-| Figure-preserving | `updateNoteForm`, `updateNoteModifiers`, `updateMoraScope`, `allowsNotePatch` | `mapGroupNotes` + `validateGroup`                                                                                                                                                                                                | Positions unchanged                                                                           |
-| Figure-preserving | Copy and paste                                                                | `template: NoteGroup`; `mapGroupNotes`; `validateGroup`. The `unsafe-pitch` check stays first                                                                                                                                    | Same `unsafe-pitch` and `invalid-music` rejections; the template's positions carry its figure |
-| Intent-bearing    | Entry `insertEditorNeume`                                                     | Build groups; `figureAs(toolKind, group)`                                                                                                                                                                                        | Same rejection when entry pitches do not form the tool's figure                               |
-| Intent-bearing    | `insertNeume` and the 8 typed wrappers                                        | `insertNeume` takes a `NoteGroup` and calls `validateGroup`. The wrappers keep their figure parameter types and store `groupOfFigure`                                                                                            | `validateGroup` ≡ `isValidNeume` on figures (3.4)                                             |
-| Intent-bearing    | `updateNeumeLiquescence`                                                      | `neumeFigure` for `isLiquescenceFor(figure.kind, …)`. Build the group with the property set, or **omitted** to clear it; then `validateGroup`                                                                                    | Same values per figure (`withAppearance`); no own `undefined` (2.7 item 9)                    |
-| Reclassifying     | Delete note (CN-1b)                                                           | Group in and out (4.1). `classifyContour` → policy → `validateGroup`, in that order                                                                                                                                              | Unchanged policy; per-case digest and frozen reference (section 7)                            |
-| Reclassifying     | CN-2 insert, split, merge                                                     | Build groups from slices; `validateGroup`; then `finalizeStructuralEdit` unchanged. Rejections map: `unsupported-contour` → `unsupported-contour`, `authored-notation` → `authored-notation`; `liquescence` stays a precondition | D1–D8, X1, X2 and the inverse contract unchanged; CN-2 suites unchanged                       |
-| Ordered group     | `deleteNeume`, accidentals, playback, selection, history, anchors             | Type name only                                                                                                                                                                                                                   | No kind used                                                                                  |
-| Derives a figure  | Layout                                                                        | Figures derived once per pass (3.3 C)                                                                                                                                                                                            | Same geometry input                                                                           |
-| Derives a figure  | UI and session                                                                | `neumeFigure` at the boundary (3.3 A)                                                                                                                                                                                            | Same text and options                                                                         |
+| Family            | Command or consumer                                                           | Migration                                                                                                                                                                                                                                                     | Preservation argument                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Figure-preserving | `moveNoteVertically`                                                          | `mapGroupNotes` + `validateGroup`                                                                                                                                                                                                                             | Same accept set (3.4); same reconciliation call                                                                               |
+| Figure-preserving | `moveNeumeVertically`, `transposeNeume`                                       | `mapGroupNotes`; `null` rejects before the safe-integer check                                                                                                                                                                                                 | `null` arises only from inexact sums, which the safe-integer check rejects today (2.7.10)                                     |
+| Figure-preserving | Clef change (`edit-clef-change.ts:89`)                                        | `transposeNeume`; a `null` returns the existing `overflow` rejection                                                                                                                                                                                          | Unreachable after the safe-integer check at `:77`; never a silent fallback                                                    |
+| Figure-preserving | `updateNoteForm`, `updateNoteModifiers`, `updateMoraScope`, `allowsNotePatch` | `mapGroupNotes` + `validateGroup`                                                                                                                                                                                                                             | Positions unchanged                                                                                                           |
+| Figure-preserving | Copy and paste                                                                | `template: NoteGroup`; `mapGroupNotes`; `validateGroup`. The `unsafe-pitch` check stays first                                                                                                                                                                 | Same `unsafe-pitch` and `invalid-music` rejections; the template's positions carry its figure                                 |
+| Intent-bearing    | Entry `insertEditorNeume`                                                     | Build groups; `figureAs(toolKind, group)`                                                                                                                                                                                                                     | Same rejection when entry pitches do not form the tool's figure                                                               |
+| Intent-bearing    | `insertNeume` and the 8 typed wrappers                                        | While figures are stored (CN-3a): `figureAs(neume.kind, groupOfFigure(neume))`. From CN-3d: `insertNeume` takes a `NoteGroup` and calls `validateGroup`; the wrappers keep their figure parameter types, check `figureAs(figure.kind, …)` and store the group | Stored-kind agreement (3.4, contract 2). `validateGroup` alone would accept a mistyped figure whose notes form another figure |
+| Intent-bearing    | `updateNeumeLiquescence`                                                      | `neumeFigure` for `isLiquescenceFor(figure.kind, …)`. Build the group with the property set, or **omitted** to clear it; then `validateGroup`                                                                                                                 | Same values per figure (`withAppearance`); no own `undefined` (2.7 item 9)                                                    |
+| Reclassifying     | Delete note (CN-1b)                                                           | Group in and out (4.1). `classifyContour` → policy → `validateGroup`, in that order                                                                                                                                                                           | Unchanged policy; per-case digest and frozen reference (section 7)                                                            |
+| Reclassifying     | CN-2 insert, split, merge                                                     | Build groups from slices; `validateGroup`; then `finalizeStructuralEdit` unchanged. Rejections map: `unsupported-contour` → `unsupported-contour`, `authored-notation` → `authored-notation`; `liquescence` stays a precondition                              | D1–D8, X1, X2 and the inverse contract unchanged; CN-2 suites unchanged                                                       |
+| Ordered group     | `deleteNeume`, accidentals, playback, selection, history, anchors             | Type name only                                                                                                                                                                                                                                                | No kind used                                                                                                                  |
+| Derives a figure  | Layout                                                                        | Figures derived once per pass (3.3 C)                                                                                                                                                                                                                         | Same geometry input                                                                                                           |
+| Derives a figure  | UI and session                                                                | `neumeFigure` at the boundary (3.3 A)                                                                                                                                                                                                                         | Same text and options                                                                                                         |
 
 ## 7. The frozen CN-1b reference
 
@@ -1026,7 +1106,8 @@ K2: the other 5 wrong-contour inputs and the six-note Scandicus.)
   source revision `85eb637` and the last commit that ran all 134. The test
   source stays in Git history.
 
-Retiring 95 existing comparisons is decision O11.
+Retiring the 95 comparisons is decision O11 (accepted). The valid-domain
+inventory of 143,909 cases is not affected by it.
 
 ### 7.3 Replacement evidence: a per-case outcome digest
 
@@ -1041,19 +1122,35 @@ case's identity is its index together with its source text.
 
 **The line.** `index|source|noteId|outcome`, where:
 
-- `source` is the canonical text of the input: derived kind, liquescence,
-  and each note as `id, staffPosition, form, mora, episema, verticalEpisema`
-  in that fixed order. Including it pins the inventory itself, so a changed
-  generator cannot keep the digest.
+- `source` is the canonical text of the input: kind, liquescence, and each
+  note as `id, staffPosition, form, mora, episema, verticalEpisema` in that
+  fixed order, each field written only when it is an own property.
+  Including it pins the inventory itself, so a changed generator cannot keep
+  the digest.
 - `outcome` is one of:
   - `unchanged` (the result is the input reference);
   - `removed` (the result is `null`);
   - `normalized:` followed by the canonical text of the result: its kind,
     its neume-level own keys and its notes in order, each with identity and
     every authored field.
-- The kind in the text is `classifyContour(notes)`. The text is therefore
-  the same whether the value is a figure or a group, and the digest crosses
-  the representation switch unchanged.
+
+**Which kind is written.** The canonical text has one documented form, and
+each representation maps to it without repairing anything:
+
+- **A kind-bearing value** (the baseline, the frozen reference, and
+  production through CN-3c): the **actual stored kind**. The line never
+  substitutes a derived kind, so a baseline result whose stored kind
+  disagreed with its notes would be recorded as it is.
+- **A group** (production from CN-3d): the kind of its derived figure,
+  `neumeFigure(group).kind`. A result with no figure is the
+  `unclassifiable` outcome of 7.1 and has no line.
+- **Separately asserted, not folded into the text:** for every valid input
+  and every accepted result that is kind-bearing, the stored kind equals
+  `classifyContour(notes)`. The digest can cross the switch unchanged
+  because of this assertion, not because the text hides a difference.
+
+The serialization is deterministic: fixed field order, no dependence on
+property enumeration order, fixed case order.
 
 **The pinned values.** One SHA-256 per source variant (the 22 entries of
 `expectedSources`, `:689`), each with its counts of `unchanged`, `removed`
@@ -1152,27 +1249,62 @@ small, and verified per case.
 | a.3        | Intent-bearing constructors            | Entry and `insertNeume` through `figureAs`/`validateGroup`; `withLiquescence` moves to the domain as `withAppearance`                                                           |
 | a.4        | Reclassifying commands; helper removal | CN-2 insert, split, merge and the deletion internals through `validateGroup`. Deletion keeps its figure signature until CN-3d. `mapNeumeNotes` and `neumeOfContour` are removed |
 
-**Sub-PRs.** a.1 is its own PR: it fixes the API that every later step
-depends on, and it carries the pins. a.2 is recommended as its own PR,
-because it is the only checkpoint that replaces an implicit guard. a.3 and
-a.4 may share a PR as two commits. Fewer PRs are acceptable only with the
-checkpoints kept as separate commits in this order.
+**PRs (decided).**
+
+- **a.1 and a.2 are separate PRs.**
+- a.1 is additive only: the seam APIs, type tests, contract tests and the
+  baseline pins against unchanged production. It migrates **no** existing
+  production call site.
+- a.2 is the only checkpoint that replaces an implicit guard.
+- a.3 and a.4 stay independently reviewable: separate PRs, or separate
+  commits in this order within one PR. More PR boundaries are permitted
+  where review size or risk warrants them.
 
 **Verification per checkpoint.**
 
 - **a.1.**
-  - Seam contract: `neumeFigure`/`groupOfFigure` round trip, and
-    `validateGroup` agreement with `isValidNeume`, over every kind × every
-    dense note list of the CN-2 T1 inventory and its T2 marked variants
-    (3.4). The own-`undefined` liquescence case. Sparse arrays, pinned as
-    stricter (2.7 item 12).
-  - Type tests (`expectTypeOf` or `@ts-expect-error`): a `Neume` is not a
-    `NoteGroup`; a group tuple has no `push`; a six-note literal fails.
+  - Seam contracts (3.4), over every kind × every dense note list of the
+    CN-2 T1 inventory and its T2 marked variants, built with the existing
+    figure-level `uncheckedNeume`:
+    - stored-kind agreement:
+      `isValidNeume(f) === (figureAs(f.kind, groupOfFigure(f)) !== null)`;
+    - group validity on its own merits: `validateGroup(group)` accepts
+      exactly when some kind `k` makes `isValidNeume` accept the same notes
+      and appearance, and then its figure has that kind;
+    - the round trips for valid figures and valid groups.
+  - Named regression case, "a descending Podatus": `isValidNeume` is false;
+    `validateGroup` of its group gives a Clivis; `figureAs('podatus', …)`
+    is `null`; `figureAs('clivis', …)` is the Clivis.
+  - Tuple ownership (3.2):
+    - `groupOfFigure(f).notes !== f.notes`, and
+      `neumeFigure(g).notes !== g.notes`;
+    - corresponding notes are the same objects;
+    - after `f.notes.push(extra)`, the converted group still has its
+      original length and order;
+    - neither conversion mutates its input (deep-frozen input does not
+      throw; a snapshot taken before equals the input after);
+    - an own `liquescence` is kept, an absent one is not added, and an own
+      `liquescence: undefined` is rejected by `validateGroup`.
+  - Sparse arrays, pinned as stricter than `isValidNeume` (2.7 item 12).
+  - Type tests (`expectTypeOf` or `@ts-expect-error`), compiled under the
+    application's own settings:
+    - each of the 14 figure interfaces, and `Neume` itself, is not
+      assignable to `NoteGroup`;
+    - `NoteGroup` is not assignable to `Neume`;
+    - a group tuple has no `push`, `pop`, `splice` or index assignment;
+    - a six-note literal is not a `GroupNotes`;
+    - recorded as a known limit, not as a guarantee: `kind: undefined`
+      type-checks under the current settings.
   - **Pins against unchanged production:** the deletion digest (7.3), and
     one outcome digest per command family below. A family's line is the
-    case, then `unchanged` (same document reference) or the canonical text
-    of the affected groups and the accidentals. The kind in the text is
-    derived, as in 7.3, so the pins hold across CN-3d.
+    case, then the outcome category: `unchanged` (same document
+    reference), or the canonical text of the affected neumes (identity,
+    kind, own appearance, ordered notes with every authored field) and of
+    the accidental entities (ID, kind, owner, placement). The kind follows
+    the rule of 7.3: the actual stored kind while results are kind-bearing,
+    the derived figure's kind from CN-3d, with stored-kind agreement
+    asserted separately. Reference identity and immutability are direct
+    assertions beside the pins, not part of them.
 
     | Family pin  | Cases, over the T1 inventory and its T2 variants                                                             |
     | ----------- | ------------------------------------------------------------------------------------------------------------ |
@@ -1311,7 +1443,15 @@ by the **subject it feeds**, and only then changed:
 
 ### CN-3d: Representation switch
 
-**Precondition:** ADR 0029 accepted by the owner (decision O10).
+**Precondition:** explicit owner acceptance of ADR 0029 (decision O10).
+ADR 0029 stays Proposed through CN-3a–c.
+
+**What that acceptance covers.** The architectural direction: the stored
+value is an ordered note group and the figure is derived. It does not
+complete the record's open-ended provisions. CN-3d keeps the one-to-five
+bound, adds no open-ended group, no new construction and no authored
+engraving relationship, and is never combined with vocabulary work. The
+ADR's status text must say so.
 
 **Changes:**
 
@@ -1326,8 +1466,27 @@ by the **subject it feeds**, and only then changed:
 - The frozen reference gets its adapter, and the malformed comparisons are
   split (7.1, 7.2).
 - Update the domain model, the persistence and the commands-and-history
-  guides, ADR 0029's status and ADR 0004's supersession note in the same
-  PR.
+  guides in the same PR.
+- Land ADR 0029's status change and the supersession notes below in the
+  same PR.
+
+**Supersession notes (planned from the ADR texts; only the stored
+representation is replaced).**
+
+| ADR  | Superseded by ADR 0029                                                                                                                                                      | Still in force                                                                                                                                                                                                              |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0004 | That the **stored** `Neume` is the discriminated union with a kind and a fixed tuple                                                                                        | The explicit kinds and their semantic note order; the discriminated union and its tuples, now as the derived figure; exhaustive handling by consumers; runtime validation of cardinality and order; the placement whitelist |
+| 0023 | That the stored `pes-subpunctis` value carries the kind and the 4-or-5 tuple union                                                                                          | The family, its contour and cardinalities; the tuple union and `pesSubpunctisNotes` for the figure; no stored count or variant; entry variants as tool state; deletion outcomes; mora and form rules; v7 gating             |
+| 0024 | That the stored `scandicus`/`climacus` value carries the kind and the 3–5 tuple union. Its named helper `mapNeumeNotes` is replaced by `mapGroupNotes` (already in CN-3a.4) | The cardinalities and strict contours; `MonotonicNotes` and `monotonicNotes` for the figure; one shared rebuilding helper with no truncation; cardinality-aware forms and mora; the amendment to ADR 0023; v8 gating        |
+| 0025 | That the four compound kinds are stored with a kind and a four-note tuple                                                                                                   | The four contours with adjacent strictness; `FourNotes` for the figure; the engraving profiles; the deletion matrix; no stored count, variant, grouping or fusion field; v9 gating                                          |
+
+Each note is a short "Subsequent evolution" entry that links ADR 0029. No
+decision text is rewritten, and every ADR above stays Accepted.
+
+ADR 0024 names `mapNeumeNotes`, which CN-3a.4 removes while ADR 0029 is
+still Proposed. That is a rename of the helper, not a change of the
+decision (one shared helper, no truncation). CN-3a.4 adds a one-line
+evolution note to ADR 0024 naming the replacement.
 
 The type change is compile-wide and cannot be split. With O9 the compiler
 lists every remaining site that stores a figure.
@@ -1365,22 +1524,22 @@ milestone runs the code tier (`format:check`, `lint`, `build`, `test`) and
 the areas below. Every equivalence uses one case generator feeding both
 sides.
 
-| Area                               | Evidence                                                                                                                                                                             | Milestones |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Seam contract and types            | Round trip, `validateGroup` agreement, own-`undefined` liquescence, sparse arrays, type tests (CN-3a, a.1)                                                                           | a          |
-| Construction and classification    | `classify-contour.test.ts` and the figure-validator tests unchanged                                                                                                                  | a–e        |
-| Command families                   | The family pins (CN-3a), established before any production change and unchanged afterwards; the a.2 direct differential                                                              | a, d       |
-| Persistence v10 and historical     | Pinned byte hashes, per-version fixtures, the error and precedence matrix, the mismatch-rejection matrix, the existing persistence suites, `local-persistence.spec.ts`               | b, d       |
-| Command suites                     | Existing command suites unchanged in assertions. CN-2: `structural-neume-contracts.test.ts` (T1–T6, 2,247 inverse checks, `bundledOutcomes`) unchanged                               | a, d       |
-| Identity, authored notation, pitch | CN-2 identity and accidental suites; `delete-note.test.ts`; `document-history.test.ts` (exact snapshots)                                                                             | a, d       |
-| Deletion                           | Per-case digest (from a.1, permanent); frozen-reference differential (to d, adapted in d); identity, immutability and postcondition assertions; malformed disposition (7.2)          | a–e        |
-| History, selection, clipboard      | `selection.test.ts`, `range-selection.test.ts`, `musical-passage-clipboard.test.ts`, `passage-clipboard.test.ts`, `editor-session.test.ts`, `transition-precedence.test.ts`          | a, d       |
-| Playback                           | `src/editor/playback/*.test.ts`                                                                                                                                                      | d          |
-| Accessibility                      | `note-accessible-label.test.ts`; Playwright family specs (accessible names, `data-neume-kind`)                                                                                       | d          |
-| Single-neume geometry              | `geometry-baseline.mjs` (2.7 item 4): identical per-kind compared counts, equal key sets, zero baseline-only and candidate-only keys, zero changed hashes                            | a, d       |
-| Whole-document layout              | `layout-chant.test.ts`, `multi-system-layout.test.ts`, `system-vertical-layout.test.ts`, `intra-syllable-spacing.test.ts`; the pinned `layoutChant` hash per bundled example (CN-3b) | b (pin), d |
-| Layout invariant error             | One test: a document with an unclassifiable group makes `layoutChant` throw, and the message names the group                                                                         | d          |
-| Browser                            | Full Playwright (Chromium, Firefox) at each CN-3a PR, at b (the fixture page changes) and at d; smoke at c and e                                                                     | a–e        |
+| Area                               | Evidence                                                                                                                                                                                 | Milestones |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Seam contract and types            | Stored-kind agreement through `figureAs`, group validity, round trips, the descending-Podatus case, tuple ownership, own-`undefined` liquescence, sparse arrays, type tests (CN-3a, a.1) | a          |
+| Construction and classification    | `classify-contour.test.ts` and the figure-validator tests unchanged                                                                                                                      | a–e        |
+| Command families                   | The family pins (CN-3a), established before any production change and unchanged afterwards; the a.2 direct differential                                                                  | a, d       |
+| Persistence v10 and historical     | Pinned byte hashes, per-version fixtures, the error and precedence matrix, the mismatch-rejection matrix, the existing persistence suites, `local-persistence.spec.ts`                   | b, d       |
+| Command suites                     | Existing command suites unchanged in assertions. CN-2: `structural-neume-contracts.test.ts` (T1–T6, 2,247 inverse checks, `bundledOutcomes`) unchanged                                   | a, d       |
+| Identity, authored notation, pitch | CN-2 identity and accidental suites; `delete-note.test.ts`; `document-history.test.ts` (exact snapshots)                                                                                 | a, d       |
+| Deletion                           | Per-case digest (from a.1, permanent); frozen-reference differential (to d, adapted in d); identity, immutability and postcondition assertions; malformed disposition (7.2)              | a–e        |
+| History, selection, clipboard      | `selection.test.ts`, `range-selection.test.ts`, `musical-passage-clipboard.test.ts`, `passage-clipboard.test.ts`, `editor-session.test.ts`, `transition-precedence.test.ts`              | a, d       |
+| Playback                           | `src/editor/playback/*.test.ts`                                                                                                                                                          | d          |
+| Accessibility                      | `note-accessible-label.test.ts`; Playwright family specs (accessible names, `data-neume-kind`)                                                                                           | d          |
+| Single-neume geometry              | `geometry-baseline.mjs` (2.7 item 4): identical per-kind compared counts, equal key sets, zero baseline-only and candidate-only keys, zero changed hashes                                | a, d       |
+| Whole-document layout              | `layout-chant.test.ts`, `multi-system-layout.test.ts`, `system-vertical-layout.test.ts`, `intra-syllable-spacing.test.ts`; the pinned `layoutChant` hash per bundled example (CN-3b)     | b (pin), d |
+| Layout invariant error             | One test: a document with an unclassifiable group makes `layoutChant` throw, and the message names the group                                                                             | d          |
+| Browser                            | Full Playwright (Chromium, Firefox) at each CN-3a PR, at b (the fixture page changes) and at d; smoke at c and e                                                                         | a–e        |
 
 **Bounded inventories:**
 
@@ -1394,8 +1553,10 @@ No inventory grows past these.
 
 ## 10. Acceptance criteria
 
-1. `ChantDocument` has no stored kind, and the type rejects one (O9).
-   Figures come only from `neumeFigure`.
+1. `ChantDocument` has no stored kind. The type rejects an ordinary
+   kind-bearing figure (O9), producers construct groups without `kind`, and
+   the encoder rejects an own `kind` key. Figures come only from
+   `neumeFigure`.
 2. There are no `any`, `unknown`-typed domain values, unchecked casts or
    non-null assertions in production. The test-only unchecked builders are
    the documented ones of CN-3c.
@@ -1417,7 +1578,7 @@ No inventory grows past these.
 | Risk                                                                   | Mitigation                                                                                                             |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | An implicit figure guard is missed, so a command silently reclassifies | 2.3 lists every path; a.2 isolates them; family pins per case; the stored kind still cross-checks through CN-3c        |
-| A figure is stored after the switch                                    | O9 makes it a compile error; the encoder rejects a stray `kind`                                                        |
+| A figure is stored after the switch                                    | O9 makes the ordinary case a compile error; explicit construction; the encoder rejects an own `kind`                   |
 | A fallback hides a failed mapping                                      | `transposeNeume` has none (2.7 item 10); the move-neume pin includes the unsafe deltas                                 |
 | Encoder bytes drift                                                    | The writer emits reader-constructed objects; hashes pinned before any change                                           |
 | Reader or writer error precedence changes                              | `neume()` kept verbatim; mapping and derivation at the same point; the pinned error matrix                             |
@@ -1441,6 +1602,9 @@ No inventory grows past these.
 8. A malformed comparison of class N (7.2) shows a difference outside its
    8 recorded rows.
 9. A browser fixture that was meant to be valid fails validation.
+10. A kind-bearing valid outcome is found whose stored kind differs from
+    `classifyContour` of its notes while a pin is being established.
+11. A seam conversion needs an assertion, a cast or a shared tuple.
 
 ## 12. Rejected alternatives
 
@@ -1485,48 +1649,26 @@ No inventory grows past these.
 | **O7**   | **Accepted.** Strict stored-kind validation stays at the file boundary, including explicit agreement with the derived classification                                                                                    | 5.1      |
 | **O8**   | **Accepted in principle.** The one-to-five bound is kept during CN-3. Qualification met by this revision: readonly tuples investigated and recommended, and the exact guarantees stated in three classes                | 3.1, 3.6 |
 
+### Accepted (owner review of PR #168 at `2159fdc`)
+
+| Decision | Outcome                                                                                                                                                                                                                                                                                                                                                                                 | Where              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| **O9**   | **Accepted.** `readonly kind?: never` on `NoteGroup`, with the readonly bounded tuples and readonly group properties. Qualification: it is a compile-time exclusion of ordinary kind-bearing figures, not proof of runtime own-property absence. The encoder's strict shape and explicit construction without `kind` stay. Type tests are required. No compiler setting changes in CN-3 | 3.1, 3.6, 5.2, a.1 |
+| **O10**  | **Accepted.** Explicit owner acceptance of ADR 0029 is a precondition of authorizing CN-3d. The status change and the supersession notes land in CN-3d. ADR 0029 stays Proposed through CN-3a–c. Acceptance of the direction is not completion of the open-ended provisions. Only replaced stored-representation requirements are superseded                                            | CN-3d              |
+| **O11**  | **Accepted.** The 95 stored-kind malformed comparisons are retired at CN-3d with their evidence and dispositions preserved. The 39 others stay, with their expected historical differences. Group-level robustness cases are added. No equivalence is claimed where the malformed condition no longer exists. The 143,909-case valid inventory is unchanged                             | 7.2                |
+
+**Alternatives that were considered** (kept for the record):
+
+- O9: a plain `NoteGroup` with a runtime check only; a brand or class
+  (3.5).
+- O10: accepting ADR 0029 before CN-3a, or only in CN-3e. The latter would
+  put `master` in conflict with accepted ADR 0004 between d and e.
+- O11: keeping a figure-typed copy of the deletion function alive only to
+  run the 95 comparisons.
+
 ### Open
 
-**O9. Exclude the figure from the stored type.**
-
-- _Finding:_ a classified `Neume` is assignable to a plain `NoteGroup` (2.7
-  item 8), so the switch alone would not stop a figure, with its kind, from
-  being stored.
-- _Recommended:_ `readonly kind?: never` on `NoteGroup` (3.1). It is one
-  type-level member. It makes "no stored kind" a compiler fact and turns
-  CN-3d into a compiler-audited change.
-- _Alternative A:_ a plain `NoteGroup`, with a runtime check only (the
-  encoder's strict shape, 5.2). A stray kind is then found at save time,
-  not at build time.
-- _Alternative B:_ a brand or class. Rejected in 3.5.
-- _Cost of the recommendation:_ a member in the semantic interface that
-  exists only to forbid a value.
-
-**O10. When ADR 0029 is accepted.**
-
-- _Finding:_ CN-3a–c are consistent with every accepted ADR, because the
-  kind is still stored. CN-3d changes the stored model that accepted
-  ADR 0004 defines. ADR 0029 says it supersedes that rule "once this record
-  is accepted and implemented". The first version of this plan left the
-  status to CN-3e, which would put `master` in conflict with an accepted
-  ADR between d and e.
-- _Recommended:_ acceptance is a precondition of authorizing CN-3d. The
-  status change and ADR 0004's supersession note land in the CN-3d PR.
-- _Alternative A:_ accept before CN-3a. Earlier than necessary; a.1–c
-  could then not be judged before the decision is final.
-- _Alternative B:_ accept in CN-3e. Not recommended, for the reason above.
-
-**O11. Retire the 95 stored-kind malformed comparisons at CN-3d.**
-
-- _Finding:_ 22 of the 34 malformed inputs are malformed only because the
-  stored kind disagrees with the notes (7.2). A group cannot hold that
-  condition.
-- _Recommended:_ the disposition in 7.2: keep the 39 kind-independent
-  comparisons against the reference, retire the 95 with their evidence
-  recorded verbatim, and add group-level robustness cases.
-- _Alternative:_ keep a figure-typed copy of the deletion function alive
-  only to run them. Rejected: it preserves an obsolete representation in
-  order to test it.
+None.
 
 ## 14. Review record
 
@@ -1541,3 +1683,13 @@ Changes made in response to the owner review of `9c4047b`:
 | 5. CN-3a sequencing                        | Four checkpoints, sub-PRs, command-family pins (section 8)                                                                                                                                                              |
 | 6. Fixture and malformed-test dispositions | Classification by subject; figure-validator tests kept; unchecked builders for negative inputs (CN-3c)                                                                                                                  |
 | 7. Remaining plan                          | New facts 2.7 items 8–13; encode precedence and strict shape (5.2, 5.3); `transposeNeume` (3.4, 6); deletion details (4.1); fixture-page steps (CN-3b); O9–O11                                                          |
+
+Changes made in response to the owner review of `2159fdc`:
+
+| Review point                   | Change                                                                                                                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. O9–O11                      | Recorded as accepted with their qualifications (13). O9's limits under the current compiler settings stated (2.7 item 8, 3.1, 3.6). ADR supersession scope planned from ADRs 0004, 0023, 0024 and 0025 (CN-3d) |
+| 2. `validateGroup` equivalence | The false claim is removed. Three contracts: group validity, stored-kind agreement through `figureAs`, round trips (3.4). Seam tests and the descending-Podatus case (a.1)                                     |
+| 3. Tuple ownership             | Both conversions build fresh tuples over the same note objects; readonly stated as shallow and compile-time (3.1, 3.2, 3.6). Ownership tests (a.1)                                                             |
+| 4. Baseline kinds in evidence  | The canonical text records the actual stored kind for kind-bearing results and the derived figure's kind for groups; agreement is asserted separately (7.3, a.1)                                               |
+| 5. Sequencing                  | a.1 and a.2 are separate PRs; a.1 is additive only (section 8)                                                                                                                                                 |
