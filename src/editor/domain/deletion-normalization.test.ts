@@ -1008,8 +1008,10 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
           reference,
           subject,
         );
-        // The new implementation never throws and never returns an invalid
-        // neume, whatever the input.
+        // Over this sampled malformed input (sparse arrays are excluded), the
+        // new implementation does not throw and does not construct an
+        // invalid replacement neume. It may return an invalid original
+        // unchanged, which the assertion below allows.
         expect(actual, name).not.toBe(threw);
         if (actual && typeof actual !== 'symbol' && actual !== neume)
           expect(isValidNeume(actual), name).toBe(true);
