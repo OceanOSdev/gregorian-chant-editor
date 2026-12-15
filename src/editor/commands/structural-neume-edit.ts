@@ -100,10 +100,15 @@ export function finalizeStructuralEdit(
     // canonical owner means the input was not valid.
     const owner = canonicalBOwner(contexts, accidental.ownerNoteId);
     if (!owner) return reject('invalid-document');
-    if (ownership === 'fixed' && owner.note.id !== accidental.ownerNoteId)
-      return reject('accidental-ownership-transfer');
     owners.push(owner.note.id);
   }
+  if (
+    ownership === 'fixed' &&
+    candidate.accidentals.some(
+      (accidental, index) => owners[index] !== accidental.ownerNoteId,
+    )
+  )
+    return reject('accidental-ownership-transfer');
   if (new Set(owners).size !== owners.length)
     return reject('accidental-ownership-conflict');
 

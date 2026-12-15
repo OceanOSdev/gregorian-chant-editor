@@ -244,6 +244,25 @@ describe('finalizeStructuralEdit: guards', () => {
     );
   });
 
+  it('reports a lost owner before a transfer on an earlier sign', () => {
+    const [a, b1, b2, x] = [
+      note('a', A),
+      note('b1', B),
+      note('b2', C),
+      note('x', B),
+    ];
+    const accidentals = [sign('s1', 'flat', 'b1'), sign('s2', 'flat', 'gone')];
+    const before = documentOf([group('l', [a, b1]), group('r', [b2])], {
+      accidentals: [accidentals[0]],
+    });
+    const candidate = documentOf([group('l', [x, a, b1]), group('r', [b2])], {
+      accidentals,
+    });
+    expect(finalize(before, candidate, 'fixed').rejection).toBe(
+      'invalid-document',
+    );
+  });
+
   it('reports a lost owner as an invalid input', () => {
     const [a, b] = [note('a', A), note('b', B)];
     const accidentals = [sign('s', 'flat', 'b')];
