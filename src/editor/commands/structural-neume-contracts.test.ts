@@ -428,16 +428,97 @@ describe('structural commands: document validity (test-only)', () => {
   });
 });
 
-describe('structural commands: bundled examples', () => {
-  const tally = new Map<string, number>();
+/**
+ * Expected outcomes of every split boundary and adjacent merge, per bundled
+ * example. Each example's test checks its own entry, so any one can run alone.
+ */
+const bundledOutcomes: Record<string, Record<string, number>> = {
+  './blessing-at-the-end-of-Compline.chant.json': {
+    'merge structural-boundary': 23,
+  },
+  './Canticle-of-Simeon.chant.json': {
+    'merge structural-boundary': 116,
+    'split accepted': 17,
+  },
+  './de-profundis-antiphon.chant.json': {
+    'merge structural-boundary': 11,
+    'split accepted': 2,
+  },
+  './Dies-Irae.chant.json': {
+    'merge structural-boundary': 455,
+    'merge unsupported-contour': 1,
+    'split accepted': 156,
+  },
+  './Kyrie-XI.chant.json': {
+    'merge authored-notation': 1,
+    'merge structural-boundary': 26,
+    'merge unsupported-contour': 12,
+    'split accepted': 42,
+  },
+  './pater-noster.chant.json': {
+    'merge structural-boundary': 102,
+    'split accepted': 8,
+  },
+  './Requiem-Aeternam-Graduale.chant.json': {
+    'merge accepted': 13,
+    'merge authored-notation': 17,
+    'merge structural-boundary': 56,
+    'merge unsupported-contour': 54,
+    'split accepted': 142,
+    'split authored-notation': 7,
+  },
+  './salva-nos.chant.json': {
+    'merge structural-boundary': 41,
+    'split accepted': 10,
+  },
+  './Salve-Regina-Dominican.chant.json': {
+    'merge accepted': 6,
+    'merge accidental-placement': 1,
+    'merge authored-notation': 1,
+    'merge liquescence': 3,
+    'merge structural-boundary': 128,
+    'merge unsupported-contour': 15,
+    'split accepted': 115,
+    'split liquescence': 6,
+  },
+  './Te-lucis-ante-terminum.chant.json': {
+    'merge structural-boundary': 129,
+    'split accepted': 3,
+  },
+};
 
-  // One test per example. Atomicity on frozen inputs is covered by the
-  // command suites; here one snapshot guards against mutation, because
-  // freezing these large documents doubles the sweep's cost.
+describe('structural commands: bundled examples', () => {
+  it('covers exactly the ten bundled examples, with the recorded aggregate', () => {
+    expect(bundledExamples.map(({ id }) => id).sort()).toEqual(
+      Object.keys(bundledOutcomes).sort(),
+    );
+    expect(bundledExamples).toHaveLength(10);
+    const total = new Map<string, number>();
+    for (const outcomes of Object.values(bundledOutcomes))
+      for (const [key, count] of Object.entries(outcomes))
+        total.set(key, (total.get(key) ?? 0) + count);
+    expect(Object.fromEntries([...total].sort())).toEqual({
+      'merge accepted': 19,
+      'merge accidental-placement': 1,
+      'merge authored-notation': 19,
+      'merge liquescence': 3,
+      'merge structural-boundary': 1087,
+      'merge unsupported-contour': 82,
+      'split accepted': 495,
+      'split authored-notation': 7,
+      'split liquescence': 6,
+    });
+  });
+
+  // One test per example, each with its own tally. Atomicity on frozen
+  // inputs is covered by the command suites; here one snapshot guards
+  // against mutation, because freezing these large documents doubles the
+  // sweep's cost.
   it.each(bundledExamples.map(({ id }) => id))(
     '%s: every split boundary and adjacent merge rejects with the input or passes validateDocument',
     (id) => {
       const failures: string[] = [];
+      const tally = new Map<string, number>();
       const document = loadBundledExample(id);
       const pristine = canonicalJson(document);
       expect(isFreshId(document, 'cn2-sweep')).toBe(true);
@@ -472,21 +553,9 @@ describe('structural commands: bundled examples', () => {
       });
       expect(failures).toEqual([]);
       expect(canonicalJson(document)).toBe(pristine);
+      expect(Object.fromEntries([...tally].sort())).toEqual(
+        bundledOutcomes[id],
+      );
     },
   );
-
-  it('swept every example (runs after the per-example tests)', () => {
-    expect(bundledExamples).toHaveLength(10);
-    expect(Object.fromEntries([...tally].sort())).toEqual({
-      'merge accepted': 19,
-      'merge accidental-placement': 1,
-      'merge authored-notation': 19,
-      'merge liquescence': 3,
-      'merge structural-boundary': 1087,
-      'merge unsupported-contour': 82,
-      'split accepted': 495,
-      'split authored-notation': 7,
-      'split liquescence': 6,
-    });
-  });
 });
