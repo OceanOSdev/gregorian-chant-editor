@@ -1,0 +1,430 @@
+import { describe, expect, it } from 'vitest';
+import {
+  staffPosition,
+  type ChantDocument,
+  type ChantNote,
+  type Neume,
+} from '../domain/chant-document';
+import {
+  insertNoteInNeume,
+  insertNoteInNeumeResult,
+} from './insert-note-in-neume';
+import {
+  deepFreeze,
+  documentOf,
+  expectedGroup,
+  markedVariants,
+  neumeAt,
+  oracleKind,
+  pitchWindow,
+  signatureOf,
+  signatureRealizations,
+  supportedSequences,
+  uncheckedNeume,
+} from './structural-neume-test-support';
+
+const n = (
+  id: string,
+  position: number,
+  marks: Partial<Omit<ChantNote, 'id' | 'staffPosition'>> = {},
+): ChantNote => ({ id, staffPosition: staffPosition(position), ...marks });
+const group = (id: string, notes: ChantNote[], liquescence?: string) => {
+  const kind = oracleKind(notes);
+  if (!kind) throw new Error(`invalid test group ${id}`);
+  return uncheckedNeume(id, kind, notes, liquescence);
+};
+const fresh = (position: number, id = 'new') => ({
+  id,
+  staffPosition: staffPosition(position),
+});
+
+function expectRejected(
+  document: ChantDocument,
+  result: ReturnType<typeof insertNoteInNeumeResult>,
+  rejection: string,
+) {
+  expect(result.rejection).toBe(rejection);
+  expect(result.document).toBe(document);
+}
+
+describe('insertNoteInNeume (CN-2): plan examples', () => {
+  it('E1: appending 1 to Torculus 0 3 2 gives a Pes subbipunctis', () => {
+    const document = documentOf([
+      group('g', [n('a', 0), n('b', 3), n('c', 2)]),
+    ]);
+    const result = insertNoteInNeumeResult(document, 'g', null, fresh(1));
+    expect(result.rejection).toBeNull();
+    expect(result.document.neumes[0].kind).toBe('pes-subpunctis');
+  });
+
+  it('E2: a lower note before a quilismatic Podatus gives a quilismatic Scandicus', () => {
+    const q = n('q', 2, { form: 'quilisma' });
+    const document = documentOf([group('g', [q, n('b', 4)])]);
+    const result = insertNoteInNeumeResult(document, 'g', 'q', fresh(0));
+    expect(result.rejection).toBeNull();
+    expect(result.document.neumes[0].kind).toBe('scandicus');
+    expect(result.document.neumes[0].notes[1]).toBe(q);
+  });
+
+  it.each([
+    [
+      'E3: quilisma would be first of a Scandicus',
+      [n('q', 2, { form: 'quilisma' }), n('b', 4)],
+      5,
+    ],
+    ['E4: no virga in a Podatus', [n('v', 2, { form: 'virga' })], 4],
+    [
+      'E5: middle-note mora is no Scandicus scope',
+      [n('a', 0), n('b', 2, { mora: 1 })],
+      4,
+    ],
+    ['E23: a Bistropha allows no mora', [n('a', 3, { mora: 1 })], 3],
+  ])('%s → authored-notation', (_, notes, position) => {
+    const document = documentOf([group('g', notes)]);
+    expectRejected(
+      document,
+      insertNoteInNeumeResult(document, 'g', null, fresh(position)),
+      'authored-notation',
+    );
+  });
+
+  it('E6 and E7: a unison after a Podatus, or a sixth note, is unsupported', () => {
+    const podatus = documentOf([group('g', [n('a', 0), n('b', 2)])]);
+    expectRejected(
+      podatus,
+      insertNoteInNeumeResult(podatus, 'g', null, fresh(2)),
+      'unsupported-contour',
+    );
+    const notes = [0, 1, 2, 3, 4].map((p, i) => n(`s${i}`, p));
+    const five = documentOf([group('g', notes)]);
+    for (const before of [...notes.map((note) => note.id), null])
+      for (const position of [-1, 2, 5])
+        expectRejected(
+          five,
+          insertNoteInNeumeResult(five, 'g', before, fresh(position)),
+          'unsupported-contour',
+        );
+  });
+
+  it('E22 and E24: explicit repeated-note results are allowed (D1)', () => {
+    const punctum = documentOf([group('g', [n('a', 3)])]);
+    expect(insertNoteInNeume(punctum, 'g', null, fresh(3)).neumes[0].kind).toBe(
+      'bistropha',
+    );
+    const bistropha = documentOf([group('g', [n('a', 3), n('b', 3)])]);
+    expect(
+      insertNoteInNeume(bistropha, 'g', null, fresh(3)).neumes[0].kind,
+    ).toBe('tristropha');
+    const middle = documentOf([group('g', [n('a', 2), n('b', 2)])]);
+    expect(insertNoteInNeume(middle, 'g', 'b', fresh(4)).neumes[0].kind).toBe(
+      'torculus',
+    );
+  });
+
+  it('E21: every liquescent figure rejects at every position', () => {
+    for (const [notes, liquescence] of [
+      [[n('a', 2), n('b', 4)], 'diminutive'],
+      [[n('a', 2, { mora: 1 }), n('b', 4)], 'augmentative-descending'],
+      [[n('a', 4), n('b', 2)], 'diminutive'],
+    ] as const) {
+      const document = documentOf([group('g', [...notes], liquescence)]);
+      for (const before of ['a', 'b', null])
+        for (const position of [0, 3, 6])
+          expectRejected(
+            document,
+            insertNoteInNeumeResult(document, 'g', before, fresh(position)),
+            'liquescence',
+          );
+    }
+  });
+
+  it('E25–E27: an unsafe position or degree rejects as unsafe-pitch', () => {
+    const c3 = documentOf([group('g', [n('a', 2)])]);
+    expectRejected(
+      c3,
+      insertNoteInNeumeResult(c3, 'g', null, fresh(2 ** 53)),
+      'unsafe-pitch',
+    );
+    const f1 = documentOf([group('g', [n('a', 2)])], {
+      clef: { type: 'f', staffLine: 1 },
+    });
+    expectRejected(
+      f1,
+      insertNoteInNeumeResult(f1, 'g', null, fresh(Number.MAX_SAFE_INTEGER)),
+      'unsafe-pitch',
+    );
+    const c4 = documentOf([group('g', [n('a', 2)])], {
+      clef: { type: 'c', staffLine: 4 },
+    });
+    expectRejected(
+      c4,
+      insertNoteInNeumeResult(c4, 'g', 'a', fresh(-Number.MAX_SAFE_INTEGER)),
+      'unsafe-pitch',
+    );
+    // The same safe position is accepted where its degree is safe.
+    expect(
+      insertNoteInNeumeResult(c3, 'g', null, fresh(Number.MAX_SAFE_INTEGER))
+        .rejection,
+    ).toBeNull();
+  });
+
+  it('A8 and A11 through the command (D2)', () => {
+    const accidentals = [{ id: 's', kind: 'flat' as const, ownerNoteId: 'b' }];
+    const a8 = documentOf([group('g', [n('a', 2), n('b', 3)])], {
+      accidentals,
+    });
+    expectRejected(
+      a8,
+      insertNoteInNeumeResult(a8, 'g', 'a', fresh(3)),
+      'accidental-ownership-transfer',
+    );
+    const a11 = documentOf([group('g', [n('b', 3), n('c', 4)])], {
+      accidentals,
+    });
+    const result = insertNoteInNeumeResult(a11, 'g', null, fresh(3));
+    expect(result.rejection).toBeNull();
+    expect(result.document.accidentals).toBe(accidentals);
+  });
+});
+
+describe('insertNoteInNeume: targets, IDs, precedence and identity', () => {
+  const base = () =>
+    documentOf([group('g', [n('a', 2), n('b', 4)]), group('h', [n('c', 1)])], {
+      syllables: [
+        { id: 'syl', text: 'a', startsAtNeumeId: 'g', boundaryBefore: 'word' },
+      ],
+      divisions: [{ id: 'div', kind: 'minor', beforeNeumeId: 'h' }],
+    });
+
+  it('rejects missing targets and invalid IDs, in precedence order', () => {
+    const document = base();
+    const cases: [
+      string,
+      string | null,
+      { id: string; staffPosition: ReturnType<typeof staffPosition> },
+      string,
+    ][] = [
+      ['absent', null, fresh(5), 'missing-target'],
+      ['g', 'c', fresh(5), 'missing-target'],
+      ['g', 'zzz', fresh(5), 'missing-target'],
+      ['absent', null, fresh(2 ** 53, ''), 'missing-target'],
+      ['g', null, fresh(5, ''), 'invalid-id'],
+      ['g', null, fresh(5, '  '), 'invalid-id'],
+      ...['g', 'a', 'h', 'syl', 'div'].map(
+        (id) =>
+          ['g', null, fresh(5, id), 'invalid-id'] as [
+            string,
+            null,
+            ReturnType<typeof fresh>,
+            string,
+          ],
+      ),
+      ['g', null, fresh(2 ** 53, 'a'), 'invalid-id'],
+      ['g', null, fresh(2 ** 53), 'unsafe-pitch'],
+      ['g', null, fresh(4), 'unsupported-contour'],
+    ];
+    for (const [neumeId, before, note, rejection] of cases)
+      expectRejected(
+        document,
+        insertNoteInNeumeResult(document, neumeId, before, note),
+        rejection,
+      );
+    const liquescent = documentOf([
+      group('g', [n('a', 2), n('b', 4)], 'diminutive'),
+    ]);
+    expectRejected(
+      liquescent,
+      insertNoteInNeumeResult(liquescent, 'g', null, fresh(4)),
+      'liquescence',
+    );
+  });
+
+  it('rejects an input whose pitches cannot be resolved', () => {
+    const overflow = documentOf(
+      [group('g', [n('a', Number.MAX_SAFE_INTEGER)])],
+      { clef: { type: 'f', staffLine: 1 } },
+    );
+    expectRejected(
+      overflow,
+      insertNoteInNeumeResult(overflow, 'g', null, fresh(0)),
+      'invalid-document',
+    );
+    const duplicate = documentOf([group('g', [n('g', 2)])]);
+    expectRejected(
+      duplicate,
+      insertNoteInNeumeResult(duplicate, 'g', null, fresh(4)),
+      'invalid-document',
+    );
+  });
+
+  it('keeps identities and builds exactly { id, staffPosition }', () => {
+    const document = deepFreeze(base());
+    const [g, h] = document.neumes;
+    const withExtras = { ...fresh(6), mora: 1, form: 'virga' };
+    const result = insertNoteInNeumeResult(document, 'g', null, withExtras);
+    expect(result.rejection).toBeNull();
+    const next = result.document;
+    expect(next).not.toBe(document);
+    const [regrouped, other] = next.neumes;
+    expect(Object.keys(regrouped)).toEqual(['id', 'kind', 'notes']);
+    expect(regrouped.id).toBe('g');
+    expect(regrouped.kind).toBe('scandicus');
+    expect(regrouped.notes[0]).toBe(g.notes[0]);
+    expect(regrouped.notes[1]).toBe(g.notes[1]);
+    const inserted = regrouped.notes.at(-1);
+    expect(inserted).toEqual({ id: 'new', staffPosition: 6 });
+    expect(Object.keys(inserted ?? {})).toEqual(['id', 'staffPosition']);
+    expect(other).toBe(h);
+    for (const key of [
+      'syllables',
+      'divisions',
+      'clefChanges',
+      'accidentals',
+    ] as const)
+      expect(next[key]).toBe(document[key]);
+    expect({ ...next, neumes: [] }).toEqual({ ...document, neumes: [] });
+  });
+
+  it('inserts at the beginning, interior and end', () => {
+    const document = documentOf([group('g', [n('a', 0), n('b', 4)])]);
+    const order = (before: string | null, position: number) =>
+      insertNoteInNeume(
+        document,
+        'g',
+        before,
+        fresh(position),
+      ).neumes[0].notes.map((note) => note.id);
+    expect(order('a', -2)).toEqual(['new', 'a', 'b']);
+    expect(order('b', 2)).toEqual(['a', 'new', 'b']);
+    expect(order(null, 6)).toEqual(['a', 'b', 'new']);
+  });
+});
+
+describe('insertNoteInNeume: bounded inventories', () => {
+  /**
+   * One case against the oracle. Returns the outcome (the accepted result's
+   * signature, or the rejection), and records any mismatch in `failures`, so
+   * that tens of thousands of cases need one assertion each tier.
+   */
+  function check(
+    source: Neume,
+    index: number,
+    position: number,
+    failures: string[],
+  ): string {
+    const document = documentOf([source]);
+    const before = source.notes[index]?.id ?? null;
+    const result = insertNoteInNeumeResult(
+      document,
+      source.id,
+      before,
+      fresh(position),
+    );
+    const notes = [...source.notes];
+    notes.splice(index, 0, {
+      id: 'new',
+      staffPosition: staffPosition(position),
+    });
+    const expected = expectedGroup(notes);
+    const label = `${source.kind} ${source.notes.map((x) => x.staffPosition).join(',')} +${position}@${index}`;
+    if (
+      expected === 'unsupported-contour' ||
+      expected === 'authored-notation'
+    ) {
+      if (result.rejection !== expected || result.document !== document)
+        failures.push(
+          `${label}: expected ${expected}, got ${result.rejection}`,
+        );
+      return expected;
+    }
+    const [regrouped] = result.document.neumes;
+    if (
+      result.rejection !== null ||
+      regrouped.kind !== expected ||
+      regrouped.id !== source.id ||
+      Object.keys(regrouped).join() !== 'id,kind,notes' ||
+      regrouped.notes.length !== notes.length ||
+      regrouped.notes.some((note, i) =>
+        i === index
+          ? note.id !== 'new' || note.staffPosition !== position
+          : note !== source.notes[i < index ? i : i - 1],
+      )
+    )
+      failures.push(
+        `${label}: expected ${expected}, got ${result.rejection ?? regrouped.kind}`,
+      );
+    return signatureOf(notes.map((note) => note.staffPosition));
+  }
+
+  it('T1: every unmarked source over the CN-1b window, every position and pitch', () => {
+    const outcomes = new Map<string, number>();
+    const failures: string[] = [];
+    let cases = 0;
+    const sources = supportedSequences(pitchWindow, [1, 2, 3, 4, 5]);
+    expect(sources).toHaveLength(1883);
+    for (const positions of sources) {
+      const source = neumeAt('g', positions);
+      for (let index = 0; index <= positions.length; index++)
+        for (const position of pitchWindow) {
+          cases++;
+          const outcome = check(source, index, position, failures);
+          outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+        }
+    }
+    expect(failures).toEqual([]);
+    expect(cases).toBe(64_876);
+    const accepted = [...outcomes.keys()].filter(
+      (k) => k !== 'unsupported-contour',
+    );
+    // Every supported signature of two to five notes is reachable by insertion.
+    expect(accepted.sort()).toEqual(
+      signatureRealizations()
+        .filter((p) => p.length >= 2)
+        .map(signatureOf)
+        .sort(),
+    );
+    expect(outcomes.has('authored-notation')).toBe(false);
+  });
+
+  it('T2: every mark pattern of one realization per signature', () => {
+    let sources = 0;
+    let cases = 0;
+    const failures: string[] = [];
+    const outcomes = new Map<string, number>();
+    for (const positions of signatureRealizations())
+      for (const notes of markedVariants(positions, 'g-')) {
+        sources++;
+        const kind = oracleKind(notes);
+        if (!kind) throw new Error('marked source must be valid');
+        const source = uncheckedNeume('g', kind, notes);
+        for (let index = 0; index <= notes.length; index++) {
+          const neighbours = [positions[index - 1], positions[index]].filter(
+            (p): p is number => p !== undefined,
+          );
+          const pitches = new Set(neighbours.flatMap((p) => [p - 1, p, p + 1]));
+          for (const position of pitches) {
+            cases++;
+            const outcome = check(source, index, position, failures);
+            const key =
+              outcome === 'unsupported-contour' ||
+              outcome === 'authored-notation'
+                ? outcome
+                : 'accepted';
+            outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
+          }
+        }
+      }
+    expect(failures).toEqual([]);
+    // 19 signature realizations x every allowed form, mora scope and single-note
+    // episema pattern (none, or one note with horizontal, vertical or both).
+    expect({ sources, cases, outcomes: Object.fromEntries(outcomes) }).toEqual({
+      sources: 553,
+      cases: 8655,
+      outcomes: {
+        accepted: 923,
+        'authored-notation': 988,
+        'unsupported-contour': 6744,
+      },
+    });
+  });
+});
