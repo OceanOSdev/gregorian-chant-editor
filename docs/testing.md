@@ -657,7 +657,11 @@ and consult the owning record for feature-specific assertions and manual checks.
   `merge-neumes.test.ts`, `structural-neume-accidentals.test.ts` and
   `structural-neume-contracts.test.ts` (bounded inventories T1–T6 with
   asserted case counts, the inverse contract with X1 and X2, history,
-  selection, test-only persistence and the bundled-example sweep). Vitest
+  selection, test-only persistence and the bundled-example sweep); CN-3a.1
+  `note-group.test.ts` (seam contracts over the dense T1/T2 domain, tuple
+  ownership, sparse arrays and type tests), the deletion outcome digest in
+  `deletion-normalization.test.ts` and `command-family-pins.test.ts` (per-case
+  outcome digests, with `OUTCOME_LINES` to dump a group's lines). Vitest
   only: no call site or browser contract changes.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

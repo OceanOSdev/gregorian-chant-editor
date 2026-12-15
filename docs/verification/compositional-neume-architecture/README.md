@@ -403,3 +403,208 @@ unit suite's wall time went from 22.2–22.4 s at the base to about 23 s.
 format and every runtime call site are unchanged, so the geometry baseline
 and Playwright were not required. The CN-1a and CN-1b suites pass unchanged,
 apart from the step 0 comment.
+
+## CN-3a.1: domain seam and baseline evidence
+
+Branch `feat/cn-3a1-domain-seam`, base
+`523f7b6e185d1729f736aca2c5c5f8d9826d797b` (the CN-3 planning merge, PR
+#168). The [CN-3 plan](../../plans/cn-3-kind-less-representation.md) states
+the types (3.1–3.4), the digest design (7.3) and the CN-3a.1 inventories
+(section 8). CN-3a.1 is additive: the stored representation, every
+production call site, the native format and ADR 0029 (Proposed) are
+unchanged. Two commits: the baseline pins against unchanged production,
+then the seam.
+
+### Baseline pins (first commit, no production change)
+
+A pin is one SHA-256 per group over canonical lines, in case order, with the
+outcome counts. A line is `index|source|operation|outcome`. Texts use a
+fixed field order and own properties only (an own `undefined` is written; an
+absent key is not; unexpected own keys are written too). A kind-bearing value
+is written with its actual stored kind. Agreement of every input and every
+accepted result with `classifyContour` is asserted separately, never folded
+into the text. Where a pin has several groups, `total` holds every count and
+the SHA-256 of the `group digest` pairs; each line carries its case index, so
+the group digests already pin the order across groups. Helpers:
+`src/editor/domain/outcome-digest-test-support.ts` (Web Crypto; no new
+dependency).
+
+**Deletion** (`deletion-normalization.test.ts`, new `describe`). The
+existing generator unchanged: `buildInventory()` in loop order, then
+`deletionIds` in order, 143,909 cases. In the same test, for every case, the
+frozen pre-CN-1b reference's line equals production's line: 143,909 of
+143,909 agree, so the constants are certified by the oracle in the commit
+that introduces them. Beside the digest: inputs are deep-frozen; every input
+and every normalized result has its stored kind equal to `classifyContour`;
+a normalized result keeps the neume ID, has exactly the own keys `id`, `kind`
+and `notes`, is valid, keeps the surviving note objects in order, and does
+not reduce a directional figure to a repeated-note one (checked from
+signatures); a Punctum deletion, and only it, removes the neume; an absent ID
+never changes the neume. The transition table, named policy cases,
+differential and the 134 malformed comparisons are unchanged.
+
+| Source variant                      | Unchanged | Removed | Normalized | SHA-256                                                            |
+| ----------------------------------- | --------- | ------- | ---------- | ------------------------------------------------------------------ |
+| `bistropha/2`                       | 71        | —       | 142        | `f5fe270afcc45fd46f0a2711816dacc5e12ee46f3210d2c139932b4c65374405` |
+| `climacus-resupinus/4`              | 932       | —       | 3,378      | `1f27b7e4bb4ad6e1986dcd27fbf9dc8fa1bca771ea5dc89cedbfd3c4ca37ce3c` |
+| `climacus/3`                        | 873       | —       | 2,619      | `8f3cb3d84bcf2598c9a5d4d5ceb0ab8a674794a2404fb06a74c1401619962c69` |
+| `climacus/4`                        | 582       | —       | 2,328      | `3b2a8170eefdf465b28cbcf33ba6d96ac4fb12fed8b4756b75e63acb7cceea33` |
+| `climacus/5`                        | 2,090     | —       | 10,450     | `3ded996c1e6c0848673f97acbd82dcd1c86037a6312751672b52dd30336531fc` |
+| `clivis/2`                          | 468       | —       | 936        | `11a2a24e9929a67ce2f1d1c0048139dc67f4aaa8f6f48809ae6e26b766df32b8` |
+| `clivis/2~diminutive`               | 90        | —       | 180        | `3d53c3aa608344741833512bf1570eda1611258b753afba44e3d4b5f0c73b825` |
+| `pes-subpunctis/4`                  | 932       | —       | 3,378      | `9971c0101ee80b0bb744cc653b69adfabf29d854cd52c69885540c5e8837bbb1` |
+| `pes-subpunctis/5`                  | 8,640     | —       | 30,492     | `dcb2c3b8e8018e29a88902f272005d46748a0d177656de062efad731e7e346d6` |
+| `podatus/2`                         | 1,404     | —       | 1,404      | `effd826fea8a2bd746a137782aa30a8d2e079007f792703fd6741155ddd83269` |
+| `podatus/2~augmentative-descending` | 90        | —       | 180        | `54c1bbee2bdbeb5b67efdaca58a312b298bd30325a2864363c24c560ec06d259` |
+| `podatus/2~diminutive`              | 90        | —       | 180        | `136441de9c8f8e975c2b298ef15d9aed0fa089fc6e4ef1dbf8c0e323d2b05a86` |
+| `porrectus-flexus/4`                | 3,154     | —       | 5,676      | `6fdd2eda2a27fa540432e408e96ec159dc13639f21f84216a450344b338bf03e` |
+| `porrectus/3`                       | 4,176     | —       | 7,668      | `b71f77593c9cefb3ec74c19bab9459181231d0f37e6faca6e475fcd7514b28f7` |
+| `punctum/1`                         | 138       | 138     | —          | `9611f07d33052dfbec4fedec60b73c57e74dfc83d4d1c5c68bcfe2e62fef7165` |
+| `scandicus-flexus/4`                | 932       | —       | 3,378      | `5efe8760c9e5ee7cc46eab8efe274354f38be754a6a9a3b6c24a8fa9d7fed49b` |
+| `scandicus/3`                       | 2,619     | —       | 4,365      | `2ee938fbcf080b2362bba6c227e01414123bfbe20d727b35be7a10ab1b1ab77b` |
+| `scandicus/4`                       | 582       | —       | 2,328      | `b2eaed393faeace7c6efd9280b59fb3817397902b76c56323e7c9f7598313027` |
+| `scandicus/5`                       | 2,090     | —       | 10,450     | `8d686f33e9706dd1674afdc979ea3230d8d9f7d1a77cbb328a60e98387c47a45` |
+| `torculus-resupinus/4`              | 4,178     | —       | 7,212      | `3bc8b9040536ea70fee9c00045ccdb41eab45d6a9a71a7e0eb7bc5c85343b2c6` |
+| `torculus/3`                        | 4,176     | —       | 7,668      | `87182a8416b2254316c9adb211c97990a64062beeadd137040448401fa3f6efc` |
+| `tristropha/3`                      | 263       | —       | 789        | `b879cf6ea4a54fae61ef8d27fce84402121d98475f58ab83b12a70344e6e7b28` |
+| **total**                           | 38,570    | 138     | 105,201    | `f57052a96d00b26341e9431933ad29b1ab14cebdc38097821d8922c48a0ded1e` |
+
+**Command families** (`commands/command-family-pins.test.ts`). Sources: the
+CN-2 T1 unmarked sources (1,883) and T2 marked variants (553), 2,436 in all,
+each alone in a deep-frozen document. As in the CN-2 sweeps, the unmarked T2
+variant of 10 signature realizations is also a T1 source (2,426 distinct
+texts); a case is identified by its index and source, so the overlap is kept.
+`unchanged` means the same document reference. Beside the pins: every
+accepted result's neumes are valid with stored kind equal to
+`classifyContour`, no accepted edit returns an equal copy, and every pasted
+neume moves by exactly the shift.
+
+| Family pin  | Cases                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Move note   | Every note (9,279) × −1, +1                                                                                                                                                                                       |
+| Move neume  | Every neume × −1, +1, +7, ±(2^53 + 16); the last two make every sum unsafe for the T1/T2 window `[-4, 10]` (asserted)                                                                                             |
+| Form        | Every note × virga, inclinatum, quilisma, default                                                                                                                                                                 |
+| Modifiers   | Every note × mora, episema, vertical episema, each on and off; every neume × all 7 mora scopes; `allowsNotePatch` for every note × the patches the controls issue (each form, episema, vertical episema) and mora |
+| Liquescence | Every neume × diminutive, augmentative-descending, ordinary; each accepted value then cleared                                                                                                                     |
+| Entry       | Every palette tool (22) × the forms its tool offers (26 tool/form pairs) × 7 reference pitches (the CN-1b window) × start, middle and end of a two-neume document                                                 |
+| Paste       | Every source copied alone (neume selection), pasted into an empty document whose clef shifts it by −7, 0, +7                                                                                                      |
+
+| Family (group)                | Cases   | Outcomes                                                         | SHA-256                                                            |
+| ----------------------------- | ------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| move-note                     | 18,558  | changed 14,972, unchanged 3,586                                  | `50b3ad643d910a1b4fbcfac6b0774eaec712aac59a6a586e8d0eb3f391fb2b0c` |
+| move-neume                    | 12,180  | changed 7,308, unchanged 4,872                                   | `8e3ec1ccb815c6738e6275d24e3366983c769dbda31fea02e3b9a31d00f4484d` |
+| form                          | 37,116  | changed 234, unchanged 36,882                                    | `66a49c86b41652cf2483bd232ae9b33286a7b3c00d6f78e5651b86421998d740` |
+| modifiers (allows-note-patch) | 55,674  | allowed 21,423, refused 34,251                                   | `f75ee8afd5452d4991daf1d896d13bccfac405d48265cc4d425d6b9a978e225a` |
+| modifiers                     | 55,674  | changed 21,139, unchanged 34,535                                 | `d7b233a800f1659c3318428ec72b6343d4d9999023e71abb1fb36ac01462eec7` |
+| modifiers (mora-scope)        | 17,052  | unchanged 13,993, changed 3,059                                  | `d367294ab0d5827d8effdf7965575404e7f3d14c1de19c13b611ad30a6529ff0` |
+| modifiers (total)             | 128,400 | changed 24,198, unchanged 48,528, allowed 21,423, refused 34,251 | `394543cb1429f4084a13be933f3abb78647483d46c4f7640391676ee4281cda3` |
+| liquescence                   | 7,395   | unchanged 7,221, changed 174                                     | `84f4236af925351473834e5f72f9a02b4b24b9cbf31d54b5a90ebd40b0103608` |
+| entry                         | 546     | changed 546                                                      | `3d407cf6a3db7e9ed41761de710bae6c74b3f55eda32fbf1227a9252c155a8e7` |
+| paste                         | 7,308   | pasted 7,308                                                     | `a4aff12d39f6ff9349c5129160f4670c01cb179bde9e19372c36445261ce6171` |
+
+CN-2 is not pinned again (T1–T6, the 2,247 inverse checks and
+`bundledOutcomes` already pin it per case).
+
+**Finding a changed case.** Each pin test prints the lines of one group when
+`OUTCOME_LINES` names it (`all` for every group). Run it at the pinned
+revision and at the failing one and diff:
+
+```sh
+OUTCOME_LINES='podatus/2' npx vitest run src/editor/domain/deletion-normalization.test.ts -t CN-3a.1 --reporter=verbose > a.txt
+OUTCOME_LINES=move-note npx vitest run src/editor/commands/command-family-pins.test.ts --reporter=verbose > b.txt
+```
+
+**Sensitivity check** (not committed). Replacing `mapNeumeNotes` in
+`moveNoteVertically` with `neumeOfContour`, the silent reclassification that
+CN-3a.2 must not introduce, changed the move-note pin: 150 previously
+rejected moves were accepted (14,972 → 15,122 changed) and the digest
+differed. The file was restored.
+
+### Seam (second commit)
+
+`domain/chant-document.ts`: `GroupNotes` (readonly bounded tuple union),
+`groupNotes`, `NoteGroup` with readonly `id`, `notes`, `liquescence` and
+`readonly kind?: never`. `domain/neume.ts`: `neumeFigure`, `groupOfFigure`,
+`validateGroup`, `figureAs`, `mapGroupNotes`, `withAppearance`, and the types
+`GroupRejection` and `GroupValidation`. No production call site uses them.
+`NoteGroup.liquescence` is typed with the `PodatusLiquescence |
+ClivisLiquescence` union, the same as `NeumeLiquescence`, so that
+`liquescence.ts` is not touched; moving the alias is left to the switch.
+`mapNeumeNotes`, `neumeOfContour` and the command-local `withLiquescence` are
+unchanged.
+
+Tuple ownership: `groupOfFigure` and `mapGroupNotes` copy by length through
+one private helper, total over `GroupNotes`; `neumeFigure` builds through the
+existing private `neumeOfKind`. Note objects are neither copied nor frozen.
+No production code in the seam uses a cast, a non-null assertion or `any`.
+
+`domain/note-group.test.ts`, over every dense note list of the T1 sources and
+their T2 variants (2,436 lists) × four appearances (absent, own `undefined`,
+diminutive, augmentative-descending) × all 14 kinds, built with the existing
+figure-level `uncheckedNeume`; `isValidNeume` is the oracle:
+
+| Contract                                                               | Cases                        | Result                                                                                                                                              |
+| ---------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2. `isValidNeume(f) === (figureAs(f.kind, groupOfFigure(f)) !== null)` | 136,416 figures              | 0 disagreements; 2,523 valid (each list once with no appearance, and 87 liquescent figures)                                                         |
+| 1. `validateGroup` accepts exactly the kind `isValidNeume` accepts     | 9,744 groups, built directly | 0 failures; 2,523 accepted, 7,221 `authored-notation`. `unsupported-contour` exactly when no kind accepts the bare positions (none in T1/T2; named) |
+| 3. Round trips                                                         | 2,523 valid figures          | `neumeFigure(groupOfFigure(f))` has the same text (every own field), kind and note objects; `groupOfFigure(validateGroup(g).figure)` equals `g`     |
+
+Named cases: the descending Podatus (`isValidNeume` false; `validateGroup`
+gives the Clivis; `figureAs('podatus', …)` is `null`; `figureAs('clivis', …)`
+is the Clivis over the same notes); unsupported contour versus authored
+notation; an appearance the figure cannot carry; own, absent and own
+`undefined` liquescence (the last rejected, never an omitted appearance);
+`withAppearance` per kind; `mapGroupNotes` (fresh tuple, appearance kept,
+`null` on reclassification, map order, a candidate that `validateGroup`
+rejects); `groupNotes` lengths and holes. Ownership: distinct tuples on both
+sides, the same note objects, growing a figure's tuple after conversion
+leaves the group unchanged (and the reverse), deep-frozen inputs accepted and
+unchanged.
+
+Sparse arrays, outside the dense claim (issue #163 unchanged): all 171
+incomplete arrays of 1–5 slots × 14 kinds. `isValidNeume` accepts 14 and
+throws on 18, as `classify-contour.test.ts` pins; `groupNotes` returns `null`
+for all, and the seam rejects all as `unsupported-contour` without throwing.
+
+Type tests, compiled by `tsc -b` under the application's own settings: each
+of the 14 figure interfaces and `Neume` does not extend `NoteGroup`;
+`NoteGroup` does not extend `Neume`; `push`, `pop`, `splice`, index
+assignment and property assignment are errors; six and zero notes are not a
+`GroupNotes`; an unknown appearance is an error. Recorded as a known limit,
+not a guarantee: `kind: undefined` type-checks. Check: renaming the `kind`
+member made `tsc` report 16 errors (the 15 `not.toExtend` checks and the
+known-limit literal); restored.
+
+### Verification
+
+At the final head: `format:check`, `lint`, `test` (131 files, 2,938 tests;
+base 129 and 2,913), `build` and `git diff --check` pass. The CN-1a, CN-1b
+and CN-2 suites pass unchanged. Full Playwright (Chromium and Firefox): 1,212
+passed, 6 skipped (Chromium-only cases skipped in Firefox, as at the base).
+Geometry baseline against the base: 295,090 cases each side, identical per
+kind, 0 baseline-only, 0 candidate-only, 0 changed, exit 0. Production bundle
+(`vite build`) at the base and the head: byte-identical (all four files,
+SHA-256), as expected for an unused seam.
+
+**Runtime** (isolated, test time): deletion digest 0.85 s, command families
+0.78 s in all (modifiers 0.36 s), seam contracts 0.36 s. Full suite wall time
+22.9 s at the base, 23.1 s at the head. Hosted runners were about 3.5 times
+slower than local runs for CN-2, so the digest was brought under Vitest's
+default 5 s timeout (about 3 s expected there) without raising it: each source text is written once,
+frozen notes' texts are cached, and the inventory is built at collection,
+as the CN-1b differential already does.
+
+### Limits of the CN-3a.1 evidence
+
+- Family documents carry no accidentals, so the accidental part of every
+  family line is empty; reconciliation stays covered by the existing
+  command, accidental and CN-2 suites.
+- The T1/T2 sources have no liquescence, so liquescent figures enter the
+  family pins only through the liquescence family (set, then cleared).
+- Entry placements are each tool's own entry pitches, so no entry case is
+  rejected. Insertion of notes that do not form the inserted kind is
+  asserted elsewhere for Climacus and Porrectus
+  (`commands/climacus-porrectus.test.ts`) and the repeated-note kinds
+  (`domain/repeated-notes.test.ts`), not for every palette tool.
+- Moving, re-forming, re-marking and pasting a liquescent figure are
+  asserted directly in `domain/liquescence.test.ts`.

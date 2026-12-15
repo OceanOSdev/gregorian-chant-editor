@@ -3,9 +3,9 @@
 Branch: `docs/compositional-neume-cn0` (this plan and its ADR only)
 Target: `master` (baseline `f167bfaf2ba4a4c639fadb3b12afe95745af5a0a`)
 Status: **CN-0 to CN-2 merged** (CN-2 as PR #167, `ce09695`). The
-[CN-3 plan](cn-3-kind-less-representation.md) awaits independent review; no
-CN-3 implementation is authorized. Each later milestone needs its own
-authorization.
+[CN-3 plan](cn-3-kind-less-representation.md) is merged (PR #168); only its
+CN-3a.1 checkpoint (additive domain seam and baseline evidence) is
+authorized. Each later milestone needs its own authorization.
 
 Decision record:
 [Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md).
