@@ -2,8 +2,10 @@
 
 Branch: `docs/compositional-neume-cn0` (this plan and its ADR only)
 Target: `master` (baseline `f167bfaf2ba4a4c639fadb3b12afe95745af5a0a`)
-Status: **CN-0 proposal, awaiting independent review.** No implementation
-milestone is authorized. CN-1 and later each need their own authorization.
+Status: **CN-0 to CN-2 merged** (CN-2 as PR #167, `ce09695`). The
+[CN-3 plan](cn-3-kind-less-representation.md) awaits independent review; no
+CN-3 implementation is authorized. Each later milestone needs its own
+authorization.
 
 Decision record:
 [Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md).
@@ -108,9 +110,10 @@ Notes on later milestones, to be developed in their own plans:
   anchor or boundary whose meaning cannot be kept are rejected. Structural
   anchors are distinct from transient selection, which is reconciled
   afterwards. Detailed in the [CN-2 plan](cn-2-structural-neume-commands.md);
-  implemented as pure commands (no editor integration), awaiting independent
-  review. Evidence: [CN-2](../verification/compositional-neume-architecture/README.md#cn-2-structural-neume-commands).
-- **CN-3.** The geometry baseline tool enumerates through `isValidNeume` and
+  implemented as pure commands (no editor integration) and merged (PR #167,
+  `ce09695`). Evidence: [CN-2](../verification/compositional-neume-architecture/README.md#cn-2-structural-neume-commands).
+- **CN-3.** Detailed in the [CN-3 plan](cn-3-kind-less-representation.md).
+  The geometry baseline tool enumerates through `isValidNeume` and
   `geometryKindFor`. Its enumeration and dump must keep producing the same case
   inventory on both sides (see [Verification](#verification-requirements)).
   Reassess, and preferably retire, the CN-1b frozen deletion reference here,

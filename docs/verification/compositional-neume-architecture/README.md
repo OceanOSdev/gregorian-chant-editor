@@ -297,7 +297,7 @@ of these inputs: invalid neumes (`native-document.ts:208`) and duplicate IDs
 
 Branch `feat/cn-2-structural-commands`, base
 `a052dfdba60d05cc1a7af19a7db6195b44a23876` (the CN-2 planning merge, PR
-#166). The [CN-2 plan](../../plans/cn-2-structural-neume-commands.md) states
+#166), merged as PR #167 (`ce09695d59827e0eb32b16d06fb4e5689a49008d`). The [CN-2 plan](../../plans/cn-2-structural-neume-commands.md) states
 the contract, the bounded inventories T1–T6 and the inverse contract. The
 oracles here do not reuse the code under test. A group's expected kind is
 the unique kind among all 14 that `isValidNeume` accepts, never
