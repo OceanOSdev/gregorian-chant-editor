@@ -660,8 +660,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   selection, test-only persistence and the bundled-example sweep); CN-3a.1
   `note-group.test.ts` (seam contracts over the dense T1/T2 domain, tuple
   ownership, sparse arrays and type tests), the deletion outcome digest in
-  `deletion-normalization.test.ts` and `command-family-pins.test.ts` (per-case
-  outcome digests, with `OUTCOME_LINES` to dump a group's lines). Vitest
+  `deletion-normalization.test.ts`, `command-family-pins.test.ts` (per-case
+  outcome digests, with `OUTCOME_LINES` to dump a group's lines) and
+  `command-supplemental-pins.test.ts` (named migration-sensitive cases). Vitest
   only: no call site or browser contract changes.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

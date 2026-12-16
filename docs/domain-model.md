@@ -234,7 +234,10 @@ group)` also requires the named kind. Over the dense typed domain,
   `figureAs(f.kind, groupOfFigure(f))` accepts exactly when `isValidNeume(f)`
   does, which `validateGroup` alone does not.
 - `mapGroupNotes` maps notes one to one and returns `null` instead of
-  reclassifying; its result is a candidate for `validateGroup`.
+  reclassifying, or, before mapping, for a group with no figure; its result
+  is a candidate for `validateGroup`. Conversions are total only over tuples
+  of one to five slots: a figure's mutable tuple grown or emptied in place
+  makes them throw.
   `withAppearance` sets an appearance only where the figure carries it.
 
 `classifyContour`, `isValidNeume` and the rule tables are unchanged. The

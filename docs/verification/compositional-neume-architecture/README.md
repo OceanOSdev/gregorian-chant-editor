@@ -412,8 +412,11 @@ Branch `feat/cn-3a1-domain-seam`, base
 the types (3.1–3.4), the digest design (7.3) and the CN-3a.1 inventories
 (section 8). CN-3a.1 is additive: the stored representation, every
 production call site, the native format and ADR 0029 (Proposed) are
-unchanged. Two commits: the baseline pins against unchanged production,
-then the seam.
+unchanged. Commits: the baseline pins against unchanged production, then the
+seam, then this record; after the first review of PR #169, supplemental
+named pins (again with no production change), an early-rejection refinement
+of `mapGroupNotes` with corrected invariant comments, and this record's
+revision.
 
 ### Baseline pins (first commit, no production change)
 
@@ -520,6 +523,37 @@ CN-3a.2 must not introduce, changed the move-note pin: 150 previously
 rejected moves were accepted (14,972 → 15,122 changed) and the digest
 differed. The file was restored.
 
+### Supplemental named baseline (review revision, no production change)
+
+`commands/command-supplemental-pins.test.ts`: 33 named, migration-sensitive
+cases outside the primary inventories, which are unchanged. Each case
+asserts its full expected result directly (the affected neume with every
+authored field, or the exact accidental entities, or the same document
+reference for a rejection); every accepted result's neumes are valid, agree
+with `classifyContour`, and the document round-trips at v10. All three
+source documents (three liquescent figures with marks; two B signs, one with
+an explicit anchor; a one-Punctum document) are deep-frozen and persist at
+v10. One pin over the named lines, group `supplemental`: 18 changed, 15
+unchanged, SHA-256
+`6e472940b9fb82da79c0db73370490b27234f92bd1a290c9b7d8ef6a87a07119`.
+
+| Area                               | Cases and baseline outcome                                                                                                                                                                                                                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Liquescent movement (7)            | Epiphonus and cephalicus widened, augmentative pes narrowed, epiphonus neume +2 and cephalicus neume −7: accepted with appearance, mora and episema kept. Epiphonus note into a unison, cephalicus neume by 2^53 + 16: rejected                                                                                     |
+| Liquescent forms and modifiers (7) | First-note quilisma (D8), second-note mora (D7), second-note vertical episema, mora scope `both`: rejected. First-note episema added, first-note episema removed, mora scope `none`: accepted, appearance kept. No form can be added to a liquescent figure under the current rules, so forms have only a rejection |
+| Liquescent paste (1)               | Augmentative pes copied alone and pasted: new IDs, positions and `augmentative-descending` kept                                                                                                                                                                                                                     |
+| Accidentals: moves (5)             | Flat owner moved off B or its neume moved a step: that sign removed, the other kept. Another note of the owner neume, the anchor note, or the owner neume an octave: both signs kept, the same `accidentals` array                                                                                                  |
+| Accidentals: paste (2)             | A range with both signs: both pasted with remapped owner and anchor IDs. The owner neume alone: its sign in default placement                                                                                                                                                                                       |
+| Intent-bearing insertion (4)       | `insertPodatus` over descending notes, `insertNeume` Clivis over ascending notes, Torculus over a Scandicus contour: rejected, never reclassified. A correct Clivis: accepted (control)                                                                                                                             |
+| Rejected palette entry (7)         | Podatus and epiphonus tools with descending pitches, a quilisma on the Punctum tool, Pes subtripunctis with three note IDs, an existing neume ID, an unknown boundary: same document. Podatus tool with quilisma and rising pitches: accepted (control)                                                             |
+
+Existing named regressions that already assert complete outcomes are kept
+and referenced, not duplicated: liquescent moves and inversion in
+`domain/liquescence.test.ts` ("keeps liquescence through note and neume
+moves; rejects inversion"), sign owner loss and anchor restoration on moves
+and deletion in `domain/accidentals.test.ts`, and paste placement in
+`commands/musical-passage-clipboard.test.ts`.
+
 ### Seam (second commit)
 
 `domain/chant-document.ts`: `GroupNotes` (readonly bounded tuple union),
@@ -534,9 +568,25 @@ ClivisLiquescence` union, the same as `NeumeLiquescence`, so that
 unchanged.
 
 Tuple ownership: `groupOfFigure` and `mapGroupNotes` copy by length through
-one private helper, total over `GroupNotes`; `neumeFigure` builds through the
-existing private `neumeOfKind`. Note objects are neither copied nor frozen.
-No production code in the seam uses a cast, a non-null assertion or `any`.
+one private helper; `neumeFigure` builds through the existing private
+`neumeOfKind`. Note objects are neither copied nor frozen. No production code
+in the seam uses a cast, a non-null assertion or `any`.
+
+The helper, and so `groupOfFigure`, is total only over tuples that satisfy
+the bounded-tuple invariant (one to five slots). Readonly `GroupNotes`
+prevents mutation through the group's own view, and fresh tuples prevent the
+conversions from creating a mutable alias, but neither makes every runtime
+length impossible: a figure's mutable tuple can be grown or emptied with
+`push` or `pop` without a cast. Such a tuple makes the helper throw its
+`RangeError`, which a named test asserts for a six-note Scandicus and an
+emptied Punctum.
+
+`mapGroupNotes` returns `null` for a group with no figure (an unsupported
+contour or a missing slot) before it calls the mapper; for a supported group
+it calls the mapper once per note, in order, and returns a candidate that
+the caller must pass to `validateGroup`. Named tests assert both, and the
+sparse sweep asserts that the mapper is never called for any of the 171
+sparse sources × 14 kinds.
 
 `domain/note-group.test.ts`, over every dense note list of the T1 sources and
 their T2 variants (2,436 lists) × four appearances (absent, own `undefined`,
@@ -549,14 +599,24 @@ figure-level `uncheckedNeume`; `isValidNeume` is the oracle:
 | 1. `validateGroup` accepts exactly the kind `isValidNeume` accepts     | 9,744 groups, built directly | 0 failures; 2,523 accepted, 7,221 `authored-notation`. `unsupported-contour` exactly when no kind accepts the bare positions (none in T1/T2; named) |
 | 3. Round trips                                                         | 2,523 valid figures          | `neumeFigure(groupOfFigure(f))` has the same text (every own field), kind and note objects; `groupOfFigure(validateGroup(g).figure)` equals `g`     |
 
+**Coverage of the generated sweep.** The 2,436 lists all have supported
+contours. The sweep therefore establishes stored-kind agreement across all
+14 kinds (each list is a wrong kind for 13 of them) and group validity over
+the chosen appearances and marked-note combinations, but its group-validity
+part never reaches `unsupported-contour`. Unsupported contours are covered by
+named cases here and by the exhaustive CN-1a classifier suite
+(`classify-contour.test.ts`, every signature of one to five notes), which is
+not duplicated.
+
 Named cases: the descending Podatus (`isValidNeume` false; `validateGroup`
 gives the Clivis; `figureAs('podatus', …)` is `null`; `figureAs('clivis', …)`
 is the Clivis over the same notes); unsupported contour versus authored
 notation; an appearance the figure cannot carry; own, absent and own
 `undefined` liquescence (the last rejected, never an omitted appearance);
 `withAppearance` per kind; `mapGroupNotes` (fresh tuple, appearance kept,
-`null` on reclassification, map order, a candidate that `validateGroup`
-rejects); `groupNotes` lengths and holes. Ownership: distinct tuples on both
+`null` on reclassification, `null` without calling the mapper for an
+unsupported or sparse source, map order, a candidate that `validateGroup`
+rejects); the invariant error for mutated figure tuples; `groupNotes` lengths and holes. Ownership: distinct tuples on both
 sides, the same note objects, growing a figure's tuple after conversion
 leaves the group unchanged (and the reverse), deep-frozen inputs accepted and
 unchanged.
@@ -564,7 +624,8 @@ unchanged.
 Sparse arrays, outside the dense claim (issue #163 unchanged): all 171
 incomplete arrays of 1–5 slots × 14 kinds. `isValidNeume` accepts 14 and
 throws on 18, as `classify-contour.test.ts` pins; `groupNotes` returns `null`
-for all, and the seam rejects all as `unsupported-contour` without throwing.
+for all, the seam rejects all as `unsupported-contour` without throwing, and
+`mapGroupNotes` returns `null` for all without calling its mapper.
 
 Type tests, compiled by `tsc -b` under the application's own settings: each
 of the 14 figure interfaces and `Neume` does not extend `NoteGroup`;
@@ -577,7 +638,17 @@ known-limit literal); restored.
 
 ### Verification
 
-At the final head: `format:check`, `lint`, `test` (131 files, 2,938 tests;
+**Review revision.** Focused runs: the seam suite (18 tests), the
+supplemental pins (35 tests), the primary family pins and the deletion
+digest, whose 33 previously pinned digests and counts are unchanged (the
+two pin files are untouched by the revision). Standard gate at the revised
+head: `format:check`, `lint`, `test` (132 files, 2,975 tests), `build` and
+`git diff --check` pass. Production bundle: still byte-identical to the
+base. The revision changes only the unused seam, tests and documentation, so
+the earlier Playwright and geometry runs below, accepted in review, were not
+repeated.
+
+At the first PR head (`a9a3552`): `format:check`, `lint`, `test` (131 files, 2,938 tests;
 base 129 and 2,913), `build` and `git diff --check` pass. The CN-1a, CN-1b
 and CN-2 suites pass unchanged. Full Playwright (Chromium and Firefox): 1,212
 passed, 6 skipped (Chromium-only cases skipped in Firefox, as at the base).
@@ -596,15 +667,15 @@ as the CN-1b differential already does.
 
 ### Limits of the CN-3a.1 evidence
 
+These bounds of the primary inventories were accepted in review; the
+supplemental named baseline covers representative cases of each.
+
 - Family documents carry no accidentals, so the accidental part of every
-  family line is empty; reconciliation stays covered by the existing
-  command, accidental and CN-2 suites.
+  primary family line is empty.
 - The T1/T2 sources have no liquescence, so liquescent figures enter the
-  family pins only through the liquescence family (set, then cleared).
-- Entry placements are each tool's own entry pitches, so no entry case is
-  rejected. Insertion of notes that do not form the inserted kind is
-  asserted elsewhere for Climacus and Porrectus
+  primary pins only through the liquescence family (set, then cleared).
+- Primary entry placements are each tool's own entry pitches, so no primary
+  entry case is rejected. Insertion of notes that do not form the inserted
+  kind is also asserted for Climacus and Porrectus
   (`commands/climacus-porrectus.test.ts`) and the repeated-note kinds
-  (`domain/repeated-notes.test.ts`), not for every palette tool.
-- Moving, re-forming, re-marking and pasting a liquescent figure are
-  asserted directly in `domain/liquescence.test.ts`.
+  (`domain/repeated-notes.test.ts`).
