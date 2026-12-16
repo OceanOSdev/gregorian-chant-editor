@@ -47,7 +47,7 @@ function effective(doc: ChantDocument) {
   return [...result.values()];
 }
 const kinds = ['bistropha', 'tristropha'] as const;
-function neume(kind: (typeof kinds)[number], prefix = 'n', pitch = 5): Neume {
+function neume(kind: (typeof kinds)[number], prefix = 'n', pitch = 5) {
   const note = (i: number) => ({
     id: prefix + i,
     staffPosition: staffPosition(pitch),

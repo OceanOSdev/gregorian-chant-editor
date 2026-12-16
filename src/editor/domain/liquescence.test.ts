@@ -104,7 +104,7 @@ const raw = (value: object) => value as unknown as Neume;
  * A figure of the builders above as a checked document input (class G). The
  * builders themselves stay figures for the figure-level subjects (class F).
  */
-const checked = (figure: PodatusNeume | ClivisNeume): Neume =>
+const checked = (figure: PodatusNeume | ClivisNeume) =>
   fixtureNeume(figure.kind, figure.id, figure.notes, figure.liquescence);
 
 describe('accepted ADR 0027 validity matrix', () => {

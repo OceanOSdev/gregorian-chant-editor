@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
   type StaffLine,
 } from './chant-document';
 import {
@@ -54,7 +53,7 @@ const referenceSources = import.meta.glob<string>(
 function note(id: string, position: number) {
   return { id, staffPosition: staffPosition(position) };
 }
-function punctum(id: string, position: number): Neume {
+function punctum(id: string, position: number) {
   return fixtureNeume('punctum', id, [note(id + 'n', position)]);
 }
 function specimen(): ChantDocument {
