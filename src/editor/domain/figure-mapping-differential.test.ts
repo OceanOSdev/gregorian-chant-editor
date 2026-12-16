@@ -18,6 +18,7 @@ import {
 import { allowedLiquescences } from './liquescence';
 import { moraIndexes, type MoraScope } from './mora';
 import {
+  figureAs,
   groupOfFigure,
   isValidNeume,
   mapGroupNotes,
@@ -29,10 +30,12 @@ import { neumeText } from './outcome-digest-test-support';
 // CN-3a.2 direct differential (CN-3 plan, section 8, a.2). While both
 // mapping helpers exist, every figure-preserving mapping of the CN-3a move,
 // form and modifier inventories (plus the transposition, copy and paste
-// mappings) is run through the existing production path, `mapNeumeNotes` +
-// `isValidNeume`, which supplies the expected outcome, and through the seam,
-// `groupOfFigure` + `mapGroupNotes` + `validateGroup`. Deleted with
-// `mapNeumeNotes` in CN-3a.4; the family pins carry the evidence from then on.
+// mappings) is run through the pre-CN-3a.2 production path, `mapNeumeNotes` +
+// `isValidNeume`, which supplies the expected outcome, and through the
+// migrated path, `groupOfFigure` + `mapGroupNotes` + `figureAs(kind, …)`
+// (approved Option 1: the declared kind is kept while figures are stored).
+// Deleted with `mapNeumeNotes` in CN-3a.4; the family pins carry the evidence
+// from then on.
 
 /**
  * The CN-2 T1 unmarked sources and their T2 marked variants, as the CN-3a.1
@@ -205,9 +208,9 @@ interface Tally {
   accepted: number;
   rejected: number;
   /**
-   * Seam rejection reasons, recorded for information: `mapGroupNotes` found
-   * the mapped notes classify differently, or `validateGroup` rejected the
-   * authored notation.
+   * Candidate rejection reasons, recorded for information: `mapGroupNotes`
+   * found the mapped notes classify differently, or `figureAs` rejected the
+   * mapped group (for these valid sources, always its authored notation).
    */
   figureChanged: number;
   authored: number;
@@ -228,13 +231,12 @@ function compare(source: Neume, { operation, targets }: MappingCase) {
   });
   const expected = candidate && isValidNeume(candidate) ? candidate : null;
 
-  // The seam.
+  // The migrated production path.
   const group = mapGroupNotes(groupOfFigure(source), (_, index) => {
     newCalls.push(index);
     return targets[index];
   });
-  const validation = group && validateGroup(group);
-  const actual = validation?.figure ?? null;
+  const actual = group && figureAs(source.kind, group);
 
   if (oldCalls.join() !== newCalls.join())
     fail(`mapper calls ${oldCalls.join()} vs ${newCalls.join()}`);
@@ -262,7 +264,7 @@ function compare(source: Neume, { operation, targets }: MappingCase) {
   return {
     failures,
     accepted: expected !== null,
-    reason: validation?.rejection ?? (group ? null : 'figure-changed'),
+    reason: !group ? 'figure-changed' : actual ? null : 'authored-notation',
   };
 }
 
@@ -366,34 +368,41 @@ describe('CN-3a.2 figure-mapping differential (CN-3 plan, a.2)', () => {
     },
   );
 
-  it('records the two paths outside the valid domain, with no equivalence claim', () => {
-    const shift = (_: ChantNote, index: number) => ({
-      ...source.notes[index],
-      staffPosition: staffPosition(index ? 0 : 3),
-    });
-    // A stored kind that disagrees with its contour (never in a valid
-    // document: CN-1a). The old path keeps the stored kind, so
-    // `isValidNeume` rejects every mapping; the seam preserves the
-    // classification instead, and validates the Clivis it has.
+  it('outside the valid domain, keeps the declared kind instead of reclassifying', () => {
+    // A stored kind that disagrees with its contour never occurs in a valid
+    // document (CN-1a; the reader rejects it). Both paths reject every
+    // mapping that keeps the contour: the reference because the stored kind
+    // no longer fits, the candidate because `figureAs` keeps the declared
+    // kind. `validateGroup` alone would have accepted the Clivis.
     const source = deepFreeze(
       uncheckedNeume('g', 'podatus', [
         { id: 'a', staffPosition: staffPosition(2) },
         { id: 'b', staffPosition: staffPosition(1) },
       ]),
     );
+    const shift = (note: ChantNote) => ({
+      ...note,
+      staffPosition: staffPosition(note.staffPosition + 3),
+    });
     expect(isValidNeume(source)).toBe(false);
     const old = mapNeumeNotes(source, shift);
     expect(old && isValidNeume(old)).toBe(false);
     const group = mapGroupNotes(groupOfFigure(source), shift);
+    expect(group && figureAs(source.kind, group)).toBeNull();
     expect(group && validateGroup(group).figure?.kind).toBe('clivis');
-    // An own field outside the figure's shape (never produced by the reader
-    // or a command): `mapNeumeNotes` spreads it for some kinds; the seam
-    // builds exactly `{ id, kind, notes }` and the appearance.
+  });
+
+  it('outside the valid domain, builds exactly the figure fields (reported for review)', () => {
+    // An own field outside the figure's shape is never produced by the
+    // reader or a command. `mapNeumeNotes` spreads it for some kinds; the
+    // migrated path builds exactly `{ id, kind, notes }` and the appearance.
     const extra = deepFreeze(
       Object.assign(neumeAt('g', [1, 2]), { extra: true }),
     );
     expect(mapNeumeNotes(extra, (note) => note)).toHaveProperty('extra');
     const mapped = mapGroupNotes(groupOfFigure(extra), (note) => note);
-    expect(mapped && validateGroup(mapped).figure).not.toHaveProperty('extra');
+    const figure = mapped && figureAs(extra.kind, mapped);
+    expect(figure).toEqual(neumeAt('g', [1, 2]));
+    expect(figure).not.toHaveProperty('extra');
   });
 });
