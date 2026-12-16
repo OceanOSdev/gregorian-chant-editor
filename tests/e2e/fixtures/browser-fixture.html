@@ -10,17 +10,21 @@
     <script type="module">
       // Dev-only browser fixture: imports real production components without
       // changing the application document or adding a production debug API.
+      // A fixture is wire data: it is validated by the native reader and the
+      // validated document is mounted (CN-3b). An invalid fixture throws here,
+      // so the test that mounts it fails instead of editing a malformed score.
       import React from 'react';
       import { createRoot } from 'react-dom/client';
       import { ChantEditor } from '../../../src/editor/components/ChantEditor.tsx';
       import '../../../src/index.css';
       import '../../../src/App.css';
+      import { validateDocument } from '../../../src/editor/persistence/native-document.ts';
       const root = createRoot(document.getElementById('root'));
       let fixtureKey = 0;
-      window.mountChantFixture = (document) => {
+      window.mountChantFixture = (fixture) => {
+        const document = validateDocument({ accidentals: [], ...fixture });
         // Each requested fixture is a fresh session, independent of earlier test saves.
         localStorage.removeItem('gregorian-chant-editor:active-document:v1');
-        document = { accidentals: [], ...document };
         root.render(
           React.createElement(
             React.StrictMode,
