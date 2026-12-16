@@ -3,7 +3,12 @@ import type {
   ChantNote,
   NoteForm,
 } from '../domain/chant-document';
-import { findNote, isValidNeume, mapNeumeNotes } from '../domain/neume';
+import {
+  findNote,
+  groupOfFigure,
+  mapGroupNotes,
+  figureAs,
+} from '../domain/neume';
 import { isNoteForm } from '../domain/note-forms';
 
 /** Omission is the canonical contextual/default form. */
@@ -22,11 +27,13 @@ export function updateNoteForm(
   const note: ChantNote = { ...located.note };
   if (form === undefined) delete note.form;
   else note.form = form;
-  // Reconstruct the existing correlated tuple without widening the Neume union.
+  // Keep the figure explicitly: `mapGroupNotes` keeps the classification,
+  // and `figureAs` the declared kind while figures are stored (until CN-3d).
   const replace = (n: ChantNote) => (n.id === noteId ? note : n);
   const neume = located.neume;
-  const updated = mapNeumeNotes(neume, replace);
-  if (!updated || !isValidNeume(updated)) return document;
+  const mapped = mapGroupNotes(groupOfFigure(neume), replace);
+  const updated = mapped && figureAs(neume.kind, mapped);
+  if (!updated) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),

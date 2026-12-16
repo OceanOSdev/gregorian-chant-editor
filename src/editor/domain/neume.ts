@@ -485,6 +485,9 @@ export function neumeAppearanceName(neume: Neume): string {
  * spreads `...neume`. Branches that rebuild `{ id, kind, notes }` carry no
  * neume field today; extending liquescence to those kinds must change them
  * first (guarded by liquescence tests).
+ *
+ * No production caller since CN-3a.2 (`mapGroupNotes` + `figureAs`); kept as
+ * the reference side of the CN-3a.2 differential until CN-3a.4 removes it.
  */
 export function mapNeumeNotes(
   neume: Neume,
@@ -537,8 +540,8 @@ export function allowsNotePatch(
   noteIndex: number,
   patch: Partial<Omit<ChantNote, 'id' | 'staffPosition'>>,
 ): boolean {
-  const candidate = mapNeumeNotes(neume, (note, index) =>
+  const candidate = mapGroupNotes(groupOfFigure(neume), (note, index) =>
     index === noteIndex ? { ...note, ...patch } : note,
   );
-  return Boolean(candidate && isValidNeume(candidate));
+  return Boolean(candidate && figureAs(neume.kind, candidate));
 }

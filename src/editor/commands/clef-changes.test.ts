@@ -17,6 +17,7 @@ import {
   updateClefChange,
   deleteClefChange,
   preserveClefMelody,
+  preserveClefMelodyResult,
   hasChangedEffectivePitches,
 } from './edit-clef-change';
 import {
@@ -230,5 +231,23 @@ describe('effective passage transformations', () => {
     expect(hasChangedEffectivePitches(d, next)).toBe(false);
     const unsafe = { ...d, neumes: [punctum('A', Number.MAX_SAFE_INTEGER)] };
     expect(updateClef(unsafe, { type: 'c', staffLine: 4 })).toBe(unsafe);
+  });
+  it('rejects a whole passage when any neume cannot be translated exactly (CN-3a.2)', () => {
+    // The governed passage holds a translatable neume before an unsafe one:
+    // nothing is translated and nothing is kept at its old position.
+    const d = {
+      ...fixture(),
+      neumes: [punctum('A'), punctum('B', Number.MAX_SAFE_INTEGER - 1)],
+    };
+    const candidate = { ...d, clef: { type: 'c', staffLine: 4 } as const };
+    expect(preserveClefMelodyResult(d, candidate)).toEqual({
+      document: null,
+      reason: 'overflow',
+    });
+    expect(updateClef(d, { type: 'c', staffLine: 4 })).toBe(d);
+    // The same passage within range is translated whole.
+    const safe = { ...d, neumes: [punctum('A'), punctum('B', 6)] };
+    const kept = preserveClefMelody(safe, { ...safe, clef: candidate.clef });
+    expect(kept?.neumes.map((n) => n.notes[0].staffPosition)).toEqual([4, 8]);
   });
 });

@@ -5,7 +5,12 @@ import {
   moraIndexes,
   type MoraScope,
 } from '../domain/mora';
-import { isValidNeume, findNote, mapNeumeNotes } from '../domain/neume';
+import {
+  findNote,
+  groupOfFigure,
+  mapGroupNotes,
+  figureAs,
+} from '../domain/neume';
 import { neumeLiquescence } from '../domain/liquescence';
 
 export type NoteModifierEdit =
@@ -32,11 +37,13 @@ export function updateNoteModifiers(
     if (edit.value) note[edit.kind] = true;
     else delete note[edit.kind];
   } else return document;
-  // Reconstruct the existing correlated tuple without widening the Neume union.
+  // Keep the figure explicitly: `mapGroupNotes` keeps the classification,
+  // and `figureAs` the declared kind while figures are stored (until CN-3d).
   const replace = (n: ChantNote) => (n.id === noteId ? note : n);
   const neume = located.neume;
-  const updated = mapNeumeNotes(neume, replace);
-  if (!updated || !isValidNeume(updated)) return document;
+  const mapped = mapGroupNotes(groupOfFigure(neume), replace);
+  const updated = mapped && figureAs(neume.kind, mapped);
+  if (!updated) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),
@@ -67,8 +74,9 @@ export function updateMoraScope(
     else delete result.mora;
     return result;
   };
-  const updated = mapNeumeNotes(neume, replace);
-  if (!updated || !isValidNeume(updated)) return document;
+  const mapped = mapGroupNotes(groupOfFigure(neume), replace);
+  const updated = mapped && figureAs(neume.kind, mapped);
+  if (!updated) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),

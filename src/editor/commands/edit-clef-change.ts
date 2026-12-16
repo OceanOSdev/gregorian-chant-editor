@@ -2,6 +2,7 @@ import type {
   ChantDocument,
   ClefChange,
   Clef,
+  Neume,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
 import {
@@ -83,12 +84,15 @@ export function preserveClefMelodyResult(
     )
   )
     return { document: null, reason: 'overflow' };
-  const translated = {
-    ...candidate,
-    neumes: candidate.neumes.map((n, i) =>
-      deltas[i] ? transposeNeume(n, deltas[i]) : n,
-    ),
-  };
+  const neumes: Neume[] = [];
+  for (const [i, n] of candidate.neumes.entries()) {
+    const moved = deltas[i] ? transposeNeume(n, deltas[i]) : n;
+    // Unreachable after the safe-integer check above, since an exact
+    // translation keeps the figure; rejected whole, never left untransposed.
+    if (!moved) return { document: null, reason: 'overflow' };
+    neumes.push(moved);
+  }
+  const translated = { ...candidate, neumes };
   const result = reconcileAccidentals(before, translated);
   if (
     !result ||

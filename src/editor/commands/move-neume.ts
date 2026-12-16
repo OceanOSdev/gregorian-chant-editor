@@ -5,7 +5,12 @@ import {
   type ChantNote,
   type Neume,
 } from '../domain/chant-document';
-import { findNeume, isValidNeume, mapNeumeNotes } from '../domain/neume';
+import {
+  findNeume,
+  groupOfFigure,
+  mapGroupNotes,
+  figureAs,
+} from '../domain/neume';
 
 function moveNote(note: ChantNote, delta: number): ChantNote {
   return {
@@ -34,12 +39,11 @@ function moveNeumeVerticallyCandidate(
   }
 
   const movedNeume = transposeNeume(locatedNeume.neume, delta);
-  if (movedNeume.notes.some((n) => !Number.isSafeInteger(n.staffPosition)))
+  if (
+    !movedNeume ||
+    movedNeume.notes.some((n) => !Number.isSafeInteger(n.staffPosition))
+  )
     return document;
-
-  if (!isValidNeume(movedNeume)) {
-    return document;
-  }
 
   return {
     ...document,
@@ -49,10 +53,21 @@ function moveNeumeVerticallyCandidate(
   };
 }
 
-/** Translate every note while retaining kind-correlated tuples and identities. */
-export function transposeNeume(neume: Neume, delta: number): Neume {
-  // A typed tuple always rebuilds; malformed input stays unchanged.
-  return mapNeumeNotes(neume, (note) => moveNote(note, delta)) ?? neume;
+/**
+ * Translate every note, keeping the figure, its appearance and every note
+ * identity. Null when the translated notes would not keep the classification
+ * (`mapGroupNotes`) or would not be a valid figure of the declared kind
+ * (`figureAs`, while figures are stored): callers reject, and never keep the
+ * untransposed neume
+ * (CN-3 plan, 2.7 item 10). An exact translation keeps the contour, so for a
+ * valid neume only a sum beyond the safe-integer range can give null; a
+ * result can still hold unsafe positions, which callers check.
+ */
+export function transposeNeume(neume: Neume, delta: number): Neume | null {
+  const moved = mapGroupNotes(groupOfFigure(neume), (note) =>
+    moveNote(note, delta),
+  );
+  return moved && figureAs(neume.kind, moved);
 }
 
 export function moveNeumeVerticallyResult(

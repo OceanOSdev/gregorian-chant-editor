@@ -14,7 +14,8 @@ import {
   redoDocumentEdit,
   undoDocumentEdit,
 } from '../state/document-history';
-import { moveNeumeVertically } from './move-neume';
+import { deepFreeze } from './structural-neume-test-support';
+import { moveNeumeVertically, transposeNeume } from './move-neume';
 
 const punctum: PunctumNeume = {
   id: 'neume-punctum',
@@ -383,5 +384,61 @@ describe('moveNeumeVertically', () => {
         moveNeumeVertically(currentDocument, 'unknown-neume', 1),
       ),
     ).toBe(history);
+  });
+});
+
+describe('transposeNeume (CN-3a.2: explicit figure, no fallback)', () => {
+  const epiphonus: PodatusNeume = deepFreeze({
+    id: 'e',
+    kind: 'podatus',
+    notes: [
+      { id: 'e0', staffPosition: staffPosition(1), mora: 1 },
+      { id: 'e1', staffPosition: staffPosition(2) },
+    ],
+    liquescence: 'diminutive',
+  });
+  const documentOf = (neume: PodatusNeume): ChantDocument => ({
+    ...createDocument(),
+    neumes: [neume],
+    syllables: [],
+  });
+
+  it('keeps the figure, appearance, marks and note identities over a fresh tuple', () => {
+    const moved = transposeNeume(epiphonus, 3);
+    expect(moved).toEqual({
+      ...epiphonus,
+      notes: [
+        { id: 'e0', staffPosition: 4, mora: 1 },
+        { id: 'e1', staffPosition: 5 },
+      ],
+    });
+    expect(moved?.notes).not.toBe(epiphonus.notes);
+    expect(epiphonus.notes[0].staffPosition).toBe(1);
+  });
+
+  it('returns null, never the untransposed neume, when an inexact sum loses the figure', () => {
+    // 2^54 + 0 and 2^54 + 1 are the same double: the Podatus would become a
+    // unison, which the old fallback could have hidden.
+    const low: PodatusNeume = deepFreeze({
+      id: 'p',
+      kind: 'podatus',
+      notes: [
+        { id: 'p0', staffPosition: staffPosition(0) },
+        { id: 'p1', staffPosition: staffPosition(1) },
+      ],
+    });
+    expect(transposeNeume(low, 2 ** 54)).toBeNull();
+    const before = documentOf(low);
+    expect(moveNeumeVertically(before, 'p', 2 ** 54)).toBe(before);
+  });
+
+  it('leaves unsafe positions that keep the figure to its callers, which reject them', () => {
+    const moved = transposeNeume(epiphonus, 2 ** 53 + 16);
+    expect(moved?.kind).toBe('podatus');
+    expect(
+      moved?.notes.every((note) => Number.isSafeInteger(note.staffPosition)),
+    ).toBe(false);
+    const before = documentOf(epiphonus);
+    expect(moveNeumeVertically(before, 'e', 2 ** 53 + 16)).toBe(before);
   });
 });
