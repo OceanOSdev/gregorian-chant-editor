@@ -247,21 +247,6 @@ function neumeOfKind(
   }
 }
 
-/**
- * The current figure over exactly these notes, built as `{ id, kind, notes }`
- * with the kind's typed tuple, or `null` when no current kind has their
- * contour (ADR 0029, CN-2). Classification and construction only: the note
- * objects are used as given, no neume-level field is added, and validity
- * (forms, marks) is left to `isValidNeume` and editing policy to the caller.
- */
-export function neumeOfContour(
-  id: string,
-  notes: readonly ChantNote[],
-): Neume | null {
-  const kind = classifyContour(notes);
-  return kind && neumeOfKind(id, kind, notes);
-}
-
 // ---------------------------------------------------------------------------
 // The CN-3 domain seam (CN-3 plan, sections 3.1-3.4). Additive in CN-3a.1:
 // documents still store `Neume`, and no existing caller uses these yet.
@@ -489,60 +474,6 @@ export function neumeAppearanceName(neume: Neume): string {
   return figure
     ? liquescentFigureNames[figure]
     : neumeDisplayName(neume.kind, neume.notes.length);
-}
-
-/**
- * Rebuilds a neume's own correlated tuple from mapped notes, so commands never
- * widen the Neume union or silently truncate a bounded family. Validation of
- * the mapped result remains the caller's responsibility.
- *
- * Neume-level fields (ADR 0027 liquescence) survive only where the branch
- * spreads `...neume`. Branches that rebuild `{ id, kind, notes }` carry no
- * neume field today; extending liquescence to those kinds must change them
- * first (guarded by liquescence tests).
- *
- * No production caller since CN-3a.2 (`mapGroupNotes` + `figureAs`); kept as
- * the reference side of the CN-3a.2 differential until CN-3a.4 removes it.
- */
-export function mapNeumeNotes(
-  neume: Neume,
-  map: (note: ChantNote, index: number) => ChantNote,
-): Neume | null {
-  switch (neume.kind) {
-    case 'torculus-resupinus':
-    case 'porrectus-flexus':
-    case 'scandicus-flexus':
-    case 'climacus-resupinus': {
-      // Rebuilt without neume fields: none exist on these kinds (ADR 0027).
-      const notes = fourNotes(neume.notes.map(map));
-      return notes ? { id: neume.id, kind: neume.kind, notes } : null;
-    }
-    case 'pes-subpunctis': {
-      const notes = pesSubpunctisNotes(neume.notes.map(map));
-      return notes ? { ...neume, notes } : null;
-    }
-    case 'scandicus':
-    case 'climacus': {
-      // Rebuilt without neume fields: none exist on these kinds (ADR 0027).
-      const notes = monotonicNotes(neume.notes.map(map));
-      return notes ? { id: neume.id, kind: neume.kind, notes } : null;
-    }
-    case 'punctum':
-      return { ...neume, notes: [map(neume.notes[0], 0)] };
-    case 'bistropha':
-    case 'podatus':
-    case 'clivis': {
-      // Spread keeps a Podatus/Clivis liquescence (ADR 0027).
-      const [a, b] = neume.notes;
-      return { ...neume, notes: [map(a, 0), map(b, 1)] };
-    }
-    case 'tristropha':
-    case 'torculus':
-    case 'porrectus': {
-      const [a, b, c] = neume.notes;
-      return { ...neume, notes: [map(a, 0), map(b, 1), map(c, 2)] };
-    }
-  }
 }
 
 /**

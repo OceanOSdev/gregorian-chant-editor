@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { staffPosition, type ChantNote } from './chant-document';
+import { groupNotes, staffPosition, type ChantNote } from './chant-document';
 import { classifyContour } from './classify-contour';
-import { isValidNeume, neumeOfContour } from './neume';
+import { isValidNeume, neumeFigure } from './neume';
+
+// CN-3a.4 retired `neumeOfContour` into `neumeFigure` over a group with no
+// appearance (CN-3 plan, 4.1). These are its CN-2 cases, unchanged, against
+// that replacement: no group (no notes, more than five, a missing slot) has
+// no figure.
+const neumeOfContour = (id: string, notes: readonly ChantNote[]) => {
+  const tuple = groupNotes(notes);
+  return tuple && neumeFigure({ id, notes: tuple });
+};
 
 const window = [0, 1, 2, 4] as const;
 
@@ -20,7 +29,7 @@ const notesAt = (positions: readonly number[]): ChantNote[] =>
     staffPosition: staffPosition(position),
   }));
 
-describe('neumeOfContour (CN-2)', () => {
+describe('neumeFigure of a group without appearance (CN-2 cases, CN-3a.4)', () => {
   it('builds the classified kind with the given note objects, or null', () => {
     let built = 0;
     let rejected = 0;

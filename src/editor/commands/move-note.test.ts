@@ -14,7 +14,8 @@ import {
   createDocumentHistory,
 } from '../state/document-history';
 import { classifyContour } from '../domain/classify-contour';
-import { isValidNeume, mapNeumeNotes } from '../domain/neume';
+import { legacyMapNeumeNotes } from '../domain/legacy-map-neume-notes-test-support';
+import { isValidNeume } from '../domain/neume';
 import { moveNoteVertically, type StaffPositionDelta } from './move-note';
 import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
 
@@ -531,7 +532,7 @@ describe('malformed stored figures (CN-3a.2, accepted differences outside the va
       expect(isValidNeume(neume)).toBe(false);
       expect(classifyContour(neume.notes)).toBe(contour);
       // The pre-CN-3a.2 path accepted the move as a repaired figure.
-      const old = mapNeumeNotes(neume, (note, index) =>
+      const old = legacyMapNeumeNotes(neume, (note, index) =>
         index === noteIndex
           ? {
               ...note,
