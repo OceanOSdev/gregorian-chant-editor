@@ -1491,8 +1491,18 @@ by the **subject it feeds**, and only then changed:
   inputs: they are unchanged, and CN-3d rewrites the ones that state a
   stored kind.
 - A neume valid on its own merits in a document that is malformed at
-  document level (duplicate IDs, anchors) is class G: `fixtureNeume` checks
-  no IDs, so the subject still decides.
+  document level (duplicate IDs, anchors, an unsafe pitch that
+  `validateDocument` rejects and `isValidNeume` does not) is class G:
+  `fixtureNeume` checks what the figure checks, so the subject still
+  decides.
+- An input to a function whose parameter becomes a group in CN-3d
+  (`insertNeume`, `transposeNeume`, a clipboard template) is classified as a
+  document input; a candidate of one of the eight typed wrappers stays a
+  figure (class F), since they keep their figure parameters (section 6).
+- A figure builder that feeds both figure-level subjects and documents
+  stays a figure builder; its document uses go through `fixtureNeume` over
+  the same note objects (`stored()`, `checked()`), or its checked twin
+  (`fixtureAt` for `neumeAt`).
 - A spread edit of a stored or decoded value (`{ ...neume, notes }`) is
   unchecked construction that does not depend on the representation and
   stays. Only a stated or overridden stored kind makes a use class M.
@@ -1521,6 +1531,9 @@ by the **subject it feeds**, and only then changed:
    stores no kind, and `wireDocument` names each figure with
    `validateGroup`.
 4. Each class-M use takes its recorded disposition.
+5. Test helpers whose parameters are typed `Neume` and that only build
+   documents (`documentOf`, `documentWith`, `stripIds` and the like) take
+   the stored type; the type probe described in CN-3c.2 finds them.
 
 ### CN-3d: Representation switch
 
