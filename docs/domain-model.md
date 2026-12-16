@@ -214,8 +214,9 @@ follow these identity rules:
 The [CN-3 plan](plans/cn-3-kind-less-representation.md) moves the stored
 representation from kind-bearing neumes to note groups whose figure is
 derived (Proposed ADR 0029). CN-3a.1 added the seam. `ChantDocument` still
-stores `Neume`. Since CN-3a.2 the figure-preserving mapping paths use it
-(see below); no reader, layout or interaction code uses it yet.
+stores `Neume`. Since CN-3a.2 the figure-preserving mapping paths, and
+since CN-3a.3 the intent-bearing constructors (palette entry included), use
+it (see below); no reader or layout code uses it yet.
 
 - `NoteGroup` is `{ id, notes, liquescence? }` with a readonly bounded
   `GroupNotes` tuple of one to five notes, and `readonly kind?: never`. The
@@ -250,6 +251,16 @@ stored; none of them reclassifies. `transposeNeume` returns `null`, never the
 untransposed neume, and its callers reject. The clipboard template keeps its
 kind until the representation switch. `mapNeumeNotes` has no production
 caller; CN-3a.4 removes it.
+
+**Intent-bearing construction (CN-3a.3).** `insertNeume` accepts a figure
+only when `figureAs(neume.kind, groupOfFigure(neume))` does, and stores the
+caller's figure. Palette entry builds one group from the tool's pitches,
+supplied IDs, forms and appearance and checks it with
+`figureAs(semanticNeumeKind(tool), group)`. `updateNeumeLiquescence` sets the
+appearance on the group, or omits it to clear, and checks it with
+`figureAs(neume.kind, group)`, which constructs through `withAppearance`. A
+stated kind is never replaced by the notes' classification. A tuple outside
+one to five slots is rejected before conversion.
 
 `classifyContour`, `isValidNeume` and the rule tables are unchanged. The
 contracts and evidence are in the

@@ -665,7 +665,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   `command-supplemental-pins.test.ts` (named migration-sensitive cases);
   CN-3a.2 `figure-mapping-differential.test.ts` (the old against the migrated
   mapping path, case by case) and named malformed-input characterizations
-  in the move, clipboard and clef suites. Vitest only: no browser contract
+  in the move, clipboard and clef suites; CN-3a.3
+  `intent-constructors.test.ts` (the bounded-tuple guard of the constructors
+  and their malformed-input differences). Vitest only: no browser contract
   changes.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

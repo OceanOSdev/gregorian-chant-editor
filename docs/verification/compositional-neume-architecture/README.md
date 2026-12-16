@@ -764,15 +764,22 @@ shape. Each test asserts the old outcome through the old helper path; each
 was also run against the base production code, where it failed exactly at
 its new-behaviour assertion.
 
-| Input                                                                       | Before                                        | After                                                     | Status                                   |
-| --------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
-| Podatus stored over a unison `[3, 3]`, second note +1 (`move-note.test.ts`) | Accepted: a "repaired" Podatus `[3, 4]`       | Rejected, the same document                               | Accepted (O12)                           |
-| Torculus stored over `[0, 2, 2]` (no figure), third note −1                 | Accepted: a "repaired" Torculus `[0, 2, 1]`   | Rejected, the same document                               | Accepted (O12)                           |
-| Reversed Podatus or Clivis, any move (five existing tests)                  | Rejected, the same document                   | Rejected, the same document                               | Unchanged                                |
-| Copy of a descending Podatus (`musical-passage-clipboard.test.ts`)          | Copied; its paste rejected as `invalid-music` | Copy rejected as `invalid-source`; never pasted           | Reported copy-and-paste case, for review |
-| Pasted template whose notes or pitches do not form its kind                 | `invalid-music`                               | `invalid-music`                                           | Unchanged                                |
-| Two-note Punctum, any mapping (differential, out-of-domain test)            | Accepted: truncated to its first note         | Rejected                                                  | New, reported for review                 |
-| Own field outside the figure's shape (differential, out-of-domain test)     | Kept by the spread for some kinds             | Not carried: exactly `{ id, kind, notes }` and appearance | New, reported for review                 |
+| Input                                                                       | Before                                        | After                                                     | Status                                  |
+| --------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| Podatus stored over a unison `[3, 3]`, second note +1 (`move-note.test.ts`) | Accepted: a "repaired" Podatus `[3, 4]`       | Rejected, the same document                               | Accepted (O12)                          |
+| Torculus stored over `[0, 2, 2]` (no figure), third note −1                 | Accepted: a "repaired" Torculus `[0, 2, 1]`   | Rejected, the same document                               | Accepted (O12)                          |
+| Reversed Podatus or Clivis, any move (five existing tests)                  | Rejected, the same document                   | Rejected, the same document                               | Unchanged                               |
+| Copy of a descending Podatus (`musical-passage-clipboard.test.ts`)          | Copied; its paste rejected as `invalid-music` | Copy rejected as `invalid-source`; never pasted           | Accepted (O13, PR #170 review)          |
+| Pasted template whose notes or pitches do not form its kind                 | `invalid-music`                               | `invalid-music`                                           | Unchanged                               |
+| Two-note Punctum, any mapping (differential, out-of-domain test)            | Accepted: truncated to its first note         | Rejected                                                  | Accepted (O13, PR #170 review)          |
+| Own field outside the figure's shape (differential, out-of-domain test)     | Kept by the spread for some kinds             | Not carried: exactly `{ id, kind, notes }` and appearance | Accepted (O13); unsupported fields only |
+
+The three dispositions marked O13 were accepted in the independent review of
+PR #170, outside the valid-document equivalence contract. The approval of
+unsupported neume-level fields covers only fields outside the current
+semantic contract: all supported authored information stays preserved, and
+a future authored field must enter the conversion contracts when it is
+introduced.
 
 ### Transposition and clef changes
 
@@ -815,3 +822,85 @@ Hosted CI is recorded in the PR.
 - The clef change's `null` branch is unreachable after its safe-integer
   check, so it is asserted by construction and through `transposeNeume`,
   not by a reachable clef case.
+
+## CN-3a.3: intent-bearing constructors
+
+Branch `feat/cn-3a3-intent-constructors`, base
+`df0961caed6628db2252d65cd334422097a5ff2c` (the CN-3a.2 merge, PR #170).
+The [CN-3 plan](../../plans/cn-3-kind-less-representation.md) states the
+checkpoint (sections 6 and 8, a.3) and O13. `ChantDocument` still stores
+`Neume`, and the clipboard template is still a `Neume`. Deletion, the CN-2
+commands, the mapping paths, `mapNeumeNotes`, `neumeOfContour`,
+`classifyContour`, `isValidNeume`, persistence and ADR 0029 (Proposed) are
+unchanged.
+
+### Construction inventory (revalidated at the base)
+
+| Producer (callers)                                                     | Intent comes from                                         | Before                                                                                     | After                                                                                                                                                              | Unchanged command policy                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `insertNeume` (entry; the typed wrappers)                              | The caller's figure kind                                  | `hasValidDivisions`, then `isValidNeume(neume)`                                            | `hasValidDivisions`, then a one-to-five length check and `figureAs(neume.kind, groupOfFigure(neume))`; the caller's object is stored, as before                    | Boundary resolution, ID uniqueness (neume and notes against every semantic and division ID), score-order reanchoring, `reconcileAccidentals ?? document`; the same document on rejection |
+| `insertPunctum` … `insertPorrectus`, `insertTwoNoteNeume` (8 wrappers) | Their typed figure parameter                              | Delegate to `insertNeume`                                                                  | Unchanged; they delegate to the migrated `insertNeume`. Entry was their only production caller and now calls `insertNeume` directly                                | Types unchanged                                                                                                                                                                          |
+| `insertEditorNeume` (editor session placement and toolbar)             | The palette tool: `semanticNeumeKind`, `entryLiquescence` | 22-way switch of typed literals or bounded-tuple builders, then a wrapper or `insertNeume` | Too few IDs: no-op; one group (`groupNotes` over `entryAppearance`, supplied IDs, `staffPosition`); `figureAs(semanticNeumeKind(tool), group)`; then `insertNeume` | Interaction-boundary IDs, never generated; forms from `entryAppearance`; the same document on any rejection                                                                              |
+| `updateNeumeLiquescence` (editor)                                      | The stored kind                                           | `isLiquescenceFor`, then the command-local `withLiquescence`, then `isValidNeume`          | `isLiquescenceFor`, a one-to-five length check, the group with the appearance set or omitted, then `figureAs(neume.kind, group)`; `withLiquescence` retired        | Unknown target, unchanged value or invalid result: the same document; IDs, marks, anchors and accidentals untouched                                                                      |
+
+Not migrated: deletion and the CN-2 reclassifying construction (CN-3a.4),
+the mapping paths (CN-3a.2, unchanged), the native reader (CN-3b).
+
+### Intended-kind preservation and appearance
+
+Every constructor that carries an intended or stored kind checks it with
+`figureAs`; none uses `validateGroup` alone. The supplemental cases still
+pin the mismatch rejections (a Podatus over descending notes, a Clivis over
+ascending notes, a Torculus over a Scandicus contour, the rejected palette
+entries) and the accepted controls; the entry and liquescence family pins
+pin every tool, entry form and appearance. `withAppearance` (through
+`figureOfKind`) now constructs every appearance; clearing omits the
+property, never an own `undefined` (`domain/liquescence.test.ts`, and a new
+named round-trip). The updated figure has the same neume ID, note objects
+and marks over a fresh tuple; before, the ordinary figure shared the source
+tuple (no test or pin observes tuple identity).
+
+### Named cases (`commands/intent-constructors.test.ts`)
+
+- `insertNeume` and `updateNeumeLiquescence` reject an intended figure with
+  no notes or six notes and return the same document, without throwing, as
+  before. Conversion would throw for these tuples, so a narrow length check
+  precedes it.
+- `updateNeumeLiquescence` round-trips an appearance over the same note
+  objects and marks; a figure whose notes form another figure is rejected.
+
+### Malformed-input differences (reported for review)
+
+Found by probing the base and the branch with cast-only inputs. Neither
+occurs through any command or the reader.
+
+| Input                                                                                  | Before (base)                                | After                                                                          |
+| -------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `insertNeume` with a sparse candidate (all 798 of 1–5 slots × 14 kinds)                | 788 rejected; 10 threw inside `isValidNeume` | All 798 rejected, none thrown; none was ever accepted                          |
+| `insertEditorNeume`, a four- or five-note variant with a non-integer position (a cast) | Inserted the non-integer staff position      | `TypeError` from `staffPosition`, as the one- to three-note tools always threw |
+
+### Finding in the merged CN-3a.2 paths (reported, not changed here)
+
+For a stored figure with no notes or more than five (a cast; never valid),
+`moveNoteVertically`, `moveNeumeVertically`, `updateNoteForm`,
+`updateNoteModifiers`, `allowsNotePatch` and `copyMusicalPassage` throw
+`RangeError` from `groupOfFigure` at `df0961c`. At `3accee3` they returned
+the same document, `false` or `invalid-source`. `updateMoraScope` still
+rejects normally. This was not in the CN-3a.2 report. A narrow length check
+before conversion, as in the CN-3a.3 constructors, would restore the
+rejections; it is left for an authorized change.
+
+### Pins and differential
+
+Unchanged, with no diff to the pin files or the differential since the
+base: the deletion digest and its certification, every primary family pin
+(entry and liquescence included), the 33 supplemental cases, and the
+210,522-case mapping differential.
+
+### Verification
+
+At the final head: `format:check`, `lint`, `test` (134 files, 3,008 tests;
+base 133 and 2,996), `build` and `git diff --check` pass. Full Playwright
+(Chromium and Firefox): 1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base). Geometry baseline against the
+base: 295,090 cases each side, identical per kind, 0 baseline-only, 0
+candidate-only, 0 changed, exit 0. Hosted CI is recorded in the PR.
