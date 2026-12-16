@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
-  type Neume,
   type ChantDocument,
 } from './chant-document';
 import { deriveScoreOrder, scoreBoundaryAt } from './divisions';
