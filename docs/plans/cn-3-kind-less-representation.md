@@ -4,9 +4,12 @@ Branch: `docs/cn-3-kind-less-representation-plan` (this plan only)
 Target: `master`, baseline `ce09695d59827e0eb32b16d06fb4e5689a49008d` (the
 CN-2 merge, PR #167)
 Status: **accepted and merged (PR #168, `523f7b6`).** Owner decisions O1–O11
-are recorded in section 13; none is open. CN-3a.1 alone is authorized; its
-evidence is in the
-[CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence).
+are recorded in section 13; none is open. CN-3a.1 is merged (PR #169,
+`3accee3`); CN-3a.2 is authorized, with the approved refinement O12
+(section 13). Evidence is in the
+[CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
+and the
+[CN-3a.2 record](../verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping).
 Each later checkpoint needs its own authorization.
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
@@ -641,7 +644,8 @@ What each function returns:
 
 - **`figureAs`.** Its callers are entry (the palette tool's figure), the
   native reader (the stored kind) and checked fixtures (the intended
-  figure).
+  figure); until CN-3d, also the figure-preserving mapping paths and paste,
+  which carry a stored kind (O12).
 - **`mapGroupNotes`.** It replaces `mapNeumeNotes`.
   - For valid input, "`null` or rejected by `validateGroup`" is exactly
     today's "rejected by `isValidNeume`". Today a mapping keeps the stored
@@ -994,11 +998,11 @@ checkpoints of CN-3a (section 8).
 
 | Family            | Command or consumer                                                           | Migration                                                                                                                                                                                                                                                     | Preservation argument                                                                                                         |
 | ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Figure-preserving | `moveNoteVertically`                                                          | `mapGroupNotes` + `validateGroup`                                                                                                                                                                                                                             | Same accept set (3.4); same reconciliation call                                                                               |
-| Figure-preserving | `moveNeumeVertically`, `transposeNeume`                                       | `mapGroupNotes`; `null` rejects before the safe-integer check                                                                                                                                                                                                 | `null` arises only from inexact sums, which the safe-integer check rejects today (2.7.10)                                     |
+| Figure-preserving | `moveNoteVertically`                                                          | `mapGroupNotes` + `figureAs(neume.kind, …)` until CN-3d (O12); `validateGroup` from CN-3d                                                                                                                                                                     | Same accept set (3.4); same reconciliation call                                                                               |
+| Figure-preserving | `moveNeumeVertically`, `transposeNeume`                                       | `mapGroupNotes` + `figureAs(neume.kind, …)` until CN-3d (O12); `null` rejects before the safe-integer check                                                                                                                                                   | `null` arises only from inexact sums, which the safe-integer check rejects today (2.7.10)                                     |
 | Figure-preserving | Clef change (`edit-clef-change.ts:89`)                                        | `transposeNeume`; a `null` returns the existing `overflow` rejection                                                                                                                                                                                          | Unreachable after the safe-integer check at `:77`; never a silent fallback                                                    |
-| Figure-preserving | `updateNoteForm`, `updateNoteModifiers`, `updateMoraScope`, `allowsNotePatch` | `mapGroupNotes` + `validateGroup`                                                                                                                                                                                                                             | Positions unchanged                                                                                                           |
-| Figure-preserving | Copy and paste                                                                | `template: NoteGroup`; `mapGroupNotes`; `validateGroup`. The `unsafe-pitch` check stays first                                                                                                                                                                 | Same `unsafe-pitch` and `invalid-music` rejections; the template's positions carry its figure                                 |
+| Figure-preserving | `updateNoteForm`, `updateNoteModifiers`, `updateMoraScope`, `allowsNotePatch` | `mapGroupNotes` + `figureAs(neume.kind, …)` until CN-3d (O12); `validateGroup` from CN-3d                                                                                                                                                                     | Positions unchanged                                                                                                           |
+| Figure-preserving | Copy and paste                                                                | `template: Neume` until CN-3d (O12), `template: NoteGroup` from CN-3d; `mapGroupNotes`; `figureAs(template.kind, …)`, then `validateGroup` from CN-3d. The `unsafe-pitch` check stays first                                                                   | Same `unsafe-pitch` and `invalid-music` rejections; the template's positions carry its figure                                 |
 | Intent-bearing    | Entry `insertEditorNeume`                                                     | Build groups; `figureAs(toolKind, group)`                                                                                                                                                                                                                     | Same rejection when entry pitches do not form the tool's figure                                                               |
 | Intent-bearing    | `insertNeume` and the 8 typed wrappers                                        | While figures are stored (CN-3a): `figureAs(neume.kind, groupOfFigure(neume))`. From CN-3d: `insertNeume` takes a `NoteGroup` and calls `validateGroup`; the wrappers keep their figure parameter types, check `figureAs(figure.kind, …)` and store the group | Stored-kind agreement (3.4, contract 2). `validateGroup` alone would accept a mistyped figure whose notes form another figure |
 | Intent-bearing    | `updateNeumeLiquescence`                                                      | `neumeFigure` for `isLiquescenceFor(figure.kind, …)`. Build the group with the property set, or **omitted** to clear it; then `validateGroup`                                                                                                                 | Same values per figure (`withAppearance`); no own `undefined` (2.7 item 9)                                                    |
@@ -1320,7 +1324,8 @@ small, and verified per case.
     | CN-2        | Not pinned again: T1–T6, the 2,247 inverse checks and `bundledOutcomes` already pin outcomes per case        |
 
 - **a.2.** A direct differential, in the commit where both paths exist:
-  `mapNeumeNotes` + `isValidNeume` against `mapGroupNotes` + `validateGroup`
+  `mapNeumeNotes` + `isValidNeume` against `mapGroupNotes` +
+  `figureAs(kind, …)` (O12; `validateGroup` in the plan as first accepted)
   over the move, form and modifier cases above. It is deleted with
   `mapNeumeNotes` in a.4; the pins carry the evidence from then on. Family
   pins for move note, move neume, form, modifiers and paste unchanged. The
@@ -1666,6 +1671,12 @@ No inventory grows past these.
   put `master` in conflict with accepted ADR 0004 between d and e.
 - O11: keeping a figure-typed copy of the deletion function alive only to
   run the 95 comparisons.
+
+### Accepted (owner review of the CN-3a.2 stop report)
+
+| Decision | Outcome                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Where      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| **O12**  | **Approved refinement of CN-3a.2, not a change of target.** While figures are stored (until CN-3d), the figure-preserving mapping paths keep both the contour's classification (`mapGroupNotes`) and the declared kind (`figureAs(neume.kind, mapped)`), not `validateGroup` alone, which would discard the declared kind and reclassify a figure whose stored kind does not fit its notes. The clipboard template keeps its kind (`Neume`) until CN-3d, and paste checks it with `figureAs(template.kind, …)`. The extra source guard of Option 3 is not added. A move that used to repair a figure whose stored kind does not fit its notes is now rejected; this malformed-input difference is accepted, outside the valid-document equivalence contract. Any other malformed-input difference is reported for review | 6, 8 (a.2) |
 
 ### Open
 

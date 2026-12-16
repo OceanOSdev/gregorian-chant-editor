@@ -501,6 +501,7 @@ deletion normalization through it, PR #165) are merged. CN-2 structural
 commands ([plan](plans/cn-2-structural-neume-commands.md)) are merged as pure
 commands without editor integration (PR #167). The CN-3 kind-less
 representation ([plan](plans/cn-3-kind-less-representation.md)) is planned
-(PR #168); its first checkpoint, CN-3a.1, adds an unused note-group domain
-seam and per-case regression pins, and stores no new representation. The
+(PR #168); its first checkpoint, CN-3a.1 (PR #169), added a note-group
+domain seam and per-case regression pins, and CN-3a.2 maps stored figures
+explicitly through that seam. No new representation is stored. The
 validation rules, engraving and native v10 format are unchanged.

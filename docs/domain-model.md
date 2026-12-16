@@ -209,13 +209,13 @@ follow these identity rules:
   owner, and only to the ADR 0021 canonical owner, when every effective pitch
   is unchanged.
 
-## Note-group seam (CN-3a.1)
+## Note-group seam (CN-3a)
 
 The [CN-3 plan](plans/cn-3-kind-less-representation.md) moves the stored
 representation from kind-bearing neumes to note groups whose figure is
-derived (Proposed ADR 0029). CN-3a.1 adds only the seam. `ChantDocument`
-still stores `Neume`, and no existing command, reader, layout or interaction
-code uses the seam yet.
+derived (Proposed ADR 0029). CN-3a.1 added the seam. `ChantDocument` still
+stores `Neume`. Since CN-3a.2 the figure-preserving mapping paths use it
+(see below); no reader, layout or interaction code uses it yet.
 
 - `NoteGroup` is `{ id, notes, liquescence? }` with a readonly bounded
   `GroupNotes` tuple of one to five notes, and `readonly kind?: never`. The
@@ -240,9 +240,22 @@ group)` also requires the named kind. Over the dense typed domain,
   makes them throw.
   `withAppearance` sets an appearance only where the figure carries it.
 
+**Figure-preserving mapping (CN-3a.2).** Moving a note, moving a neume
+(`transposeNeume`), a clef change, note forms, note modifiers, mora scopes,
+`allowsNotePatch`, copy and paste map a stored figure as
+`mapGroupNotes(groupOfFigure(neume), map)`, then
+`figureAs(neume.kind, mapped)`. The mapping keeps the contour's
+classification and `figureAs` keeps the declared kind while figures are
+stored; none of them reclassifies. `transposeNeume` returns `null`, never the
+untransposed neume, and its callers reject. The clipboard template keeps its
+kind until the representation switch. `mapNeumeNotes` has no production
+caller; CN-3a.4 removes it.
+
 `classifyContour`, `isValidNeume` and the rule tables are unchanged. The
 contracts and evidence are in the
-[CN-3a.1 record](verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence).
+[CN-3a.1 record](verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
+and the
+[CN-3a.2 record](verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping).
 
 ## Validation boundaries
 
