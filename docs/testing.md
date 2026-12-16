@@ -600,7 +600,10 @@ strict: an occupied port fails the start instead of being retried; moved from
 - the Vite **dev** server at `http://127.0.0.1:5180` with a private dependency
   cache, for the development-only
   [`tests/e2e/fixtures/browser-fixture.html`](../tests/e2e/fixtures/browser-fixture.html)
-  fixture (moved from `docs/verification/placement/` in M2.17);
+  fixture (moved from `docs/verification/placement/` in M2.17). A fixture is
+  wire data: the page validates it with `validateDocument` (a missing
+  `accidentals` means none) and mounts the validated document, so an invalid
+  fixture fails its mount (CN-3b). There is no unchecked mounting path;
 - a fresh `vite build` into `.playwright/preview-dist/` served by
   **`vite preview`** at `http://127.0.0.1:4180`, so preview specs exercise
   built assets, never the dev server or `dist/`.
@@ -666,12 +669,17 @@ and consult the owning record for feature-specific assertions and manual checks.
   `command-supplemental-pins.test.ts` (named migration-sensitive cases);
   CN-3a.2 named malformed-input characterizations in the move, clipboard and
   clef suites (its differential was retired in CN-3a.4; the pre-CN-3a.2 path
-  stays as the test-only `legacyMapNeumeNotes`); CN-3a.3
+  stays as the test-only `legacyMapNeumeNotes`, a transitional reference:
+  CN-3c reassesses its consumers and CN-3e retires it at the latest); CN-3a.3
   `intent-constructors.test.ts` (the bounded-tuple guard of the constructors,
   graphical-entry cardinality and their malformed-input differences) and
   `group-cardinality.test.ts` (out-of-range tuples rejected by every
-  converting command). Vitest only: no browser contract
-  changes.
+  converting command); CN-3b `persistence-baseline-pins.test.ts` (bundled
+  bytes and layouts, one fixture per schema version, the wire inventory and
+  the reader and writer error matrices) and `stored-kind-boundary.test.ts`
+  (decode and encode rejection of a stored kind that disagrees with its
+  notes). CN-3b also routes every browser fixture through the native reader
+  (all 16 dev-fixture specs).
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired

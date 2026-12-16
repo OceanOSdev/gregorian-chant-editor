@@ -342,3 +342,36 @@ decodes with no semantic change and stays byte-identical until a committed
 edit, import or replacement saves v10 in the same key. Export writes v10. The
 cache key, legacy draft-v2 recovery, original-source protection and cross-tab
 guard are unchanged. Older builds cannot read v10 files.
+
+## Reader and writer stages (CN-3b)
+
+The [CN-3 plan](plans/cn-3-kind-less-representation.md) (section 5) separates
+the reader into a wire stage and a mapping stage. The native format,
+`version: 10`, the bytes written for a valid document (key order and
+formatting included) and every message are unchanged.
+
+- **Wire stage.** The neume reader keeps every version gate, the strict
+  shapes, the liquescence pre-check, the per-kind tuple construction and
+  `isValidNeume`, with every message. It reads the stored `kind`.
+- **Mapping stage.** Each accepted stored neume is mapped by
+  `groupFromStored` at its position in the document reader, so error
+  precedence is unchanged (accidentals, title and clef before neumes;
+  syllables, divisions, clef changes and the document-level checks after).
+  A stored kind that is not the figure of its notes is rejected, never
+  reinterpreted as the figure the notes form. Until the CN-3d representation
+  switch the mapped value is the stored figure itself.
+- **Writer.** Export and autosave write the wire document of the same reader.
+  While documents store kind-bearing figures, the wire reader runs on each
+  in-memory figure first, so a kind that disagrees with its notes is refused
+  with the reader's message, and the classified kind must then equal the
+  stored one; the writer never replaces a stored kind. From CN-3d the kind
+  is derived on write.
+- The draft-v2 check, the autosave key, recovery sources, the size limit and
+  the bundled files are unchanged.
+
+The baseline evidence (bundled bytes and layouts, one fixture per version,
+the wire inventory and the reader and writer error matrices) is pinned in
+`persistence/persistence-baseline-pins.test.ts`; see the
+[CN-3b record](verification/compositional-neume-architecture/README.md#cn-3b-persistence-boundary).
+The development fixture page validates each fixture with this reader and
+mounts the validated document ([testing](testing.md)).

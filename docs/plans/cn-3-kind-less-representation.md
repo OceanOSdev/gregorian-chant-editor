@@ -7,15 +7,17 @@ Status: **accepted and merged (PR #168, `523f7b6`).** Owner decisions O1–O11
 are recorded in section 13; none is open. CN-3a.1 is merged (PR #169,
 `3accee3`), CN-3a.2 with the approved refinement O12 (PR #170,
 `df0961c`), and CN-3a.3 with its corrective CN-3a.2 commit and the
-graphical-entry cardinality guard (PR #171, `33cf55e`, O13 and O14); CN-3a.4
-is authorized. Evidence is in the
+graphical-entry cardinality guard (PR #171, `33cf55e`, O13 and O14), and
+CN-3a.4 (PR #172, `dd07acb`, O15); CN-3b is authorized. Evidence is in the
 [CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
 the
 [CN-3a.2 record](../verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping)
 the
 [CN-3a.3 record](../verification/compositional-neume-architecture/README.md#cn-3a3-intent-bearing-constructors)
+the
+[CN-3a.4 record](../verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal)
 and the
-[CN-3a.4 record](../verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal).
+[CN-3b record](../verification/compositional-neume-architecture/README.md#cn-3b-persistence-boundary).
 Each later checkpoint needs its own authorization.
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
@@ -1364,8 +1366,8 @@ untouched in CN-3a), every editing policy, and every existing assertion.
 
 **First commit, no production change.** Pin the baseline values:
 
-- SHA-256 of `encodeDocument(decodeDocument(source))` for each of the 10
-  bundled examples;
+- SHA-256 of `encodeDocument(decodeDocument(source))` for each bundled
+  example (10 when planned, 11 since PR #173);
 - one accepted fixture per schema version 1–10, with its expected decoded
   JSON hash;
 - a bounded wire inventory with its encoded-bytes hash and per-kind counts;
@@ -1402,6 +1404,17 @@ untouched in CN-3a), every editing policy, and every existing assertion.
     that does not validate, and each use is listed in the PR. That entry
     point is added only if step 1 finds such a fixture.
 
+**As implemented (CN-3b).** While figures are stored, two parts take a
+transitional form, recorded here so that CN-3d replaces them deliberately:
+
+- `groupFromStored` checks `figureAs(stored.kind, groupOfFigure(stored))`
+  and returns the stored figure itself (its key order included).
+- The encoder does not derive the kind before the wire reader, which would
+  replace a stored kind that disagrees with its notes and change the
+  message for in-memory tuples of the wrong size. The verbatim wire reader
+  runs on the in-memory figure first; the classified kind must then equal
+  the stored kind. CN-3d moves to the derivation of 5.2.
+
 **Gate:**
 
 - the pinned values are unchanged;
@@ -1410,6 +1423,11 @@ untouched in CN-3a), every editing policy, and every existing assertion.
 - the full Playwright suite (the fixture page changes in this milestone).
 
 ### CN-3c: Fixtures and test inputs
+
+**Also (O15):** reassess the consumers of the test-only `legacyMapNeumeNotes`
+(the CN-3a.2 characterization tests and the liquescence tests); prefer
+explicit figure fixtures for the liquescence tests where appropriate,
+without weakening their validity assertions.
 
 **Production code:** none.
 
@@ -1525,6 +1543,7 @@ the geometry baseline against CN-3c with equal key sets.
 
 - Remove the frozen reference as in 7.4 step 5.
 - Remove any transitional adapters.
+- Retire the test-only `legacyMapNeumeNotes` (O15), if CN-3c has not.
 - Record the CN-3 evidence in the verification README.
 - Update the roadmap.
 
@@ -1565,7 +1584,7 @@ sides.
 
 - the CN-2 T1/T2 sets;
 - the CN-1b inventory (permanent, as the digest's case generator);
-- 10 bundled examples;
+- the bundled examples (11 since PR #173);
 - one fixture per version;
 - the geometry-baseline enumeration (unchanged).
 
@@ -1698,6 +1717,12 @@ No inventory grows past these.
 | Decision | Outcome                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Where      |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
 | **O14**  | **Accepted with PR #171, outside the valid-document equivalence contract.** (1) The shared `hasGroupCardinality` predicate and every corrective CN-3a.2 call-site guard, mora scope included: a tuple outside one to five slots is rejected by each command's own contract, and `groupOfFigure` keeps its `RangeError`. (2) The reported malformed-input differences: rejection instead of truncation, no silent transposition fallback, and `invalid-music` for an empty paste template. (3) The graphical-entry guard on `entryNoteCount`, including the changed rejection of fixed-cardinality tools. (4) Sparse `insertNeume` candidates reject instead of sometimes throwing; a non-integer position in a four- or five-note entry throws `TypeError` like the shorter tools; a liquescence update builds a fresh tuple over the same note objects; the eight typed wrappers stay without a production caller. **CN-3d reassesses whether these cardinality guards are still needed; they are not carried into the final representation automatically** | 6, 8 (a.3) |
+
+### Accepted (owner review of PR #172 at `928302b`)
+
+| Decision | Outcome                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Where         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| **O15**  | **Accepted with PR #172.** The test migrations with unchanged assertions, the retirement of the CN-3a.2 differential and the removal of `neumeOfContour` and `mapNeumeNotes` from production. The test-only `legacyMapNeumeNotes` is a **transitional historical reference, not a permanent test dependency**: CN-3c reassesses its consumers (explicit figure fixtures are preferred for the liquescence tests where appropriate, without weakening their validity assertions), and CN-3e retires it at the latest | 8 (a.4, c, e) |
 
 ### Open
 
