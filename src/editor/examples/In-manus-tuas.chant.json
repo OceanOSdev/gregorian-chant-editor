@@ -1,0 +1,1036 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 10,
+  "document": {
+    "accidentals": [
+      {
+        "id": "4d549c26-ebf8-4c6d-b515-4522419744bf",
+        "kind": "flat",
+        "ownerNoteId": "6f180cc0-7f07-47f3-a21c-87450abd2a34"
+      },
+      {
+        "id": "e1e0a83d-69eb-42c3-9928-f5715029bfca",
+        "kind": "flat",
+        "ownerNoteId": "92b875c5-0619-4c8c-ba0b-dfec2e608eef"
+      }
+    ],
+    "title": "In manus tuas",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "8a490430-0369-4300-a7ae-4a9902e7a8cf",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "c7bfdf1f-f1d3-4c20-85eb-200871abaf24",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "f4300113-d611-4d82-a7b4-867b28268cf4",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "7e56e73c-953b-4c09-8652-092d86f7e254",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "1ebd946d-6a3b-4a27-bf06-c5a9c72b78dd",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "1bf4493a-acf9-40de-ba68-a8fcf120d69b",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "80d661fd-f6cf-4df5-943f-efcb0e2bede2",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "4a4a3855-c25b-4084-88d8-e9b6902d38ba",
+            "staffPosition": 2
+          },
+          {
+            "id": "75c12ebc-8492-4e06-b7d5-ad3ab2fa9936",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "26f05638-d67b-42d8-8684-78d64b7616c5",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "4a47951b-30ef-454d-9a30-b5152e8d488d",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "41b8234d-22c8-475c-84b8-a83171972fe6",
+        "kind": "clivis",
+        "notes": [
+          {
+            "id": "b1363ce5-6119-4cf6-81f2-661f3bffdc22",
+            "staffPosition": 3
+          },
+          {
+            "id": "d9acec36-9b24-4f7c-bfd3-7f45555ed32b",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "c1b0a0a0-f3b0-424a-b89c-fc85a4f6d456",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "c0ac34a0-b821-4bb0-9dd8-d4d4c4a3bd08",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "6c409b57-cf53-4bdb-9d41-d48aeae757ee",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "70067c68-2ab2-4fc7-bfc0-0af67d9e8779",
+            "staffPosition": 3,
+            "mora": 1
+          },
+          {
+            "id": "025dece1-8fbe-46db-afe6-d08d2431c587",
+            "staffPosition": 4,
+            "mora": 1
+          }
+        ]
+      },
+      {
+        "id": "9adb25b2-2d02-4115-93e0-3727a6abff57",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "83387bd6-1a39-4946-904c-a8aff72bddde",
+            "staffPosition": 4,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "0c624e93-a6af-4095-91df-7e314087cec2",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "76d9981b-384f-48ce-b50f-1ce30b4c723e",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "acabf702-0c6c-4c56-a004-1a286a276393",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "adcaa870-d3bc-4efa-9a32-6c32a00d63cb",
+            "staffPosition": 3
+          },
+          {
+            "id": "cbb1d086-ef35-443b-84c5-39a5e0b0d557",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "d1da5dd8-e68c-4c3f-86ca-5d5fcaf22c42",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "bfc025a7-8124-4158-872d-4acc2a27c584",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "d329ab15-439b-42a7-8206-e0e2644f6da7",
+        "kind": "clivis",
+        "notes": [
+          {
+            "id": "7e554bd8-95c9-4d41-9e11-712bbdb0101f",
+            "staffPosition": 2
+          },
+          {
+            "id": "d2fbf1f4-72f4-4674-a26c-d4d5ce01b8af",
+            "staffPosition": 0
+          }
+        ]
+      },
+      {
+        "id": "eef2755f-b671-4d10-bff2-10e93cf5eb17",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "2ba9ce0b-ada9-41f5-ac25-ef4e235b5c8f",
+            "staffPosition": 2
+          },
+          {
+            "id": "2e686384-327d-4362-9cb0-059a98989f44",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "14173b75-cd94-4824-b11c-b237246ab31d",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "b5c45e1b-ebe4-48ce-9058-f366e181c02b",
+            "staffPosition": 3,
+            "mora": 1
+          }
+        ]
+      },
+      {
+        "id": "235bdcef-13af-42b8-aecd-4cda92ab3e13",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "6ef99e70-a138-4a97-8792-9897a340cbfd",
+            "staffPosition": 2,
+            "mora": 1
+          }
+        ]
+      },
+      {
+        "id": "70bf71e7-9a8a-44cd-bb8f-366547b1d23c",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "f79fddf9-3831-4588-ad19-f82bd61c3d0a",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "f09d6514-8226-4470-b3b4-f5f838754ef7",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "a65c2555-08c8-47ed-9cee-2e81a1da008b",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "6118acc3-7f1d-42be-8e20-561b4ddf6175",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "60c6fc90-2d77-4828-9149-03f6f688ad58",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "a3ca2e51-7c2f-47b5-a89d-902244278d91",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "c3590174-5b63-4182-adf9-f4c7103d588d",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "fa49fa1c-429c-4148-924c-b235eaee1408",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "84af8142-268c-4701-842e-27df141140f2",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "0c8f2297-0f1f-46ee-b803-55131a86719b",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "23723824-8c95-47ba-ac5f-9fcacf11a85d",
+            "staffPosition": 4
+          },
+          {
+            "id": "6f180cc0-7f07-47f3-a21c-87450abd2a34",
+            "staffPosition": 5
+          }
+        ]
+      },
+      {
+        "id": "d711bd7f-d4e9-485c-bb67-f1d9e48fec07",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "10d2187a-22fb-4330-a992-5da6e3765367",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "78e0cbb7-6c12-4bd8-9903-fec0bbeb4035",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "33ef1a78-2c00-4e07-8a23-882f387106d3",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "cfb46b49-b553-4bc0-9a49-cdea80ba4ffc",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "b0b60894-dda1-4e6f-a165-7ecb048cd706",
+            "staffPosition": 3
+          },
+          {
+            "id": "f665a044-4190-48be-81ae-d836188176b3",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "2f446d65-e1d5-43fb-9819-430c6b5926f9",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "ebaabed4-aa6c-4d97-9515-32bad4fb10de",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "dac41db3-c5d9-43f6-8671-428164ae10bb",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "04e3733d-03dd-4660-b230-137bcfb61b4e",
+            "staffPosition": 3,
+            "episema": true,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "44d32182-f1e5-4ea3-bc14-389421bcb389",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "fc91e81a-043d-4863-abd5-5aa442b3ae6b",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "229324d7-05ec-474e-ab20-9460f0c13dd1",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "b29030b1-39f7-410c-bc71-df3c682ed775",
+            "staffPosition": 3,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "642f6bbf-caf6-4017-9ff9-5826adc415b1",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "b4684e51-6dd6-4917-a514-b08cf2a449bb",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "60a8a6cb-cd82-4ccf-84ad-9f275a5efbdd",
+        "kind": "clivis",
+        "notes": [
+          {
+            "id": "8c981e8a-0cff-4566-bddc-564c8bbe4a72",
+            "staffPosition": 3
+          },
+          {
+            "id": "8b121947-02d9-478b-9e6e-634582029d5f",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "d4a3fd0b-6bcd-4d44-b361-a2a3cabba779",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "183abd7e-f584-445d-80fd-7e8c2732173b",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "f332dc7e-fc9b-4294-ab02-e654fc3adfe6",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "ecb59175-750f-4743-85b5-cc932bb11562",
+            "staffPosition": 3,
+            "mora": 1
+          },
+          {
+            "id": "454ca1e8-78c7-495d-ad21-0b9e99990e7f",
+            "staffPosition": 4,
+            "mora": 1
+          }
+        ]
+      },
+      {
+        "id": "c6bb7859-f124-499a-bd6d-560699390769",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "1b096a9c-e074-42cc-ab7d-bdcebde4cc4f",
+            "staffPosition": 4,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "b3e2ad3c-0ba7-47f8-bef9-fe905a5b1707",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "92f3501e-7b12-4561-9a8f-1a7c806ecfe6",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "2b0157ec-8a09-4a6a-82fd-39a454e84622",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "04e6695e-45c7-4172-bd34-2773c0e1c9b9",
+            "staffPosition": 3
+          },
+          {
+            "id": "28a1da31-7010-477f-a620-1baf0396ab4b",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "004cea08-f134-418b-8ae3-d05cdb95a06f",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "4e84732d-d09f-4bdc-855c-f130dccec68d",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "0e0a2b31-0571-43a2-9dce-03beec187ad9",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "986edab4-3d3c-4288-b13f-764ee8be3756",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "b8f4e1d1-184c-4ecd-8f15-fef87e82f4aa",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "ac8aa2c8-8c23-42bd-a79b-2a49e1155c1a",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "41ea6e32-15c5-4370-9662-fdb5ff43051d",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "21e687f0-f5b4-4fe8-8fe4-3d87300d1736",
+            "staffPosition": 4
+          },
+          {
+            "id": "92b875c5-0619-4c8c-ba0b-dfec2e608eef",
+            "staffPosition": 5
+          }
+        ]
+      },
+      {
+        "id": "b64a737a-1a04-461b-8328-feee4e7667d7",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "e62411c2-190c-477b-8a1f-56d426da0413",
+            "staffPosition": 4,
+            "episema": true,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "64046be7-1bc4-4413-8423-4fe941284ee7",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "e3094555-6b92-4c05-b361-84a91594abcf",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "6b814a53-7ec4-4381-8a40-795f91d77620",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "181f936b-4d62-4861-b277-cff76bab3731",
+            "staffPosition": 3
+          },
+          {
+            "id": "d2258d93-4b3b-4716-a5e0-6b9b3dcfbb6e",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "8b5bdce3-42bb-479e-b04e-da557fc7e2de",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "be896991-66cb-46e8-81f1-98c6ae93d277",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "ddeb75cf-a362-48be-ba1b-d382da621766",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "5dbe0f4a-1a4e-4764-b66e-fa12df2d5498",
+            "staffPosition": 3,
+            "episema": true,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "58e17b16-088e-4840-999e-b69da9039354",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "7855c239-f78e-48ab-8302-c07c7cb2400d",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "bb04f381-0fd8-4641-ad72-89f0aafb66ff",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "c47cba2d-ba75-44af-afec-649824382be6",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "e0dc2aaa-6f6b-4e3a-b250-dc98853f32d2",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "e4c046c0-2323-4a09-a696-f9aa9e1d8203",
+            "staffPosition": 4,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "18035770-6a58-4990-b785-fd3cab29f5d6",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "9a23ff45-abf2-4454-9e06-c5880e5a8085",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "dd4beb5e-4d54-4cb8-9152-aa7857bf4212",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "9e31b2b6-6bb8-4b85-b7e7-264836468505",
+            "staffPosition": 2,
+            "verticalEpisema": true
+          }
+        ]
+      },
+      {
+        "id": "a478cc26-ecd1-4966-9def-4899fe8cbe6b",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "ce2a549f-9e71-4717-9739-539e5e339f91",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "383d2ef3-2807-48e8-ac31-4d154e219630",
+        "kind": "podatus",
+        "notes": [
+          {
+            "id": "32fd2f15-1745-4ef9-8b82-3ad589928a41",
+            "staffPosition": 3,
+            "mora": 1
+          },
+          {
+            "id": "4e44901f-22df-4799-8898-977ee211fe42",
+            "staffPosition": 4,
+            "mora": 1
+          }
+        ]
+      },
+      {
+        "id": "578fb7a9-c786-4068-b094-7261c468c987",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "d2cd4854-45eb-4a91-9c21-cbfa38af670e",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "cf4d9bd9-2471-4299-9b17-a0c98291a05f",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "56472665-802b-4d18-aec1-afe406b7cc87",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "c2387649-5055-48dc-9ba5-546a2634ff15",
+        "kind": "punctum",
+        "notes": [
+          {
+            "id": "b7999d81-61b1-4f18-a960-7854cd7759b1",
+            "staffPosition": 2
+          }
+        ]
+      }
+    ],
+    "syllables": [
+      {
+        "id": "fc6bef16-b663-4699-87b8-206f76a98830",
+        "text": "In",
+        "startsAtNeumeId": "8a490430-0369-4300-a7ae-4a9902e7a8cf",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "f4817103-bbfc-4658-96b2-541d5db4a94c",
+        "text": "ma",
+        "startsAtNeumeId": "f4300113-d611-4d82-a7b4-867b28268cf4",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "eb671436-541d-4e8c-8ab2-1a155aa77e2f",
+        "text": "nus",
+        "startsAtNeumeId": "1ebd946d-6a3b-4a27-bf06-c5a9c72b78dd",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "83cd8ab5-d223-42e8-8fc0-cc58beb7ceaa",
+        "text": "tu",
+        "startsAtNeumeId": "80d661fd-f6cf-4df5-943f-efcb0e2bede2",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "145ffd17-3af4-4787-bcc9-2aad26c36eaa",
+        "text": "as",
+        "startsAtNeumeId": "26f05638-d67b-42d8-8684-78d64b7616c5",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "f87db4fe-db28-4f3e-b09c-24cbe70363ea",
+        "text": "Do",
+        "startsAtNeumeId": "41b8234d-22c8-475c-84b8-a83171972fe6",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "dca67f33-d0fe-48fe-88ac-bed10f7dff99",
+        "text": "mi",
+        "startsAtNeumeId": "c1b0a0a0-f3b0-424a-b89c-fc85a4f6d456",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "ba8bfdff-a336-4866-bc23-6033773455a6",
+        "text": "ne,",
+        "startsAtNeumeId": "6c409b57-cf53-4bdb-9d41-d48aeae757ee",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "bbbbad36-31e6-4167-ad36-270f7f2f4775",
+        "text": "Com",
+        "startsAtNeumeId": "9adb25b2-2d02-4115-93e0-3727a6abff57",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "4178d137-fb5f-49a6-acf3-27c1218ebb07",
+        "text": "men",
+        "startsAtNeumeId": "0c624e93-a6af-4095-91df-7e314087cec2",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "10e1ff8d-32c2-43e6-8933-d40a8202a54b",
+        "text": "do",
+        "startsAtNeumeId": "acabf702-0c6c-4c56-a004-1a286a276393",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "e9f21058-02aa-4ab2-b1a7-a4b38a7bb4a0",
+        "text": "spi",
+        "startsAtNeumeId": "d1da5dd8-e68c-4c3f-86ca-5d5fcaf22c42",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "81e75223-85a5-4c2d-8641-d5ac4a2b7ef7",
+        "text": "ri",
+        "startsAtNeumeId": "d329ab15-439b-42a7-8206-e0e2644f6da7",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "5a58b3a0-13ec-4c85-83da-283efe737009",
+        "text": "tum",
+        "startsAtNeumeId": "eef2755f-b671-4d10-bff2-10e93cf5eb17",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "619b294c-a1fd-4abf-bfc6-e5a9e4963cee",
+        "text": "me",
+        "startsAtNeumeId": "14173b75-cd94-4824-b11c-b237246ab31d",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "1827f31c-e986-4fb0-aeff-4f0e3fd2aed2",
+        "text": "um.",
+        "startsAtNeumeId": "235bdcef-13af-42b8-aecd-4cda92ab3e13",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "6c49df56-1610-4484-99fb-f4c3a1eead96",
+        "text": "In",
+        "startsAtNeumeId": "70bf71e7-9a8a-44cd-bb8f-366547b1d23c",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "bb58f606-8c05-4955-a234-076f1107afff",
+        "text": "ma",
+        "startsAtNeumeId": "f09d6514-8226-4470-b3b4-f5f838754ef7",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "88973e5e-98d2-44d5-83f2-1a8a39690f5d",
+        "text": "nus.",
+        "startsAtNeumeId": "6118acc3-7f1d-42be-8e20-561b4ddf6175",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "236eff2c-dba3-4675-acba-93846c1c6159",
+        "text": "Red",
+        "startsAtNeumeId": "a3ca2e51-7c2f-47b5-a89d-902244278d91",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "6b6d942c-9fe1-44c0-a8e5-f3231b5c2df5",
+        "text": "e",
+        "startsAtNeumeId": "fa49fa1c-429c-4148-924c-b235eaee1408",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "2017f97f-9edb-469a-8137-d2ab9976ffd5",
+        "text": "mi",
+        "startsAtNeumeId": "0c8f2297-0f1f-46ee-b803-55131a86719b",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "d3a5f019-f36a-410d-8a1e-74e1568ea94b",
+        "text": "sti",
+        "startsAtNeumeId": "d711bd7f-d4e9-485c-bb67-f1d9e48fec07",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "a4a20268-e09b-447e-be8f-00d0d59e4492",
+        "text": "nos",
+        "startsAtNeumeId": "78e0cbb7-6c12-4bd8-9903-fec0bbeb4035",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "c469e140-da1e-4207-826d-ace5e5b982a0",
+        "text": "Do",
+        "startsAtNeumeId": "cfb46b49-b553-4bc0-9a49-cdea80ba4ffc",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "539670e2-2f9b-45d2-a885-c70b29145215",
+        "text": "mi",
+        "startsAtNeumeId": "2f446d65-e1d5-43fb-9819-430c6b5926f9",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "5934eb58-0693-4bb4-acdd-8b4c4156ceeb",
+        "text": "ne,",
+        "startsAtNeumeId": "dac41db3-c5d9-43f6-8671-428164ae10bb",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "bf3fded1-e51e-42b3-af65-39120af94baf",
+        "text": "De",
+        "startsAtNeumeId": "44d32182-f1e5-4ea3-bc14-389421bcb389",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "e4a2f862-ceca-4cdb-8e26-060f7efde5b2",
+        "text": "us",
+        "startsAtNeumeId": "229324d7-05ec-474e-ab20-9460f0c13dd1",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "3a52decb-b94b-4629-96ce-5ff6216fa3e8",
+        "text": "ve",
+        "startsAtNeumeId": "642f6bbf-caf6-4017-9ff9-5826adc415b1",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "905fc589-544b-4693-abc1-8d60f36e0bbd",
+        "text": "ri",
+        "startsAtNeumeId": "60a8a6cb-cd82-4ccf-84ad-9f275a5efbdd",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "696e05bd-f2e0-42b5-b74d-f02a04b3efb4",
+        "text": "ta",
+        "startsAtNeumeId": "d4a3fd0b-6bcd-4d44-b361-a2a3cabba779",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "a51dcb46-a52b-4511-9ff9-d7f4b5fedd2d",
+        "text": "tis.",
+        "startsAtNeumeId": "f332dc7e-fc9b-4294-ab02-e654fc3adfe6",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "15b6f86d-7d6b-4d1b-bc4a-6112c81773c3",
+        "text": "Com",
+        "startsAtNeumeId": "c6bb7859-f124-499a-bd6d-560699390769",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "9daaa056-f39d-499c-b902-b25d5b0c24a8",
+        "text": "men",
+        "startsAtNeumeId": "b3e2ad3c-0ba7-47f8-bef9-fe905a5b1707",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "062fe55c-df4d-43ee-a680-cf344c13c29f",
+        "text": "do.",
+        "startsAtNeumeId": "2b0157ec-8a09-4a6a-82fd-39a454e84622",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "449f3b9e-8386-40dd-a610-d94d07982f40",
+        "text": "Glo",
+        "startsAtNeumeId": "004cea08-f134-418b-8ae3-d05cdb95a06f",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "59414824-a3a2-4aca-9737-3c1adfcf0448",
+        "text": "ri",
+        "startsAtNeumeId": "0e0a2b31-0571-43a2-9dce-03beec187ad9",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "05c37741-269f-4a99-b940-3947d736a00b",
+        "text": "a",
+        "startsAtNeumeId": "b8f4e1d1-184c-4ecd-8f15-fef87e82f4aa",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "8203e4e4-52c9-4792-9d04-4af6b4f6eab6",
+        "text": "Pa",
+        "startsAtNeumeId": "41ea6e32-15c5-4370-9662-fdb5ff43051d",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "628fd7bc-bba5-4e7c-9b23-0afbaaa3bbfc",
+        "text": "tri,",
+        "startsAtNeumeId": "b64a737a-1a04-461b-8328-feee4e7667d7",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "5b49bd6f-21d5-4360-9321-148ada323519",
+        "text": "et",
+        "startsAtNeumeId": "64046be7-1bc4-4413-8423-4fe941284ee7",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "deff0375-a55c-4349-a57b-fdc9d1c0992f",
+        "text": "Fi",
+        "startsAtNeumeId": "6b814a53-7ec4-4381-8a40-795f91d77620",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "c0526fee-a5fe-40fd-b160-8ce6cd9f8bf5",
+        "text": "li",
+        "startsAtNeumeId": "8b5bdce3-42bb-479e-b04e-da557fc7e2de",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "138f21bf-b0ec-4e78-8fa6-c28d6e082310",
+        "text": "o,",
+        "startsAtNeumeId": "ddeb75cf-a362-48be-ba1b-d382da621766",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "0431b745-29e1-4dfb-a26c-8c03b0614d3d",
+        "text": "et",
+        "startsAtNeumeId": "58e17b16-088e-4840-999e-b69da9039354",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "bb8d79b6-4080-426a-ab7d-09fd9983165e",
+        "text": "Spi",
+        "startsAtNeumeId": "bb04f381-0fd8-4641-ad72-89f0aafb66ff",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "820ff1d5-0669-49f7-a460-097c0c5fe83c",
+        "text": "ri",
+        "startsAtNeumeId": "e0dc2aaa-6f6b-4e3a-b250-dc98853f32d2",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "4b431295-9459-4a24-a810-fa0f87bd856e",
+        "text": "tu",
+        "startsAtNeumeId": "18035770-6a58-4990-b785-fd3cab29f5d6",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "a81e7b29-9540-4574-89f9-be42af9d3560",
+        "text": "i",
+        "startsAtNeumeId": "dd4beb5e-4d54-4cb8-9152-aa7857bf4212",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "dc783dd1-70a5-48e1-9bcf-71f5ddbf29d3",
+        "text": "San",
+        "startsAtNeumeId": "a478cc26-ecd1-4966-9def-4899fe8cbe6b",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "a7fbb365-fde6-4a6f-9eea-81e1e698f0a2",
+        "text": "cto.",
+        "startsAtNeumeId": "383d2ef3-2807-48e8-ac31-4d154e219630",
+        "boundaryBefore": "continuation"
+      },
+      {
+        "id": "9ad9f0ed-cb45-4671-b657-900212d0d563",
+        "text": "In",
+        "startsAtNeumeId": "578fb7a9-c786-4068-b094-7261c468c987",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "a4904f28-2dbe-4b29-aa0a-8695af28d684",
+        "text": "ma",
+        "startsAtNeumeId": "cf4d9bd9-2471-4299-9b17-a0c98291a05f",
+        "boundaryBefore": "word"
+      },
+      {
+        "id": "0be6c680-166f-4f0d-ba8a-f8932bdb604a",
+        "text": "nus.",
+        "startsAtNeumeId": "c2387649-5055-48dc-9ba5-546a2634ff15",
+        "boundaryBefore": "continuation"
+      }
+    ],
+    "divisions": [
+      {
+        "id": "9189e89c-06fb-4bba-888e-1a577aa2b283",
+        "kind": "minor",
+        "beforeNeumeId": "9adb25b2-2d02-4115-93e0-3727a6abff57"
+      },
+      {
+        "id": "75a39f8e-c446-4ab3-a124-48e1c6c3340f",
+        "kind": "finalis",
+        "beforeNeumeId": "70bf71e7-9a8a-44cd-bb8f-366547b1d23c"
+      },
+      {
+        "id": "13832110-c3a0-419d-9257-de883c87926a",
+        "kind": "finalis",
+        "beforeNeumeId": "a3ca2e51-7c2f-47b5-a89d-902244278d91"
+      },
+      {
+        "id": "55cb2748-bb8e-4e96-abfd-37aa2af21add",
+        "kind": "minima",
+        "beforeNeumeId": "44d32182-f1e5-4ea3-bc14-389421bcb389"
+      },
+      {
+        "id": "a5c99894-913a-4316-a570-12e5449bd9b0",
+        "kind": "finalis",
+        "beforeNeumeId": "c6bb7859-f124-499a-bd6d-560699390769"
+      },
+      {
+        "id": "df11736d-a3c6-49ac-b6c4-b8715e6db824",
+        "kind": "finalis",
+        "beforeNeumeId": "004cea08-f134-418b-8ae3-d05cdb95a06f"
+      },
+      {
+        "id": "615abc9b-c0fc-4005-9f0d-28c95f18a4c3",
+        "kind": "minima",
+        "beforeNeumeId": "64046be7-1bc4-4413-8423-4fe941284ee7"
+      },
+      {
+        "id": "26e59da1-9cfa-4883-aabb-93bc17114505",
+        "kind": "minima",
+        "beforeNeumeId": "58e17b16-088e-4840-999e-b69da9039354"
+      },
+      {
+        "id": "0bd71ba5-d038-4d72-90b8-575625ac7330",
+        "kind": "finalis",
+        "beforeNeumeId": "578fb7a9-c786-4068-b094-7261c468c987"
+      },
+      {
+        "id": "d3abc71d-b8ac-4dc5-a2ba-442a919ab97a",
+        "kind": "finalis",
+        "beforeNeumeId": null
+      }
+    ],
+    "clefChanges": []
+  }
+}
