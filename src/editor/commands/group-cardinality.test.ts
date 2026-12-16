@@ -53,7 +53,11 @@ const sources: Record<string, () => Neume> = {
   punctum: () => ({ id: 'g', kind: 'punctum', notes: [note(0, 2)] }),
 };
 
-/** Empties the tuple, or grows it to six notes, with ordinary array methods. */
+/**
+ * Empties the tuple, or grows it to six notes, with ordinary array methods.
+ * Class M (CN-3c): a stored kind over a note list with no figure. Retained
+ * while documents and templates store figures; see the CN-3c record.
+ */
 function malformed(kind: string, shape: 'empty' | 'six'): Neume {
   const neume = sources[kind]();
   if (shape === 'empty') neume.notes.splice(0);

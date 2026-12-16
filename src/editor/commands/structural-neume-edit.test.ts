@@ -11,12 +11,8 @@ import {
   isFreshId,
   type AccidentalOwnership,
 } from './structural-neume-edit';
-import {
-  documentOf,
-  sign,
-  uncheckedNeume,
-  oracleKind,
-} from './structural-neume-test-support';
+import { documentOf, sign, oracleKind } from './structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 // C clef on line 3: B = 3, A = 2, G = 1, C = 4.
 const [G, A, B, C] = [1, 2, 3, 4];
@@ -24,10 +20,11 @@ const note = (id: string, position: number): ChantNote => ({
   id,
   staffPosition: staffPosition(position),
 });
+/** A checked document input (class G) whose figure the oracle names. */
 const group = (id: string, notes: ChantNote[]) => {
   const kind = oracleKind(notes);
   if (!kind) throw new Error(`invalid test group ${id}`);
-  return uncheckedNeume(id, kind, notes);
+  return fixtureNeume(kind, id, notes);
 };
 
 function finalize(

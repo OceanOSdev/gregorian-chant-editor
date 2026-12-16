@@ -4,9 +4,7 @@ import {
   type ChantAccidental,
   type ChantDocument,
   type ChantNote,
-  type ClivisNeume,
   type Neume,
-  type PodatusNeume,
   type ScoreInsertionBoundary,
 } from '../domain/chant-document';
 import { classifyContour } from '../domain/classify-contour';
@@ -37,6 +35,7 @@ import {
 } from './structural-neume-test-support';
 import { updateNoteForm } from './update-note-form';
 import { updateMoraScope, updateNoteModifiers } from './update-note-modifiers';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 // CN-3a.1 supplemental named baseline (review of PR #169, point 3): a small
 // set of migration-sensitive cases outside the primary family inventories,
@@ -56,24 +55,24 @@ const n = (
 ): ChantNote => ({ id, staffPosition: staffPosition(position), ...extra });
 
 /** Liquescent figures with authored marks (ADR 0027): epiphonus, cephalicus, augmentative pes. */
-const epiphonus: PodatusNeume = {
-  id: 'e',
-  kind: 'podatus',
-  notes: [n('e0', 1, { mora: 1 }), n('e1', 2)],
-  liquescence: 'diminutive',
-};
-const cephalicus: ClivisNeume = {
-  id: 'c',
-  kind: 'clivis',
-  notes: [n('c0', 3, { episema: true }), n('c1', 1)],
-  liquescence: 'diminutive',
-};
-const augmentative: PodatusNeume = {
-  id: 'a',
-  kind: 'podatus',
-  notes: [n('a0', 0), n('a1', 2)],
-  liquescence: 'augmentative-descending',
-};
+const epiphonus = fixtureNeume(
+  'podatus',
+  'e',
+  [n('e0', 1, { mora: 1 }), n('e1', 2)],
+  'diminutive',
+);
+const cephalicus = fixtureNeume(
+  'clivis',
+  'c',
+  [n('c0', 3, { episema: true }), n('c1', 1)],
+  'diminutive',
+);
+const augmentative = fixtureNeume(
+  'podatus',
+  'a',
+  [n('a0', 0), n('a1', 2)],
+  'augmentative-descending',
+);
 const liquescent = deepFreeze(
   documentOf([epiphonus, cephalicus, augmentative]),
 );
@@ -94,20 +93,16 @@ const signs: ChantAccidental[] = [
 const signed = deepFreeze(
   documentOf(
     [
-      { id: 'f', kind: 'punctum', notes: [n('f0', 1)] },
-      { id: 'b', kind: 'podatus', notes: [n('b0', 3), n('b1', 5)] },
-      {
-        id: 't',
-        kind: 'torculus',
-        notes: [n('t0', 2), n('t1', 3), n('t2', 1)],
-      },
+      fixtureNeume('punctum', 'f', [n('f0', 1)]),
+      fixtureNeume('podatus', 'b', [n('b0', 3), n('b1', 5)]),
+      fixtureNeume('torculus', 't', [n('t0', 2), n('t1', 3), n('t2', 1)]),
     ],
     { accidentals: signs },
   ),
 );
 
 const base = deepFreeze(
-  documentOf([{ id: 'p', kind: 'punctum', notes: [n('p0', 4)] }]),
+  documentOf([fixtureNeume('punctum', 'p', [n('p0', 4)])]),
 );
 const end: ScoreInsertionBoundary = {
   beforeNeumeId: null,
@@ -358,6 +353,8 @@ const cases: NamedCase[] = [
       ),
     expected: 'unchanged',
   },
+  // Class M (CN-3c): this row and the next state a kind for `insertNeume`,
+  // which takes a kind-less group from CN-3d. Retained unchanged.
   {
     name: 'insertion: a Clivis over ascending notes rejects',
     document: base,
@@ -388,11 +385,7 @@ const cases: NamedCase[] = [
     name: 'insertion: a Clivis over descending notes is accepted (control)',
     document: base,
     run: (d) =>
-      insertNeume(
-        d,
-        { id: 'x', kind: 'clivis', notes: [n('x0', 3), n('x1', 1)] },
-        1,
-      ),
+      insertNeume(d, fixtureNeume('clivis', 'x', [n('x0', 3), n('x1', 1)]), 1),
     expected: (r) =>
       expect(neumeOf(r, 'x')).toEqual({
         id: 'x',

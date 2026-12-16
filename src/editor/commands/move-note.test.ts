@@ -7,6 +7,7 @@ import {
   type PunctumNeume,
   type ScandicusNeume,
   type TorculusNeume,
+  type Neume,
 } from '../domain/chant-document';
 import { layoutChant } from '../layout/layout-chant';
 import {
@@ -14,10 +15,10 @@ import {
   createDocumentHistory,
 } from '../state/document-history';
 import { classifyContour } from '../domain/classify-contour';
-import { legacyMapNeumeNotes } from '../domain/legacy-map-neume-notes-test-support';
 import { isValidNeume } from '../domain/neume';
 import { moveNoteVertically, type StaffPositionDelta } from './move-note';
 import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const punctum: PunctumNeume = {
   id: 'neume-punctum',
@@ -59,6 +60,13 @@ const torculus: TorculusNeume = {
   ],
 };
 
+/**
+ * The figures above are bases for spread variants (figures). A valid one
+ * enters a document checked (class G, CN-3c), over the same note objects.
+ */
+const stored = (figure: Neume) =>
+  fixtureNeume(figure.kind, figure.id, figure.notes);
+
 function createDocument(): ChantDocument {
   return {
     accidentals: [],
@@ -75,7 +83,7 @@ function createDocument(): ChantDocument {
         boundaryBefore: 'word',
       },
     ],
-    neumes: [punctum, podatus, clivis, scandicus, torculus],
+    neumes: [punctum, podatus, clivis, scandicus, torculus].map(stored),
   };
 }
 
@@ -155,6 +163,7 @@ describe('moveNoteVertically', () => {
   ])(
     'rejects an equal-pitch Clivis move without history for $noteId',
     ({ noteId, delta }) => {
+      // Class M (CN-3c): a unison stored as Clivis (a valid Bistropha).
       const document: ChantDocument = {
         ...createDocument(),
         neumes: [
@@ -184,6 +193,7 @@ describe('moveNoteVertically', () => {
   ])(
     'rejects movement of an already reversed Clivis for $noteId',
     ({ noteId, delta }) => {
+      // Class M (CN-3c): an ascent stored as Clivis (a valid Podatus).
       const document: ChantDocument = {
         ...createDocument(),
         neumes: [
@@ -206,13 +216,13 @@ describe('moveNoteVertically', () => {
     const nearPodatus: ChantDocument = {
       ...document,
       neumes: [
-        {
+        stored({
           ...podatus,
           notes: [
             podatus.notes[0],
             { ...podatus.notes[1], staffPosition: staffPosition(3) },
           ],
-        },
+        }),
       ],
     };
 
@@ -223,6 +233,7 @@ describe('moveNoteVertically', () => {
       nearPodatus,
     );
 
+    // Class M (CN-3c): a descent stored as Podatus (a valid Clivis).
     const reversedLowerMove: ChantDocument = {
       ...document,
       neumes: [
@@ -251,7 +262,7 @@ describe('moveNoteVertically', () => {
     const document: ChantDocument = {
       ...createDocument(),
       neumes: [
-        {
+        stored({
           ...podatus,
           notes: [
             podatus.notes[0],
@@ -260,7 +271,7 @@ describe('moveNoteVertically', () => {
               staffPosition: staffPosition(3),
             },
           ],
-        },
+        }),
       ],
     };
     const history = createDocumentHistory(document);
@@ -319,14 +330,14 @@ describe('moveNoteVertically', () => {
     const document: ChantDocument = {
       ...createDocument(),
       neumes: [
-        {
+        stored({
           ...scandicus,
           notes: [
             scandicus.notes[0],
             { ...scandicus.notes[1], staffPosition: staffPosition(3) },
             { ...scandicus.notes[2], staffPosition: staffPosition(5) },
           ],
-        },
+        }),
       ],
     };
     const moved = moveNoteVertically(document, 'note-scandicus-2', 1);
@@ -363,7 +374,7 @@ describe('moveNoteVertically', () => {
       const document: ChantDocument = {
         ...createDocument(),
         neumes: [
-          {
+          stored({
             ...scandicus,
             notes: [
               {
@@ -379,7 +390,7 @@ describe('moveNoteVertically', () => {
                 staffPosition: staffPosition(positions[2]),
               },
             ],
-          },
+          }),
         ],
       };
       const history = createDocumentHistory(document);
@@ -476,7 +487,7 @@ describe('moveNoteVertically', () => {
       };
       const document: ChantDocument = {
         ...createDocument(),
-        neumes: [tightTorculus],
+        neumes: [stored(tightTorculus)],
       };
       const history = createDocumentHistory(document);
 
@@ -521,6 +532,8 @@ describe('malformed stored figures (CN-3a.2, accepted differences outside the va
   ])(
     'rejects, no longer repairs, a move of $name',
     ({ kind, positions, contour, noteIndex, delta, repaired }) => {
+      // Class M (CN-3c): a stored kind its notes do not form. Retained while
+      // the document stores figures.
       const neume = uncheckedNeume(
         'malformed',
         kind,
@@ -531,14 +544,19 @@ describe('malformed stored figures (CN-3a.2, accepted differences outside the va
       );
       expect(isValidNeume(neume)).toBe(false);
       expect(classifyContour(neume.notes)).toBe(contour);
-      // The pre-CN-3a.2 path accepted the move as a repaired figure.
-      const old = legacyMapNeumeNotes(neume, (note, index) =>
-        index === noteIndex
-          ? {
-              ...note,
-              staffPosition: staffPosition(note.staffPosition + delta),
-            }
-          : note,
+      // The pre-CN-3a.2 path (`mapNeumeNotes`) kept the stored kind over
+      // the moved notes, and so accepted the move as a repaired figure.
+      const old = uncheckedNeume(
+        'malformed',
+        kind,
+        neume.notes.map((note, index) =>
+          index === noteIndex
+            ? {
+                ...note,
+                staffPosition: staffPosition(note.staffPosition + delta),
+              }
+            : note,
+        ),
       );
       expect(old && isValidNeume(old)).toBe(true);
       expect(old?.notes.map((note) => note.staffPosition)).toEqual(repaired);

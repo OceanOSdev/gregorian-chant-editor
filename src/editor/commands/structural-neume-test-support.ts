@@ -17,6 +17,7 @@ import {
 } from '../domain/chant-document';
 import { moraChoices, moraIndexes } from '../domain/mora';
 import { isValidNeume } from '../domain/neume';
+import { fixtureNeume } from '../domain/neume-test-support';
 import { allowedNoteForms } from '../domain/note-forms';
 import {
   decodeDocument,
@@ -151,7 +152,11 @@ export function supportedSequences(
   );
 }
 
-/** A valid unmarked neume over these positions, built through the oracle. */
+/**
+ * A valid unmarked neume over these positions, built through the oracle: the
+ * figure itself, for figure-level and wire uses (classes F and W). A document
+ * or command input uses `fixtureAt`.
+ */
 export function neumeAt(
   id: string,
   positions: readonly number[],
@@ -161,6 +166,21 @@ export function neumeAt(
   const kind = oracleKind(notes);
   if (!kind) throw new Error(`No kind for ${positions.join(' ')}`);
   return uncheckedNeume(id, kind, notes);
+}
+
+/**
+ * `neumeAt` as a checked document or command input (class G, CN-3c): the
+ * oracle names the figure, and `fixtureNeume` checks the notes against it.
+ */
+export function fixtureAt(
+  id: string,
+  positions: readonly number[],
+  notePrefix = `${id}-`,
+) {
+  const notes = notesAt(positions, notePrefix);
+  const kind = oracleKind(notes);
+  if (!kind) throw new Error(`No kind for ${positions.join(' ')}`);
+  return fixtureNeume(kind, id, notes);
 }
 
 /**

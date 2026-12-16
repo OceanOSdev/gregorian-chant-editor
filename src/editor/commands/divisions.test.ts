@@ -22,7 +22,9 @@ import {
   undoDocumentEdit,
   redoDocumentEdit,
 } from '../state/document-history';
+import { fixtureNeume } from '../domain/neume-test-support';
 
+/** The candidate figure given to the typed `insertPunctum` (class F). */
 const note = (id: string): PunctumNeume => ({
   id,
   kind: 'punctum',
@@ -43,7 +45,11 @@ function fixture(): ChantDocument {
     title: '',
     clef: { type: 'c', staffLine: 4 },
     lyricLanguage: 'la',
-    neumes: [note('A'), note('B')],
+    neumes: ['A', 'B'].map((id) =>
+      fixtureNeume('punctum', id, [
+        { id: `${id}-note`, staffPosition: staffPosition(0) },
+      ]),
+    ),
     clefChanges: [],
     divisions: [division('D', 'B')],
     syllables: [
@@ -153,14 +159,10 @@ describe('explicit ordered score boundaries', () => {
 
   it('preserves divisions through pitch movement and normalization with stable neume ID', () => {
     const d = fixture();
-    d.neumes[1] = {
-      id: 'B',
-      kind: 'podatus',
-      notes: [
-        { id: 'lower', staffPosition: staffPosition(0) },
-        { id: 'upper', staffPosition: staffPosition(2) },
-      ],
-    };
+    d.neumes[1] = fixtureNeume('podatus', 'B', [
+      { id: 'lower', staffPosition: staffPosition(0) },
+      { id: 'upper', staffPosition: staffPosition(2) },
+    ]);
     const normalized = deleteNote(d, 'upper');
     expect(normalized.divisions).toBe(d.divisions);
     expect(normalized.syllables).toBe(d.syllables);

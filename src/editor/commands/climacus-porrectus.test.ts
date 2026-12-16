@@ -26,6 +26,7 @@ import { moveNeumeVertically } from './move-neume';
 import { deleteNote } from './delete-note';
 import { deleteNeume } from './delete-neume';
 import { resolveToolbarNeumeInsertion } from './resolve-toolbar-neume-insertion';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function documentWith(neumes: Neume[] = []): ChantDocument {
   return {
@@ -74,6 +75,10 @@ const cases = [
 ] as const;
 
 for (const { kind, pitches, tight, invalid } of cases) {
+  /**
+   * The candidate figure for the typed wrappers (class F); a document holds
+   * it through `fixtureNeume` over the same notes (class G).
+   */
   function candidate(
     positions: readonly [number, number, number] = pitches,
   ): ClimacusNeume | PorrectusNeume {
@@ -97,11 +102,11 @@ for (const { kind, pitches, tight, invalid } of cases) {
       ? insertClimacus(document, neume, index)
       : insertPorrectus(document, neume, index);
   }
-  const unrelated: Neume = {
-    id: 'other',
-    kind: 'punctum',
-    notes: [{ id: 'other-note', staffPosition: staffPosition(2) }],
-  };
+  const unrelated = fixtureNeume('punctum', 'other', [
+    { id: 'other-note', staffPosition: staffPosition(2) },
+  ]);
+  const stored = (neume: ClimacusNeume | PorrectusNeume) =>
+    fixtureNeume(kind, neume.id, neume.notes);
   describe(`${kind} commands`, () => {
     it.each([0, 1])(
       'inserts at boundary %s with supplied identity and shared unrelated data',
@@ -116,11 +121,9 @@ for (const { kind, pitches, tight, invalid } of cases) {
       },
     );
     it('inserts at a middle boundary without changing either neighbor', () => {
-      const tail: Neume = {
-        ...unrelated,
-        id: 'tail',
-        notes: [{ ...unrelated.notes[0], id: 'tail-note' }],
-      };
+      const tail = fixtureNeume('punctum', 'tail', [
+        { ...unrelated.notes[0], id: 'tail-note' },
+      ]);
       const document = documentWith([unrelated, tail]);
       const neume = candidate();
       const inserted = insert(document, neume, 1);
@@ -164,7 +167,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
       'moves constituent %s while preserving kind, IDs, and unrelated references',
       (index) => {
         const neume = candidate();
-        const document = documentWith([neume, unrelated]);
+        const document = documentWith([stored(neume), unrelated]);
         const note = neume.notes[index];
         for (const delta of [-1, 1] as const) {
           const result = moveNoteVertically(document, note.id, delta);
@@ -185,7 +188,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
       },
     );
     it('rejects each move that flattens a required interval', () => {
-      const document = documentWith([candidate(tight)]);
+      const document = documentWith([stored(candidate(tight))]);
       const invalidMoves =
         kind === 'climacus'
           ? ([
@@ -211,7 +214,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
     });
     it('moves whole neumes without changing intervals or identity', () => {
       const neume = candidate();
-      const document = documentWith([neume, unrelated]);
+      const document = documentWith([stored(neume), unrelated]);
       const moved = moveNeumeVertically(document, kind, -4);
       expect(moved.neumes[0]?.notes.map((n) => n.staffPosition)).toEqual(
         pitches.map((p) => p - 4),
@@ -232,7 +235,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
     ] as const)('undoes and redoes %s atomically', (action) => {
       const neume = candidate();
       const document = documentWith(
-        action === 'insert' ? [unrelated] : [neume, unrelated],
+        action === 'insert' ? [unrelated] : [stored(neume), unrelated],
       );
       const history = createDocumentHistory(document);
       const edited = applyDocumentEdit(history, (current) => {
@@ -279,7 +282,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
       'normalizes deletion of %s and reconciles surviving identity',
       (id) => {
         const neume = candidate();
-        const document = documentWith([neume, unrelated]);
+        const document = documentWith([stored(neume), unrelated]);
         const deleted = deleteNote(document, id);
         const normalized = deleted.neumes[0];
         expect(normalized && isValidNeume(normalized)).toBe(true);
@@ -308,7 +311,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
     );
     it('resolves toolbar boundaries after any constituent and supplies the empty fallback', () => {
       const neume = candidate();
-      const document = documentWith([neume, unrelated]);
+      const document = documentWith([stored(neume), unrelated]);
       for (const note of neume.notes)
         expect(
           resolveToolbarNeumeInsertion(
@@ -332,16 +335,13 @@ for (const { kind, pitches, tight, invalid } of cases) {
 }
 
 it('rejects equal-outer-pitch Porrectus middle deletion without changing document, history, or selection', () => {
-  const neume: PorrectusNeume = {
-    id: 'porrectus',
-    kind: 'porrectus',
-    notes: [
+  const document = documentWith([
+    fixtureNeume('porrectus', 'porrectus', [
       { id: 'first', staffPosition: staffPosition(3) },
       { id: 'second', staffPosition: staffPosition(0) },
       { id: 'third', staffPosition: staffPosition(3) },
-    ],
-  };
-  const document = documentWith([neume]);
+    ]),
+  ]);
   const history = createDocumentHistory(document);
   expect(deleteNote(document, 'second')).toBe(document);
   expect(

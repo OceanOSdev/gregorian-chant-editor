@@ -4,6 +4,7 @@ import {
   type ChantDocument,
   type ChantNote,
   type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import { findSyllableForNeume } from '../domain/lyrics';
 import { splitNeume, splitNeumeResult } from './split-neume';
@@ -12,24 +13,29 @@ import {
   documentOf,
   expectedGroup,
   markedVariants,
-  neumeAt,
   oracleKind,
   pitchWindow,
   signatureOf,
   signatureRealizations,
   supportedSequences,
-  uncheckedNeume,
+  fixtureAt,
 } from './structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const n = (
   id: string,
   position: number,
   marks: Partial<Omit<ChantNote, 'id' | 'staffPosition'>> = {},
 ): ChantNote => ({ id, staffPosition: staffPosition(position), ...marks });
-const group = (id: string, notes: ChantNote[], liquescence?: string) => {
+/** A checked document input (class G) whose figure the oracle names. */
+const group = (
+  id: string,
+  notes: ChantNote[],
+  liquescence?: NoteGroup['liquescence'],
+) => {
   const kind = oracleKind(notes);
   if (!kind) throw new Error(`invalid test group ${id}`);
-  return uncheckedNeume(id, kind, notes, liquescence);
+  return fixtureNeume(kind, id, notes, liquescence);
 };
 const kinds = (document: ChantDocument) => document.neumes.map((x) => x.kind);
 
@@ -371,7 +377,7 @@ describe('splitNeume: bounded inventories', () => {
     const rejections = new Set<string>();
     let cases = 0;
     for (const positions of supportedSequences(pitchWindow, [2, 3, 4, 5])) {
-      const source = neumeAt('g', positions);
+      const source = fixtureAt('g', positions);
       for (let boundary = 1; boundary < positions.length; boundary++) {
         cases++;
         const outcome = check(source, boundary, failures);
@@ -408,7 +414,7 @@ describe('splitNeume: bounded inventories', () => {
         sources++;
         const kind = oracleKind(notes);
         if (!kind) throw new Error('marked source must be valid');
-        const source = uncheckedNeume('g', kind, notes);
+        const source = fixtureNeume(kind, 'g', notes);
         for (let boundary = 1; boundary < notes.length; boundary++) {
           cases++;
           const outcome = check(source, boundary, failures);

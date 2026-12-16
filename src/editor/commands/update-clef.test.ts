@@ -3,7 +3,6 @@ import {
   staffPosition,
   type ChantDocument,
   type Clef,
-  type Neume,
 } from '../domain/chant-document';
 import { exampleDocument } from '../domain/example-document';
 import { isValidNeume } from '../domain/neume';
@@ -14,35 +13,24 @@ import {
   redoDocumentEdit,
   undoDocumentEdit,
 } from '../state/document-history';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const note = (id: string, pitch: number) => ({
   id,
   staffPosition: staffPosition(pitch),
 });
-const neumes: Neume[] = [
-  { id: 'p', kind: 'punctum', notes: [note('p1', -8)] },
-  { id: 'u', kind: 'podatus', notes: [note('u1', 2), note('u2', 3)] },
-  { id: 'd', kind: 'clivis', notes: [note('d1', 8), note('d2', 1)] },
-  {
-    id: 's',
-    kind: 'scandicus',
-    notes: [note('s1', 0), note('s2', 1), note('s3', 3)],
-  },
-  {
-    id: 't',
-    kind: 'torculus',
-    notes: [note('t1', 2), note('t2', 4), note('t3', 3)],
-  },
-  {
-    id: 'c',
-    kind: 'climacus',
-    notes: [note('c1', 8), note('c2', 5), note('c3', 2)],
-  },
-  {
-    id: 'r',
-    kind: 'porrectus',
-    notes: [note('r1', 4), note('r2', 1), note('r3', 10)],
-  },
+const neumes = [
+  fixtureNeume('punctum', 'p', [note('p1', -8)]),
+  fixtureNeume('podatus', 'u', [note('u1', 2), note('u2', 3)]),
+  fixtureNeume('clivis', 'd', [note('d1', 8), note('d2', 1)]),
+  fixtureNeume('scandicus', 's', [note('s1', 0), note('s2', 1), note('s3', 3)]),
+  fixtureNeume('torculus', 't', [note('t1', 2), note('t2', 4), note('t3', 3)]),
+  fixtureNeume('climacus', 'c', [note('c1', 8), note('c2', 5), note('c3', 2)]),
+  fixtureNeume('porrectus', 'r', [
+    note('r1', 4),
+    note('r2', 1),
+    note('r3', 10),
+  ]),
 ];
 const document: ChantDocument = {
   ...exampleDocument,
@@ -120,16 +108,14 @@ describe('initial clef melody preservation', () => {
         ...document,
         neumes: [
           ...neumes,
-          {
-            id: 'bad',
-            kind: 'punctum',
-            notes: [
-              {
-                id: 'bad-note',
-                staffPosition: pitch as ReturnType<typeof staffPosition>,
-              },
-            ],
-          },
+          // A valid figure (`isValidNeume` does not check pitch safety)
+          // in a document that `validateDocument` rejects (class G).
+          fixtureNeume('punctum', 'bad', [
+            {
+              id: 'bad-note',
+              staffPosition: pitch as ReturnType<typeof staffPosition>,
+            },
+          ]),
         ],
       };
       expect(updateClef(invalid, { type: 'c', staffLine: 4 })).toBe(invalid);
@@ -141,6 +127,8 @@ describe('initial clef melody preservation', () => {
     expect(updateClef(invalid, { type: 'c', staffLine: 4 })).toBe(invalid);
   });
   it('rejects malformed neume contours and cardinality atomically', () => {
+    // Class M (CN-3c): only the stored kind is wrong; the notes are a valid
+    // Podatus. Retained while the document stores figures.
     const wrongContour: ChantDocument = {
       ...document,
       neumes: [
@@ -151,6 +139,7 @@ describe('initial clef melody preservation', () => {
     expect(updateClef(wrongContour, { type: 'f', staffLine: 3 })).toBe(
       wrongContour,
     );
+    // Class M (CN-3c): a stored kind over a note list with no figure.
     const missing = {
       ...document,
       neumes: [{ id: 'empty', kind: 'punctum', notes: [] }],

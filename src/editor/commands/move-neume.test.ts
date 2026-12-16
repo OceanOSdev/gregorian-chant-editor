@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type ClivisNeume,
-  type PodatusNeume,
-  type PunctumNeume,
-  type ScandicusNeume,
-  type TorculusNeume,
+  type Neume,
 } from '../domain/chant-document';
 import {
   applyDocumentEdit,
@@ -16,46 +12,29 @@ import {
 } from '../state/document-history';
 import { deepFreeze } from './structural-neume-test-support';
 import { moveNeumeVertically, transposeNeume } from './move-neume';
+import { fixtureNeume } from '../domain/neume-test-support';
 
-const punctum: PunctumNeume = {
-  id: 'neume-punctum',
-  kind: 'punctum',
-  notes: [{ id: 'note-punctum', staffPosition: staffPosition(3) }],
-};
-const podatus: PodatusNeume = {
-  id: 'neume-podatus',
-  kind: 'podatus',
-  notes: [
-    { id: 'note-podatus-1', staffPosition: staffPosition(2) },
-    { id: 'note-podatus-2', staffPosition: staffPosition(5) },
-  ],
-};
-const clivis: ClivisNeume = {
-  id: 'neume-clivis',
-  kind: 'clivis',
-  notes: [
-    { id: 'note-clivis-1', staffPosition: staffPosition(6) },
-    { id: 'note-clivis-2', staffPosition: staffPosition(4) },
-  ],
-};
-const scandicus: ScandicusNeume = {
-  id: 'neume-scandicus',
-  kind: 'scandicus',
-  notes: [
-    { id: 'note-scandicus-1', staffPosition: staffPosition(1) },
-    { id: 'note-scandicus-2', staffPosition: staffPosition(3) },
-    { id: 'note-scandicus-3', staffPosition: staffPosition(6) },
-  ],
-};
-const torculus: TorculusNeume = {
-  id: 'neume-torculus',
-  kind: 'torculus',
-  notes: [
-    { id: 'note-torculus-1', staffPosition: staffPosition(2) },
-    { id: 'note-torculus-2', staffPosition: staffPosition(5) },
-    { id: 'note-torculus-3', staffPosition: staffPosition(3) },
-  ],
-};
+const punctum = fixtureNeume('punctum', 'neume-punctum', [
+  { id: 'note-punctum', staffPosition: staffPosition(3) },
+]);
+const podatus = fixtureNeume('podatus', 'neume-podatus', [
+  { id: 'note-podatus-1', staffPosition: staffPosition(2) },
+  { id: 'note-podatus-2', staffPosition: staffPosition(5) },
+]);
+const clivis = fixtureNeume('clivis', 'neume-clivis', [
+  { id: 'note-clivis-1', staffPosition: staffPosition(6) },
+  { id: 'note-clivis-2', staffPosition: staffPosition(4) },
+]);
+const scandicus = fixtureNeume('scandicus', 'neume-scandicus', [
+  { id: 'note-scandicus-1', staffPosition: staffPosition(1) },
+  { id: 'note-scandicus-2', staffPosition: staffPosition(3) },
+  { id: 'note-scandicus-3', staffPosition: staffPosition(6) },
+]);
+const torculus = fixtureNeume('torculus', 'neume-torculus', [
+  { id: 'note-torculus-1', staffPosition: staffPosition(2) },
+  { id: 'note-torculus-2', staffPosition: staffPosition(5) },
+  { id: 'note-torculus-3', staffPosition: staffPosition(3) },
+]);
 
 function createDocument(): ChantDocument {
   return {
@@ -107,15 +86,9 @@ describe('moveNeumeVertically', () => {
     const document: ChantDocument = {
       ...createDocument(),
       neumes: [
-        {
-          ...punctum,
-          notes: [
-            {
-              ...punctum.notes[0],
-              staffPosition: staffPosition(6),
-            },
-          ],
-        },
+        fixtureNeume('punctum', punctum.id, [
+          { ...punctum.notes[0], staffPosition: staffPosition(6) },
+        ]),
       ],
     };
 
@@ -320,6 +293,8 @@ describe('moveNeumeVertically', () => {
       ] as const,
     },
   ])('does not translate or repair an invalid $kind', ({ kind, notes }) => {
+    // Class M (CN-3c): each pair is a valid figure of the other kind; only
+    // the stored kind is wrong. Retained while the document stores figures.
     const document: ChantDocument = {
       ...createDocument(),
       neumes: [
@@ -388,16 +363,18 @@ describe('moveNeumeVertically', () => {
 });
 
 describe('transposeNeume (CN-3a.2: explicit figure, no fallback)', () => {
-  const epiphonus: PodatusNeume = deepFreeze({
-    id: 'e',
-    kind: 'podatus',
-    notes: [
-      { id: 'e0', staffPosition: staffPosition(1), mora: 1 },
-      { id: 'e1', staffPosition: staffPosition(2) },
-    ],
-    liquescence: 'diminutive',
-  });
-  const documentOf = (neume: PodatusNeume): ChantDocument => ({
+  const epiphonus = deepFreeze(
+    fixtureNeume(
+      'podatus',
+      'e',
+      [
+        { id: 'e0', staffPosition: staffPosition(1), mora: 1 },
+        { id: 'e1', staffPosition: staffPosition(2) },
+      ],
+      'diminutive',
+    ),
+  );
+  const documentOf = (neume: Neume): ChantDocument => ({
     ...createDocument(),
     neumes: [neume],
     syllables: [],
@@ -419,14 +396,12 @@ describe('transposeNeume (CN-3a.2: explicit figure, no fallback)', () => {
   it('returns null, never the untransposed neume, when an inexact sum loses the figure', () => {
     // 2^54 + 0 and 2^54 + 1 are the same double: the Podatus would become a
     // unison, which the old fallback could have hidden.
-    const low: PodatusNeume = deepFreeze({
-      id: 'p',
-      kind: 'podatus',
-      notes: [
+    const low = deepFreeze(
+      fixtureNeume('podatus', 'p', [
         { id: 'p0', staffPosition: staffPosition(0) },
         { id: 'p1', staffPosition: staffPosition(1) },
-      ],
-    });
+      ]),
+    );
     expect(transposeNeume(low, 2 ** 54)).toBeNull();
     const before = documentOf(low);
     expect(moveNeumeVertically(before, 'p', 2 ** 54)).toBe(before);

@@ -4,6 +4,7 @@ import {
   type ChantDocument,
   type ChantNote,
   type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import { mergeNeumes, mergeNeumesResult } from './merge-neumes';
 import { splitNeume } from './split-neume';
@@ -14,28 +15,29 @@ import {
   expectedGroup,
   markedVariants,
   mergeWindow,
-  neumeAt,
   oracleKind,
   sign,
   signatureOf,
   signatureRealizations,
   supportedSequences,
-  uncheckedNeume,
+  fixtureAt,
 } from './structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const n = (
   id: string,
   position: number,
   marks: Partial<Omit<ChantNote, 'id' | 'staffPosition'>> = {},
 ): ChantNote => ({ id, staffPosition: staffPosition(position), ...marks });
+/** A checked document input (class G) whose figure the oracle names. */
 const group = (
   id: string,
   notes: readonly ChantNote[],
-  liquescence?: string,
+  liquescence?: NoteGroup['liquescence'],
 ) => {
   const kind = oracleKind(notes);
   if (!kind) throw new Error(`invalid test group ${id}`);
-  return uncheckedNeume(id, kind, notes, liquescence);
+  return fixtureNeume(kind, id, notes, liquescence);
 };
 const kinds = (document: ChantDocument) => document.neumes.map((x) => x.kind);
 
@@ -363,8 +365,8 @@ describe('mergeNeumes: bounded inventories', () => {
         if (length > 6) continue;
         cases++;
         const outcome = check(
-          neumeAt('l', leftPositions),
-          neumeAt('r', rightPositions),
+          fixtureAt('l', leftPositions),
+          fixtureAt('r', rightPositions),
           failures,
         );
         outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
@@ -408,14 +410,14 @@ describe('mergeNeumes: bounded inventories', () => {
           if (notes.length + other.length > 6) continue;
           for (const shift of [-3, 0, 3])
             for (const side of ['left', 'right'] as const) {
-              const partner = neumeAt(
+              const partner = fixtureAt(
                 side === 'left' ? 'r' : 'l',
                 other.map((p) => p + shift),
                 'u-',
               );
-              const markedNeume = uncheckedNeume(
-                side === 'left' ? 'l' : 'r',
+              const markedNeume = fixtureNeume(
                 kind,
+                side === 'left' ? 'l' : 'r',
                 notes,
               );
               const [left, right] =

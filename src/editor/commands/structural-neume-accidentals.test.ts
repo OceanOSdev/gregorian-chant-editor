@@ -25,6 +25,7 @@ import {
   sign,
   uncheckedNeume,
 } from './structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 // T3 (CN-2 plan, section 10). C clef on line 3: G = 1, A = 2, B = 3, C = 4.
 const [G, B] = [1, 3];
@@ -58,12 +59,12 @@ function t3Inputs(): T3Input[] {
           const owner = notes.find((note) => note.staffPosition === B);
           for (const targetSign of owner ? signKinds : [null])
             for (const placed of targetSign ? [false, true] : [false]) {
-              const neumes: Neume[] = [
+              const neumes = [
                 ...(context
-                  ? [uncheckedNeume('c', 'punctum', notesAt([B], 'c'))]
+                  ? [fixtureNeume('punctum', 'c', notesAt([B], 'c'))]
                   : []),
-                uncheckedNeume('p', 'punctum', notesAt([prefix], 'p')),
-                uncheckedNeume('t', kind, notes),
+                fixtureNeume('punctum', 'p', notesAt([prefix], 'p')),
+                fixtureNeume(kind, 't', notes),
               ];
               const accidentals: ChantAccidental[] = [
                 ...(context ? [sign('sc', context, 'c0')] : []),
@@ -158,7 +159,10 @@ function expectedOutcome(
   return { rejection: null, document };
 }
 
-/** Regroups notes with oracle kinds; a notation rejection if any group fails. */
+/**
+ * Regroups notes with oracle kinds; a notation rejection if any group fails.
+ * The expected result's model, so its figures stay unchecked (class F).
+ */
 function regroup(
   groups: readonly (readonly [string, readonly ChantNote[]])[],
 ): Neume[] | NotationRejection {

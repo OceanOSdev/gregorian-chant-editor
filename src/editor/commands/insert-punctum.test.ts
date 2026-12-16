@@ -11,7 +11,9 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertPunctum } from './insert-punctum';
+import { fixtureNeume } from '../domain/neume-test-support';
 
+/** The candidate figure given to the typed wrapper (class F). */
 function createPunctum(id: string, noteId = `${id}-note`): PunctumNeume {
   return {
     id,
@@ -37,8 +39,12 @@ function createDocument(): ChantDocument {
       },
     ],
     neumes: [
-      createPunctum('neume-1', 'note-1'),
-      createPunctum('neume-2', 'note-2'),
+      fixtureNeume('punctum', 'neume-1', [
+        { id: 'note-1', staffPosition: staffPosition(3) },
+      ]),
+      fixtureNeume('punctum', 'neume-2', [
+        { id: 'note-2', staffPosition: staffPosition(3) },
+      ]),
     ],
   };
 }

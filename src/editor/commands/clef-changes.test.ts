@@ -31,6 +31,7 @@ import { deleteNote } from './delete-note';
 import { updateClef } from './update-clef';
 
 import { punctum, fixture, change } from '../clef-change.test-cases';
+import { fixtureNeume } from '../domain/neume-test-support';
 const ids = (d: ChantDocument) => deriveScoreOrder(d)?.map((i) => i.entity.id);
 const slot = (d: ChantDocument, index: number) =>
   scoreBoundaryAt(deriveScoreOrder(d) ?? [], index);
@@ -135,14 +136,10 @@ describe('mixed semantic clef boundaries', () => {
       clefChanges: [change('C1')],
       neumes: [
         punctum('A'),
-        {
-          id: 'B',
-          kind: 'podatus',
-          notes: [
-            { id: 'b1', staffPosition: staffPosition(1) },
-            { id: 'b2', staffPosition: staffPosition(3) },
-          ],
-        },
+        fixtureNeume('podatus', 'B', [
+          { id: 'b1', staffPosition: staffPosition(1) },
+          { id: 'b2', staffPosition: staffPosition(3) },
+        ]),
         punctum('E'),
       ],
     };

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type PunctumNeume,
   type TorculusNeume,
 } from '../domain/chant-document';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
@@ -14,13 +13,12 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertTorculus } from './insert-torculus';
+import { fixtureNeume } from '../domain/neume-test-support';
 
-function punctum(id: string): PunctumNeume {
-  return {
-    id: `neume-${id}`,
-    kind: 'punctum',
-    notes: [{ id: `note-${id}`, staffPosition: staffPosition(2) }],
-  };
+function punctum(id: string) {
+  return fixtureNeume('punctum', `neume-${id}`, [
+    { id: `note-${id}`, staffPosition: staffPosition(2) },
+  ]);
 }
 
 function createDocument(): ChantDocument {

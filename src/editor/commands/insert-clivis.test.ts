@@ -4,7 +4,6 @@ import {
   type ChantNote,
   type ChantDocument,
   type ClivisNeume,
-  type PunctumNeume,
 } from '../domain/chant-document';
 import {
   applyDocumentEdit,
@@ -13,13 +12,12 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertClivis } from './insert-clivis';
+import { fixtureNeume } from '../domain/neume-test-support';
 
-function punctum(id: string): PunctumNeume {
-  return {
-    id: `neume-${id}`,
-    kind: 'punctum',
-    notes: [{ id, staffPosition: staffPosition(3) }],
-  };
+function punctum(id: string) {
+  return fixtureNeume('punctum', `neume-${id}`, [
+    { id, staffPosition: staffPosition(3) },
+  ]);
 }
 
 function clivis(

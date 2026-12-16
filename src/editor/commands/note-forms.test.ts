@@ -20,6 +20,7 @@ import {
   createEditorSession,
   reduceEditorSession,
 } from '../state/editor-session';
+import { fixtureNeume } from '../domain/neume-test-support';
 import { layoutChant } from '../layout/layout-chant';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { entryAppearance } from '../state/editor-tool';
@@ -29,6 +30,7 @@ const n = (id: string, pitch: number): ChantNote => ({
   id,
   staffPosition: staffPosition(pitch),
 });
+/** One figure per kind, carrying its intended kind (class F). */
 const examples: Neume[] = [
   { id: 'p', kind: 'punctum', notes: [n('p0', 2)] },
   { id: 'pes', kind: 'podatus', notes: [n('pes0', 1), n('pes1', 3)] },
@@ -56,7 +58,9 @@ const examples: Neume[] = [
 ];
 const document = (): ChantDocument => ({
   ...blankDocument(),
-  neumes: structuredClone(examples),
+  neumes: structuredClone(examples).map((example) =>
+    fixtureNeume(example.kind, example.id, example.notes),
+  ),
   syllables: [
     { id: 's', text: 'la', startsAtNeumeId: 'sca', boundaryBefore: 'word' },
   ],

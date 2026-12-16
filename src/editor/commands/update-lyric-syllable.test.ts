@@ -8,6 +8,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { updateLyricSyllableText } from './update-lyric-syllable';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function createDocument(): ChantDocument {
   return {
@@ -32,21 +33,15 @@ function createDocument(): ChantDocument {
       },
     ],
     neumes: [
-      {
-        id: 'neume-1',
-        kind: 'punctum',
-        notes: [{ id: 'note-1', staffPosition: staffPosition(3) }],
-      },
-      {
-        id: 'neume-2',
-        kind: 'punctum',
-        notes: [{ id: 'note-2', staffPosition: staffPosition(4) }],
-      },
-      {
-        id: 'neume-3',
-        kind: 'punctum',
-        notes: [{ id: 'note-3', staffPosition: staffPosition(5) }],
-      },
+      fixtureNeume('punctum', 'neume-1', [
+        { id: 'note-1', staffPosition: staffPosition(3) },
+      ]),
+      fixtureNeume('punctum', 'neume-2', [
+        { id: 'note-2', staffPosition: staffPosition(4) },
+      ]),
+      fixtureNeume('punctum', 'neume-3', [
+        { id: 'note-3', staffPosition: staffPosition(5) },
+      ]),
     ],
   };
 }
