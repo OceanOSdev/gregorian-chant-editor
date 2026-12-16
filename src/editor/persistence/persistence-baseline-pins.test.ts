@@ -124,7 +124,7 @@ const layoutPins: Record<string, string> = {
 };
 
 describe('bundled examples: encoded round trip and layout (CN-3b baseline)', () => {
-  it('pins the ten bundled examples', async () => {
+  it('pins the eleven bundled examples', async () => {
     expect(exampleNames).toHaveLength(11);
     const encoded: Record<string, string> = {};
     const layouts: Record<string, string> = {};
@@ -182,7 +182,17 @@ const versionFixtures: [number, string, string][] = [
   ],
 ];
 
-/** version|fixture|neumes|SHA-256 of the decoded JSON|SHA-256 of its v10 encoding */
+/**
+ * version|fixture|neumes|SHA-256 of the decoded JSON|SHA-256 of its v10 encoding
+ *
+ * CN-3d requirement (CN-3c): the decoded JSON hashes are of the kind-bearing
+ * in-memory figures. After the representation switch they are compared
+ * through an explicit compatibility projection of each decoded group into
+ * this figure-shaped form (`{ id, kind, notes, liquescence? }`, the kind
+ * derived from the group), never by regenerating these values. The
+ * projection must not rely only on the production encoder under test. The
+ * encoded-byte hashes stay directly comparable.
+ */
 const versionPins = [
   '1|note-modifiers/baseline-v1|2|fd087dca56e8e8c79a1f0e48373dc9ca9cf9c4e1e0991bf807fa51783182a5da|d4e919e9d91f313fa6b4a1ed30b1ed3d029aee1ee5dffeaea704aced9bf4d4cc',
   '2|note-modifiers/conventional/editor-cases|14|eff5d7947e21d856ad758f36d8618d1a831ed529f45ab530cbf859e54bcf8de3|902dbf69989dd517b41dc9bc0fe789b6e431b67914aba1a527aa4c75cc9b0963',
@@ -210,7 +220,11 @@ describe('one accepted fixture per schema version (CN-3b baseline)', () => {
   });
 });
 
-/** The CN-3a.1 T1 sources and T2 variants, and the 87 liquescent figures. */
+/**
+ * The CN-3a.1 T1 sources and T2 variants, and the 87 liquescent figures:
+ * figures built with the figure-level tools (class F), each serialized as the
+ * kind-bearing wire neume of a v10 document (class W).
+ */
 function wireInventory(): Neume[] {
   const unmarked = supportedSequences(pitchWindow, [1, 2, 3, 4, 5]).map(
     (positions) => neumeAt('g', positions),
@@ -263,7 +277,7 @@ describe('bounded wire inventory (CN-3b baseline)', () => {
       const wire = JSON.stringify({
         format: 'gregorian-chant-editor',
         version: 10,
-        document: documentOf([neume]),
+        document: { ...documentOf([]), neumes: [neume] },
       });
       let text: string;
       try {

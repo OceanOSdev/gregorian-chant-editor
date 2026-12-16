@@ -15,12 +15,13 @@ import { updateNeumeLiquescence } from '../commands/update-neume-liquescence';
 import wip from '../../../docs/verification/liquescent-notation/fixtures/salve-regina-dominican-wip.chant.json?raw';
 import acceptance from '../../../docs/verification/liquescent-notation/fixtures/salve-regina-liquescent-acceptance.chant.json?raw';
 import { liquescentFigure } from '../domain/liquescence';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const p = staffPosition;
 const envelope = (document: unknown, version: number) =>
   JSON.stringify({ format: 'gregorian-chant-editor', version, document });
-const one = (neume: object): ChantDocument =>
-  ({ ...blankDocument(), neumes: [neume] }) as unknown as ChantDocument;
+/** A one-neume document body as wire data (class W), not an in-memory value. */
+const one = (neume: object) => ({ ...blankDocument(), neumes: [neume] });
 const appearances = [
   {
     id: 'e',
@@ -67,7 +68,7 @@ describe('native v10 liquescent appearance (ADR 0027)', () => {
   it.each(appearances)(
     'round trips $kind $liquescence exactly as v10',
     (neume) => {
-      const document = one(neume);
+      const document = decodeDocument(envelope(one(neume), 10));
       const text = encodeDocument(document);
       expect(JSON.parse(text).version).toBe(10);
       expect(JSON.parse(text).document.neumes[0].liquescence).toBe(
@@ -178,7 +179,9 @@ describe('native v10 liquescent appearance (ADR 0027)', () => {
   });
 
   it('hydrates v10 bytes without writing, and writes the current version only on commit', () => {
-    const bytes = encodeDocument(one(appearances[1]));
+    const bytes = encodeDocument(
+      decodeDocument(envelope(one(appearances[1]), 10)),
+    );
     const { storage, state } = adapter(bytes);
     const loaded = storage.load(blankDocument());
     expect(loaded.neumes[0]).toMatchObject({
@@ -222,25 +225,26 @@ describe("owner's Dominican Salve Regina WIP (GregoBase #4577)", () => {
       expect(result).not.toBe(document);
       return result;
     };
-    let next = add(loaded, {
-      id: 'ad-1',
-      kind: 'punctum',
-      notes: [{ id: 'ad-1a', staffPosition: p(0) }],
-    });
-    next = add(next, {
-      id: 'ad-2',
-      kind: 'podatus',
-      liquescence: 'diminutive',
-      notes: [
-        { id: 'ad-2a', staffPosition: p(2) },
-        { id: 'ad-2b', staffPosition: p(3) },
-      ],
-    });
-    next = add(next, {
-      id: 'te',
-      kind: 'punctum',
-      notes: [{ id: 'te-a', staffPosition: p(4) }],
-    });
+    let next = add(
+      loaded,
+      fixtureNeume('punctum', 'ad-1', [{ id: 'ad-1a', staffPosition: p(0) }]),
+    );
+    next = add(
+      next,
+      fixtureNeume(
+        'podatus',
+        'ad-2',
+        [
+          { id: 'ad-2a', staffPosition: p(2) },
+          { id: 'ad-2b', staffPosition: p(3) },
+        ],
+        'diminutive',
+      ),
+    );
+    next = add(
+      next,
+      fixtureNeume('punctum', 'te', [{ id: 'te-a', staffPosition: p(4) }]),
+    );
     next = {
       ...next,
       syllables: [
