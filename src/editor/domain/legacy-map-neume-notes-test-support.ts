@@ -9,6 +9,9 @@
  * path did, and the liquescence tests to build a pair over other pitches
  * with its appearance kept. The CN-3a.2 differential that compared it with
  * the seam is retired (its evidence is in the verification record).
+ *
+ * Transitional, not a permanent test dependency (owner decision O15): CN-3c
+ * reassesses its consumers and CN-3e retires it at the latest.
  */
 import {
   fourNotes,

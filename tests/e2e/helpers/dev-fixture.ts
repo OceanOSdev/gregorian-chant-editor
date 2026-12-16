@@ -18,7 +18,10 @@ export async function openDevFixture(page: Page): Promise<void> {
 }
 
 // Controlled fixture setup: mounting a document has no user-facing route.
-// Each mount is a fresh editor session (new history, cleared autosave).
+// Each mount is a fresh editor session (new history, cleared autosave). The
+// document is wire data (a missing `accidentals` means none): the page
+// validates it with the native reader and mounts the validated document, so
+// an invalid fixture fails the mount.
 export async function mountDocument(
   page: Page,
   document: unknown,

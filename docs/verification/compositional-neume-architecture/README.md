@@ -991,6 +991,10 @@ in the PR.
 
 ## CN-3a.4: reclassifying commands and helper removal
 
+Accepted and merged (PR #172, `dd07acb`, O15). The test-only
+`legacyMapNeumeNotes` is a transitional historical reference: CN-3c
+reassesses its consumers and CN-3e retires it at the latest.
+
 Branch `feat/cn-3a4-reclassifying-commands`, base
 `33cf55e7c9ce5141361301558cd7f6c2ba74e689` (the CN-3a.3 merge, PR #171).
 The [CN-3 plan](../../plans/cn-3-kind-less-representation.md) states the
@@ -1064,3 +1068,134 @@ At the head: `format:check`, `lint`, `test` (134 files, 3,058 tests; base
 3,070 tests. Full Playwright (Chromium and Firefox): 1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base).
 Geometry baseline against the base: 295,090 cases each side, identical key sets, 0 baseline-only, 0 candidate-only, 0 changed, exit 0. Hosted CI is recorded
 in the PR.
+
+## CN-3b: persistence boundary
+
+Branch `feat/cn-3b-persistence-boundary`, base
+`40c0b941aed8adf1787c5fea32e082ab408447cd` (master after the CN-3a.4 merge,
+PR #172, `dd07acb`, and PR #173, which added the eleventh bundled example,
+_In manus tuas_).
+The [CN-3 plan](../../plans/cn-3-kind-less-representation.md) states the
+checkpoint (sections 5 and 8, CN-3b). `ChantDocument` still stores
+kind-bearing figures; native v10, the clipboard, `classifyContour`,
+`isValidNeume`, the rule tables and ADR 0029 (Proposed) are unchanged.
+
+Commits: `6c7a2f6` pins the baseline against unchanged production;
+`c6cb822` separates the reader stages; `5c355d1` validates browser
+fixtures. The branch was first built on `dd07acb` with ten bundled examples;
+when PR #173 landed, it was rebuilt on the current master and the baseline
+commit pins the eleventh example's hashes, taken there against unchanged
+production. The ten earlier hashes did not change.
+
+### Baseline evidence (`persistence/persistence-baseline-pins.test.ts`)
+
+Pinned before any production change, then unchanged. Sensitivity: changing
+one reader message and the output indentation failed the four pins that
+cover them.
+
+| Pin                     | Inventory                                                                                                      | Value                                                                                                                                                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bundled round trip      | 11 examples                                                                                                    | SHA-256 of `encodeDocument(decodeDocument(source))` each                                                                                                                                                                                                                                                |
+| Bundled layout          | 11 examples                                                                                                    | SHA-256 of `layoutChant` output under the grapheme measurer of the lyric-spacing tests (10 per grapheme); for CN-3d                                                                                                                                                                                     |
+| One fixture per version | v1–v10                                                                                                         | SHA-256 of the decoded JSON and of its v10 encoding; v1–v5, v9 and v10 are committed verification fixtures, v6–v8 add that version's kinds to the v5 fixture                                                                                                                                            |
+| Wire inventory          | 2,523 one-neume v10 documents (the 2,436 CN-3a.1 T1/T2 figures and the 87 valid liquescent ones), all accepted | Per-kind counts and the SHA-256 of the encoded bytes                                                                                                                                                                                                                                                    |
+| Reader error matrix     | 99 rows                                                                                                        | Exact class and message per failure site: the text and envelope checks, every document, accidental, neume, note, syllable, division and clef-change site, the version gates, every tuple message, stored-kind mismatches per gate, the document-level checks, 13 precedence pairs and 12 draft-v2 cases |
+| Writer error matrix     | 20 rows                                                                                                        | Exact class and message for in-memory documents that `encodeDocument` refuses, mismatched kinds and precedence included                                                                                                                                                                                 |
+
+Coverage notes:
+
+- The liquescent candidates are filtered with `isValidNeume`. Of 203
+  candidates, 116 combine a liquescent appearance with marks that ADR 0027
+  forbids; they are not valid figures. The 87 kept are the CN-3a.1 count.
+- Every reader failure is a plain `Error`, except `IncompatibleDraftDocumentError`.
+- A stored kind that disagrees with its notes is reported by the first
+  failing wire check: the tuple or gate message when the count is wrong
+  (for example "Three-note neume requires three notes." for a four-note v7
+  Scandicus), the liquescence message for an appearance the kind cannot
+  carry, and otherwise "Invalid neume contour, note form or rhythmic
+  pattern.".
+
+### Reader and writer stages
+
+- `readDocument(value, version, readNeume)` is the former `validateDocument`
+  body. It returns the wire neumes as read and the document mapped by
+  `groupFromStored` at each neume's position, so error precedence is
+  unchanged; the document-level checks run on the mapped document.
+  `validateDocument` keeps its name and meaning, and the draft-v2 check reads
+  the wire neumes of its version-1 pass.
+- `groupFromStored` rejects a stored kind for which
+  `figureAs(kind, groupOfFigure(stored))` fails, with the reader's message.
+  The wire reader's `isValidNeume` has already rejected every such entry, so
+  this makes the rule explicit without changing an outcome. **Transitional:**
+  it returns the stored figure until CN-3d.
+- The writer encodes the wire document. **Transitional:** the plan's final
+  writer derives the kind by classification before the wire reader runs.
+  While figures are stored, that would replace a stored kind that disagrees
+  with its notes, and it would change the message for an in-memory tuple of
+  the wrong size (the writer matrix pins "Scandicus and Climacus require
+  three, four or five notes." for a six-note Scandicus). So the verbatim wire
+  reader runs on the in-memory figure first, and the classified kind must
+  then equal the stored kind. The writer never normalizes a stored kind.
+- Named tests (`persistence/stored-kind-boundary.test.ts`, 11): decode
+  rejection per version gate (v1 Clivis over ascending notes; v7 four-note
+  Scandicus; v10 augmentative Clivis; three sets of notes stored as another
+  figure), encode rejection of three in-memory mismatches, and the accepted
+  controls.
+
+### Browser fixtures
+
+**Step 1, report only.** The fixture page temporarily recorded whether
+`validateDocument({ accidentals: [], ...document })` accepted each mount,
+and the helper logged one line per mount (instrumentation not committed).
+All 16 spec files that mount through the page ran in Chromium (368 tests;
+no spec is Chromium-skipped, and the fixtures are browser-independent):
+
+| Spec file                           | Tests that mount | Mounts  | Distinct fixtures | Rejected |
+| ----------------------------------- | ---------------- | ------- | ----------------- | -------- |
+| `clef-confirmation-dialog.spec.ts`  | 13               | 13      | 2                 | 0        |
+| `clefs.spec.ts`                     | 16               | 28      | 11                | 0        |
+| `contiguous-selection.spec.ts`      | 8                | 8       | 4                 | 0        |
+| `continuous-lyrics.spec.ts`         | 33               | 34      | 18                | 0        |
+| `css-zoom-toolbars.spec.ts`         | 16               | 48      | 1                 | 0        |
+| `division-layout.spec.ts`           | 21               | 21      | 13                | 0        |
+| `divisions.spec.ts`                 | 23               | 23      | 2                 | 0        |
+| `focus-reveal.spec.ts`              | 3                | 3       | 1                 | 0        |
+| `lyric-move.spec.ts`                | 29               | 29      | 3                 | 0        |
+| `lyric-spacing.spec.ts`             | 19               | 19      | 6                 | 0        |
+| `mid-score-clefs.spec.ts`           | 62               | 134     | 29                | 0        |
+| `musical-passage-clipboard.spec.ts` | 8                | 8       | 3                 | 0        |
+| `pointer-activation.spec.ts`        | 14               | 14      | 4                 | 0        |
+| `pointer-conversion.spec.ts`        | 13               | 14      | 1                 | 0        |
+| `vowel-alignment.spec.ts`           | 8                | 9       | 2                 | 0        |
+| `word-composition.spec.ts`          | 33               | 33      | 16                | 0        |
+| **Total (16 files)**                | **319**          | **438** | **112**           | **0**    |
+
+No fixture failed, so none was meant to be valid and failed, and none is
+malformed on purpose. **No unchecked mounting entry point is added.**
+
+**Step 2, enforced.** `mountChantFixture` validates each fixture and mounts
+the validated document; the specs keep their kind-bearing fixtures as wire
+data. A temporary negative check (not committed) confirmed in Chromium and
+Firefox that a Clivis stored over ascending notes throws the reader's
+message and mounts nothing, and that the corrected fixture mounts.
+
+### Pins and suites
+
+Unchanged, with no diff since the base: the deletion digest and its
+frozen-reference certification with the 134 malformed comparisons, every
+command-family and supplemental pin, and the native-document,
+browser-document, liquescence persistence, bundled-example and draft-v2
+suites. No bundled example file is rewritten.
+
+### Verification
+
+At the head: `format:check`, `lint`, `test` (136 files, 3,082 tests; base 134 and 3,065, plus the 6 baseline pins and the 11 boundary tests), `build` and
+`git diff --check` pass. Full Playwright (Chromium and Firefox):
+1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base), exit 0. An earlier run on the rebuilt branch, made while
+the geometry comparison ran at the same time, had one Firefox timeout
+(`contiguous-selection.spec.ts:520`, bundled Kyrie XI, 36.3 s against the
+30 s limit; Chromium took 21.2 s in that run). Every test in that run took
+about twice its usual time; alone the test passed three times, and the
+clean full run above took 17.6 s (Firefox) and 10.8 s (Chromium), against
+19.6 s and 11.3 s at the CN-3a.4 base. Geometry baseline against the base: 295,090 cases each side, identical key sets, 0 baseline-only, 0 candidate-only, 0 changed, exit 0. Hosted CI
+is recorded in the PR.

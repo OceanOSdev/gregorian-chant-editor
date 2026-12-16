@@ -6,8 +6,9 @@ Status: **CN-0 to CN-2 merged** (CN-2 as PR #167, `ce09695`). The
 [CN-3 plan](cn-3-kind-less-representation.md) is merged (PR #168); its
 CN-3a.1 checkpoint (additive domain seam and baseline evidence) is merged
 (PR #169), CN-3a.2 (explicit figure-preserving mapping) is merged (PR #170),
-CN-3a.3 (intent-bearing constructors) is merged (PR #171), and CN-3a.4
-(reclassifying commands and helper removal) is authorized. Each later milestone needs its own authorization.
+CN-3a.3 (intent-bearing constructors) is merged (PR #171), CN-3a.4
+(reclassifying commands and helper removal) is merged (PR #172), and CN-3b
+(persistence boundary) is authorized. Each later milestone needs its own authorization.
 
 Decision record:
 [Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md).
