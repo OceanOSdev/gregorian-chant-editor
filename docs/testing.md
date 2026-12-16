@@ -652,7 +652,8 @@ and consult the owning record for feature-specific assertions and manual checks.
   in M2.7.
 - [Compositional neume architecture](verification/compositional-neume-architecture/README.md):
   CN-1a `classify-contour.test.ts`, CN-1b `deletion-normalization.test.ts`,
-  and CN-2 `neume-of-contour.test.ts`, `structural-neume-edit.test.ts`,
+  and CN-2 `neume-figure-of-notes.test.ts` (the former
+  `neume-of-contour.test.ts`), `structural-neume-edit.test.ts`,
   `insert-note-in-neume.test.ts`, `split-neume.test.ts`,
   `merge-neumes.test.ts`, `structural-neume-accidentals.test.ts` and
   `structural-neume-contracts.test.ts` (bounded inventories T1–T6 with
@@ -663,11 +664,13 @@ and consult the owning record for feature-specific assertions and manual checks.
   `deletion-normalization.test.ts`, `command-family-pins.test.ts` (per-case
   outcome digests, with `OUTCOME_LINES` to dump a group's lines) and
   `command-supplemental-pins.test.ts` (named migration-sensitive cases);
-  CN-3a.2 `figure-mapping-differential.test.ts` (the old against the migrated
-  mapping path, case by case) and named malformed-input characterizations
-  in the move, clipboard and clef suites; CN-3a.3
-  `intent-constructors.test.ts` (the bounded-tuple guard of the constructors
-  and their malformed-input differences). Vitest only: no browser contract
+  CN-3a.2 named malformed-input characterizations in the move, clipboard and
+  clef suites (its differential was retired in CN-3a.4; the pre-CN-3a.2 path
+  stays as the test-only `legacyMapNeumeNotes`); CN-3a.3
+  `intent-constructors.test.ts` (the bounded-tuple guard of the constructors,
+  graphical-entry cardinality and their malformed-input differences) and
+  `group-cardinality.test.ts` (out-of-range tuples rejected by every
+  converting command). Vitest only: no browser contract
   changes.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

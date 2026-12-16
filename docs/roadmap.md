@@ -503,6 +503,7 @@ commands without editor integration (PR #167). The CN-3 kind-less
 representation ([plan](plans/cn-3-kind-less-representation.md)) is planned
 (PR #168); its first checkpoint, CN-3a.1 (PR #169), added a note-group
 domain seam and per-case regression pins, CN-3a.2 (PR #170) maps stored
-figures explicitly through that seam, and CN-3a.3 checks intent-bearing
-construction through it. No new representation is stored. The
+figures explicitly through that seam, CN-3a.3 (PR #171) checks
+intent-bearing construction through it, and CN-3a.4 regroups deletion and the
+CN-2 commands through it and removes the old helpers. No new representation is stored. The
 validation rules, engraving and native v10 format are unchanged.

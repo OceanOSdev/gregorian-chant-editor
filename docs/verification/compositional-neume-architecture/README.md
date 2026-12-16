@@ -755,6 +755,11 @@ rejects them. The counts are asserted. Sensitivity check: making
 `mapGroupNotes` reclassify failed the move-note and transposition families;
 restored. Runtime about 0.85 s.
 
+**Retired in CN-3a.4** (`6e94df0`), with `mapNeumeNotes`, as the plan
+specifies (section 8, a.2). It last ran on `453897b`, where all 12 of its
+tests passed with the counts above; the source stays in Git history, and the
+family pins carry the evidence from then on.
+
 ### Malformed-input differences (outside the valid domain)
 
 Named tests, separate from the differential. Each input violates the
@@ -878,7 +883,7 @@ tuple (no test or pin observes tuple identity).
 - `updateNeumeLiquescence` round-trips an appearance over the same note
   objects and marks; a figure whose notes form another figure is rejected.
 
-### Malformed-input differences (accepted in the PR #171 review)
+### Malformed-input differences (accepted, O14)
 
 Found by probing the base and the branch with cast-only inputs. Neither
 occurs through any command or the reader. Both are accepted, as are the
@@ -892,6 +897,9 @@ caller for now.
 | `insertEditorNeume`, a four- or five-note variant with a non-integer position (a cast) | Inserted the non-integer staff position      | `TypeError` from `staffPosition`, as the one- to three-note tools always threw |
 
 ### Corrective CN-3a.2 commit: out-of-range tuples (`628d1f1`)
+
+Accepted with PR #171 (O14), mora scope included. CN-3d reassesses whether
+the guards are still needed.
 
 `groupOfFigure` keeps its contract: a tuple outside one to five slots throws
 a `RangeError`. A stored figure's tuple is mutable, so ordinary array
@@ -940,6 +948,9 @@ three.
 
 ### Graphical-entry cardinality (`0d9fc85`)
 
+Accepted with PR #171 (O14), including the changed rejection of the
+fixed-cardinality tools.
+
 Scandicus, Climacus and Pes subpunctis tools share a semantic kind with
 different sizes, and the simplified entry checks only the kind with
 `figureAs`. Probe of 20 mismatches (a cast supplies a pitch count other than
@@ -976,4 +987,80 @@ At the first head (`3da8c2e`) and again at the revised head:
 Firefox), at both heads: 1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base). Geometry baseline against the
 base, at both heads: 295,090 cases each side, identical per kind, 0
 baseline-only, 0 candidate-only, 0 changed, exit 0. Hosted CI is recorded
+in the PR.
+
+## CN-3a.4: reclassifying commands and helper removal
+
+Branch `feat/cn-3a4-reclassifying-commands`, base
+`33cf55e7c9ce5141361301558cd7f6c2ba74e689` (the CN-3a.3 merge, PR #171).
+The [CN-3 plan](../../plans/cn-3-kind-less-representation.md) states the
+checkpoint (sections 4.1, 6, 7 and 8, a.4); the PR #171 dispositions are O14.
+`ChantDocument` still stores `Neume`; the clipboard, native v10,
+`classifyContour`, `isValidNeume`, the rule tables and ADR 0029 (Proposed)
+are unchanged.
+
+Two commits: `453897b` migrates the producers with both helpers still
+present (the differential still runs and passes there), and `6e94df0`
+retires the helpers, their test consumers and the differential.
+
+### Helper-consumer inventory (at the base)
+
+| Helper           | Consumer                                                                                                                                                                         | Disposition                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `neumeOfContour` | `insertNoteInNeumeResult`, `splitNeumeResult`, `mergeNeumesResult`                                                                                                               | `regroup` (`commands/structural-neume-edit.ts`): `groupNotes`, then `validateGroup`                                                                                            |
+| `neumeOfContour` | `domain/neume-of-contour.test.ts`                                                                                                                                                | Renamed `neume-figure-of-notes.test.ts`; its four cases run unchanged against `neumeFigure` over `groupNotes`                                                                  |
+| `neumeOfKind`    | `normalizeNeumeAfterNoteDeletion` (private; the other caller of the pair)                                                                                                        | `groupNotes` + `validateGroup`; `neumeOfKind` stays private, used by `figureOfKind`                                                                                            |
+| `mapNeumeNotes`  | No production caller since CN-3a.2                                                                                                                                               | Removed                                                                                                                                                                        |
+| `mapNeumeNotes`  | `figure-mapping-differential.test.ts`                                                                                                                                            | Retired (above)                                                                                                                                                                |
+| `mapNeumeNotes`  | `compound-directional.test.ts` (one case testing the helper itself)                                                                                                              | The same assertions against `mapGroupNotes` + `figureAs`                                                                                                                       |
+| `mapNeumeNotes`  | `move-note.test.ts`, `musical-passage-clipboard.test.ts` (the pre-CN-3a.2 path in the CN-3a.2 characterization tests), `liquescence.test.ts` (building pairs over other pitches) | `legacyMapNeumeNotes`, a test-only copy frozen from `33cf55e` (`domain/legacy-map-neume-notes-test-support.ts`, body byte-identical apart from the name); assertions unchanged |
+
+After the change, no production or test code names either helper apart from
+that frozen copy and historical comments.
+
+### Construction and policy
+
+- **Deletion.** The sequence is unchanged: `classifyContour` names the
+  survivors' kind, the policy decides (no repeated-note result from a
+  directional neume, which still reads the stored kind), then the survivors'
+  group `{ id, notes }` is built and `validateGroup` decides. The figure
+  signature stays until CN-3d.
+- **CN-2.** `regroup(id, notes)` returns `unsupported-contour` when the notes
+  are no group (none, more than five, a missing slot), as `neumeOfContour`'s
+  `null` did, and otherwise `validateGroup`'s result, whose rejection names
+  are the CN-2 names. Split keeps its precedence: either part's unsupported
+  contour before either part's authored notation. Liquescence stays a
+  precondition, and `finalizeStructuralEdit` is untouched.
+- For a dense list of one to five notes, the new path calls the same
+  `neumeOfKind` with the same notes and `isValidNeume` on the same figure.
+  For a dense list outside that range, both paths have no figure (every tuple
+  builder returns `null` past five notes).
+
+### Malformed inputs
+
+No new difference. A probe of sparse neumes (a hole at the end, in the
+middle, trailing) and six- and seven-note neumes through insert note (at the
+end and the start), split (at two boundaries), merge (either side) and
+deletion gave identical outcomes at the base and the branch: sparse documents
+reject as `invalid-document` before regrouping; the over-long rows give the
+same accepted and rejected results; deletion never sees a hole (`filter`
+compacts its survivors). The 134 malformed comparisons of the frozen
+CN-1b reference, with their 21 recorded differences, run unchanged; none of
+the 95 comparisons that CN-3d retires is retired here.
+
+### Pins and suites
+
+Unchanged, with no diff since the base: the deletion digest (143,909 cases)
+and its certification by the frozen reference, every primary
+command-family pin, the 33 supplemental cases and their digest, and the
+CN-2 suites (insert note, split, merge, structural contracts, accidentals
+and edit). The test count falls by exactly the differential's 12 tests.
+
+### Verification
+
+At the head: `format:check`, `lint`, `test` (134 files, 3,058 tests; base
+135 and 3,070, less the differential's 1 file and 12 tests), `build` and
+`git diff --check` pass. `453897b` alone builds and passes 135 files and
+3,070 tests. Full Playwright (Chromium and Firefox): 1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base).
+Geometry baseline against the base: 295,090 cases each side, identical key sets, 0 baseline-only, 0 candidate-only, 0 changed, exit 0. Hosted CI is recorded
 in the PR.

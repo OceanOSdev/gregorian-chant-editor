@@ -19,11 +19,11 @@ import { getMoraScope, moraChoices } from './mora';
 import {
   allowsNotePatch,
   isValidNeume,
-  mapNeumeNotes,
   neumeAppearanceName,
   normalizeNeumeAfterNoteDeletion,
 } from './neume';
 import { resolveEffectivePitches } from './accidentals';
+import { legacyMapNeumeNotes } from './legacy-map-neume-notes-test-support';
 import { updateNeumeLiquescence } from '../commands/update-neume-liquescence';
 import {
   updateMoraScope,
@@ -131,14 +131,14 @@ describe('accepted ADR 0027 validity matrix', () => {
     for (const distance of [1, 2, 3, 4, 5, 9]) {
       const [a, b] = neume.notes;
       const dir = neume.kind === 'podatus' ? 1 : -1;
-      const wide = mapNeumeNotes(neume, (note, i) =>
+      const wide = legacyMapNeumeNotes(neume, (note, i) =>
         i === 1
           ? { ...b, staffPosition: p(a.staffPosition + dir * distance) }
           : note,
       );
       expect(wide && isValidNeume(wide)).toBe(true);
     }
-    const unison = mapNeumeNotes(neume, (note, i) =>
+    const unison = legacyMapNeumeNotes(neume, (note, i) =>
       i === 1 ? { ...note, staffPosition: neume.notes[0].staffPosition } : note,
     );
     expect(unison && isValidNeume(unison)).toBe(false);
@@ -317,7 +317,7 @@ describe('deletion, moves and clef translation', () => {
   it.each(variants)(
     '%s: deleting either constituent leaves an ordinary Punctum (D5)',
     (_name, make) => {
-      const marked = mapNeumeNotes(make(), (note, i) =>
+      const marked = legacyMapNeumeNotes(make(), (note, i) =>
         i === 0 ? { ...note, mora: 1, episema: true } : note,
       ) as Neume;
       for (const [index, survivorIndex] of [

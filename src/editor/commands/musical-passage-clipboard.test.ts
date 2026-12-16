@@ -15,7 +15,8 @@ import {
   encodeDocument,
   validateDocument,
 } from '../persistence/native-document';
-import { isValidNeume, mapNeumeNotes } from '../domain/neume';
+import { legacyMapNeumeNotes } from '../domain/legacy-map-neume-notes-test-support';
+import { isValidNeume } from '../domain/neume';
 import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
 import type { EditorSelection } from '../state/selection';
 import {
@@ -793,7 +794,7 @@ describe('kind-bearing templates (CN-3a.2)', () => {
     const clip = mismatched(descendingPodatus, [-1, -3]);
     expect(rejection(destination, none, clip)?.kind).toBe('invalid-music');
     // The pre-CN-3a.2 path rejected it the same way.
-    const old = mapNeumeNotes(descendingPodatus, (n) => n);
+    const old = legacyMapNeumeNotes(descendingPodatus, (n) => n);
     expect(old && isValidNeume(old)).toBe(false);
   });
 
@@ -817,7 +818,7 @@ describe('kind-bearing templates (CN-3a.2)', () => {
       doc([uncheckedNeume('n', 'podatus', [note('n.0', 3), note('n.1', 1)])]),
     );
     expect(
-      mapNeumeNotes(source.neumes[0], (n) => ({ ...n, id: '' }))?.kind,
+      legacyMapNeumeNotes(source.neumes[0], (n) => ({ ...n, id: '' }))?.kind,
     ).toBe('podatus');
     expect(copyMusicalPassage(source, whole('n'))).toEqual({
       clipboard: null,

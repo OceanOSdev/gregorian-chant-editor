@@ -8,8 +8,10 @@ import {
   type Neume,
 } from './chant-document';
 import {
+  figureAs,
+  groupOfFigure,
   isValidNeume,
-  mapNeumeNotes,
+  mapGroupNotes,
   neumeDisplayName,
   normalizeNeumeAfterNoteDeletion,
 } from './neume';
@@ -194,13 +196,14 @@ describe('compound directional tuples (ADR 0025)', () => {
     );
   });
 
-  it('rebuilds the exact tuple through mapNeumeNotes', () => {
+  it('rebuilds the exact tuple through mapGroupNotes (CN-3a.4)', () => {
     for (const kind of kinds) {
       const neume = group(kind, defaults[kind]);
-      const mapped = mapNeumeNotes(neume, (n) => ({
+      const moved = mapGroupNotes(groupOfFigure(neume), (n) => ({
         ...n,
         staffPosition: staffPosition(n.staffPosition + 1),
       }));
+      const mapped = moved && figureAs(kind, moved);
       expect(mapped?.kind).toBe(kind);
       expect(mapped?.notes.map((n) => n.id)).toEqual(['n0', 'n1', 'n2', 'n3']);
     }

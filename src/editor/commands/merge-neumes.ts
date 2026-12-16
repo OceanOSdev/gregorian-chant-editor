@@ -1,9 +1,10 @@
 import { resolveEffectivePitches } from '../domain/accidentals';
 import type { ChantDocument } from '../domain/chant-document';
 import { neumeLiquescence } from '../domain/liquescence';
-import { findNeume, isValidNeume, neumeOfContour } from '../domain/neume';
+import { findNeume } from '../domain/neume';
 import {
   finalizeStructuralEdit,
+  regroup,
   rejectStructuralEdit,
   type StructuralEditRejection,
   type StructuralEditResult,
@@ -45,12 +46,11 @@ export function mergeNeumesResult(
   )
     return reject('liquescence');
 
-  const merged = neumeOfContour(leftNeumeId, [
+  const { figure: merged, rejection } = regroup(leftNeumeId, [
     ...left.neume.notes,
     ...right.neume.notes,
   ]);
-  if (!merged) return reject('unsupported-contour');
-  if (!isValidNeume(merged)) return reject('authored-notation');
+  if (!merged) return reject(rejection);
 
   return finalizeStructuralEdit(
     document,

@@ -5,7 +5,7 @@
  * Oracles here are independent of the code under test: a group's expected
  * kind is the unique kind among all fourteen that `isValidNeume` accepts for
  * the notes (as in the CN-1b differential), never `classifyContour` or
- * `neumeOfContour`.
+ * the commands' `regroup` (formerly `neumeOfContour`).
  */
 import {
   staffPosition,

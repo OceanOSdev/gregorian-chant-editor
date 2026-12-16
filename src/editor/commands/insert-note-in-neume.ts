@@ -5,10 +5,11 @@ import type {
   StaffPosition,
 } from '../domain/chant-document';
 import { neumeLiquescence } from '../domain/liquescence';
-import { findNeume, isValidNeume, neumeOfContour } from '../domain/neume';
+import { findNeume } from '../domain/neume';
 import {
   finalizeStructuralEdit,
   isFreshId,
+  regroup,
   rejectStructuralEdit,
   type StructuralEditRejection,
   type StructuralEditResult,
@@ -56,13 +57,12 @@ export function insertNoteInNeumeResult(
     id: note.id,
     staffPosition: note.staffPosition,
   };
-  const regrouped = neumeOfContour(neume.id, [
+  const { figure: regrouped, rejection } = regroup(neume.id, [
     ...neume.notes.slice(0, index),
     inserted,
     ...neume.notes.slice(index),
   ]);
-  if (!regrouped) return reject('unsupported-contour');
-  if (!isValidNeume(regrouped)) return reject('authored-notation');
+  if (!regrouped) return reject(rejection);
 
   return finalizeStructuralEdit(
     document,
