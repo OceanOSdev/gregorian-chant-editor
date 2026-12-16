@@ -26,6 +26,7 @@ import {
   findNote,
   figureAs,
   groupOfFigure,
+  hasGroupCardinality,
   mapGroupNotes,
 } from '../domain/neume';
 import { resolveNeumeRange, type EditorSelection } from '../state/selection';
@@ -132,6 +133,8 @@ export function copyMusicalPassage(
       captured.push({ degree: pitch.degree, alteration: pitch.alteration });
       refs.set(note.id, { neume: neumeCount, note: index });
     }
+    if (!hasGroupCardinality(item.entity))
+      return { clipboard: null, rejection: 'invalid-source' };
     const mapped = mapGroupNotes(groupOfFigure(item.entity), (note) => ({
       ...note,
       id: '',
@@ -305,6 +308,8 @@ export function pasteMusicalPassage(
     );
     if (!positions.every((p) => Number.isSafeInteger(p)))
       return reject({ kind: 'unsafe-pitch' });
+    if (!hasGroupCardinality(template))
+      return reject({ kind: 'invalid-music' });
     const mapped = mapGroupNotes(groupOfFigure(template), (note, index) => {
       const id = take();
       local.push(id);

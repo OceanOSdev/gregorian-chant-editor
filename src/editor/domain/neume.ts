@@ -348,6 +348,17 @@ export function neumeFigure(group: NoteGroup): Neume | null {
 }
 
 /**
+ * Whether a figure's tuple satisfies the bounded-tuple invariant that
+ * `groupOfFigure` requires: one to five slots. Commands check it before
+ * converting a stored or supplied figure, so a tuple outside it (grown or
+ * emptied in place with ordinary array methods, or behind a cast) is
+ * rejected by the command's usual contract instead of throwing.
+ */
+export function hasGroupCardinality(figure: Neume): boolean {
+  return figure.notes.length >= 1 && figure.notes.length <= 5;
+}
+
+/**
  * The stored form of a figure: its ID, a fresh tuple over the same note
  * objects, and its liquescence only when that is an own property (an own
  * `undefined` stays own, to be rejected by `validateGroup`). Never a `kind`.
@@ -540,6 +551,7 @@ export function allowsNotePatch(
   noteIndex: number,
   patch: Partial<Omit<ChantNote, 'id' | 'staffPosition'>>,
 ): boolean {
+  if (!hasGroupCardinality(neume)) return false;
   const candidate = mapGroupNotes(groupOfFigure(neume), (note, index) =>
     index === noteIndex ? { ...note, ...patch } : note,
   );

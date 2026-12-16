@@ -8,6 +8,7 @@ import {
 import {
   findNeume,
   groupOfFigure,
+  hasGroupCardinality,
   mapGroupNotes,
   figureAs,
 } from '../domain/neume';
@@ -64,6 +65,7 @@ function moveNeumeVerticallyCandidate(
  * result can still hold unsafe positions, which callers check.
  */
 export function transposeNeume(neume: Neume, delta: number): Neume | null {
+  if (!hasGroupCardinality(neume)) return null;
   const moved = mapGroupNotes(groupOfFigure(neume), (note) =>
     moveNote(note, delta),
   );
