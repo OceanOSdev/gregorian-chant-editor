@@ -14,6 +14,7 @@ import {
 import { layoutChant } from './layout-chant';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const contours = [
   [2, 4, 3, 2],
@@ -273,7 +274,7 @@ describe('pes subpunctis measured geometry', () => {
           })),
         );
         if (!notes) throw Error('tuple');
-        return { id: `g${i}`, kind: 'pes-subpunctis', notes };
+        return fixtureNeume('pes-subpunctis', `g${i}`, notes);
       }),
       syllables: Array.from({ length: count }, (_, i) => ({
         id: `s${i}`,

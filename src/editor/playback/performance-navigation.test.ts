@@ -3,7 +3,6 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
 } from '../domain/chant-document';
 import { blankDocument } from '../persistence/native-document';
 import type { EditorSelection } from '../state/selection';
@@ -23,6 +22,7 @@ import {
   baseNoteSeconds,
   interpretProofreadingPlayback,
 } from './proofreading-performance';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const d = baseNoteSeconds;
 function note(id: string, position: number, mora = false): ChantNote {
@@ -32,8 +32,8 @@ function note(id: string, position: number, mora = false): ChantNote {
     ...(mora ? { mora: 1 as const } : {}),
   };
 }
-function punctum(id: string, position: number, mora = false): Neume {
-  return { id, kind: 'punctum', notes: [note(`${id}n`, position, mora)] };
+function punctum(id: string, position: number, mora = false) {
+  return fixtureNeume('punctum', id, [note(`${id}n`, position, mora)]);
 }
 
 /**
@@ -47,7 +47,7 @@ function fixture(): ChantDocument {
     clef: { type: 'c', staffLine: 1 },
     neumes: [
       punctum('a', 0),
-      { id: 'pes', kind: 'podatus', notes: [note('p0', 1), note('p1', 3)] },
+      fixtureNeume('podatus', 'pes', [note('p0', 1), note('p1', 3)]),
       punctum('m', 2, true),
       punctum('b', 1),
       punctum('c', 0),
@@ -285,12 +285,12 @@ describe('activeNoteAt', () => {
     const doc = {
       ...fixture(),
       neumes: [
-        {
-          id: 'tri',
-          kind: 'tristropha',
-          notes: [note('t0', 2), note('t1', 2), note('t2', 2)],
-        },
-      ] as Neume[],
+        fixtureNeume('tristropha', 'tri', [
+          note('t0', 2),
+          note('t1', 2),
+          note('t2', 2),
+        ]),
+      ],
       divisions: [],
       syllables: [],
     };

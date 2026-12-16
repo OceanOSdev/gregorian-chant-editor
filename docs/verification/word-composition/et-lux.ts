@@ -1,9 +1,9 @@
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
 } from '../../../src/editor/domain/chant-document';
 import type { CompositionCase } from './corpus';
+import { fixtureNeume } from '../../../src/editor/domain/neume-test-support';
 
 type Recipe =
   | { kind: 'punctum'; pitches: [number] }
@@ -22,20 +22,20 @@ const climacus = (a: number, b: number, c: number): Recipe => ({
   kind: 'climacus',
   pitches: [a, b, c],
 });
-function makeNeume(id: string, recipe: Recipe): Neume {
+function makeNeume(id: string, recipe: Recipe) {
   const note = (i: number) => ({
     id: `${id}-note-${i}`,
     staffPosition: staffPosition(recipe.pitches[i]),
   });
   switch (recipe.kind) {
     case 'punctum':
-      return { id, kind: recipe.kind, notes: [note(0)] };
+      return fixtureNeume(recipe.kind, id, [note(0)]);
     case 'podatus':
-      return { id, kind: recipe.kind, notes: [note(0), note(1)] };
+      return fixtureNeume(recipe.kind, id, [note(0), note(1)]);
     case 'clivis':
-      return { id, kind: recipe.kind, notes: [note(0), note(1)] };
+      return fixtureNeume(recipe.kind, id, [note(0), note(1)]);
     case 'climacus':
-      return { id, kind: recipe.kind, notes: [note(0), note(1), note(2)] };
+      return fixtureNeume(recipe.kind, id, [note(0), note(1), note(2)]);
   }
 }
 // Manual transcription, not a GABC importer. h=5, i=6 under the source C3 clef.

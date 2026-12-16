@@ -7,6 +7,7 @@ import {
   type EditorAction,
 } from './editor-session';
 import { staffPosition, type Clef } from '../domain/chant-document';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const start = (id = 'C'): EditorAction => ({
   type: 'start-clef-change',
@@ -148,13 +149,9 @@ describe('staged clef transactions', () => {
     );
     s = reduce(s, { type: 'cancel-clef-change' });
     const unsafe = fixture();
-    unsafe.neumes[1] = {
-      id: 'B',
-      kind: 'punctum',
-      notes: [
-        { id: 'note-B', staffPosition: staffPosition(Number.MAX_SAFE_INTEGER) },
-      ],
-    };
+    unsafe.neumes[1] = fixtureNeume('punctum', 'B', [
+      { id: 'note-B', staffPosition: staffPosition(Number.MAX_SAFE_INTEGER) },
+    ]);
     s = reduce(createEditorSession(unsafe), start());
     s = reduce(s, {
       type: 'draft-clef-change',
@@ -233,13 +230,9 @@ describe('shared pitch mode for existing-clef edits', () => {
       ...fixture(),
       clefChanges: [change('C', 'B', null, { type: 'c', staffLine: 3 })],
     };
-    d.neumes[1] = {
-      id: 'B',
-      kind: 'punctum',
-      notes: [
-        { id: 'note-B', staffPosition: staffPosition(Number.MAX_SAFE_INTEGER) },
-      ],
-    };
+    d.neumes[1] = fixtureNeume('punctum', 'B', [
+      { id: 'note-B', staffPosition: staffPosition(Number.MAX_SAFE_INTEGER) },
+    ]);
     let s = reduce(createEditorSession(d), {
       type: 'start-clef-change',
       id: 'C',

@@ -1,8 +1,8 @@
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
 } from '../../../src/editor/domain/chant-document';
+import { fixtureNeume } from '../../../src/editor/domain/neume-test-support';
 
 /** Explicit editorial words, never inferred from case, vowels or rendered gaps. */
 export const wordCorpus = [
@@ -36,41 +36,33 @@ export interface CompositionCase {
   words: string[][];
   document: ChantDocument;
 }
-function neume(id: string, wide: boolean, index: number): Neume {
+function neume(id: string, wide: boolean, index: number) {
   const note = (p: number, j: number) => ({
     id: `${id}-note-${j}`,
     staffPosition: staffPosition(p),
   });
-  if (!wide) return { id, kind: 'punctum', notes: [note(2, 0)] };
+  if (!wide) return fixtureNeume('punctum', id, [note(2, 0)]);
   switch (index % 6) {
     case 0:
-      return { id, kind: 'podatus', notes: [note(2, 0), note(4, 1)] };
+      return fixtureNeume('podatus', id, [note(2, 0), note(4, 1)]);
     case 1:
-      return { id, kind: 'clivis', notes: [note(5, 0), note(1, 1)] };
+      return fixtureNeume('clivis', id, [note(5, 0), note(1, 1)]);
     case 2:
-      return {
-        id,
-        kind: 'scandicus',
-        notes: [note(1, 0), note(2, 1), note(4, 2)],
-      };
+      return fixtureNeume('scandicus', id, [
+        note(1, 0),
+        note(2, 1),
+        note(4, 2),
+      ]);
     case 3:
-      return {
-        id,
-        kind: 'torculus',
-        notes: [note(2, 0), note(4, 1), note(3, 2)],
-      };
+      return fixtureNeume('torculus', id, [note(2, 0), note(4, 1), note(3, 2)]);
     case 4:
-      return {
-        id,
-        kind: 'climacus',
-        notes: [note(4, 0), note(3, 1), note(2, 2)],
-      };
+      return fixtureNeume('climacus', id, [note(4, 0), note(3, 1), note(2, 2)]);
     default:
-      return {
-        id,
-        kind: 'porrectus',
-        notes: [note(5, 0), note(1, 1), note(4, 2)],
-      };
+      return fixtureNeume('porrectus', id, [
+        note(5, 0),
+        note(1, 1),
+        note(4, 2),
+      ]);
   }
 }
 export const compositionCorpus: CompositionCase[] = wordCorpus.flatMap(

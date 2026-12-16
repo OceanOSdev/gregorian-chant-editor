@@ -8,6 +8,7 @@ import {
   minimumNeumeSelectionStrokeWidth,
   neumeSelectionStrokeWidth,
 } from './neume-selection-bounds';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 10,
@@ -25,19 +26,13 @@ function melismas(): ChantDocument {
     accidentals: [],
     neumes: Array.from({ length: 12 }, (_, i) =>
       i % 3 === 1
-        ? {
-            id: `n${i}`,
-            kind: 'podatus',
-            notes: [
-              { id: `n${i}-a`, staffPosition: staffPosition(1) },
-              { id: `n${i}-b`, staffPosition: staffPosition(4) },
-            ],
-          }
-        : {
-            id: `n${i}`,
-            kind: 'punctum',
-            notes: [{ id: `n${i}-a`, staffPosition: staffPosition(i % 7) }],
-          },
+        ? fixtureNeume('podatus', `n${i}`, [
+            { id: `n${i}-a`, staffPosition: staffPosition(1) },
+            { id: `n${i}-b`, staffPosition: staffPosition(4) },
+          ])
+        : fixtureNeume('punctum', `n${i}`, [
+            { id: `n${i}-a`, staffPosition: staffPosition(i % 7) },
+          ]),
     ),
     syllables: Array.from({ length: 4 }, (_, i) => ({
       id: `s${i}`,

@@ -26,6 +26,7 @@ import {
   type LayoutBounds,
 } from './neume-geometry';
 import { layoutChant, measureNeumeWidth, wrapNeumes } from './layout-chant';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 type Kind = 'climacus' | 'porrectus';
 interface ApprovedRecipe {
@@ -66,6 +67,18 @@ function three(
     ],
   };
 }
+/**
+ * A figure entering a document is checked there (class G, CN-3c), over the
+ * same note objects; the builders above stay figure builders.
+ */
+const stored = (figure: Neume) =>
+  fixtureNeume(
+    figure.kind,
+    figure.id,
+    figure.notes,
+    'liquescence' in figure ? figure.liquescence : undefined,
+  );
+
 function documentWith(neumes: Neume[]): ChantDocument {
   return {
     accidentals: [],
@@ -84,7 +97,7 @@ function documentWith(neumes: Neume[]): ChantDocument {
           },
         ]
       : [],
-    neumes,
+    neumes: neumes.map(stored),
   };
 }
 function expectPath(actual: string, expected: string) {

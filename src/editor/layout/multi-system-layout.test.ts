@@ -21,6 +21,7 @@ import {
   systemGap,
   systemHeight,
 } from './system-vertical-layout';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function punctum(id: string): PunctumNeume {
   return {
@@ -62,6 +63,18 @@ function compact(
   };
 }
 
+/**
+ * A figure entering a document is checked there (class G, CN-3c), over the
+ * same note objects; the builders above stay figure builders.
+ */
+const stored = (figure: Neume) =>
+  fixtureNeume(
+    figure.kind,
+    figure.id,
+    figure.notes,
+    'liquescence' in figure ? figure.liquescence : undefined,
+  );
+
 function documentWith(
   neumes: Neume[],
   syllables: ChantDocument['syllables'] = neumes.length
@@ -83,7 +96,7 @@ function documentWith(
     title: 'Test chant',
     clef: { type: 'c', staffLine: 3 },
     syllables,
-    neumes,
+    neumes: neumes.map(stored),
   };
 }
 

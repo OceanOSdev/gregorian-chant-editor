@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  staffPosition,
-  type ChantDocument,
-  type Neume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { lyricGraphemes } from '../domain/lyric-alignment';
 import {
   updateLyricAlignment,
@@ -22,6 +18,7 @@ import {
 import { buildNeumeGeometry, firstHeadHalfWidth } from './neume-geometry';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import type { MeasureLyricText } from './lyric-text-metrics';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const measure: MeasureLyricText = (text) => {
   const count = lyricGraphemes(text).length;
@@ -44,11 +41,11 @@ function fixture(texts: string[], count = texts.length): ChantDocument {
       startsAtNeumeId: `n${i}`,
       boundaryBefore: 'word',
     })),
-    neumes: Array.from({ length: count }, (_, i) => ({
-      id: `n${i}`,
-      kind: 'punctum',
-      notes: [{ id: `note${i}`, staffPosition: staffPosition(2) }],
-    })),
+    neumes: Array.from({ length: count }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `note${i}`, staffPosition: staffPosition(2) },
+      ]),
+    ),
   };
 }
 const notes = (d: ChantDocument) =>
@@ -77,14 +74,15 @@ describe('combined music and lyric placement', () => {
     // Runtime geometry matrix; domain tuple validity is covered independently.
     const d = fixture([], 28);
     d.neumes = d.neumes.map((n, i) =>
-      Object.assign(n, {
-        kind: kinds[i % 7],
-        notes: contours[i % 7].map((p, j) => ({
+      fixtureNeume(
+        kinds[i % 7],
+        n.id,
+        contours[i % 7].map((p, j) => ({
           id: `note${i}-${j}`,
           staffPosition: staffPosition(p),
         })),
-      }),
-    ) as Neume[];
+      ),
+    );
     const layout = layoutChant(d, measure);
     const music = wrapNeumes(d.neumes);
     expect(layout).toEqual(layoutChant(d));

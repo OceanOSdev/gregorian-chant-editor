@@ -9,6 +9,7 @@ import {
   selectNote,
   type EditorSelection,
 } from './selection';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function createDocument(): ChantDocument {
   return {
@@ -33,37 +34,23 @@ function createDocument(): ChantDocument {
       },
     ],
     neumes: [
-      {
-        id: 'neume-1',
-        kind: 'podatus',
-        notes: [
-          { id: 'note-1', staffPosition: staffPosition(2) },
-          { id: 'note-2', staffPosition: staffPosition(4) },
-        ],
-      },
-      {
-        id: 'neume-2',
-        kind: 'punctum',
-        notes: [{ id: 'note-3', staffPosition: staffPosition(3) }],
-      },
-      {
-        id: 'neume-3',
-        kind: 'scandicus',
-        notes: [
-          { id: 'note-4', staffPosition: staffPosition(1) },
-          { id: 'note-5', staffPosition: staffPosition(3) },
-          { id: 'note-6', staffPosition: staffPosition(6) },
-        ],
-      },
-      {
-        id: 'neume-4',
-        kind: 'torculus',
-        notes: [
-          { id: 'note-7', staffPosition: staffPosition(2) },
-          { id: 'note-8', staffPosition: staffPosition(5) },
-          { id: 'note-9', staffPosition: staffPosition(3) },
-        ],
-      },
+      fixtureNeume('podatus', 'neume-1', [
+        { id: 'note-1', staffPosition: staffPosition(2) },
+        { id: 'note-2', staffPosition: staffPosition(4) },
+      ]),
+      fixtureNeume('punctum', 'neume-2', [
+        { id: 'note-3', staffPosition: staffPosition(3) },
+      ]),
+      fixtureNeume('scandicus', 'neume-3', [
+        { id: 'note-4', staffPosition: staffPosition(1) },
+        { id: 'note-5', staffPosition: staffPosition(3) },
+        { id: 'note-6', staffPosition: staffPosition(6) },
+      ]),
+      fixtureNeume('torculus', 'neume-4', [
+        { id: 'note-7', staffPosition: staffPosition(2) },
+        { id: 'note-8', staffPosition: staffPosition(5) },
+        { id: 'note-9', staffPosition: staffPosition(3) },
+      ]),
     ],
   };
 }

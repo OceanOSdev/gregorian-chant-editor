@@ -12,6 +12,7 @@ import {
 } from './editor-session';
 import type { EditorTool } from './editor-tool';
 import { selectNeume, selectNote } from './selection';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const kinds = [
   'punctum',
@@ -267,16 +268,12 @@ describe('placement lifecycle', () => {
   it('uses note and whole-neume toolbar anchoring, reference pitches, and IDs of existing entities', () => {
     const initial = document();
     initial.neumes = [
-      {
-        id: 'existing1',
-        kind: 'punctum',
-        notes: [{ id: 'old1', staffPosition: staffPosition(5) }],
-      },
-      {
-        id: 'existing2',
-        kind: 'punctum',
-        notes: [{ id: 'old2', staffPosition: staffPosition(1) }],
-      },
+      fixtureNeume('punctum', 'existing1', [
+        { id: 'old1', staffPosition: staffPosition(5) },
+      ]),
+      fixtureNeume('punctum', 'existing2', [
+        { id: 'old2', staffPosition: staffPosition(1) },
+      ]),
     ];
     let start = arm('podatus', initial);
     start = reduceEditorSession(start, { type: 'select-tool' });
@@ -316,11 +313,11 @@ describe('placement lifecycle', () => {
   });
   it('re-resolves a same-position click after the latest document loses that system', () => {
     const initial = document();
-    initial.neumes = Array.from({ length: 20 }, (_, i) => ({
-      id: `old-${i}`,
-      kind: 'punctum',
-      notes: [{ id: `old-note-${i}`, staffPosition: staffPosition(2) }],
-    }));
+    initial.neumes = Array.from({ length: 20 }, (_, i) =>
+      fixtureNeume('punctum', `old-${i}`, [
+        { id: `old-note-${i}`, staffPosition: staffPosition(2) },
+      ]),
+    );
     let state = arm('punctum', initial);
     const point = { x: 300, y: 344 };
     state = place(state, 1, point);

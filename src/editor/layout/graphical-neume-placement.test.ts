@@ -9,6 +9,7 @@ import {
   layoutChant,
   type GraphicalNeumeKind,
 } from './layout-chant';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function punctum(id: string): Neume {
   return {
@@ -17,6 +18,18 @@ function punctum(id: string): Neume {
     notes: [{ id, staffPosition: staffPosition(2) }],
   };
 }
+
+/**
+ * A figure entering a document is checked there (class G, CN-3c), over the
+ * same note objects; the builders above stay figure builders.
+ */
+const stored = (figure: Neume) =>
+  fixtureNeume(
+    figure.kind,
+    figure.id,
+    figure.notes,
+    'liquescence' in figure ? figure.liquescence : undefined,
+  );
 
 function documentWith(neumes: Neume[]): ChantDocument {
   return {
@@ -36,7 +49,7 @@ function documentWith(neumes: Neume[]): ChantDocument {
           },
         ]
       : [],
-    neumes,
+    neumes: neumes.map(stored),
   };
 }
 

@@ -1,4 +1,3 @@
-import type { PunctumNeume } from '../domain/chant-document';
 import { describe, expect, it } from 'vitest';
 import {
   automaticLyricSegment,
@@ -9,6 +8,7 @@ import type { LyricLanguage, LyricSyllable } from '../domain/chant-document';
 import { alignLyricText } from './lyric-text-metrics';
 import { layoutChant } from './layout-chant';
 import { exampleDocument } from '../domain/example-document';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const syllable = (text: string): LyricSyllable => ({
   id: 's',
@@ -120,17 +120,14 @@ describe('language-specific lyric segments', () => {
   it('leaves measured multi-system music, anchors and wrapping unchanged across languages', () => {
     const document = {
       ...exampleDocument,
-      neumes: Array.from({ length: 60 }, (_, i): PunctumNeume => ({
-        ...exampleDocument.neumes[0],
-        kind: 'punctum',
-        id: `n${i}`,
-        notes: [
+      neumes: Array.from({ length: 60 }, (_, i) =>
+        fixtureNeume('punctum', `n${i}`, [
           {
             id: `note${i}`,
             staffPosition: exampleDocument.neumes[0].notes[0].staffPosition,
           },
-        ],
-      })),
+        ]),
+      ),
       syllables: [syllable('qui')],
     };
     document.syllables[0].startsAtNeumeId = 'n0';

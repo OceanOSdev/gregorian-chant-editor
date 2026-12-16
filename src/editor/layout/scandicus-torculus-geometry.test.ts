@@ -34,6 +34,7 @@ import {
   measureNeumeWidth,
   wrapNeumes,
 } from './layout-chant';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const kinds = ['scandicus', 'torculus'] as const;
 const intervals = [1, 2, 3, 4, 5, 6, 12];
@@ -60,6 +61,18 @@ function three(
     ],
   };
 }
+/**
+ * A figure entering a document is checked there (class G, CN-3c), over the
+ * same note objects; the builders above stay figure builders.
+ */
+const stored = (figure: Neume) =>
+  fixtureNeume(
+    figure.kind,
+    figure.id,
+    figure.notes,
+    'liquescence' in figure ? figure.liquescence : undefined,
+  );
+
 function documentWith(neumes: readonly Neume[]): ChantDocument {
   return {
     accidentals: [],
@@ -78,7 +91,7 @@ function documentWith(neumes: readonly Neume[]): ChantDocument {
           },
         ]
       : [],
-    neumes: [...neumes],
+    neumes: neumes.map(stored),
   };
 }
 function contains(bounds: LayoutBounds, x: number, y: number) {

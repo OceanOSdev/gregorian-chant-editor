@@ -10,6 +10,7 @@ import {
 } from './editor-session';
 import { type LyricAction } from './lyric-entry';
 import { hasValidLyricAnchors } from '../domain/lyrics';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function fixture(count = 6): ChantDocument {
   return {
@@ -20,11 +21,11 @@ function fixture(count = 6): ChantDocument {
     title: 'Lyrics',
     clef: { type: 'c', staffLine: 3 },
     syllables: [],
-    neumes: Array.from({ length: count }, (_, i) => ({
-      id: `n${i}`,
-      kind: 'punctum',
-      notes: [{ id: `note${i}`, staffPosition: staffPosition(2) }],
-    })),
+    neumes: Array.from({ length: count }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `note${i}`, staffPosition: staffPosition(2) },
+      ]),
+    ),
   };
 }
 function act(

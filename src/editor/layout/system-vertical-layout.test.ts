@@ -50,6 +50,7 @@ import {
   moveCaptionBaseline,
   moveCaptionFontSize,
 } from '../rendering/render-band';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const bundledSources = import.meta.glob<string>('../examples/*.chant.json', {
   query: '?raw',
@@ -92,11 +93,11 @@ function punctaDocument(
   const document = blankDocument();
   document.title = 'Vertical';
   document.lyricLanguage = 'la';
-  document.neumes = positions.map((p, i) => ({
-    id: `n${i}`,
-    kind: 'punctum',
-    notes: [{ id: `p${i}`, staffPosition: staffPosition(p) }],
-  }));
+  document.neumes = positions.map((p, i) =>
+    fixtureNeume('punctum', `n${i}`, [
+      { id: `p${i}`, staffPosition: staffPosition(p) },
+    ]),
+  );
   document.syllables =
     lyrics === 'every'
       ? positions.map((_, i) => ({

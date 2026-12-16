@@ -18,6 +18,7 @@ import {
 } from '../state/editor-session';
 import { layoutChant, staffEndX, staffLineSpacing } from './layout-chant';
 import type { MeasureLyricText } from './lyric-text-metrics';
+import { fixtureNeume } from '../domain/neume-test-support';
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 10,
   boundaries: Array.from({ length: text.length + 1 }, (_, i) => i * 10),
@@ -29,11 +30,11 @@ function fixture(count = 2): ChantDocument {
     title: 'Divisions',
     lyricLanguage: 'la',
     clef: { type: 'c', staffLine: 3 },
-    neumes: Array.from({ length: count }, (_, i) => ({
-      id: `n${i}`,
-      kind: 'punctum',
-      notes: [{ id: `note${i}`, staffPosition: staffPosition(2) }],
-    })),
+    neumes: Array.from({ length: count }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `note${i}`, staffPosition: staffPosition(2) },
+      ]),
+    ),
     syllables: [],
     clefChanges: [],
     divisions: [],

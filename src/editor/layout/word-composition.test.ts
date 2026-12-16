@@ -7,6 +7,7 @@ import {
 import { buildNeumeGeometry } from './neume-geometry';
 import { layoutChant, compactNeumeInkGap, staffEndX } from './layout-chant';
 import type { MeasureLyricText } from './lyric-text-metrics';
+import { fixtureNeume } from '../domain/neume-test-support';
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 10,
   boundaries: Array.from({ length: text.length + 1 }, (_, i) => i * 10),
@@ -19,11 +20,11 @@ function fixture(anchors = [0, 3, 4, 5, 6], count = 8): ChantDocument {
     divisions: [],
     lyricLanguage: 'la',
     clef: { type: 'c', staffLine: 3 },
-    neumes: Array.from({ length: count }, (_, i) => ({
-      id: `n${i}`,
-      kind: 'punctum',
-      notes: [{ id: `note${i}`, staffPosition: staffPosition(2) }],
-    })),
+    neumes: Array.from({ length: count }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `note${i}`, staffPosition: staffPosition(2) },
+      ]),
+    ),
     syllables: ['Al', 'le', 'lu', 'ia', 'ah']
       .slice(0, anchors.length)
       .map((text, i) => ({
@@ -174,14 +175,16 @@ describe('word-aware composition', () => {
     (kind) => {
       const d = fixture([0, 1]);
       const contour = contours[kinds.indexOf(kind)];
-      d.neumes = d.neumes.slice(0, 2).map((n, i) => ({
-        ...n,
-        kind,
-        notes: contour.map((p, j) => ({
-          id: `note${i}-${j}`,
-          staffPosition: staffPosition(p),
-        })),
-      })) as Neume[];
+      d.neumes = d.neumes.slice(0, 2).map((n, i) =>
+        fixtureNeume(
+          kind,
+          n.id,
+          contour.map((p, j) => ({
+            id: `note${i}-${j}`,
+            staffPosition: staffPosition(p),
+          })),
+        ),
+      );
       const s = layoutChant(d, measure).systems[0];
       const [a, b] = s.neumes;
       expect(b.bounds.x - a.bounds.x - a.bounds.width).toBeGreaterThanOrEqual(

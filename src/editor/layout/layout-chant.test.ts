@@ -24,6 +24,7 @@ import {
   layoutChant,
   type NoteLayout,
 } from './layout-chant';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function punctum(id: string, position: number): PunctumNeume {
   return {
@@ -109,6 +110,18 @@ function torculus(
   };
 }
 
+/**
+ * A figure entering a document is checked there (class G, CN-3c), over the
+ * same note objects; the builders above stay figure builders.
+ */
+const stored = (figure: Neume) =>
+  fixtureNeume(
+    figure.kind,
+    figure.id,
+    figure.notes,
+    'liquescence' in figure ? figure.liquescence : undefined,
+  );
+
 function createDocument(neumes: Neume[]): ChantDocument {
   return {
     accidentals: [],
@@ -127,7 +140,7 @@ function createDocument(neumes: Neume[]): ChantDocument {
           },
         ]
       : [],
-    neumes,
+    neumes: neumes.map(stored),
   };
 }
 
@@ -532,7 +545,7 @@ describe('layoutChant', () => {
     ]);
     const appended = {
       ...initial,
-      neumes: [...initial.neumes, clivis('appended', 5, 3)],
+      neumes: [...initial.neumes, stored(clivis('appended', 5, 3))],
     };
     const moved = moveNeumeVertically(appended, 'neume-later', 1);
     const deleted = deleteNeume(moved, 'neume-appended');

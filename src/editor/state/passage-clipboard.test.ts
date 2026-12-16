@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  staffPosition,
-  type ChantDocument,
-  type Neume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import type { MusicalClipboard } from '../commands/musical-passage-clipboard';
 import { pasteIdCount } from '../commands/musical-passage-clipboard';
 import {
@@ -19,6 +15,7 @@ import {
   type EditorSession,
 } from './editor-session';
 import { placePunctumTool } from './editor-tool';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const document: ChantDocument = {
   title: 'Session clipboard',
@@ -36,14 +33,12 @@ const document: ChantDocument = {
       boundaryBefore: 'continuation',
     },
   ],
-  neumes: Array.from({ length: 4 }, (_, i): Neume => ({
-    id: `n${i}`,
-    kind: 'clivis',
-    notes: [
+  neumes: Array.from({ length: 4 }, (_, i) =>
+    fixtureNeume('clivis', `n${i}`, [
       { id: `a${i}`, staffPosition: staffPosition(6) },
       { id: `b${i}`, staffPosition: staffPosition(4) },
-    ],
-  })),
+    ]),
+  ),
 };
 
 let serial = 0;

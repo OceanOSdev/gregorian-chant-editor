@@ -5,11 +5,7 @@ import {
   placeAccidental,
   updateAccidental,
 } from '../commands/update-accidental';
-import {
-  staffPosition,
-  type ChantDocument,
-  type Neume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { applyDocumentEdit } from './document-history';
 import {
   createEditorSession,
@@ -17,13 +13,12 @@ import {
   type EditorAction,
   type EditorSession,
 } from './editor-session';
+import { fixtureNeume } from '../domain/neume-test-support';
 
-function punctum(id: string, position: number): Neume {
-  return {
-    id,
-    kind: 'punctum',
-    notes: [{ id: `${id}n`, staffPosition: staffPosition(position) }],
-  };
+function punctum(id: string, position: number) {
+  return fixtureNeume('punctum', id, [
+    { id: `${id}n`, staffPosition: staffPosition(position) },
+  ]);
 }
 
 function plain(): ChantDocument {

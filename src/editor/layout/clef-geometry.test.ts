@@ -1,9 +1,9 @@
-import type { PunctumNeume } from '../domain/chant-document';
 import { describe, expect, it } from 'vitest';
 import { buildClefGeometry } from './clef-geometry';
 import { layoutChant, staffStep } from './layout-chant';
 import { exampleDocument } from '../domain/example-document';
 import { getScoreAccessibleDescription } from '../rendering/score-accessible-description';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 for (const type of ['c', 'f'] as const)
   for (const staffLine of [1, 2, 3, 4] as const) {
@@ -38,17 +38,14 @@ for (const type of ['c', 'f'] as const)
           ...exampleDocument,
           clef,
           syllables: [],
-          neumes: Array.from({ length: 30 }, (_, i): PunctumNeume => ({
-            ...exampleDocument.neumes[0],
-            kind: 'punctum',
-            id: `n${i}`,
-            notes: [
+          neumes: Array.from({ length: 30 }, (_, i) =>
+            fixtureNeume('punctum', `n${i}`, [
               {
                 id: `note${i}`,
                 staffPosition: exampleDocument.neumes[0].notes[0].staffPosition,
               },
-            ],
-          })),
+            ]),
+          ),
         };
         const layout = layoutChant(document);
         expect(layout.systems.length).toBeGreaterThan(1);
