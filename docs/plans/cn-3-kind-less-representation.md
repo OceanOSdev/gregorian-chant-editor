@@ -8,7 +8,8 @@ are recorded in section 13; none is open. CN-3a.1 is merged (PR #169,
 `3accee3`), CN-3a.2 with the approved refinement O12 (PR #170,
 `df0961c`), and CN-3a.3 with its corrective CN-3a.2 commit and the
 graphical-entry cardinality guard (PR #171, `33cf55e`, O13 and O14), and
-CN-3a.4 (PR #172, `dd07acb`, O15); CN-3b is authorized. Evidence is in the
+CN-3a.4 (PR #172, `dd07acb`, O15), and CN-3b (PR #174, `57af200`); CN-3c is
+authorized. Evidence is in the
 [CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
 the
 [CN-3a.2 record](../verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping)
@@ -16,8 +17,10 @@ the
 [CN-3a.3 record](../verification/compositional-neume-architecture/README.md#cn-3a3-intent-bearing-constructors)
 the
 [CN-3a.4 record](../verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal)
+the
+[CN-3b record](../verification/compositional-neume-architecture/README.md#cn-3b-persistence-boundary)
 and the
-[CN-3b record](../verification/compositional-neume-architecture/README.md#cn-3b-persistence-boundary).
+[CN-3c record](../verification/compositional-neume-architecture/README.md#cn-3c-fixtures-and-test-inputs).
 Each later checkpoint needs its own authorization.
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
@@ -1475,6 +1478,49 @@ by the **subject it feeds**, and only then changed:
 - no assertion removed or weakened (diff review); no negative test turned
   into a constructor failure;
 - the full Vitest suite; all pins unchanged.
+
+**As implemented (CN-3c).** Recorded so that CN-3d changes it deliberately:
+
+- Three PRs, by directory: CN-3c.1 the constructors with the domain and
+  persistence suites; CN-3c.2 the command suites and the reassessment of
+  `legacyMapNeumeNotes`; CN-3c.3 the layout, rendering, playback, state and
+  interaction suites, the shared `*.test-cases.ts` modules and the
+  verification fixture modules that tests import.
+- A use is counted at its construction site, not per runtime value.
+  Expected results (literals a subject's output is compared with) are not
+  inputs: they are unchanged, and CN-3d rewrites the ones that state a
+  stored kind.
+- A neume valid on its own merits in a document that is malformed at
+  document level (duplicate IDs, anchors) is class G: `fixtureNeume` checks
+  no IDs, so the subject still decides.
+- A spread edit of a stored or decoded value (`{ ...neume, notes }`) is
+  unchecked construction that does not depend on the representation and
+  stays. Only a stated or overridden stored kind makes a use class M.
+- `uncheckedGroup` stores the notes' classified contour while figures are
+  stored; a note list with no classified contour (empty, six notes, an
+  unsupported contour) cannot be expressed through it before CN-3d and is
+  decided per test.
+- **Class M is retained in CN-3c.** Every class-M use tests a stored-kind
+  condition that the current representation still expresses and that
+  production still checks (the encoder, `insertNeume`, paste and the
+  figure-preserving paths; O12, O13). Each has a recorded CN-3d disposition
+  in the verification record; none is retired before the representation
+  changes.
+
+**CN-3d requirements recorded in CN-3c:**
+
+1. The decoded JSON hashes of the one-fixture-per-version pin are compared
+   through an explicit compatibility projection of each decoded group into
+   the figure-shaped form `{ id, kind, notes, liquescence? }`, never by
+   regenerating them. The projection must not rely only on the production
+   encoder under test. The encoded-byte hashes stay directly comparable.
+2. Class W tests that compare a decoded document with its kind-bearing wire
+   value (`toEqual(input)`, `toEqual(parsed.document)`) compare through the
+   same projection.
+3. `fixtureNeume` and `uncheckedGroup` return `NoteGroup`, `uncheckedGroup`
+   stores no kind, and `wireDocument` names each figure with
+   `validateGroup`.
+4. Each class-M use takes its recorded disposition.
 
 ### CN-3d: Representation switch
 

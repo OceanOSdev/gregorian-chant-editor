@@ -46,6 +46,20 @@ Tests usually construct small `ChantDocument` fixtures inline. Use descriptive,
 stable IDs such as `syllable-1`, `neume-podatus`, and `note-upper`, and create
 pitch values with `staffPosition(...)`.
 
+Choose a neume's construction by the subject it feeds (CN-3 plan, CN-3c):
+
+- a valid neume entering a document or command: `fixtureNeume(kind, id,
+notes, liquescence?)` from `domain/neume-test-support.ts`, which checks
+  the named figure;
+- a malformed neume the subject must judge: `uncheckedGroup(id, notes,
+liquescence?)`, never the checked constructor, which would reject before
+  the subject runs;
+- a native-format input, especially at an earlier schema version: wire data
+  (`WireDocument`, `wireDocument(document)` for a valid in-memory document),
+  never a `ChantDocument` serialized as it is;
+- a figure-level subject (`isValidNeume`, the rule tables, geometry
+  builders, classification oracles): the figure itself, malformed or not.
+
 Parameterized matrices are useful for supported neume kinds, valid and invalid
 pitch contours, insertion boundaries, and rejection paths. A regression test
 should cover the narrowest seam that owns the contract.
@@ -679,7 +693,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   the reader and writer error matrices) and `stored-kind-boundary.test.ts`
   (decode and encode rejection of a stored kind that disagrees with its
   notes). CN-3b also routes every browser fixture through the native reader
-  (all 16 dev-fixture specs).
+  (all 16 dev-fixture specs). CN-3c adds the fixture constructors and their
+  self-tests (`neume-test-support.test.ts`) and moves test inputs to them by
+  subject; its inventory and class-M dispositions are in the record.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired

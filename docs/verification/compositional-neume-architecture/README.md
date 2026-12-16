@@ -1199,3 +1199,92 @@ about twice its usual time; alone the test passed three times, and the
 clean full run above took 17.6 s (Firefox) and 10.8 s (Chromium), against
 19.6 s and 11.3 s at the CN-3a.4 base. Geometry baseline against the base: 295,090 cases each side, identical key sets, 0 baseline-only, 0 candidate-only, 0 changed, exit 0. Hosted CI
 is recorded in the PR.
+
+## CN-3c: fixtures and test inputs
+
+The [CN-3 plan](../../plans/cn-3-kind-less-representation.md) states the
+milestone (section 8, CN-3c). It changes tests only: no production code,
+schema, persistence, classification, validity rule, command policy or
+engraving. `ChantDocument` still stores kind-bearing figures and ADR 0029
+stays Proposed. It lands in three PRs by directory: CN-3c.1 (the
+constructors, `domain/` and `persistence/`), CN-3c.2 (`commands/` and the
+`legacyMapNeumeNotes` reassessment) and CN-3c.3 (`layout/`, `rendering/`,
+`playback/`, `state/`, `interaction/`, the shared `*.test-cases.ts` modules
+and the verification fixture modules that tests import).
+
+### Constructors (`domain/neume-test-support.ts`)
+
+| Constructor                                     | Class | Contract                                                                                                                                                                                                                    |
+| ----------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fixtureNeume(kind, id, notes, liquescence?)`   | G     | The named figure, checked with `figureAs`; throws otherwise. Fresh tuple over the given note objects. Checks no IDs                                                                                                         |
+| `uncheckedGroup(id, notes, liquescence?)`       | X     | The given notes and array, unchecked, through one documented cast. **Transitional:** stores the notes' classified contour as the kind, and throws for a list with none rather than invent one                               |
+| `wireDocument(document)`                        | W     | Every field as it is; each neume as `{ id, kind, notes, liquescence? }` over copied notes, named by its validated figure. Throws for an invalid neume. For historical-version inputs, which `encodeDocument` cannot produce |
+| `WireNote`, `WireNeume`, `WireDocument` (types) | W     | Mutable wire shapes, so wire payload edits are typed as wire data rather than as `ChantDocument`                                                                                                                            |
+
+`neume-test-support.test.ts` (11 tests) checks each contract against
+literal expectations. A temporary instrumented run of the full suite (not
+committed) logged every constructor rejection: only the self-tests' intended
+ones occurred, so no migrated test passes because a constructor threw.
+
+Classification rules beyond the plan's table are recorded under "As
+implemented (CN-3c)" in the plan.
+
+### CN-3c.1 inventory
+
+Counts are construction sites of kind-bearing values (a helper body counts
+once), classified by the subject they feed.
+
+| File                                                                                                   | F       | W      | G      | X      | M      | Notes                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------ | ------- | ------ | ------ | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/accidentals.test.ts`                                                                           | 0       | 0      | 7      | 0      | 0      | Punctum helper, specimen Podatus, repeat/wide/tor Torculi, the reconcile collision (was `as Neume`), the marked Punctum rebuilt instead of mutated in place                                                                                                                |
+| `domain/accidentals-review.test.ts`                                                                    | 0       | 0      | 4      | 0      | 0      | Fixture Puncta, reconcile Torculus, Podatus, `MAX_SAFE_INTEGER` Punctum                                                                                                                                                                                                    |
+| `domain/pes-subpunctis.test.ts`                                                                        | 4       | 0      | 4      | 0      | 0      | F: contour enumeration, malformed lengths, `group()` into `isValidNeume`, the stored-keys assertion (`group()` stays a figure builder). G: fixture document, entry document (2), `insertNeume` duplicate-ID candidate                                                      |
+| `domain/extended-scandicus-climacus.test.ts`                                                           | 2       | 0      | 4      | 0      | 0      | F: enumeration, sparse tuple. G: fixture document, Pes subtripunctis document, entry document (2)                                                                                                                                                                          |
+| `domain/compound-directional.test.ts`                                                                  | 10      | 0      | 3      | 0      | 0      | F: `group()` into `isValidNeume` (8), contour cast, the `mapGroupNotes` seam input. G: fixture document, entry document (2)                                                                                                                                                |
+| `domain/repeated-notes.test.ts`                                                                        | 1       | 1      | 1      | 2      | 3      | G: `neume()` helper. W: the v6 mutation matrix now edits `wireDocument` output. F: `isValidNeume` over a mora-marked stored copy. X: insertion of the duplicate-ID and virga mutations. M: below                                                                           |
+| `domain/neume.test.ts`                                                                                 | 8       | 0      | 7      | 0      | 0      | F: figure helpers into `isValidNeume`, in-place cardinality malformations. G: lookup document (4), deletion inputs (3)                                                                                                                                                     |
+| `domain/climacus-porrectus.test.ts`                                                                    | 3       | 0      | 3      | 0      | 0      | F: valid, invalid and runtime-cardinality figures. G: deletion inputs (2), lookup document                                                                                                                                                                                 |
+| `domain/liquescence.test.ts`                                                                           | 12      | 0      | 21     | 0      | 0      | F: builders into `isValidNeume`, `raw()` malformations, the mark matrix, appearance names; the two `legacyMapNeumeNotes` figures are explicit spreads. G: every document input via `checked()` or `fixtureNeume`, including the D5 marked pair (was `legacyMapNeumeNotes`) |
+| `domain/note-group.test.ts`                                                                            | 18      | 0      | 0      | 0      | 0      | Seam contracts and type tests; unchanged                                                                                                                                                                                                                                   |
+| `domain/classify-contour.test.ts`                                                                      | 6       | 0      | 0      | 0      | 0      | Classification oracle; unchanged                                                                                                                                                                                                                                           |
+| `domain/deletion-normalization.test.ts`                                                                | 55      | 0      | 0      | 0      | 0      | Frozen CN-1b reference, digest and the 134 malformed comparisons; unchanged (plan 7: no adapter before CN-3d)                                                                                                                                                              |
+| `domain/neume-figure-of-notes.test.ts`, `domain/outcome-digest-test-support.ts`, `domain/clef.test.ts` | 0       | 0      | 0      | 0      | 0      | No kind-bearing construction; unchanged                                                                                                                                                                                                                                    |
+| `persistence/native-document.test.ts`                                                                  | 0       | 11     | 0      | 0      | 0      | 9 untyped wire literals unchanged. The specimen and blank document serialized into v1 envelopes now go through `wireDocument`, and the 21-row malformed matrix edits `WireDocument` values                                                                                 |
+| `persistence/liquescence.test.ts`                                                                      | 0       | 18     | 3      | 0      | 0      | 15 wire literals unchanged; `one()` is an untyped wire body (its cast to `ChantDocument` removed); the round-trip and hydration encoder inputs are decoded from the wire value. G: the three Ad te insertions                                                              |
+| `persistence/stored-kind-boundary.test.ts`                                                             | 0       | 7      | 1      | 0      | 3      | W: the decode rejections and accepted control. G: the valid Podatus encoded with its own kind. M: below                                                                                                                                                                    |
+| `persistence/persistence-baseline-pins.test.ts`                                                        | 3       | 30     | 0      | 8      | 11     | W: version additions (5), reader base (2), reader rows (22), the wire-inventory envelope (now a wire body). F: inventory figure construction. X: encoder rows that edit the decoded base by spread. M: below. Stale test name corrected                                    |
+| `persistence/note-modifiers.test.ts`, `vertical-episema.test.ts`, `browser-document.test.ts`           | 0       | 0      | 0      | 0      | 0      | Parsed-payload edits and production-built documents only; unchanged                                                                                                                                                                                                        |
+| **Total**                                                                                              | **122** | **67** | **58** | **10** | **17** |                                                                                                                                                                                                                                                                            |
+
+### CN-3c.1 class-M dispositions
+
+Each is retained unchanged in CN-3c: its subject still checks the stored
+kind. The CN-3d disposition is proposed here and decided with that change.
+
+| Use                                                                                                                                                                               | Why class M                                                                              | Coverage that remains                                                                                | Proposed CN-3d disposition                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repeated-notes.test.ts`, insertion of the unequal-pitch mutation (Bistropha, Tristropha)                                                                                         | The notes form a valid Podatus or Torculus; only the stored repeated-note kind is wrong  | The same mutation's v6 decode (W); the X insertion rows; the repeated-note `isValidNeume` matrix (F) | Retire the insertion assertion for this row                                                                                                     |
+| `repeated-notes.test.ts`, insertion of the pop mutation (Bistropha, Tristropha)                                                                                                   | One or two equal notes form a valid Punctum or Bistropha                                 | As above                                                                                             | Retire the insertion assertion for this row                                                                                                     |
+| `repeated-notes.test.ts`, insertion of the push mutation (Bistropha, Tristropha)                                                                                                  | Three equal notes form a Tristropha; four (Tristropha) have no figure                    | As above                                                                                             | Bistropha: retire the insertion assertion. Tristropha: keep as class X (an unsupported contour)                                                 |
+| `stored-kind-boundary.test.ts`, the three in-memory encoder mismatches                                                                                                            | An in-memory stored kind that disagrees with its notes                                   | The six decode rejections and the reader-matrix mismatch rows (W)                                    | Replaced by the encoder's own-`kind` rejection (acceptance criterion 1)                                                                         |
+| `persistence-baseline-pins.test.ts`, encoder rows "own kind undefined", "unknown kind", the four mismatches, and the three combined mismatch rows (clef, syllable, duplicate IDs) | The input states or overrides a stored kind                                              | The reader matrix pins the same messages for wire input (W)                                          | Rows mapped to the own-`kind` rejection, with the combined rows' other faults kept by kind-less rows; the mapping is listed with the CN-3d pins |
+| `persistence-baseline-pins.test.ts`, encoder rows "six-note scandicus" and "empty punctum"                                                                                        | A stored kind over a note list with no figure (no group of this size exists in the type) | The reader-matrix tuple rows (W)                                                                     | Become kind-less unchecked inputs (still malformed: cardinality)                                                                                |
+
+### `legacyMapNeumeNotes` (O15)
+
+CN-3c.1 removes its three uses in `domain/liquescence.test.ts`: the wide
+and unison pairs given to `isValidNeume` are explicit spread figures (the
+helper's Podatus and Clivis branch was exactly that spread), and the D5
+marked pair is a checked fixture. Its remaining consumers are in
+`commands/` (CN-3c.2).
+
+### CN-3c.1 verification
+
+- Pins: no pinned value changed (`git diff` shows no edited hash, count or
+  message); `deletion-normalization.test.ts` is untouched, with its 143,909
+  digest cases and 134 malformed reference comparisons.
+- Tests: 137 files, 3,093 tests (base 136 and 3,082). The test-name diff
+  against the base is exactly the 11 constructor self-tests and the renamed
+  "pins the eleven bundled examples".
+- No production file changes, so the production bundle is unchanged and no
+  geometry comparison is required.
