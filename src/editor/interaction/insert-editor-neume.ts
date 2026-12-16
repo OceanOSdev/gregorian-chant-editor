@@ -1,24 +1,21 @@
 import { entryAppearance } from '../state/editor-tool';
 import { deriveScoreOrder, scoreBoundaryAt } from '../domain/divisions';
-import { createNeumeEntryPitches } from '../neume-entry-pitches';
+import { figureAs } from '../domain/neume';
+import {
+  createNeumeEntryPitches,
+  entryLiquescence,
+  semanticNeumeKind,
+} from '../neume-entry-pitches';
 import type { EditorSelection } from '../state/selection';
 import { insertNeume } from '../commands/insert-neume';
-import { insertClimacus } from '../commands/insert-climacus';
-import { insertClivis } from '../commands/insert-clivis';
-import { insertPodatus } from '../commands/insert-podatus';
-import { insertPorrectus } from '../commands/insert-porrectus';
-import { insertPunctum } from '../commands/insert-punctum';
-import { insertScandicus } from '../commands/insert-scandicus';
-import { insertTorculus } from '../commands/insert-torculus';
 import { resolveToolbarNeumeInsertion } from '../commands/resolve-toolbar-neume-insertion';
 import {
-  fourNotes,
-  monotonicNotes,
-  pesSubpunctisNotes,
+  groupNotes,
   staffPosition,
   type ScoreInsertionBoundary,
   type ChantDocument,
   type NoteForm,
+  type NoteGroup,
 } from '../domain/chant-document';
 import type { GraphicalNeumeKind } from '../layout/layout-chant';
 import type { ResolvedGraphicalNeumePlacement } from './resolve-graphical-neume-placement';
@@ -40,230 +37,37 @@ type Insertion = {
   >;
 }[GraphicalNeumeKind];
 
-/** Browser-allocated IDs enter once; this bridge is safe to replay in a reducer. */
+/**
+ * Browser-allocated IDs enter once; this bridge is safe to replay in a reducer.
+ * The tool names the intended figure (its semantic kind and liquescent
+ * appearance, ADR 0027): the entry group is checked with `figureAs`, so
+ * pitches or forms that do not form that figure are rejected, never inserted
+ * as another figure (CN-3a.3).
+ */
 export function insertEditorNeume(
   document: ChantDocument,
   insertion: Insertion,
   ids: InsertionIds,
   form?: NoteForm,
 ): ChantDocument {
-  const base = { id: ids.neumeId };
-  const note = (index: 0 | 1 | 2, position: number) => ({
-    ...entryAppearance(insertion.kind, form)[index],
-    id: ids.noteIds[index],
-    staffPosition: staffPosition(position),
-  });
-  const at = insertion.boundary;
-  switch (insertion.kind) {
-    case 'pes-subbipunctis':
-    case 'pes-subtripunctis': {
-      // Never generate or reuse IDs here; too few supplied IDs is a no-op.
-      if (ids.noteIds.length < insertion.staffPositions.length) return document;
-      const appearance = entryAppearance(insertion.kind, form);
-      const notes = pesSubpunctisNotes(
-        insertion.staffPositions.map((position, index) => ({
-          ...appearance[index],
-          id: ids.noteIds[index] ?? '',
-          staffPosition: position,
-        })),
-      );
-      return notes
-        ? insertNeume(document, { ...base, kind: 'pes-subpunctis', notes }, at)
-        : document;
-    }
-    case 'scandicus-4':
-    case 'scandicus-5':
-    case 'climacus-4':
-    case 'climacus-5': {
-      // Same bounded allocation contract as Pes subpunctis: the IDs come from
-      // the interaction boundary, and too few supplied IDs is a no-op.
-      if (ids.noteIds.length < insertion.staffPositions.length) return document;
-      const appearance = entryAppearance(insertion.kind, form);
-      const notes = monotonicNotes(
-        insertion.staffPositions.map((position, index) => ({
-          ...appearance[index],
-          id: ids.noteIds[index] ?? '',
-          staffPosition: position,
-        })),
-      );
-      if (!notes) return document;
-      return insertion.kind === 'scandicus-4' ||
-        insertion.kind === 'scandicus-5'
-        ? insertScandicus(document, { ...base, kind: 'scandicus', notes }, at)
-        : insertClimacus(document, { ...base, kind: 'climacus', notes }, at);
-    }
-    case 'torculus-resupinus':
-    case 'porrectus-flexus':
-    case 'scandicus-flexus':
-    case 'climacus-resupinus': {
-      // Same bounded allocation contract: too few supplied IDs is a no-op.
-      if (ids.noteIds.length < insertion.staffPositions.length) return document;
-      const appearance = entryAppearance(insertion.kind, form);
-      const notes = fourNotes(
-        insertion.staffPositions.map((position, index) => ({
-          ...appearance[index],
-          id: ids.noteIds[index] ?? '',
-          staffPosition: position,
-        })),
-      );
-      return notes
-        ? insertNeume(document, { ...base, kind: insertion.kind, notes }, at)
-        : document;
-    }
-    case 'bistropha':
-      return insertNeume(
-        document,
-        {
-          ...base,
-          kind: insertion.kind,
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-          ],
-        },
-        at,
-      );
-    case 'tristropha':
-      return insertNeume(
-        document,
-        {
-          ...base,
-          kind: insertion.kind,
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-            note(2, insertion.staffPositions[2]),
-          ],
-        },
-        at,
-      );
-    case 'punctum':
-      return insertPunctum(
-        document,
-        {
-          ...base,
-          kind: 'punctum',
-          notes: [note(0, insertion.staffPositions[0])],
-        },
-        at,
-      );
-    case 'podatus':
-      return insertPodatus(
-        document,
-        {
-          ...base,
-          kind: 'podatus',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-          ],
-        },
-        at,
-      );
-    case 'clivis':
-      return insertClivis(
-        document,
-        {
-          ...base,
-          kind: 'clivis',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-          ],
-        },
-        at,
-      );
-    // Liquescent entry variants (ADR 0027): the semantic kind plus its
-    // neume-level appearance in one atomic insertion. Forms never apply.
-    case 'epiphonus':
-    case 'augmentative-pes':
-      return insertPodatus(
-        document,
-        {
-          ...base,
-          kind: 'podatus',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-          ],
-          liquescence:
-            insertion.kind === 'epiphonus'
-              ? 'diminutive'
-              : 'augmentative-descending',
-        },
-        at,
-      );
-    case 'cephalicus':
-      return insertClivis(
-        document,
-        {
-          ...base,
-          kind: 'clivis',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-          ],
-          liquescence: 'diminutive',
-        },
-        at,
-      );
-    case 'scandicus':
-      return insertScandicus(
-        document,
-        {
-          ...base,
-          kind: 'scandicus',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-            note(2, insertion.staffPositions[2]),
-          ],
-        },
-        at,
-      );
-    case 'torculus':
-      return insertTorculus(
-        document,
-        {
-          ...base,
-          kind: 'torculus',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-            note(2, insertion.staffPositions[2]),
-          ],
-        },
-        at,
-      );
-    case 'climacus':
-      return insertClimacus(
-        document,
-        {
-          ...base,
-          kind: 'climacus',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-            note(2, insertion.staffPositions[2]),
-          ],
-        },
-        at,
-      );
-    case 'porrectus':
-      return insertPorrectus(
-        document,
-        {
-          ...base,
-          kind: 'porrectus',
-          notes: [
-            note(0, insertion.staffPositions[0]),
-            note(1, insertion.staffPositions[1]),
-            note(2, insertion.staffPositions[2]),
-          ],
-        },
-        at,
-      );
-  }
+  const { kind, staffPositions } = insertion;
+  // Never generate or reuse IDs here; too few supplied IDs is a no-op.
+  if (ids.noteIds.length < staffPositions.length) return document;
+  const appearance = entryAppearance(kind, form);
+  const notes = groupNotes(
+    staffPositions.map((position, index) => ({
+      ...appearance[index],
+      id: ids.noteIds[index],
+      staffPosition: staffPosition(position),
+    })),
+  );
+  if (!notes) return document;
+  const liquescence = entryLiquescence(kind);
+  const group: NoteGroup = liquescence
+    ? { id: ids.neumeId, notes, liquescence }
+    : { id: ids.neumeId, notes };
+  const figure = figureAs(semanticNeumeKind(kind), group);
+  return figure ? insertNeume(document, figure, insertion.boundary) : document;
 }
 
 const toolbarFallbackPitches = {

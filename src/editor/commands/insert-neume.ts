@@ -11,14 +11,26 @@ import {
   resolveScoreBoundary,
   semanticIds,
 } from '../domain/divisions';
-import { isValidNeume } from '../domain/neume';
+import { figureAs, groupOfFigure } from '../domain/neume';
+
+/**
+ * Whether the caller's figure is valid as the figure it names. Its kind is
+ * the intent, so notes that form another figure are rejected, never accepted
+ * as that figure (`figureAs`, CN-3a.3). A tuple outside one to five slots is
+ * rejected here, before conversion, rather than thrown by it. The caller's
+ * object is what is stored, as before.
+ */
+function isIntendedFigure(neume: Neume): boolean {
+  if (neume.notes.length < 1 || neume.notes.length > 5) return false;
+  return figureAs(neume.kind, groupOfFigure(neume)) !== null;
+}
 
 function insertNeumeCandidate(
   document: ChantDocument,
   neume: Neume,
   boundary: number | ScoreInsertionBoundary,
 ): ChantDocument {
-  if (!hasValidDivisions(document) || !isValidNeume(neume)) return document;
+  if (!hasValidDivisions(document) || !isIntendedFigure(neume)) return document;
   let intent: ScoreInsertionBoundary;
   if (typeof boundary === 'number') {
     if (
