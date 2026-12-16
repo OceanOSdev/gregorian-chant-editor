@@ -133,3 +133,14 @@ notes of Torculus/Porrectus.
 - The Scandicus staircase rests on one printed figure per count. Other
   interval-dependent groupings may exist and would need new evidence.
 - Final-two and earlier-note morae on longer groups cannot be authored.
+
+## Subsequent evolution
+
+CN-3a.4 (the [CN-3 plan](../plans/cn-3-kind-less-representation.md),
+under the Proposed
+[ADR 0029](0029-derive-neume-figures-from-open-note-groups.md)) removed the shared helper
+`mapNeumeNotes`. Its replacement is `mapGroupNotes`, which keeps the same
+guarantee: a one-to-one mapping over a fresh tuple of the same length, never
+truncated or widened, and it also never reclassifies the group. Commands
+check its candidate with `figureAs` while figures are stored. The decision
+above is unchanged.

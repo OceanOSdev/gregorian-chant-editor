@@ -188,12 +188,13 @@ accepts or rejects the rebuilt `{ id, kind, notes }`. The rules are unchanged
 
 ## Structural note groups (CN-2)
 
-`neumeOfContour(id, notes)` builds `{ id, kind, notes }` with the kind's
-typed tuple for the current figure over exactly those notes, or returns
-`null` when no current kind has their contour. It uses the notes as given,
-adds no neume-level field and decides no validity: callers apply
-`isValidNeume` and their own editing policy. Deletion normalization keeps
-its own path through the private construction helper.
+The CN-2 commands regroup notes as a group with no appearance and validate
+it with `validateGroup` (CN-3a.4; formerly `neumeOfContour` and
+`isValidNeume`). No notes, more than five or a missing slot have no current
+figure (`unsupported-contour`); otherwise `validateGroup` classifies the
+contour and decides validity, and each command applies its own editing
+policy around it. Deletion normalization builds the survivors' group the
+same way after its own policy.
 
 The [structural neume commands](commands-and-history.md#structural-neume-commands-cn-2)
 follow these identity rules:
@@ -215,7 +216,8 @@ The [CN-3 plan](plans/cn-3-kind-less-representation.md) moves the stored
 representation from kind-bearing neumes to note groups whose figure is
 derived (Proposed ADR 0029). CN-3a.1 added the seam. `ChantDocument` still
 stores `Neume`. Since CN-3a.2 the figure-preserving mapping paths, and
-since CN-3a.3 the intent-bearing constructors (palette entry included), use
+since CN-3a.3 the intent-bearing constructors (palette entry included), and
+since CN-3a.4 deletion normalization and the CN-2 structural commands, use
 it (see below); no reader or layout code uses it yet.
 
 - `NoteGroup` is `{ id, notes, liquescence? }` with a readonly bounded
@@ -249,8 +251,8 @@ group)` also requires the named kind. Over the dense typed domain,
 classification and `figureAs` keeps the declared kind while figures are
 stored; none of them reclassifies. `transposeNeume` returns `null`, never the
 untransposed neume, and its callers reject. The clipboard template keeps its
-kind until the representation switch. `mapNeumeNotes` has no production
-caller; CN-3a.4 removes it.
+kind until the representation switch. `mapNeumeNotes` was removed in
+CN-3a.4.
 
 **Intent-bearing construction (CN-3a.3).** `insertNeume` accepts a figure
 only when `figureAs(neume.kind, groupOfFigure(neume))` does, and stores the
@@ -260,13 +262,23 @@ supplied IDs, forms and appearance and checks it with
 appearance on the group, or omits it to clear, and checks it with
 `figureAs(neume.kind, group)`, which constructs through `withAppearance`. A
 stated kind is never replaced by the notes' classification. A tuple outside
-one to five slots is rejected before conversion.
+one to five slots is rejected before conversion. Palette entry also rejects
+a pitch count other than the tool's own (`entryNoteCount`).
+
+**Reclassifying construction (CN-3a.4).** Deletion normalization and the
+CN-2 commands classify, apply their policy, then build a group with no
+appearance and validate it with `validateGroup`; see
+[structural note groups](#structural-note-groups-cn-2).
 
 `classifyContour`, `isValidNeume` and the rule tables are unchanged. The
 contracts and evidence are in the
 [CN-3a.1 record](verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
+the
+[CN-3a.2 record](verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping),
+the
+[CN-3a.3 record](verification/compositional-neume-architecture/README.md#cn-3a3-intent-bearing-constructors)
 and the
-[CN-3a.2 record](verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping).
+[CN-3a.4 record](verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal).
 
 ## Validation boundaries
 
@@ -496,8 +508,8 @@ Entry variants `scandicus-4`, `scandicus-5`, `climacus-4` and `climacus-5` map
 to the existing kinds through `semanticNeumeKind`; `entryNeumeKind` maps back
 from the tuple length.
 
-Commands rebuild a neume's correlated tuple through `mapNeumeNotes`, which
-never truncates or widens it. Individual moves must keep the strict contour;
+Commands rebuild a neume's correlated tuple through `mapGroupNotes`, which
+never truncates, widens or reclassifies it. Individual moves must keep the strict contour;
 whole-neume moves transpose every note with stable IDs.
 
 Forms and mora depend on the tuple length:
@@ -579,7 +591,6 @@ with the same neume ID, surviving note ID, pitch and compatible marks; the
 appearance belonged to the two-note figure and is not transferred, and no
 single-note liquescent is synthesized. Ordinary accidental reconciliation
 applies. Moves keep the appearance while the contour stays strict; clef
-translation and copy/paste preserve it through `mapNeumeNotes`, which spreads
-Podatus/Clivis. Its branches that rebuild `{ id, kind, notes }` (four-note,
-Scandicus, Climacus) carry no neume fields and must change before any
-extension of liquescence to those kinds.
+translation and copy/paste preserve it through `mapGroupNotes`, which keeps
+the group's appearance, and `figureAs`, which accepts it only for the kinds
+that carry it (CN-3a.2; formerly `mapNeumeNotes`).

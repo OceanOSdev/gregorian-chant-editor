@@ -404,7 +404,8 @@ duplicate IDs.
 
 `move-note`, `move-neume` (`transposeNeume`), `update-note-form` and
 `update-note-modifiers` (including `updateMoraScope`) rebuild tuples through
-the shared domain helper `mapNeumeNotes`. This replaces kind switches whose
+the shared domain helper `mapGroupNotes` (CN-3a.2; formerly
+`mapNeumeNotes`), checked with `figureAs`. This replaces kind switches whose
 fallback branches assumed three notes. The helper never truncates or widens
 the bounded tuples, so a four- or five-note group keeps every note through
 every edit. A single-note move is accepted only when the strict contour
@@ -504,8 +505,9 @@ contract, its examples and the accepted decisions D1–D8.
   next one, keeping the left ID and retiring the right. No other command
   merges neumes.
 
-Each command regroups through `neumeOfContour` and requires `isValidNeume`
-for every resulting group, so explicit repeated-note results are allowed (D1)
+Each command regroups through `validateGroup` (CN-3a.4; formerly
+`neumeOfContour` and `isValidNeume`) and requires a valid figure for every
+resulting group, so explicit repeated-note results are allowed (D1)
 and existing forms, mora and episemata are never altered. Liquescent
 participants reject (D4). Merge rejects when a syllable, division or clef
 change is anchored on the right neume. Fresh IDs come from the caller, which
