@@ -1,4 +1,4 @@
-import { entryAppearance } from '../state/editor-tool';
+import { entryAppearance, entryNoteCount } from '../state/editor-tool';
 import { deriveScoreOrder, scoreBoundaryAt } from '../domain/divisions';
 import { figureAs } from '../domain/neume';
 import {
@@ -51,6 +51,11 @@ export function insertEditorNeume(
   form?: NoteForm,
 ): ChantDocument {
   const { kind, staffPositions } = insertion;
+  // Several tools share a semantic kind with different sizes (Scandicus,
+  // Climacus, Pes subpunctis), and `figureAs` checks only the kind: a pitch
+  // count other than the tool's own is rejected, never truncated or inserted
+  // as another variant of the kind.
+  if (staffPositions.length !== entryNoteCount(kind)) return document;
   // Never generate or reuse IDs here; too few supplied IDs is a no-op.
   if (ids.noteIds.length < staffPositions.length) return document;
   const appearance = entryAppearance(kind, form);

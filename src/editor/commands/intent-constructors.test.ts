@@ -6,6 +6,7 @@ import {
   type StaffPosition,
 } from '../domain/chant-document';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
+import { createNeumeEntryPitches } from '../neume-entry-pitches';
 import { insertNeume } from './insert-neume';
 import {
   allKinds,
@@ -144,6 +145,75 @@ describe('insertEditorNeume (CN-3a.3)', () => {
           ids,
         ),
       ).toThrow(TypeError);
+    },
+  );
+});
+
+describe('graphical-entry cardinality (PR #171 review, point 2)', () => {
+  // Scandicus, Climacus and Pes subpunctis tools share a semantic kind with
+  // different sizes, and `figureAs` checks only the kind. A pitch count other
+  // than the tool's own (`entryNoteCount`) is rejected. Before CN-3a.3 the
+  // fixed one- to three-note tools truncated extra pitches (or threw on too
+  // few) and the sized variants inserted whichever size they were given.
+  const ids = { neumeId: 'x', noteIds: ['a', 'b', 'c', 'd', 'e'] as const };
+  const boundary = { beforeNeumeId: null, beforeDivisionId: null };
+  const enter = (kind: string, positions: readonly number[]) => {
+    const document = deepFreeze(documentOf([]));
+    const result = insertEditorNeume(
+      document,
+      {
+        kind,
+        staffPositions: positions.map((p) => staffPosition(p)),
+        insertionIndex: 0,
+        boundary,
+      } as unknown as Parameters<typeof insertEditorNeume>[1],
+      ids,
+    );
+    return { document, result };
+  };
+
+  it.each([
+    { kind: 'scandicus', positions: [0, 1, 2, 3] },
+    { kind: 'scandicus-4', positions: [0, 1, 2] },
+    { kind: 'scandicus-4', positions: [0, 1, 2, 3, 4] },
+    { kind: 'scandicus-5', positions: [0, 1, 2, 3] },
+    { kind: 'climacus', positions: [4, 3, 2, 1] },
+    { kind: 'climacus-4', positions: [4, 3, 2] },
+    { kind: 'climacus-5', positions: [4, 3, 2, 1] },
+    { kind: 'pes-subbipunctis', positions: [1, 4, 3, 2, 1] },
+    { kind: 'pes-subtripunctis', positions: [1, 4, 3, 2] },
+    { kind: 'punctum', positions: [2, 3] },
+    { kind: 'podatus', positions: [1, 3, 5] },
+    { kind: 'epiphonus', positions: [1, 3, 5] },
+    { kind: 'torculus', positions: [1, 3] },
+    { kind: 'tristropha', positions: [2, 2] },
+  ])('rejects $kind with $positions.length pitches', ({ kind, positions }) => {
+    const { document, result } = enter(kind, positions);
+    expect(result).toBe(document);
+  });
+
+  it.each([
+    { kind: 'scandicus', size: 3 },
+    { kind: 'scandicus-4', size: 4 },
+    { kind: 'scandicus-5', size: 5 },
+    { kind: 'climacus', size: 3 },
+    { kind: 'climacus-4', size: 4 },
+    { kind: 'climacus-5', size: 5 },
+    { kind: 'pes-subbipunctis', size: 4 },
+    { kind: 'pes-subtripunctis', size: 5 },
+  ] as const)(
+    'accepts $kind with its own $size entry pitches',
+    ({ kind, size }) => {
+      const { staffPositions } = createNeumeEntryPitches(
+        kind,
+        staffPosition(4),
+      );
+      const { result } = enter(kind, staffPositions);
+      expect(result.neumes).toHaveLength(1);
+      expect(result.neumes[0].notes).toHaveLength(size);
+      expect(result.neumes[0].notes.map((n) => n.id)).toEqual(
+        ids.noteIds.slice(0, size),
+      );
     },
   );
 });
