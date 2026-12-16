@@ -679,3 +679,139 @@ supplemental named baseline covers representative cases of each.
   kind is also asserted for Climacus and Porrectus
   (`commands/climacus-porrectus.test.ts`) and the repeated-note kinds
   (`domain/repeated-notes.test.ts`).
+
+## CN-3a.2: explicit figure-preserving mapping
+
+Branch `feat/cn-3a2-figure-mapping`, base
+`3accee3c5e852f196974acf28d8d9bac30246aa9` (the CN-3a.1 merge, PR #169).
+The [CN-3 plan](../../plans/cn-3-kind-less-representation.md) states the
+checkpoint (sections 6 and 8, a.2) and the approved refinement O12
+(section 13). `ChantDocument` still stores `Neume`; persistence, the stored
+kind, `classifyContour`, `isValidNeume`, deletion, CN-2 construction,
+entry and liquescence construction are unchanged. ADR 0029 stays Proposed.
+
+### Stop and refinement
+
+The plan's first form, `mapGroupNotes` + `validateGroup`, agreed with the
+old path on every valid source, but five existing tests failed. They move
+figures whose stored kind does not fit their notes (a reversed Podatus or
+Clivis), which no valid document holds: the old path rejected them, while
+`validateGroup` validated the classified Clivis and so reclassified them.
+The work stopped before any production commit. The owner approved Option 1
+(O12): while figures are stored, the mapping paths also keep the declared
+kind through `figureAs(neume.kind, mapped)`, and the clipboard template
+keeps its kind until CN-3d. The five tests are unchanged and pass.
+
+### Consumer inventory (revalidated at the base)
+
+Every direct `mapNeumeNotes` caller, and every caller of those paths. No
+other production code called `mapNeumeNotes`.
+
+| Consumer (callers)                                                        | Before                                                     | After (O12)                                                                                                 | Rejection and no-op                                                                                                      | Identity and appearance                                         | Accidentals and pitch context                                                       |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `moveNoteVertically` (editor, `moveNoteVerticallyResult`)                 | `mapNeumeNotes` keeps the stored kind, then `isValidNeume` | `mapGroupNotes(groupOfFigure(n))`, `figureAs(n.kind, …)`                                                    | Unknown note, unsafe position, a change of figure or invalid marks: the same document                                    | New neume object, other notes the same objects; appearance kept | `reconcileAccidentalsResult` unchanged (owner loss, canonical owner, anchor repair) |
+| `moveNeumeVertically`, `transposeNeume` (editor)                          | `mapNeumeNotes`, with a `?? neume` fallback                | `transposeNeume` → `figureAs` result or `null`; no fallback                                                 | `null`, then unsafe positions: the same document; non-integer delta throws, zero is a no-op, as before                   | All notes new objects, IDs kept; appearance kept                | `reconcileAccidentalsResult` unchanged                                              |
+| Clef change, `preserveClefMelodyResult` (`updateClef`, clef transactions) | `transposeNeume` per neume after the safe-integer check    | The same; a `null` returns `overflow` for the whole passage                                                 | `invalid-candidate`, `overflow`, `accidental-preservation` as before; `null` is unreachable after the safe-integer check | Untranslated neumes keep their reference                        | Strict sign preservation (ADR 0021) unchanged                                       |
+| `updateNoteForm`, `updateNoteModifiers`, `updateMoraScope` (editor)       | `mapNeumeNotes`, then `isValidNeume`                       | `mapGroupNotes`, `figureAs(n.kind, …)`                                                                      | Equal value, unknown target or a rejected mark: the same document                                                        | As move note                                                    | Positions unchanged; no reconciliation, as before                                   |
+| `allowsNotePatch` (note toolbar, editor)                                  | `mapNeumeNotes`, then `isValidNeume`                       | `mapGroupNotes`, `figureAs(n.kind, …)`                                                                      | A boolean                                                                                                                | Not applicable                                                  | Not applicable                                                                      |
+| `copyMusicalPassage` (editor session)                                     | `mapNeumeNotes` blanking note IDs; no validation           | `mapGroupNotes`, `figureAs(n.kind, …)`; template stays `Neume`                                              | `invalid-source` (now also for a figure whose kind does not fit its notes)                                               | Transient candidate with blank IDs, appearance and marks kept   | Pitches and signs captured as before                                                |
+| `pasteMusicalPassage` (editor session)                                    | `mapNeumeNotes` over `template`, then `isValidNeume`       | Every slot's position checked first; `mapGroupNotes(groupOfFigure(template))`, `figureAs(template.kind, …)` | `unsafe-pitch` first, then `invalid-music`; other rejections unchanged                                                   | IDs allocated in the same order: neume, then its notes          | Signs and placement remapped as before; reconciliation unchanged                    |
+
+Not migrated (other milestones): entry and `insertNeume` (CN-3a.3),
+liquescence construction (CN-3a.3), deletion and the CN-2 commands
+(CN-3a.4).
+
+### Direct differential
+
+`domain/figure-mapping-differential.test.ts`. The reference side is the
+pre-CN-3a.2 production path, `mapNeumeNotes` + `isValidNeume`; the
+candidate is the migrated path, `groupOfFigure` + `mapGroupNotes` +
+`figureAs(source.kind, …)`. Each mapping's target notes are precomputed, so
+both sides receive the same objects. Per case it compares acceptance, kind
+(and agreement with the source kind), neume ID, ordered note objects (by
+reference), own fields, canonical text, and the order and number of mapper
+calls. The candidate never shares the source tuple.
+
+Sources: the 2,436 CN-3a.1 T1/T2 sources and the 87 Podatus and Clivis
+sources with each appearance they can validly carry (2,523, all valid and
+deep-frozen).
+
+| Family            | Cases       | Accepted    | Rejected: figure changed | Rejected: notation | Disagreements |
+| ----------------- | ----------- | ----------- | ------------------------ | ------------------ | ------------- |
+| Move note (±1)    | 18,906      | 15,260      | 3,646                    | 0                  | 0             |
+| Transpose (5 Δ)   | 12,615      | 10,233      | 2,382                    | 0                  | 0             |
+| Form (4)          | 37,812      | 9,687       | 0                        | 28,125             | 0             |
+| Modifiers (6)     | 56,718      | 49,759      | 0                        | 6,959              | 0             |
+| Mora scope (7)    | 17,661      | 6,289       | 0                        | 11,372             | 0             |
+| `allowsNotePatch` | 56,718      | 21,684      | 0                        | 35,034             | 0             |
+| Copy              | 2,523       | 2,523       | 0                        | 0                  | 0             |
+| Paste (−7, 0, +7) | 7,569       | 7,569       | 0                        | 0                  | 0             |
+| **Total**         | **210,522** | **123,004** | **6,028**                | **81,490**         | **0**         |
+
+The transposition deltas are −1, +1, +7 and ±(2^53 + 16). Of the 5,046
+unsafe cases, 2,382 lose the figure and both sides reject; both accept the
+other 2,664 at the helper level, and the command's safe-integer check
+rejects them. The counts are asserted. Sensitivity check: making
+`mapGroupNotes` reclassify failed the move-note and transposition families;
+restored. Runtime about 0.85 s.
+
+### Malformed-input differences (outside the valid domain)
+
+Named tests, separate from the differential. Each input violates the
+valid-document invariant that a stored kind is the classification of its
+notes (CN-1a; the native reader rejects any other) or the kind's tuple
+shape. Each test asserts the old outcome through the old helper path; each
+was also run against the base production code, where it failed exactly at
+its new-behaviour assertion.
+
+| Input                                                                       | Before                                        | After                                                     | Status                                   |
+| --------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| Podatus stored over a unison `[3, 3]`, second note +1 (`move-note.test.ts`) | Accepted: a "repaired" Podatus `[3, 4]`       | Rejected, the same document                               | Accepted (O12)                           |
+| Torculus stored over `[0, 2, 2]` (no figure), third note −1                 | Accepted: a "repaired" Torculus `[0, 2, 1]`   | Rejected, the same document                               | Accepted (O12)                           |
+| Reversed Podatus or Clivis, any move (five existing tests)                  | Rejected, the same document                   | Rejected, the same document                               | Unchanged                                |
+| Copy of a descending Podatus (`musical-passage-clipboard.test.ts`)          | Copied; its paste rejected as `invalid-music` | Copy rejected as `invalid-source`; never pasted           | Reported copy-and-paste case, for review |
+| Pasted template whose notes or pitches do not form its kind                 | `invalid-music`                               | `invalid-music`                                           | Unchanged                                |
+| Two-note Punctum, any mapping (differential, out-of-domain test)            | Accepted: truncated to its first note         | Rejected                                                  | New, reported for review                 |
+| Own field outside the figure's shape (differential, out-of-domain test)     | Kept by the spread for some kinds             | Not carried: exactly `{ id, kind, notes }` and appearance | New, reported for review                 |
+
+### Transposition and clef changes
+
+`transposeNeume` returns `figureAs`'s figure or `null`, never the
+untransposed neume. Named tests (`move-neume.test.ts`): a liquescent figure
+keeps its kind, appearance, mora and note IDs over a fresh tuple; an inexact
+sum that collapses a Podatus into a unison (+2^54) gives `null`, and
+`moveNeumeVertically` returns the same document; an unsafe sum that keeps
+the contour is returned and rejected by the command's safe-integer check.
+`preserveClefMelodyResult` checks every note's sum before translating; a
+`null` would return `overflow` for the whole passage. Named test
+(`clef-changes.test.ts`): a passage with a translatable neume and an unsafe
+one is rejected as `overflow`, `updateClef` returns the same document, and
+the same passage in range is translated whole. The clef-change,
+update-clef, clef-review-boundary and clef-transaction suites are
+unchanged and pass. No previously accepted valid operation is rejected.
+
+### Pins
+
+Unchanged, with no diff to the pin files or the support module since the
+base: the 143,909-case deletion digest and its frozen-reference
+certification, the primary family pins (move note, move neume, form,
+modifiers, mora scope, `allowsNotePatch`, liquescence, entry, paste), and
+the 33 supplemental cases (`6e472940…`). They now pin the migrated commands
+against values established on the old ones.
+
+### Verification
+
+At the final head: `format:check`, `lint`, `test` (133 files, 2,996 tests; base 132 and 2,975), `build` and
+`git diff --check` pass. Full Playwright (Chromium and Firefox):
+1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base). Geometry baseline against the base: 295,090 cases each
+side, identical per kind, 0 baseline-only, 0 candidate-only, 0 changed,
+exit 0. The bundle changes, as expected when production callers change.
+Hosted CI is recorded in the PR.
+
+### Limits of the CN-3a.2 evidence
+
+- The differential covers valid sources only; malformed inputs are named
+  cases with no equivalence claim.
+- The clef change's `null` branch is unreachable after its safe-integer
+  check, so it is asserted by construction and through `transposeNeume`,
+  not by a reachable clef case.

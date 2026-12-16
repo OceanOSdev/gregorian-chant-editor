@@ -662,8 +662,11 @@ and consult the owning record for feature-specific assertions and manual checks.
   ownership, sparse arrays and type tests), the deletion outcome digest in
   `deletion-normalization.test.ts`, `command-family-pins.test.ts` (per-case
   outcome digests, with `OUTCOME_LINES` to dump a group's lines) and
-  `command-supplemental-pins.test.ts` (named migration-sensitive cases). Vitest
-  only: no call site or browser contract changes.
+  `command-supplemental-pins.test.ts` (named migration-sensitive cases);
+  CN-3a.2 `figure-mapping-differential.test.ts` (the old against the migrated
+  mapping path, case by case) and named malformed-input characterizations
+  in the move, clipboard and clef suites. Vitest only: no browser contract
+  changes.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired

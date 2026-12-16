@@ -15,6 +15,8 @@ import {
   encodeDocument,
   validateDocument,
 } from '../persistence/native-document';
+import { isValidNeume, mapNeumeNotes } from '../domain/neume';
+import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
 import type { EditorSelection } from '../state/selection';
 import {
   copyMusicalPassage,
@@ -753,5 +755,73 @@ describe('pasting a musical passage', () => {
         source.accidentals.length,
       );
     }
+  });
+});
+
+describe('kind-bearing templates (CN-3a.2)', () => {
+  // Templates keep their kind until the representation switch (CN-3d).
+  // Paste keeps the template's figure (`mapGroupNotes`) and its declared kind
+  // (`figureAs`): a template whose notes do not form its kind is rejected,
+  // never pasted as another figure.
+  const mismatched = (
+    template: Neume,
+    degrees: readonly number[],
+  ): MusicalClipboard => ({
+    events: [
+      {
+        type: 'neume',
+        neume: {
+          template,
+          pitches: degrees.map((degree) => ({ degree, alteration: 0 })),
+        },
+      },
+    ],
+    accidentals: [],
+    neumeCount: 1,
+    noteCount: template.notes.length,
+    divisionCount: 0,
+    restoredPlacementCount: 0,
+  });
+  // C clef on line 3: degree = position - 4.
+  const descendingPodatus = uncheckedNeume('', 'podatus', [
+    note('', 3),
+    note('', 1),
+  ]);
+
+  it('rejects a template whose notes form another figure, as before', () => {
+    const destination = deepFreeze(doc([]));
+    const clip = mismatched(descendingPodatus, [-1, -3]);
+    expect(rejection(destination, none, clip)?.kind).toBe('invalid-music');
+    // The pre-CN-3a.2 path rejected it the same way.
+    const old = mapNeumeNotes(descendingPodatus, (n) => n);
+    expect(old && isValidNeume(old)).toBe(false);
+  });
+
+  it('rejects pitches that would change the template figure', () => {
+    const ascending = uncheckedNeume('', 'podatus', [note('', 1), note('', 3)]);
+    const destination = deepFreeze(doc([]));
+    expect(
+      rejection(destination, none, mismatched(ascending, [-1, -3]))?.kind,
+    ).toBe('invalid-music');
+    expect(
+      paste(destination, none, mismatched(ascending, [-3, -1])).document
+        .neumes[0]?.kind,
+    ).toBe('podatus');
+  });
+
+  it('copying a mismatched stored figure is rejected at copy (outside the valid domain)', () => {
+    // Before CN-3a.2 the copy succeeded with a mismatched template and its
+    // paste was rejected as invalid music; the copy now checks the declared
+    // kind when it builds the template.
+    const source = deepFreeze(
+      doc([uncheckedNeume('n', 'podatus', [note('n.0', 3), note('n.1', 1)])]),
+    );
+    expect(
+      mapNeumeNotes(source.neumes[0], (n) => ({ ...n, id: '' }))?.kind,
+    ).toBe('podatus');
+    expect(copyMusicalPassage(source, whole('n'))).toEqual({
+      clipboard: null,
+      rejection: 'invalid-source',
+    });
   });
 });

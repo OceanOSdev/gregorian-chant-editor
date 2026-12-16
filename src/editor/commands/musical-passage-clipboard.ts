@@ -22,7 +22,12 @@ import {
   type ScoreItem,
 } from '../domain/divisions';
 import { hasValidLyricAnchors } from '../domain/lyrics';
-import { findNote, isValidNeume, mapNeumeNotes } from '../domain/neume';
+import {
+  findNote,
+  figureAs,
+  groupOfFigure,
+  mapGroupNotes,
+} from '../domain/neume';
 import { resolveNeumeRange, type EditorSelection } from '../state/selection';
 
 /** Position of a copied note inside the snapshot: neume ordinal, then constituent. */
@@ -38,7 +43,12 @@ export interface ClipboardPitch {
 }
 
 export interface ClipboardNeume {
-  /** Typed tuple shape with blank IDs; staff positions are replaced on paste. */
+  /**
+   * Typed tuple shape with blank IDs; staff positions are replaced on paste.
+   * A transient candidate, not a document neume. It keeps its kind until the
+   * representation switch (CN-3d), and paste requires the pasted notes to
+   * keep that figure (`figureAs`).
+   */
   template: Neume;
   pitches: readonly ClipboardPitch[];
 }
@@ -122,11 +132,15 @@ export function copyMusicalPassage(
       captured.push({ degree: pitch.degree, alteration: pitch.alteration });
       refs.set(note.id, { neume: neumeCount, note: index });
     }
-    const mapped = mapNeumeNotes(item.entity, (note) => ({ ...note, id: '' }));
-    if (!mapped) return { clipboard: null, rejection: 'invalid-source' };
+    const mapped = mapGroupNotes(groupOfFigure(item.entity), (note) => ({
+      ...note,
+      id: '',
+    }));
+    const template = mapped && figureAs(item.entity.kind, mapped);
+    if (!template) return { clipboard: null, rejection: 'invalid-source' };
     events.push({
       type: 'neume',
-      neume: { template: { ...mapped, id: '' }, pitches: captured },
+      neume: { template: { ...template, id: '' }, pitches: captured },
     });
     neumeCount++;
     noteCount += captured.length;
@@ -282,21 +296,25 @@ export function pasteMusicalPassage(
     }
     const neumeId = take();
     const local: string[] = [];
-    let unsafe = false;
-    const mapped = mapNeumeNotes(event.neume.template, (note, index) => {
+    const { template, pitches } = event.neume;
+    // Every slot's position is checked before mapping: `unsafe-pitch` stays
+    // the first rejection.
+    const positions = Array.from(
+      template.notes,
+      (_, index) => (pitches[index]?.degree ?? NaN) - offset,
+    );
+    if (!positions.every((p) => Number.isSafeInteger(p)))
+      return reject({ kind: 'unsafe-pitch' });
+    const mapped = mapGroupNotes(groupOfFigure(template), (note, index) => {
       const id = take();
       local.push(id);
-      const position = (event.neume.pitches[index]?.degree ?? NaN) - offset;
-      if (!Number.isSafeInteger(position)) {
-        unsafe = true;
-        return { ...note, id };
-      }
-      return { ...note, id, staffPosition: staffPosition(position) };
+      return { ...note, id, staffPosition: staffPosition(positions[index]) };
     });
-    if (unsafe) return reject({ kind: 'unsafe-pitch' });
     if (!mapped) return reject({ kind: 'invalid-music' });
-    const neume: Neume = { ...mapped, id: neumeId };
-    if (!isValidNeume(neume)) return reject({ kind: 'invalid-music' });
+    // The template's kind is the intended figure: a template whose notes do
+    // not form it is rejected, never pasted as another figure.
+    const neume = figureAs(template.kind, { ...mapped, id: neumeId });
+    if (!neume) return reject({ kind: 'invalid-music' });
     noteIds.push(local);
     neumes.push(neume);
     inserted.push({ type: 'neume', entity: neume });
