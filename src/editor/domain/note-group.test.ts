@@ -382,6 +382,64 @@ describe('CN-3a.1 named seam cases', () => {
     );
   });
 
+  it('mapGroupNotes rejects a source with no figure before calling the mapper', () => {
+    const calls: number[] = [];
+    const mapper = (note: ChantNote, index: number) => {
+      calls.push(index);
+      return note;
+    };
+    // An unsupported original contour: no figure to preserve.
+    expect(
+      mapGroupNotes(
+        { id: 'g', notes: [n('a', 0), n('b', 0), n('c', 1)] },
+        mapper,
+      ),
+    ).toBeNull();
+    // A sparse original: its group has a missing slot, which the mapper
+    // must never receive.
+    const sparse = new Array<ChantNote>(2);
+    sparse[0] = n('a', 0);
+    const holed = groupOfFigure(uncheckedNeume('g', 'podatus', sparse));
+    expect(holed.notes[1]).toBeUndefined();
+    expect(mapGroupNotes(holed, mapper)).toBeNull();
+    expect(calls).toEqual([]);
+    // A supported original: once per note, in order.
+    const climacus: NoteGroup = {
+      id: 'g',
+      notes: [n('a', 4), n('b', 3), n('c', 2), n('d', 1), n('e', 0)],
+    };
+    const mapped = mapGroupNotes(climacus, mapper);
+    expect(calls).toEqual([0, 1, 2, 3, 4]);
+    expect(mapped).toEqual(climacus);
+    expect(mapped?.notes).not.toBe(climacus.notes);
+    // Still a candidate: the mapping keeps the figure, and validity stays
+    // the caller's, through validateGroup.
+    const marked = mapGroupNotes(climacus, (note, index) =>
+      index === 0 ? { ...note, form: 'quilisma' } : note,
+    );
+    expect(marked && neumeFigure(marked)?.kind).toBe('climacus');
+    expect(marked && validateGroup(marked).rejection).toBe('authored-notation');
+  });
+
+  it('a figure tuple mutated past the bounded-tuple invariant throws on conversion', () => {
+    // The figure tuple is mutable, so its length can leave 1–5 without a
+    // cast; the invariant error reports it rather than building a group.
+    const scandicus: ScandicusNeume = {
+      id: 'g',
+      kind: 'scandicus',
+      notes: [n('a', 0), n('b', 1), n('c', 2), n('d', 3), n('e', 4)],
+    };
+    scandicus.notes.push(n('f', 5));
+    expect(() => groupOfFigure(scandicus)).toThrow(RangeError);
+    const punctum: PunctumNeume = {
+      id: 'g',
+      kind: 'punctum',
+      notes: [n('a', 0)],
+    };
+    punctum.notes.pop();
+    expect(() => groupOfFigure(punctum)).toThrow(RangeError);
+  });
+
   it('groupNotes builds the bounded tuple over exactly the given notes', () => {
     const notes = [n('a', 0), n('b', 1), n('c', 2), n('d', 3), n('e', 4)];
     for (let length = 1; length <= 5; length++) {
@@ -495,6 +553,12 @@ describe('CN-3a.1 sparse arrays (outside the dense agreement claim, issue #163)'
           failures.push(`validateGroup ${kind} ${notes.length}`);
         if (figureAs(kind, group) !== null) failures.push(`figureAs ${kind}`);
         if (neumeFigure(group) !== null) failures.push(`neumeFigure ${kind}`);
+        if (
+          mapGroupNotes(group, () => {
+            throw new Error('mapper called on a sparse source');
+          }) !== null
+        )
+          failures.push(`mapGroupNotes ${kind}`);
       }
     }
     expect(failures).toEqual([]);

@@ -267,8 +267,10 @@ export function neumeOfContour(
 
 /**
  * A fresh tuple of the same length over the mapped notes, mapped in order.
- * The length discriminates the tuple union, so this is total over
- * `GroupNotes`; a figure's mutable tuple is accepted as one.
+ * The length discriminates the tuple union, so this is total over inputs
+ * that satisfy the bounded-tuple invariant (one to five slots). A figure's
+ * mutable tuple is accepted as one, but it can break that invariant at run
+ * time without a cast (`push`, `splice`), so the invariant error stays.
  */
 function ownTuple(
   notes: GroupNotes,
@@ -297,7 +299,8 @@ function ownTuple(
         map(notes[4], 4),
       ];
     default:
-      // Unreachable without a cast: a tuple of any other length.
+      // A tuple that broke the bounded-tuple invariant at run time: a
+      // figure tuple grown or emptied in place, or a value behind a cast.
       throw new RangeError('A note group has one to five notes');
   }
 }
@@ -348,8 +351,10 @@ export function neumeFigure(group: NoteGroup): Neume | null {
  * The stored form of a figure: its ID, a fresh tuple over the same note
  * objects, and its liquescence only when that is an own property (an own
  * `undefined` stays own, to be rejected by `validateGroup`). Never a `kind`.
- * Total and NOT validated: it drops the kind, so it does not even keep the
- * figure's claim about it (use `figureAs` for that).
+ * Total over figures whose tuple satisfies the bounded-tuple invariant (one
+ * to five slots); a tuple mutated past it throws a `RangeError`. NOT
+ * validated: it drops the kind, so it does not even keep the figure's claim
+ * about it (use `figureAs` for that).
  */
 export function groupOfFigure(figure: Neume): NoteGroup {
   const group = { id: figure.id, notes: ownTuple(figure.notes) };
@@ -395,17 +400,19 @@ export function figureAs(kind: Neume['kind'], group: NoteGroup): Neume | null {
 /**
  * A one-to-one note mapping that keeps the group's ID, cardinality,
  * appearance and figure, over a fresh tuple. Null when the group has no
- * figure or the mapped notes would classify differently: it never
- * reclassifies. The result is a CANDIDATE, not validated; the caller must
- * call `validateGroup`.
+ * figure, without calling `map` (so `map` never sees a missing slot), or
+ * when the mapped notes would classify differently: it never reclassifies.
+ * Otherwise `map` is called once per note, in order. The result is a
+ * CANDIDATE, not validated; the caller must call `validateGroup`.
  */
 export function mapGroupNotes(
   group: NoteGroup,
   map: (note: ChantNote, index: number) => ChantNote,
 ): NoteGroup | null {
   const kind = classifyContour(group.notes);
+  if (!kind) return null;
   const notes = ownTuple(group.notes, map);
-  return kind && classifyContour(notes) === kind ? { ...group, notes } : null;
+  return classifyContour(notes) === kind ? { ...group, notes } : null;
 }
 
 const isRepeatedNoteKind = (kind: Neume['kind']) =>

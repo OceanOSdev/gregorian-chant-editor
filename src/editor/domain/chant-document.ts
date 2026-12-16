@@ -253,9 +253,11 @@ export type Neume =
 /**
  * One to five notes in semantic order: the cardinality bound of the current
  * vocabulary (ADR 0029; CN-3 plan, 3.1). Not tied to a figure. Readonly, so a
- * group's tuple cannot be grown, shrunk or index-assigned without a cast. The
- * readonly is shallow and compile-time only: the notes themselves stay
- * mutable and shared, and nothing is frozen.
+ * group's tuple cannot be grown, shrunk or index-assigned through this view
+ * without a cast. The readonly is shallow and compile-time only: the notes
+ * stay mutable and shared, nothing is frozen, and a mutable alias (such as a
+ * figure's tuple) could still change length; the seam's conversions build
+ * fresh tuples so that they create no such alias.
  */
 export type GroupNotes =
   | readonly [ChantNote]
