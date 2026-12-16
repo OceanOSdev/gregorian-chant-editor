@@ -13,7 +13,10 @@ import {
   applyDocumentEdit,
   createDocumentHistory,
 } from '../state/document-history';
+import { classifyContour } from '../domain/classify-contour';
+import { isValidNeume, mapNeumeNotes } from '../domain/neume';
 import { moveNoteVertically, type StaffPositionDelta } from './move-note';
+import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
 
 const punctum: PunctumNeume = {
   id: 'neume-punctum',
@@ -482,6 +485,67 @@ describe('moveNoteVertically', () => {
           moveNoteVertically(current, noteId, delta),
         ),
       ).toBe(history);
+    },
+  );
+});
+
+describe('malformed stored figures (CN-3a.2, accepted differences outside the valid domain)', () => {
+  // A valid document's stored kind is always the classification of its notes
+  // (CN-1a), and the native reader rejects any other. These figures violate
+  // that invariant. Before CN-3a.2, `mapNeumeNotes` kept the stored kind, so a
+  // move that happened to make the notes fit it was accepted and repaired the
+  // figure. The figure is now kept explicitly (`mapGroupNotes` keeps the
+  // contour's classification, `figureAs` the declared kind), so such a move
+  // is rejected and the same document is returned. The existing reversed
+  // Podatus and Clivis tests above are the other half: both paths reject.
+  it.each([
+    {
+      name: 'a Podatus stored over a unison (a Bistropha contour)',
+      kind: 'podatus' as const,
+      positions: [3, 3],
+      contour: 'bistropha',
+      noteIndex: 1,
+      delta: 1 as StaffPositionDelta,
+      repaired: [3, 4],
+    },
+    {
+      name: 'a Torculus stored over an unsupported contour',
+      kind: 'torculus' as const,
+      positions: [0, 2, 2],
+      contour: null,
+      noteIndex: 2,
+      delta: -1 as StaffPositionDelta,
+      repaired: [0, 2, 1],
+    },
+  ])(
+    'rejects, no longer repairs, a move of $name',
+    ({ kind, positions, contour, noteIndex, delta, repaired }) => {
+      const neume = uncheckedNeume(
+        'malformed',
+        kind,
+        positions.map((position, index) => ({
+          id: `m${index}`,
+          staffPosition: staffPosition(position),
+        })),
+      );
+      expect(isValidNeume(neume)).toBe(false);
+      expect(classifyContour(neume.notes)).toBe(contour);
+      // The pre-CN-3a.2 path accepted the move as a repaired figure.
+      const old = mapNeumeNotes(neume, (note, index) =>
+        index === noteIndex
+          ? {
+              ...note,
+              staffPosition: staffPosition(note.staffPosition + delta),
+            }
+          : note,
+      );
+      expect(old && isValidNeume(old)).toBe(true);
+      expect(old?.notes.map((note) => note.staffPosition)).toEqual(repaired);
+      // The command now rejects it with the same document reference.
+      const document = deepFreeze({ ...createDocument(), neumes: [neume] });
+      expect(moveNoteVertically(document, `m${noteIndex}`, delta)).toBe(
+        document,
+      );
     },
   );
 });

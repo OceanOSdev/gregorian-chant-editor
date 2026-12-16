@@ -392,6 +392,25 @@ describe('CN-3a.2 figure-mapping differential (CN-3 plan, a.2)', () => {
     expect(group && validateGroup(group).figure?.kind).toBe('clivis');
   });
 
+  it('outside the valid domain, never truncates a tuple that does not fit its kind (reported for review)', () => {
+    // A Punctum with two notes is never valid (`isValidNeume`) and never
+    // produced. `mapNeumeNotes` maps only its first note, so the old path
+    // accepted a one-note Punctum and dropped the second note; the migrated
+    // path maps every slot and rejects it.
+    const long = deepFreeze(
+      uncheckedNeume('g', 'punctum', [
+        { id: 'a', staffPosition: staffPosition(1) },
+        { id: 'b', staffPosition: staffPosition(2) },
+      ]),
+    );
+    expect(isValidNeume(long)).toBe(false);
+    const old = mapNeumeNotes(long, (note) => note);
+    expect(old && isValidNeume(old)).toBe(true);
+    expect(old?.notes.map((note) => note.id)).toEqual(['a']);
+    const mapped = mapGroupNotes(groupOfFigure(long), (note) => note);
+    expect(mapped && figureAs(long.kind, mapped)).toBeNull();
+  });
+
   it('outside the valid domain, builds exactly the figure fields (reported for review)', () => {
     // An own field outside the figure's shape is never produced by the
     // reader or a command. `mapNeumeNotes` spreads it for some kinds; the
