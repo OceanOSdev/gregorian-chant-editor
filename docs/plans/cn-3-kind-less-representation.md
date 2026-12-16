@@ -3,10 +3,11 @@
 Branch: `docs/cn-3-kind-less-representation-plan` (this plan only)
 Target: `master`, baseline `ce09695d59827e0eb32b16d06fb4e5689a49008d` (the
 CN-2 merge, PR #167)
-Status: **investigation and migration plan, revised after two owner reviews
-(PR #168 at `9c4047b` and at `2159fdc`), awaiting final independent planning
-review.** Owner decisions O1–O11 are recorded in section 13; none is open.
-No CN-3 implementation is authorized, CN-3a.1 included.
+Status: **accepted and merged (PR #168, `523f7b6`).** Owner decisions O1–O11
+are recorded in section 13; none is open. CN-3a.1 alone is authorized; its
+evidence is in the
+[CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence).
+Each later checkpoint needs its own authorization.
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
 Decision record: [Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),

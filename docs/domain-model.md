@@ -209,6 +209,41 @@ follow these identity rules:
   owner, and only to the ADR 0021 canonical owner, when every effective pitch
   is unchanged.
 
+## Note-group seam (CN-3a.1)
+
+The [CN-3 plan](plans/cn-3-kind-less-representation.md) moves the stored
+representation from kind-bearing neumes to note groups whose figure is
+derived (Proposed ADR 0029). CN-3a.1 adds only the seam. `ChantDocument`
+still stores `Neume`, and no existing command, reader, layout or interaction
+code uses the seam yet.
+
+- `NoteGroup` is `{ id, notes, liquescence? }` with a readonly bounded
+  `GroupNotes` tuple of one to five notes, and `readonly kind?: never`. The
+  last member makes an ordinary kind-bearing `Neume` unassignable to a group
+  at compile time; it does not prove that no own `kind` exists at run time.
+  Readonly is shallow: the notes stay mutable and shared. `groupNotes`
+  builds the tuple, or returns `null` for no notes, more than five or a
+  missing slot.
+- `neumeFigure(group)` classifies and builds the typed figure, with the
+  group's own appearance; it does not validate. `groupOfFigure(figure)`
+  drops the kind and keeps an own `liquescence`, an own `undefined`
+  included. Both build a fresh tuple over the same note objects.
+- `validateGroup(group)` decides group validity on its own merits: the
+  figure, or `unsupported-contour` or `authored-notation`. `figureAs(kind,
+group)` also requires the named kind. Over the dense typed domain,
+  `figureAs(f.kind, groupOfFigure(f))` accepts exactly when `isValidNeume(f)`
+  does, which `validateGroup` alone does not.
+- `mapGroupNotes` maps notes one to one and returns `null` instead of
+  reclassifying, or, before mapping, for a group with no figure; its result
+  is a candidate for `validateGroup`. Conversions are total only over tuples
+  of one to five slots: a figure's mutable tuple grown or emptied in place
+  makes them throw.
+  `withAppearance` sets an appearance only where the figure carries it.
+
+`classifyContour`, `isValidNeume` and the rule tables are unchanged. The
+contracts and evidence are in the
+[CN-3a.1 record](verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence).
+
 ## Validation boundaries
 
 Insertion commands check whole-neume boundaries, identity collisions and
