@@ -1,10 +1,11 @@
 import { resolveEffectivePitches } from '../domain/accidentals';
 import type { ChantDocument } from '../domain/chant-document';
 import { neumeLiquescence } from '../domain/liquescence';
-import { findNeume, isValidNeume, neumeOfContour } from '../domain/neume';
+import { findNeume } from '../domain/neume';
 import {
   finalizeStructuralEdit,
   isFreshId,
+  regroup,
   rejectStructuralEdit,
   type StructuralEditRejection,
   type StructuralEditResult,
@@ -41,11 +42,17 @@ export function splitNeumeResult(
   if (!isFreshId(document, rightNeumeId)) return reject('invalid-id');
   if (neumeLiquescence(neume) !== undefined) return reject('liquescence');
 
-  const left = neumeOfContour(neume.id, neume.notes.slice(0, boundary));
-  const right = neumeOfContour(rightNeumeId, neume.notes.slice(boundary));
-  if (!left || !right) return reject('unsupported-contour');
-  if (!isValidNeume(left) || !isValidNeume(right))
-    return reject('authored-notation');
+  const leftPart = regroup(neume.id, neume.notes.slice(0, boundary));
+  const rightPart = regroup(rightNeumeId, neume.notes.slice(boundary));
+  // Either part's contour decides first, then either part's notation.
+  if (
+    leftPart.rejection === 'unsupported-contour' ||
+    rightPart.rejection === 'unsupported-contour'
+  )
+    return reject('unsupported-contour');
+  const left = leftPart.figure;
+  const right = rightPart.figure;
+  if (!left || !right) return reject('authored-notation');
 
   return finalizeStructuralEdit(
     document,

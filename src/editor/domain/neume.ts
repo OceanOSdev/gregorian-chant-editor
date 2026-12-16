@@ -18,6 +18,7 @@ import {
   type ChantDocument,
   type ChantNote,
   type ClivisNeume,
+  groupNotes,
   type GroupNotes,
   type Neume,
   type NoteGroup,
@@ -432,13 +433,16 @@ const isRepeatedNoteKind = (kind: Neume['kind']) =>
 /**
  * Deletes one note and names the survivors' figure (ADR 0029, CN-1b).
  * `classifyContour` names the figure, this function applies editing policy,
- * and `isValidNeume` decides validity:
+ * and `validateGroup` builds and validates the survivors' group (CN-3a.4):
  *
  * - An unknown note ID changes nothing. Deleting a Punctum's note removes the
  *   neume (`null`).
  * - The result keeps the neume ID and the surviving note objects in order.
- *   It is rebuilt as `{ id, kind, notes }`, so no neume-level field carries
- *   over: a liquescent pair's survivor is an ordinary Punctum (ADR 0027 D5).
+ *   It is built from the group `{ id, notes }`, so no neume-level field
+ *   carries over: a liquescent pair's survivor is an ordinary Punctum (ADR
+ *   0027 D5).
+ * - The figure-level signature and the stored kind's part in the policy
+ *   below stay until the CN-3d representation switch.
  * - A directional figure never reduces to a repeated-note one, so equal
  *   outer notes left by a Torculus or Porrectus reject the deletion.
  * - An unsupported contour, or a surviving form or mark that the result does
@@ -457,8 +461,8 @@ export function normalizeNeumeAfterNoteDeletion(
   const kind = classifyContour(survivors);
   if (!kind || (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(neume.kind)))
     return neume;
-  const result = neumeOfKind(neume.id, kind, survivors);
-  return result && isValidNeume(result) ? result : neume;
+  const notes = groupNotes(survivors);
+  return (notes && validateGroup({ id: neume.id, notes }).figure) ?? neume;
 }
 /**
  * Lowercase descriptive name derived from the actual count: Pes subpunctis

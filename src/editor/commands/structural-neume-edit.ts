@@ -5,8 +5,14 @@ import {
   type EffectivePitch,
   resolveEffectivePitches,
 } from '../domain/accidentals';
-import type { ChantAccidental, ChantDocument } from '../domain/chant-document';
+import {
+  groupNotes,
+  type ChantAccidental,
+  type ChantDocument,
+  type ChantNote,
+} from '../domain/chant-document';
 import { semanticIds } from '../domain/divisions';
+import { validateGroup, type GroupValidation } from '../domain/neume';
 
 /**
  * Why a structural neume command (CN-2) left the document unchanged. The
@@ -53,6 +59,22 @@ export function rejectStructuralEdit(
   rejection: StructuralEditRejection,
 ): StructuralEditResult {
   return { document, rejection };
+}
+
+/**
+ * The validated figure of a regrouped neume, or why it has none (CN-3a.4):
+ * the notes become a group with this ID and no appearance, and
+ * `validateGroup` classifies and validates it. No notes, more than five or
+ * a missing slot have no current figure (`unsupported-contour`), as before.
+ */
+export function regroup(
+  id: string,
+  notes: readonly ChantNote[],
+): GroupValidation {
+  const tuple = groupNotes(notes);
+  return tuple
+    ? validateGroup({ id, notes: tuple })
+    : { figure: null, rejection: 'unsupported-contour' };
 }
 
 /** A fresh ID: a non-blank string used by no semantic entity or division. */
