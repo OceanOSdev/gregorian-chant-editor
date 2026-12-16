@@ -4,7 +4,12 @@ import {
   neumeLiquescence,
   type NeumeLiquescence,
 } from '../domain/liquescence';
-import { figureAs, findNeume, groupOfFigure } from '../domain/neume';
+import {
+  figureAs,
+  findNeume,
+  groupOfFigure,
+  hasGroupCardinality,
+} from '../domain/neume';
 
 /**
  * Changes only a Podatus/Clivis neume-level appearance (ADR 0027). Undefined
@@ -26,7 +31,7 @@ export function updateNeumeLiquescence(
     return document;
   // A tuple outside one to five slots is rejected before conversion, which
   // would throw for it (the bounded-tuple invariant), as it was before.
-  if (neume.notes.length < 1 || neume.notes.length > 5) return document;
+  if (!hasGroupCardinality(neume)) return document;
   // The stored kind is the intended figure; the appearance is set, or omitted
   // to restore the ordinary figure (never an own `undefined`). `figureAs`
   // builds it through `withAppearance` and validates it (ADR 0027).

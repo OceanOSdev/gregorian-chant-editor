@@ -11,7 +11,7 @@ import {
   resolveScoreBoundary,
   semanticIds,
 } from '../domain/divisions';
-import { figureAs, groupOfFigure } from '../domain/neume';
+import { figureAs, groupOfFigure, hasGroupCardinality } from '../domain/neume';
 
 /**
  * Whether the caller's figure is valid as the figure it names. Its kind is
@@ -21,8 +21,10 @@ import { figureAs, groupOfFigure } from '../domain/neume';
  * object is what is stored, as before.
  */
 function isIntendedFigure(neume: Neume): boolean {
-  if (neume.notes.length < 1 || neume.notes.length > 5) return false;
-  return figureAs(neume.kind, groupOfFigure(neume)) !== null;
+  return (
+    hasGroupCardinality(neume) &&
+    figureAs(neume.kind, groupOfFigure(neume)) !== null
+  );
 }
 
 function insertNeumeCandidate(

@@ -6,6 +6,7 @@ import type {
 import {
   findNote,
   groupOfFigure,
+  hasGroupCardinality,
   mapGroupNotes,
   figureAs,
 } from '../domain/neume';
@@ -31,6 +32,7 @@ export function updateNoteForm(
   // and `figureAs` the declared kind while figures are stored (until CN-3d).
   const replace = (n: ChantNote) => (n.id === noteId ? note : n);
   const neume = located.neume;
+  if (!hasGroupCardinality(neume)) return document;
   const mapped = mapGroupNotes(groupOfFigure(neume), replace);
   const updated = mapped && figureAs(neume.kind, mapped);
   if (!updated) return document;

@@ -3,6 +3,7 @@ import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import {
   findNote,
   groupOfFigure,
+  hasGroupCardinality,
   mapGroupNotes,
   figureAs,
 } from '../domain/neume';
@@ -25,6 +26,7 @@ function moveNoteVerticallyCandidate(
     staffPosition: staffPosition(locatedNote.note.staffPosition + delta),
   };
   if (!Number.isSafeInteger(movedNote.staffPosition)) return document;
+  if (!hasGroupCardinality(locatedNote.neume)) return document;
   // A move keeps the figure explicitly: `mapGroupNotes` rejects a change of
   // classification and `figureAs` keeps the declared kind while figures are
   // stored (until CN-3d). A move is never a reclassification.

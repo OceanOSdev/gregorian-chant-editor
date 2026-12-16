@@ -8,6 +8,7 @@ import {
 import {
   findNote,
   groupOfFigure,
+  hasGroupCardinality,
   mapGroupNotes,
   figureAs,
 } from '../domain/neume';
@@ -41,6 +42,7 @@ export function updateNoteModifiers(
   // and `figureAs` the declared kind while figures are stored (until CN-3d).
   const replace = (n: ChantNote) => (n.id === noteId ? note : n);
   const neume = located.neume;
+  if (!hasGroupCardinality(neume)) return document;
   const mapped = mapGroupNotes(groupOfFigure(neume), replace);
   const updated = mapped && figureAs(neume.kind, mapped);
   if (!updated) return document;
@@ -65,6 +67,7 @@ export function updateMoraScope(
     getMoraScope(neume) === scope
   )
     return document;
+  if (!hasGroupCardinality(neume)) return document;
   const indexes = moraIndexes(scope, neume.notes.length);
   const replace = (note: ChantNote, index: number): ChantNote => {
     const marked = indexes.includes(index);
