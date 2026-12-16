@@ -23,7 +23,8 @@ import {
 } from '../domain/divisions';
 import { hasValidLyricAnchors } from '../domain/lyrics';
 import { resolveMoraScope } from '../domain/mora';
-import { isValidNeume } from '../domain/neume';
+import { classifyContour } from '../domain/classify-contour';
+import { figureAs, groupOfFigure, isValidNeume } from '../domain/neume';
 
 export const maximumDocumentBytes = 1024 * 1024;
 const format = 'gregorian-chant-editor';
@@ -231,10 +232,36 @@ function syllable(value: unknown): LyricSyllable {
   }
   return result;
 }
-export function validateDocument(
+/**
+ * The stored form of one neume that the wire reader has accepted (CN-3 plan,
+ * 5.1). A stored kind that is not the figure of its notes is rejected, never
+ * reinterpreted as the figure the notes do form (decision O7). The wire
+ * reader's `isValidNeume` has already rejected every such entry, so this is
+ * the boundary rule made explicit, with the same message.
+ *
+ * CN-3b, transitional: `ChantDocument` still stores the kind-bearing figure
+ * until the CN-3d representation switch, so the stored figure is returned
+ * itself, with its key order; from CN-3d this returns the `NoteGroup`.
+ */
+function groupFromStored(stored: Neume): Neume {
+  return figureAs(stored.kind, groupOfFigure(stored))
+    ? stored
+    : fail('Invalid neume contour, note form or rhythmic pattern.');
+}
+
+/**
+ * The document reader with the neume reader passed in (CN-3 plan, 5.1): the
+ * former `validateDocument` body, unchanged. `wire` holds the neumes as the
+ * reader built them; `document` holds them mapped by `groupFromStored`, at
+ * each neume's position, so error precedence is unchanged. Document-level
+ * checks run on the mapped document.
+ */
+function readDocument(
   value: unknown,
-  version: SchemaVersion = currentSchemaVersion,
-): ChantDocument {
+  version: SchemaVersion,
+  readNeume: (entry: unknown) => Neume,
+): { wire: ChantDocument; document: ChantDocument } {
+  const wireNeumes: Neume[] = [];
   const d = shape(value, [
     'title',
     'lyricLanguage',
@@ -280,7 +307,11 @@ export function validateDocument(
     title: string(d.title),
     lyricLanguage: d.lyricLanguage,
     clef: clef(d.clef),
-    neumes: array(d.neumes).map((n) => neume(n, version)),
+    neumes: array(d.neumes).map((entry) => {
+      const stored = readNeume(entry);
+      wireNeumes.push(stored);
+      return groupFromStored(stored);
+    }),
     syllables: array(d.syllables).map(syllable),
     divisions: array(d.divisions).map((value) => {
       shape(value, ['id', 'kind', 'beforeNeumeId']);
@@ -303,7 +334,16 @@ export function validateDocument(
     fail('Duplicate IDs or invalid division/clef slot anchors.');
   if (!hasValidAccidentals(document))
     fail('Invalid accidental identity, B ownership or placement span.');
-  return document;
+  return { wire: { ...document, neumes: wireNeumes }, document };
+}
+
+/** A raw wire value of this schema version, validated, as a document. */
+export function validateDocument(
+  value: unknown,
+  version: SchemaVersion = currentSchemaVersion,
+): ChantDocument {
+  return readDocument(value, version, (entry) => neume(entry, version))
+    .document;
 }
 export class IncompatibleDraftDocumentError extends Error {
   readonly noteIds: readonly string[];
@@ -340,8 +380,10 @@ function checkDraftModifiers(value: unknown): void {
   });
   // This validates IDs, contour, anchors, unknown fields and every non-modifier
   // property under the exact original v1 contract, without discarding input.
-  const base = validateDocument({ ...document, neumes }, 1);
-  const issues = base.neumes.flatMap((neume, index) => {
+  const { wire } = readDocument({ ...document, neumes }, 1, (entry) =>
+    neume(entry, 1),
+  );
+  const issues = wire.neumes.flatMap((neume, index) => {
     const marks = draftMarks[index];
     return resolveMoraScope(
       neume.kind,
@@ -386,12 +428,29 @@ export function decodeDocument(text: string): ChantDocument {
   if (envelope.version === 2) checkDraftModifiers(envelope.document);
   return validateDocument(envelope.document, envelope.version);
 }
+/**
+ * The neume reader of the encoder (CN-3 plan, 5.2), CN-3b transitional form.
+ * The final encoder derives each stored kind by classification before the
+ * wire reader runs. While the in-memory figure still carries a kind, that
+ * would replace a kind that disagrees with its notes, so here the verbatim
+ * wire reader runs on the figure as it is (rejecting any disagreement with
+ * its own message), and the derived kind must then equal the stored one. It
+ * never normalizes the stored kind. CN-3d replaces this with derivation.
+ */
+function encodedNeume(entry: unknown): Neume {
+  const stored = neume(entry, currentSchemaVersion);
+  return classifyContour(stored.notes) === stored.kind
+    ? stored
+    : fail('Invalid neume contour, note form or rhythmic pattern.');
+}
+
 export function encodeDocument(document: ChantDocument): string {
+  const { wire } = readDocument(document, currentSchemaVersion, encodedNeume);
   const text = JSON.stringify(
     {
       format,
       version: currentSchemaVersion,
-      document: validateDocument(document),
+      document: wire,
     },
     null,
     2,
