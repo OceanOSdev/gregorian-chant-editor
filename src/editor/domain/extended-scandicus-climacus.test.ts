@@ -54,6 +54,7 @@ import {
   getNoteAccessibleLabel,
   getSelectedNeumeDescription,
 } from '../rendering/note-accessible-label';
+import { fixtureNeume } from './neume-test-support';
 
 const kinds = ['scandicus', 'climacus'] as const;
 type Kind = (typeof kinds)[number];
@@ -76,6 +77,7 @@ function notes(pitches: readonly number[], prefix = 'n'): ChantNote[] {
     staffPosition: staffPosition(p),
   }));
 }
+/** The figure itself, for the figure-level subjects (class F). */
 function group(
   kind: Kind,
   pitches: readonly number[],
@@ -90,7 +92,7 @@ function fixture(kind: Kind, pitches: readonly number[]): ChantDocument {
   return {
     ...blankDocument(),
     clef: { type: 'c', staffLine: 4 },
-    neumes: [group(kind, pitches)],
+    neumes: [fixtureNeume(kind, 'g', notes(pitches))],
     syllables: [
       { id: 's', text: 'ste', boundaryBefore: 'word', startsAtNeumeId: 'g' },
     ],
@@ -482,7 +484,7 @@ describe('extended group editing', () => {
       return {
         ...blankDocument(),
         clef: { type: 'c', staffLine: 4 },
-        neumes: [{ id: 'g', kind: 'pes-subpunctis', notes: [a, b, c, d, e] }],
+        neumes: [fixtureNeume('pes-subpunctis', 'g', [a, b, c, d, e])],
         syllables: [
           {
             id: 's',
@@ -734,8 +736,8 @@ describe('extended entry', () => {
     const doc: ChantDocument = {
       ...blankDocument(),
       neumes: [
-        group('scandicus', [1, 2, 3, 4], 'x', 'x'),
-        group('climacus', [5, 4, 3, 2, 1], 'y', 'y'),
+        fixtureNeume('scandicus', 'x', notes([1, 2, 3, 4], 'x')),
+        fixtureNeume('climacus', 'y', notes([5, 4, 3, 2, 1], 'y')),
       ],
       syllables: [
         { id: 's', text: 'A', boundaryBefore: 'word', startsAtNeumeId: 'x' },

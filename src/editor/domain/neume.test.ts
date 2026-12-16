@@ -15,6 +15,7 @@ import {
   isValidNeume,
   normalizeNeumeAfterNoteDeletion,
 } from './neume';
+import { fixtureNeume } from './neume-test-support';
 
 const punctum: PunctumNeume = {
   id: 'neume-punctum',
@@ -169,7 +170,12 @@ describe('neume lookup', () => {
         boundaryBefore: 'word',
       },
     ],
-    neumes: [punctum, podatus(2, 4), scandicus(2, 4, 7), torculus(2, 5, 3)],
+    neumes: [
+      fixtureNeume('punctum', punctum.id, punctum.notes),
+      fixtureNeume('podatus', 'neume-podatus', podatus(2, 4).notes),
+      fixtureNeume('scandicus', 'neume-scandicus', scandicus(2, 4, 7).notes),
+      fixtureNeume('torculus', 'neume-torculus', torculus(2, 5, 3).notes),
+    ],
   };
 
   it('finds a neume and its document index', () => {
@@ -231,7 +237,11 @@ describe('Torculus deletion normalization', () => {
       ids: ['note-torculus-1', 'note-torculus-2'],
     },
   ] as const)('deleting $noteId produces $kind', ({ noteId, kind, ids }) => {
-    const neume = torculus(2, 5, 3);
+    const neume = fixtureNeume(
+      'torculus',
+      'neume-torculus',
+      torculus(2, 5, 3).notes,
+    );
     const normalized = normalizeNeumeAfterNoteDeletion(neume, noteId);
 
     expect(normalized).toMatchObject({ id: neume.id, kind });
@@ -242,7 +252,11 @@ describe('Torculus deletion normalization', () => {
     { positions: [2, 5, 3] as const, kind: 'podatus' },
     { positions: [4, 5, 2] as const, kind: 'clivis' },
   ])('normalizes unequal outer notes to $kind', ({ positions, kind }) => {
-    const neume = torculus(positions[0], positions[1], positions[2]);
+    const neume = fixtureNeume(
+      'torculus',
+      'neume-torculus',
+      torculus(positions[0], positions[1], positions[2]).notes,
+    );
     const normalized = normalizeNeumeAfterNoteDeletion(
       neume,
       'note-torculus-2',
@@ -253,7 +267,11 @@ describe('Torculus deletion normalization', () => {
   });
 
   it('returns the exact Torculus when equal outer notes are unrepresentable', () => {
-    const neume = torculus(2, 5, 2);
+    const neume = fixtureNeume(
+      'torculus',
+      'neume-torculus',
+      torculus(2, 5, 2).notes,
+    );
 
     expect(normalizeNeumeAfterNoteDeletion(neume, 'note-torculus-2')).toBe(
       neume,

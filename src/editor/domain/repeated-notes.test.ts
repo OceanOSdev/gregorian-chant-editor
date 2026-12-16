@@ -35,6 +35,11 @@ import { buildNeumeGeometry } from '../layout/neume-geometry';
 import { layoutChant } from '../layout/layout-chant';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
+import {
+  fixtureNeume,
+  wireDocument,
+  type WireNeume,
+} from './neume-test-support';
 
 function effective(doc: ChantDocument) {
   const result = resolveEffectivePitches(doc);
@@ -49,9 +54,11 @@ function neume(kind: (typeof kinds)[number], prefix = 'n', pitch = 5): Neume {
     episema: true as const,
     verticalEpisema: true as const,
   });
-  return kind === 'bistropha'
-    ? { id: prefix, kind, notes: [note(0), note(1)] }
-    : { id: prefix, kind, notes: [note(0), note(1), note(2)] };
+  return fixtureNeume(
+    kind,
+    prefix,
+    kind === 'bistropha' ? [note(0), note(1)] : [note(0), note(1), note(2)],
+  );
 }
 function fixture(kind: (typeof kinds)[number]): ChantDocument {
   return {
@@ -121,35 +128,41 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
   });
   it('rejects unequal pitch, incorrect counts, duplicate IDs, forms and unknown fields in native v6 and insertion', () => {
     const doc = fixture(kind);
+    // Each change is applied to the v6 wire data (class W) and, separately,
+    // to the in-memory figure given to insertion. For insertion, the pitch
+    // and count changes are class M: their only fault is the stored kind
+    // (CN-3c inventory); the ID and form changes are class X.
     const mutations = [
-      (n: Neume) => {
+      (n: WireNeume) => {
         if (n.notes[1]) n.notes[1].staffPosition = staffPosition(6);
       },
-      (n: Neume) => {
+      (n: WireNeume) => {
         n.notes.pop();
       },
-      (n: Neume) => {
+      (n: WireNeume) => {
         n.notes.push({ ...n.notes[0], id: 'extra' });
       },
-      (n: Neume) => {
+      (n: WireNeume) => {
         if (n.notes[1]) n.notes[1].id = n.notes[0].id;
       },
-      (n: Neume) => {
+      (n: WireNeume) => {
         if (n.notes[1]) n.notes[1].form = 'virga';
       },
     ];
     for (const change of mutations) {
-      const copy = structuredClone(doc);
-      change(copy.neumes[0]);
+      const wire = wireDocument(doc);
+      change(wire.neumes[0]);
       expect(() =>
         decodeDocument(
           JSON.stringify({
             format: 'gregorian-chant-editor',
             version: 6,
-            document: copy,
+            document: wire,
           }),
         ),
       ).toThrow();
+      const copy = structuredClone(doc);
+      change(copy.neumes[0]);
       expect(insertNeume(blankDocument(), copy.neumes[0], 0)).toEqual(
         blankDocument(),
       );

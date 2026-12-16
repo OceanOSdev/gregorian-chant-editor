@@ -63,6 +63,7 @@ import {
 } from '../interaction/palette-navigation';
 import { clearSelection, selectNote } from '../state/selection';
 import { getNoteAccessibleLabel } from '../rendering/note-accessible-label';
+import { fixtureNeume } from './neume-test-support';
 
 const kinds = [
   'torculus-resupinus',
@@ -107,6 +108,7 @@ function notes(pitches: readonly number[], prefix = 'n'): ChantNote[] {
     staffPosition: staffPosition(p),
   }));
 }
+/** The figure itself, for the figure-level subjects (class F). */
 function group(
   kind: CompoundDirectionalKind,
   pitches: readonly number[],
@@ -124,7 +126,7 @@ function fixture(
   return {
     ...blankDocument(),
     clef: { type: 'c', staffLine: 4 },
-    neumes: [group(kind, pitches)],
+    neumes: [fixtureNeume(kind, 'g', notes(pitches))],
     syllables: [
       { id: 's', text: 'ste', boundaryBefore: 'word', startsAtNeumeId: 'g' },
     ],
@@ -548,8 +550,8 @@ describe('entry', () => {
     const doc: ChantDocument = {
       ...blankDocument(),
       neumes: [
-        group('scandicus-flexus', [1, 2, 4, 3], 'x', 'x'),
-        group('climacus-resupinus', [5, 4, 2, 3], 'y', 'y'),
+        fixtureNeume('scandicus-flexus', 'x', notes([1, 2, 4, 3], 'x')),
+        fixtureNeume('climacus-resupinus', 'y', notes([5, 4, 2, 3], 'y')),
       ],
       syllables: [
         { id: 's', text: 'A', boundaryBefore: 'word', startsAtNeumeId: 'x' },

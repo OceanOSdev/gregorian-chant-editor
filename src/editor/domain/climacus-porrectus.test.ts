@@ -11,7 +11,9 @@ import {
   isValidNeume,
   normalizeNeumeAfterNoteDeletion,
 } from './neume';
+import { fixtureNeume } from './neume-test-support';
 
+/** The figure itself, for the figure-level subjects (class F). */
 function neume(
   kind: 'climacus' | 'porrectus',
   pitches: readonly [number, number, number],
@@ -74,10 +76,11 @@ describe('Climacus and Porrectus domain', () => {
   ] as const)(
     'normalizes $kind after deleting index $deleted to $result',
     ({ kind, pitches, deleted, result }) => {
-      const original = neume(kind, pitches);
+      const { notes } = neume(kind, pitches);
+      const original = fixtureNeume(kind, 'neume', notes);
       const normalized = normalizeNeumeAfterNoteDeletion(
         original,
-        original.notes[deleted].id,
+        notes[deleted].id,
       );
       expect(normalized?.kind).toBe(result);
       expect(normalized?.id).toBe(original.id);
@@ -91,7 +94,11 @@ describe('Climacus and Porrectus domain', () => {
     },
   );
   it('rejects deleting the middle of an equal-outer-pitch Porrectus', () => {
-    const candidate = neume('porrectus', [4, 0, 4]);
+    const candidate = fixtureNeume(
+      'porrectus',
+      'neume',
+      neume('porrectus', [4, 0, 4]).notes,
+    );
     expect(normalizeNeumeAfterNoteDeletion(candidate, 'second')).toBe(
       candidate,
     );
@@ -99,9 +106,10 @@ describe('Climacus and Porrectus domain', () => {
   it.each(['climacus', 'porrectus'] as const)(
     'looks up and counts every %s note',
     (kind) => {
-      const candidate = neume(
+      const candidate = fixtureNeume(
         kind,
-        kind === 'climacus' ? [4, 2, 0] : [4, 0, 2],
+        'neume',
+        neume(kind, kind === 'climacus' ? [4, 2, 0] : [4, 0, 2]).notes,
       );
       const document: ChantDocument = {
         accidentals: [],
