@@ -449,6 +449,10 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
     'merge unsupported-contour': 1,
     'split accepted': 156,
   },
+  './In-manus-tuas.chant.json': {
+    'merge structural-boundary': 54,
+    'split accepted': 14,
+  },
   './Kyrie-XI.chant.json': {
     'merge authored-notation': 1,
     'merge structural-boundary': 26,
@@ -488,11 +492,11 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
 };
 
 describe('structural commands: bundled examples', () => {
-  it('covers exactly the ten bundled examples, with the recorded aggregate', () => {
+  it('covers exactly the eleven bundled examples, with the recorded aggregate', () => {
     expect(bundledExamples.map(({ id }) => id).sort()).toEqual(
       Object.keys(bundledOutcomes).sort(),
     );
-    expect(bundledExamples).toHaveLength(10);
+    expect(bundledExamples).toHaveLength(11);
     const total = new Map<string, number>();
     for (const outcomes of Object.values(bundledOutcomes))
       for (const [key, count] of Object.entries(outcomes))
@@ -502,9 +506,9 @@ describe('structural commands: bundled examples', () => {
       'merge accidental-placement': 1,
       'merge authored-notation': 19,
       'merge liquescence': 3,
-      'merge structural-boundary': 1087,
+      'merge structural-boundary': 1141,
       'merge unsupported-contour': 82,
-      'split accepted': 495,
+      'split accepted': 509,
       'split authored-notation': 7,
       'split liquescence': 6,
     });

@@ -525,16 +525,16 @@ describe('classifyContour on bundled examples', () => {
         byKind.set(neume.kind, (byKind.get(neume.kind) ?? 0) + 1);
       }
     }
-    expect(Object.keys(sources)).toHaveLength(10);
+    expect(Object.keys(sources)).toHaveLength(11);
     expect(Object.fromEntries(byKind)).toEqual(expectedBundledByKind);
   });
 });
 
-// 1,221 neumes in 10 examples; the three other kinds do not occur.
+// 1,276 neumes in 11 examples; the three other kinds do not occur.
 const expectedBundledByKind: Partial<Record<Kind, number>> = {
-  punctum: 880,
-  podatus: 88,
-  clivis: 120,
+  punctum: 921,
+  podatus: 99,
+  clivis: 123,
   bistropha: 2,
   scandicus: 13,
   climacus: 65,
