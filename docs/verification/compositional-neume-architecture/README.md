@@ -834,6 +834,15 @@ commands, the mapping paths, `mapNeumeNotes`, `neumeOfContour`,
 `classifyContour`, `isValidNeume`, persistence and ADR 0029 (Proposed) are
 unchanged.
 
+The PR holds three distinct parts:
+
+1. **The approved CN-3a.3 migration** (`1622f35`, sections below up to the
+   malformed-input differences).
+2. **A corrective CN-3a.2 commit** (`628d1f1`): out-of-range tuples are
+   rejected before conversion again.
+3. **A graphical-entry cardinality guard** (`0d9fc85`), from the
+   investigation the review requested.
+
 ### Construction inventory (revalidated at the base)
 
 | Producer (callers)                                                     | Intent comes from                                         | Before                                                                                     | After                                                                                                                                                              | Unchanged command policy                                                                                                                                                                 |
@@ -864,31 +873,93 @@ tuple (no test or pin observes tuple identity).
 
 - `insertNeume` and `updateNeumeLiquescence` reject an intended figure with
   no notes or six notes and return the same document, without throwing, as
-  before. Conversion would throw for these tuples, so a narrow length check
-  precedes it.
+  before. Conversion would throw for these tuples, so the cardinality check
+  precedes it (since `628d1f1`, the shared `hasGroupCardinality`).
 - `updateNeumeLiquescence` round-trips an appearance over the same note
   objects and marks; a figure whose notes form another figure is rejected.
 
-### Malformed-input differences (reported for review)
+### Malformed-input differences (accepted in the PR #171 review)
 
 Found by probing the base and the branch with cast-only inputs. Neither
-occurs through any command or the reader.
+occurs through any command or the reader. Both are accepted, as are the
+fresh notes tuple of a liquescence update (same note objects and authored
+information) and the eight typed wrappers staying without a production
+caller for now.
 
 | Input                                                                                  | Before (base)                                | After                                                                          |
 | -------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
 | `insertNeume` with a sparse candidate (all 798 of 1–5 slots × 14 kinds)                | 788 rejected; 10 threw inside `isValidNeume` | All 798 rejected, none thrown; none was ever accepted                          |
 | `insertEditorNeume`, a four- or five-note variant with a non-integer position (a cast) | Inserted the non-integer staff position      | `TypeError` from `staffPosition`, as the one- to three-note tools always threw |
 
-### Finding in the merged CN-3a.2 paths (reported, not changed here)
+### Corrective CN-3a.2 commit: out-of-range tuples (`628d1f1`)
 
-For a stored figure with no notes or more than five (a cast; never valid),
-`moveNoteVertically`, `moveNeumeVertically`, `updateNoteForm`,
-`updateNoteModifiers`, `allowsNotePatch` and `copyMusicalPassage` throw
-`RangeError` from `groupOfFigure` at `df0961c`. At `3accee3` they returned
-the same document, `false` or `invalid-source`. `updateMoraScope` still
-rejects normally. This was not in the CN-3a.2 report. A narrow length check
-before conversion, as in the CN-3a.3 constructors, would restore the
-rejections; it is left for an authorized change.
+`groupOfFigure` keeps its contract: a tuple outside one to five slots throws
+a `RangeError`. A stored figure's tuple is mutable, so ordinary array
+methods (`push`, `splice`) leave that range without a cast. Since CN-3a.2,
+several commands converted such a figure and threw instead of rejecting.
+`hasGroupCardinality` (in `domain/neume.ts`, beside `groupOfFigure`) is
+checked before every conversion of a stored or supplied figure; nothing
+catches exceptions.
+
+Every production caller of `groupOfFigure`, revalidated:
+
+| Caller                                     | Status before the fix                                                                                  | Restored rejection                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| `moveNoteVertically`                       | Threw                                                                                                  | The same document (after the existing safe-integer check)      |
+| `transposeNeume` → `moveNeumeVertically`   | Threw                                                                                                  | `null` → the same document                                     |
+| `transposeNeume` → clef changes            | Protected: `preserveClefMelodyResult` rejects an invalid neume first (`invalid-candidate`)             | Unchanged; also `null` from `transposeNeume`                   |
+| `updateNoteForm`, `updateNoteModifiers`    | Threw                                                                                                  | The same document                                              |
+| `updateMoraScope`                          | Threw for scopes its `moraChoices` offers regardless of size (`final`; `first`/`second`/`both`/`sole`) | The same document                                              |
+| `allowsNotePatch`                          | Threw                                                                                                  | `false`                                                        |
+| `copyMusicalPassage`                       | Threw                                                                                                  | `invalid-source`                                               |
+| `pasteMusicalPassage` (a crafted template) | Threw                                                                                                  | `unsafe-pitch` for any unsafe slot first, then `invalid-music` |
+| `insertNeume`, `updateNeumeLiquescence`    | Protected by CN-3a.3's inline checks, now the shared predicate                                         | The same document                                              |
+
+Evidence: one probe over every path, for empty and six-note Scandicus, Pes
+subpunctis, Torculus resupinus, Podatus and Punctum figures, run at
+`3accee3` (before CN-3a.2), `3da8c2e` (the regression) and the fix; and the
+named tests (`commands/group-cardinality.test.ts`, 40 cases), run at all
+three.
+
+- **Kinds whose old mapping followed the tuple length** (Scandicus, Pes
+  subpunctis, the compounds): every path rejected normally at `3accee3`,
+  threw at `3da8c2e`, and rejects identically after the fix (the named
+  tests fail at `3accee3` only at `transposeNeume(…)` returning the
+  untransposed neume, the fallback CN-3a.2 removed).
+- **Fixed-arity kinds** (Punctum, Podatus): at `3accee3` a six-note figure
+  was truncated and accepted by most editing paths (move note, move neume,
+  modifiers, the offered mora scopes and patch availability; a form change
+  depended on the kind), copied as a truncated template, and pasted
+  truncated (ignoring an unsafe pitch in a dropped slot). An empty one threw
+  `TypeError` in move neume and some scopes, was copied, and pasted with
+  phantom slots (`unsafe-pitch`). After the fix all reject normally: the
+  truncation class accepted in O13, and exceptions become rejections. An
+  empty template has no slot, so paste reports `invalid-music`.
+- No accidental change, partial edit or partial translation: the named
+  tests assert the input document is unchanged.
+
+### Graphical-entry cardinality (`0d9fc85`)
+
+Scandicus, Climacus and Pes subpunctis tools share a semantic kind with
+different sizes, and the simplified entry checks only the kind with
+`figureAs`. Probe of 20 mismatches (a cast supplies a pitch count other than
+the tool's) at the base and the branch:
+
+| Mismatch                                                                 | Base `df0961c`           | Branch before the guard  | With the guard |
+| ------------------------------------------------------------------------ | ------------------------ | ------------------------ | -------------- |
+| Scandicus or Climacus tool with 4 pitches                                | Truncated to 3, inserted | Inserted a 4-note figure | Rejected       |
+| Scandicus-4/5, Climacus-4/5, Pes subbi/subtripunctis with the other size | Inserted the other size  | The same                 | Rejected       |
+| Punctum, Podatus, Epiphonus, Torculus, Bistropha with extra pitches      | Truncated, inserted      | Rejected                 | Rejected       |
+| A one- to three-note tool with too few pitches                           | `TypeError`              | Rejected                 | Rejected       |
+| A four-note compound with 3 or 5 pitches                                 | Rejected                 | Rejected                 | Rejected       |
+
+`insertEditorNeume` now rejects a pitch count other than
+`entryNoteCount(tool)` (the existing count derived from the tool's entry
+pitches) before building the group. Named tests: 14 mismatches across the
+Scandicus, Climacus, Pes subpunctis and fixed tools, and accepted controls
+for all eight sized variants with their own entry pitches. Every valid
+entry is pinned and unchanged. The mismatches are outside the typed
+placement contract (a tool's `staffPositions` tuple has its own length).
 
 ### Pins and differential
 
@@ -899,8 +970,10 @@ base: the deletion digest and its certification, every primary family pin
 
 ### Verification
 
-At the final head: `format:check`, `lint`, `test` (134 files, 3,008 tests;
-base 133 and 2,996), `build` and `git diff --check` pass. Full Playwright
-(Chromium and Firefox): 1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base). Geometry baseline against the
-base: 295,090 cases each side, identical per kind, 0 baseline-only, 0
-candidate-only, 0 changed, exit 0. Hosted CI is recorded in the PR.
+At the first head (`3da8c2e`) and again at the revised head:
+`format:check`, `lint`, `test`, `build` and `git diff --check` pass (revised:
+135 files, 3,070 tests; base 133 and 2,996). Full Playwright (Chromium and
+Firefox), at both heads: 1,212 passed, 6 skipped (the Chromium-only cases under Firefox, as at the base). Geometry baseline against the
+base, at both heads: 295,090 cases each side, identical per kind, 0
+baseline-only, 0 candidate-only, 0 changed, exit 0. Hosted CI is recorded
+in the PR.
