@@ -226,9 +226,22 @@ export function resolveEntryActivation(
   }
   if (action.shown.nextGroup && !entry.nextGroup) return null;
   if (action.next && !action.shown.nextGroup) {
-    // An explicit combined start can follow an earlier accepted start in the
-    // same sequence, with the pitch checked against its new continuation staff.
-    return current.kind === 'start' ? current : null;
+    if (
+      current.kind !== 'start' ||
+      followingId(current.boundary) !== followingId(shown.boundary)
+    )
+      return null;
+    // In one authorized sequence a start may advance the active group while
+    // retaining the same following score item. Its presented source must
+    // still be that group or a preceding group in the sequence.
+    const source = action.shown.groupId;
+    if (source && source !== entry.groupId) {
+      const before = findNeume(document, source);
+      const active = entry.groupId && findNeume(document, entry.groupId);
+      if (!before || !active || before.neumeIndex >= active.neumeIndex)
+        return null;
+    }
+    return current;
   }
   if (
     !action.shown.groupId &&
@@ -324,31 +337,36 @@ export function previewNoteEntry(
     noteId: scratchId('entry-preview-note'),
   });
   const caret = slot?.slot.x;
-  const x =
-    existing?.bounds.x ??
-    Math.max(
-      staffStartX + 3,
-      Math.min(
-        (system.staffLines[0]?.x2 ?? staffEndX) - 18,
-        caret ?? staffStartX,
-      ),
-    );
-  const geometry = result.ok
-    ? buildNeumeGeometry(
-        geometryKindFor(result.figure),
-        result.figure.notes.map((note) => note.staffPosition),
+  const staff = system.staffLines[0];
+  const left = (staff?.x1 ?? staffStartX) + 3;
+  const right = (staff?.x2 ?? staffEndX) - 3;
+  const origin = existing?.bounds.x ?? caret ?? left;
+  let geometry = null;
+  if (result.ok) {
+    const { figure } = result;
+    const pitches = figure.notes.map((note) => note.staffPosition);
+    const accidentals = (writtenAccidentals(result.document) ?? [])
+      .filter((sign) => sign.location.neume.id === figure.id)
+      .map((sign) => ({
+        kind: sign.entity.kind,
+        staffPosition: sign.owner.degree - sign.location.offset,
+        noteIndex: sign.entity.placement ? sign.location.noteIndex : null,
+      }));
+    const kind = geometryKindFor(figure);
+    const buildAt = (x: number) =>
+      buildNeumeGeometry(
+        kind,
+        pitches,
         x,
         system.bottomStaffY,
-        result.figure.notes,
-        (writtenAccidentals(result.document) ?? [])
-          .filter((sign) => sign.location.neume.id === result.figure.id)
-          .map((sign) => ({
-            kind: sign.entity.kind,
-            staffPosition: sign.owner.degree - sign.location.offset,
-            noteIndex: sign.entity.placement ? sign.location.noteIndex : null,
-          })),
-      )
-    : null;
+        figure.notes,
+        accidentals,
+      );
+    geometry = buildAt(origin);
+    const { x, width } = geometry.bounds;
+    const containedX = Math.max(left, Math.min(right - width, x));
+    if (containedX !== x) geometry = buildAt(origin + containedX - x);
+  }
   return {
     systemIndex: system.index,
     caret,

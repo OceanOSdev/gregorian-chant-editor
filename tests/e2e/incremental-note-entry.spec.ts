@@ -214,3 +214,93 @@ test.describe('touch controls', () => {
     await expect(target(page)).toHaveAttribute('data-neume-kind', 'punctum');
   });
 });
+
+test('keyboard Shift previews a new group without pointer hover', async ({
+  page,
+}) => {
+  await openWithCache(page, fixture(0));
+  await noteEntry(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(entryScore(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(target(page)).toHaveAttribute('data-neume-kind', 'punctum');
+  const caret = preview(page).locator('.score__placement-caret');
+  await expect(caret).toHaveCount(0);
+  await page.keyboard.down('Shift');
+  await expect(caret).toBeVisible();
+  await expect(page.getByText('End of score', { exact: true })).toBeVisible();
+  await page.keyboard.up('Shift');
+  await expect(caret).toHaveCount(0);
+  await expect(
+    page.getByText('Appending to group 1', { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Shift+Enter');
+  await expect(groups(page)).toHaveCount(2);
+});
+
+test('the preview names its input and keyboard acceptance uses the keyboard slot', async ({
+  page,
+}) => {
+  await openWithCache(page, fixture(3));
+  await noteEntry(page).click();
+  const first = groups(page)
+    .first()
+    .locator('.score__ink > :first-child')
+    .first();
+  await revealCentered(first);
+  const point = await centre(first);
+  await page.mouse.move(point.x - 2, point.y);
+  await expect(
+    page.getByText('Pointer preview', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Before group 1', { exact: true })).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await expect(
+    page.getByText('Keyboard preview', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('End of score', { exact: true })).toBeVisible();
+  await page.mouse.move(point.x - 3, point.y);
+  await expect(
+    page.getByText('Pointer preview', { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(groups(page).first()).toHaveAttribute('data-neume-id', 'n0');
+  await expect(groups(page).last()).toHaveAttribute(
+    'data-entry-target',
+    'true',
+  );
+  await expect(
+    page.getByText('Keyboard preview', { exact: true }),
+  ).toBeVisible();
+});
+
+test('the full right-edge append ghost stays inside the staff before the group wraps', async ({
+  page,
+}) => {
+  await openWithCache(page, fixture(11));
+  await noteEntry(page).click();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  const id = await target(page).getAttribute('data-neume-id');
+  const staff = page.locator('.score__staff-line').first();
+  const original = await target(page)
+    .locator('.score__ink path')
+    .first()
+    .getAttribute('d');
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowDown');
+  const ghost = preview(page).locator('.score__placement-ghost .score__ink');
+  const staffBox = await staff.boundingBox();
+  const ghostBox = await ghost.boundingBox();
+  if (!staffBox || !ghostBox)
+    throw new Error('Expected a visible staff and complete ghost');
+  expect(ghostBox.x + ghostBox.width).toBeLessThanOrEqual(
+    staffBox.x + staffBox.width,
+  );
+  await expect(
+    target(page).locator('.score__ink path').first(),
+  ).toHaveAttribute('d', original ?? '');
+  await page.keyboard.press('Enter');
+  await expect(target(page)).toHaveAttribute('data-neume-id', id ?? '');
+  await expect(target(page)).toHaveAttribute('data-neume-kind', 'clivis');
+  await expect(preview(page)).toHaveAttribute('data-system-index', '1');
+});

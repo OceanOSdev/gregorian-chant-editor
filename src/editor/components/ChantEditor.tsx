@@ -521,11 +521,11 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     [dispatch],
   );
   const noteEntry = session.noteEntry;
+  const [entryShift, setEntryShift] = useState(false);
   const [entryHover, setEntryHover] = useState<{
     authority: object;
     document: typeof history.present;
     point: EntryPoint;
-    next: boolean;
   } | null>(null);
   const hover =
     entryHover?.authority === noteEntry?.authority &&
@@ -534,24 +534,25 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
       : null;
   const noteEntryActive = !!noteEntry;
   useEffect(() => {
-    if (!noteEntryActive) return;
-    function setShift(event: KeyboardEvent) {
-      if (event.key === 'Shift') {
-        setEntryHover((previous) =>
-          previous ? { ...previous, next: event.shiftKey } : previous,
-        );
-      }
+    if (!noteEntryActive) {
+      setEntryShift(false);
+      setEntryHover(null);
+      return;
     }
-    function clearHover() {
+    function setShift(event: KeyboardEvent) {
+      if (event.key === 'Shift') setEntryShift(event.shiftKey);
+    }
+    function clearInput() {
+      setEntryShift(false);
       setEntryHover(null);
     }
     window.addEventListener('keydown', setShift);
     window.addEventListener('keyup', setShift);
-    window.addEventListener('blur', clearHover);
+    window.addEventListener('blur', clearInput);
     return () => {
       window.removeEventListener('keydown', setShift);
       window.removeEventListener('keyup', setShift);
-      window.removeEventListener('blur', clearHover);
+      window.removeEventListener('blur', clearInput);
     };
   }, [noteEntryActive]);
   const entryPreview = noteEntry
@@ -559,19 +560,26 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
         history.present,
         layout,
         noteEntry,
-        !!hover?.next,
+        entryShift,
         hover?.point,
       )
     : null;
   const visibleEntryLocation =
     noteEntry &&
-    (entryPreview?.location ?? entryLocation(history.present, noteEntry));
-  const entryInstructions =
-    noteEntry?.groupId && !noteEntry.nextGroup && !hover?.next
-      ? 'Click or press Enter to append. Up/Down changes pitch. Shift+click or Shift+Enter starts the next group.'
-      : 'Click a pitch or press Enter to start a group. Left/Right chooses a slot. Up/Down changes pitch.';
+    (entryPreview?.location ??
+      (hover
+        ? 'Pointer outside the entry target'
+        : entryLocation(history.present, noteEntry)));
+  const appending = noteEntry?.groupId && !noteEntry.nextGroup && !entryShift;
+  const entryInstructions = appending
+    ? 'Click to append. Shift+click or Shift+Enter starts the next group. Up/Down changes pitch and Enter uses the keyboard cursor.'
+    : noteEntry?.groupId && !noteEntry.nextGroup
+      ? 'Shift+click or Shift+Enter starts the next group here. Release Shift to append. Use New group to choose another slot.'
+      : 'Click to start a group. Left/Right chooses a slot, Up/Down changes pitch, and Enter uses the keyboard cursor.';
   function placeEntryPitch(next: boolean, point?: EntryPoint) {
     if (!noteEntry) return;
+    if (!point) setEntryHover(null);
+    setEntryShift(next);
     const target = resolveEntryTarget(
       history.present,
       layout,
@@ -1172,8 +1180,10 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
         {noteEntry ? (
           <div className="note-entry-controls">
             <div>
+              <span>{hover ? 'Pointer' : 'Keyboard'} preview</span>
+              {' · '}
               <strong>{visibleEntryLocation}</strong>
-              {' · '}Staff position {entryPreview?.pitch ?? noteEntry.pitch}
+              {entryPreview ? ' · Staff position ' + entryPreview.pitch : ''}
               {entryPreview ? ' · Staff ' + (entryPreview.systemIndex + 1) : ''}
               <div>
                 {entryInstructions} Escape returns to Select for named
@@ -1289,17 +1299,18 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                   ? {
                       activeGroupId: noteEntry.groupId,
                       preview: entryPreview,
-                      onPoint: (point, next) =>
+                      onPoint: (point, next) => {
+                        if (point) setEntryShift(next);
                         setEntryHover(
                           point
                             ? {
                                 authority: noteEntry.authority,
                                 document: history.present,
                                 point,
-                                next,
                               }
                             : null,
-                        ),
+                        );
+                      },
                       onPlace: placeEntryPitch,
                       onStep: (key) => {
                         setEntryHover(null);

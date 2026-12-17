@@ -7,13 +7,21 @@ import {
 } from '../persistence/native-document';
 import {
   previewNoteEntry,
+  resolveEntryActivation,
   resolveEntryTarget,
   type EntryAction,
   type NoteEntry,
 } from '../interaction/incremental-note-entry';
-import { layoutChant } from '../layout/layout-chant';
+import { layoutChant, staffPositionY } from '../layout/layout-chant';
 import { deriveScoreOrder } from '../domain/divisions';
-import { staffPosition } from '../domain/chant-document';
+import { staffPosition, type NoteGroup } from '../domain/chant-document';
+import { documentOf, sign } from '../commands/structural-neume-test-support';
+import {
+  buildNeumeGeometry,
+  geometryKindFor,
+  type NeumeGeometry,
+} from '../layout/neume-geometry';
+import { neumeFigure } from '../domain/neume';
 import {
   createEditorSession,
   reduceEditorSession,
@@ -236,3 +244,214 @@ describe('incremental note entry', () => {
     ).toHaveLength(2);
   });
 });
+
+describe('review regressions', () => {
+  it('rejects a queued Shift-start presented at a different ready slot', () => {
+    const document = blankDocument();
+    document.neumes = [
+      {
+        id: 'existing',
+        notes: [{ id: 'existing-note', staffPosition: staffPosition(2) }],
+      },
+    ];
+    const ready = arm(createEditorSession(document));
+    const endStart = place(ready, 2, 'queued', true);
+    const layout = layoutChant(document);
+    const system = layout.systems[0];
+    const point = { x: system.neumes[0].bounds.x, y: system.bottomStaffY - 20 };
+    const first = place(ready, 2, 'first');
+    const started = reduceEditorSession(ready, {
+      ...first,
+      point,
+      target: resolveEntryTarget(document, layout, first.shown, false, point),
+    });
+    expect(started.history.present.neumes[0].id).toBe('group-first');
+    expect(reduceEditorSession(started, endStart).history).toBe(
+      started.history,
+    );
+  });
+
+  it('advances rapid Shift-starts at the same boundary and rejects a retired source', () => {
+    const active = accept(arm(), 2, 'source');
+    const first = place(active, 3, 'one', true);
+    const second = place(active, 4, 'two', true);
+    const next = reduceEditorSession(active, first);
+    const rapid = reduceEditorSession(next, second);
+    expect(rapid.history.present.neumes.map((group) => group.id)).toEqual([
+      'group-source',
+      'group-one',
+      'group-two',
+    ]);
+
+    const retired = documentOf(next.history.present.neumes.slice(1));
+    expect(
+      resolveEntryActivation(
+        retired,
+        layoutChant(retired),
+        entry(next),
+        second,
+      ),
+    ).toBeNull();
+  });
+
+  it('contains the complete append ghost and agrees with committed geometry after wrapping', () => {
+    const before = edgeEntry();
+    const layout = layoutChant(before.history.present);
+    const shown = { ...entry(before), pitch: staffPosition(-1) };
+    const preview = previewNoteEntry(
+      before.history.present,
+      layout,
+      shown,
+      false,
+    );
+    if (!preview?.geometry) throw new Error('Expected a Clivis candidate');
+    const system = layout.systems[preview.systemIndex];
+    const active = system.neumes.at(-1);
+    if (!active) throw new Error('Expected an active group at the edge');
+    const right = system.staffLines[0].x2;
+    const geometry = preview.geometry;
+    expect(active.bounds.x + geometry.bounds.width).toBeGreaterThan(right);
+    expect(geometry.bounds.x + geometry.bounds.width).toBeLessThanOrEqual(
+      right - 3,
+    );
+
+    const after = accept(before, -1, 'low');
+    const placedSystem = layoutChant(after.history.present).systems.at(-1);
+    const placed = placedSystem?.neumes.at(-1);
+    const group = after.history.present.neumes.at(-1);
+    const figure = group && neumeFigure(group);
+    if (!placedSystem || !placed || !figure)
+      throw new Error('Expected the committed Clivis');
+    expect(placedSystem.index).toBeGreaterThan(system.index);
+    expect(placed.neumeId).toBe(active.neumeId);
+    expect(figure.notes.map((note) => note.staffPosition)).toEqual([7, -1]);
+    expect(normalized(geometry, system.bottomStaffY)).toEqual(
+      normalized(placed, placedSystem.bottomStaffY),
+    );
+    expect(geometry).toEqual(
+      buildNeumeGeometry(
+        geometryKindFor(figure),
+        figure.notes.map((note) => note.staffPosition),
+        geometry.bounds.x,
+        system.bottomStaffY,
+        figure.notes,
+      ),
+    );
+  });
+
+  it('rejects a pointer append queued on the old staff after the target wraps', () => {
+    const active = edgeEntry();
+    const document = active.history.present;
+    const layout = layoutChant(document);
+    const system = layout.systems[0];
+    const point = {
+      x: system.staffLines[0].x1,
+      y: staffPositionY(staffPosition(7), system.bottomStaffY),
+    };
+    const queued = {
+      ...place(active, 7, 'queued'),
+      point,
+      target: resolveEntryTarget(document, layout, entry(active), false, point),
+    };
+    expect(queued.target?.kind).toBe('append');
+    const wrapped = accept(active, -1, 'low');
+    expect(layoutChant(wrapped.history.present).systems).toHaveLength(2);
+    const rejected = reduceEditorSession(wrapped, queued);
+    expect(rejected.history).toBe(wrapped.history);
+    expect(entry(rejected).groupId).toBe(entry(wrapped).groupId);
+    expect(entry(rejected).feedback).toContain('no longer resolves');
+    // The same pitch can be accepted from the new staff.
+    const currentLayout = layoutChant(wrapped.history.present);
+    const nextPoint = {
+      ...point,
+      y: staffPositionY(
+        staffPosition(7),
+        currentLayout.systems[1].bottomStaffY,
+      ),
+    };
+    const fresh = {
+      ...place(wrapped, 7, 'fresh'),
+      point: nextPoint,
+      target: resolveEntryTarget(
+        wrapped.history.present,
+        currentLayout,
+        entry(wrapped),
+        false,
+        nextPoint,
+      ),
+    };
+    expect(
+      reduceEditorSession(wrapped, fresh).history.present.neumes.at(-1)?.notes,
+    ).toHaveLength(3);
+  });
+
+  it('keeps the preview and commit rejected when an append invalidates a flat placement', () => {
+    const document = documentOf(
+      [
+        {
+          id: 'active',
+          notes: [
+            { id: 'g', staffPosition: staffPosition(1) },
+            { id: 'c', staffPosition: staffPosition(4) },
+          ],
+        },
+        { id: 'owner', notes: [{ id: 'b', staffPosition: staffPosition(3) }] },
+      ],
+      { accidentals: [sign('sign', 'flat', 'b', 'g')] },
+    );
+    // The command can encounter a valid protected group even though the UI
+    // normally closes Note entry before exposing accidental authoring.
+    const armed = arm(createEditorSession(document));
+    const shown = {
+      ...entry(armed),
+      groupId: 'active',
+      pitch: staffPosition(3),
+    };
+    const active = { ...armed, noteEntry: shown };
+    const preview = previewNoteEntry(
+      document,
+      layoutChant(document),
+      shown,
+      false,
+    );
+    expect(preview?.geometry).toBeNull();
+    expect(preview?.message).toContain('written accidental');
+    const rejected = accept(active, 3, 'protected-b');
+    expect(rejected.history).toBe(active.history);
+    expect(entry(rejected).groupId).toBe('active');
+    expect(entry(rejected).feedback).toBe(preview?.message);
+  });
+});
+
+function edgeEntry() {
+  const preceding = Array.from({ length: 11 }, (_, i): NoteGroup => ({
+    id: 'p' + i,
+    notes: [{ id: 'p-note' + i, staffPosition: staffPosition(2) }],
+  }));
+  return accept(arm(createEditorSession(documentOf(preceding))), 7, 'high');
+}
+
+function normalized(
+  geometry: Pick<
+    NeumeGeometry,
+    'bounds' | 'notes' | 'ink' | 'advanceX' | 'lyricAnchorX'
+  >,
+  bottom: number,
+) {
+  const x = geometry.bounds.x;
+  return {
+    extent: [geometry.bounds.width, geometry.bounds.height, geometry.advanceX],
+    lyric: geometry.lyricAnchorX - x,
+    anchors: geometry.notes.map((note) => [
+      note.anchorX - x,
+      note.anchorY - bottom,
+    ]),
+    ink: geometry.ink.map(({ kind, bounds }) => [
+      kind,
+      bounds.x - x,
+      bounds.y - bottom,
+      bounds.width,
+      bounds.height,
+    ]),
+  };
+}

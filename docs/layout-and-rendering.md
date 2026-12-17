@@ -338,8 +338,11 @@ committed layout. Preview evaluates the same command as placement using
 temporary IDs and draws the complete approved figure through
 `buildNeumeGeometry`, including its accidental inputs. The candidate overlay
 is pointer-inert and keeps the existing score dimensions and hit regions.
-An append de-emphasizes the covered group's ink and retains its outline.
-Accepted edits use normal whole-neume composition, so the committed location
+An append de-emphasizes the active group's ink and retains its outline.
+If the full candidate extends past the staff's margins, the overlay shifts
+horizontally by the amount needed to fit while the group outline and semantic
+caret retain their positions. Pitch, scale, and committed geometry are
+unchanged. Accepted edits use normal whole-neume composition, so the committed location
 can change as a group grows. A queued pointer point must still resolve to the
 authorized staff and pitch before it can commit.
 

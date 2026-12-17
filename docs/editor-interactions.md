@@ -293,8 +293,13 @@ different slot. The full candidate figure appears at the target and the
 start caret identifies the boundary. Unsupported extensions and a sixth note
 leave the active group available for another pitch or an explicit start.
 
-The focused Note entry score owns its arrows and Enter variants. Enter
-autorepeat is consumed without placing another note. Use Select or Escape to
+The preview names its input source. Moving the pointer shows its slot and
+pitch. Pressing a cursor arrow returns the preview to the keyboard cursor,
+and Enter always uses that cursor. Shift changes the next action of the shown
+preview even when the pointer has never hovered over the score. Releasing
+Shift reinstates append while a group is active. The focused Note entry score
+owns its arrows and Enter variants. Enter autorepeat is consumed without
+placing another note. Use Select or Escape to
 return to ordinary editing. Named graphical tools, remembered figures, and
 the Select-mode contextual insertion and Lyrics workflows remain available.
 Undo and redo keep Note entry available at a recovered slot in ready state.
