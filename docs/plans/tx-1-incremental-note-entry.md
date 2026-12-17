@@ -1,6 +1,7 @@
 # Plan — TX-1 Incremental Note Entry
 
-Status — proposed for independent review. Implementation requires a separate
+Status — core music-entry model accepted after independent review. This
+revision is for final planning review. Implementation requires a separate
 owner handoff.
 
 Planning branch — `docs/tx-1-incremental-note-entry`. Target — `master`.
@@ -42,7 +43,9 @@ carry no grouping intent.
 | Append                                      | On the highlighted group's staff, click or tap at the intended pitch. Horizontal position on that staff has no effect on the append target. | Up/Down sets the pitch. Enter appends to the highlighted group.                                                      |
 | Finish and start the next group             | Shift+click at the next pitch on the continuation staff. Or activate **New group**, then tap or click the pitch.                            | Set the pitch with Up/Down, then Shift+Enter. Or activate **New group** and use Enter on the surface.                |
 | Enter Selection                             | Activate **Select**.                                                                                                                        | Escape from the score surface returns to Select in one press, or activate the Select palette control.                |
-| Enter Lyrics at the active group            | Activate **Lyrics**.                                                                                                                        | Press L on the score surface.                                                                                        |
+| Enter Lyrics at the active group            | Activate **Lyrics for active group**.                                                                                                       | Press L on the score surface.                                                                                        |
+
+| Enter Lyrics at another group | Activate **Choose lyric anchor**, then click or tap the intended group. | Press Shift+L, browse groups with Left/Right, then press Enter at the intended anchor. |
 
 The combined start gesture ends the old group only when the new first note is
 accepted. With an active group it starts at the immediate following
@@ -106,49 +109,79 @@ Up/Down as needed to reach position 2 before the first Enter.
 | Bistropha, pitches 2, 2                   | Click 2 twice as two intentional placements. A third click at 2 yields Tristropha.                                                                                             | Enter, release, Enter. Hold-to-repeat does not add notes.                                                                                     |
 | Unsupported extension, pitches 2, 4, 4    | Click 2, 4, then 4 again. The last click reports the unsupported extension and keeps the Podatus. Click 3 to extend to Torculus, or Shift+click 4 to place a separate Punctum. | Enter, Up twice, Enter, Enter again. After the rejection, Down then Enter extends to Torculus, or Shift+Enter at 4 starts a separate Punctum. |
 
-**Two neumes on one syllable.** Enter Podatus with clicks at 2 and 4, then
-Shift+click 3 for a Punctum. For keyboard use Enter, Up twice, Enter, Down,
-Shift+Enter. If the first neume already anchors the intended syllable and the
-next lyric boundary follows both, normal score order gives both neumes that
-syllable. To add the lyric afterwards, activate **Select**, click the first
-neume's first note and activate **Lyrics**, or Escape to Select, focus that first
-note with Shift+Tab from the last note and press L. Type the syllable and choose
-**Done** or Enter to save, using the existing lyric flow. If continuing lyrics,
-skip the second neume with the existing Skip or underscore flow before anchoring
-the next syllable. Note entry creates musical boundaries. Lyric anchors and
-delimiters express syllable membership.
+**Two neumes on one syllable.** Enter a Podatus at 2 and 4 and start a
+Punctum at 3 by Shift+clicking. Click **Choose lyric anchor**, then click the
+Podatus. On the keyboard, enter the music with Enter, Up twice, Enter, Down,
+Shift+Enter. Then press Shift+L, Left once to highlight the Podatus, and Enter.
+Both inputs open Lyrics at the chosen Podatus while keeping the return location
+after the Punctum. Type the syllable and choose **Starts word** if it starts a
+word or **Continues word** if it follows a syllable of the same word. Click
+**Save and return to Note entry** or press Ctrl/Cmd+Enter. The next note starts
+a new musical group. Anchor the next syllable on its own first group. With
+those anchors, the intervening Punctum belongs to the Podatus syllable by
+ordinary score order. There is no separate syllable grouping action or implied
+lyric boundary when starting the Punctum.
 
-**Consecutive syllables with lyrics.** For music-first work, enter each syllable's
-music, then activate Lyrics at the first anchor. For one group per syllable, type
-`Ky`, press minus, type `ri`, press minus, type `e`, then Enter to save.
-Spaces remain word boundaries and occupied anchors retain Edit/Skip. For
-alternating music and text, enter the first group, click **Lyrics** or press L,
-then type the syllable. Click **Save and return to Note entry** or press
-Ctrl/Cmd+Enter in that handoff's lyric input. The returned score cursor starts
-a new group after the music just entered. Click its next slot and pitch, or set
-pitch and press Enter. Repeat L and Save and return as needed. Use the lyric
-panel's **Word boundary** control to choose continuation when entering
-alternately. Save and return uses the current pending boundary and introduces
-no delimiter or word inference.
+**Consecutive syllables with lyrics.** In an alternating workflow, enter the
+music for `Ky`, open Lyrics for its first group, choose **Starts word**, type
+`Ky`, and use **Save and return to Note entry** or Ctrl/Cmd+Enter. Enter the
+music for `ri`, open Lyrics for its first group, choose **Continues word**,
+type `ri`, and save and return. Repeat with **Continues word** for `e`.
+For the next word, choose **Starts word** at its first syllable. With one group
+per syllable, click **Lyrics for active group** or press L. For several groups,
+use **Choose lyric anchor** or Shift+L as above. Save and return uses the
+shown word boundary. It never deduces a boundary from music or from the way
+Lyrics was opened.
+
+For music-first work, the existing continuous lyric workflow remains
+available. Open Lyrics at the first anchor, type `Ky`, press minus to move to
+the next eligible group with continuation intent, then type `ri`. For a
+multi-neume syllable, use the existing Skip or underscore flow to skip its
+non-anchor groups. Use **Word boundary** to confirm or correct the next
+syllable's boundary. Space after text begins a new word, and Enter saves
+without leaving Lyrics. Occupied anchors retain Edit and Skip.
 
 ### Mode handoff
 
-Lyrics from an active group opens at that group through the existing targeted
-lyric activation, including the existing occupied-anchor behavior. The action
-closes the music group and remembers a transient return location after its
-stable ID. On the lyric side, **Save and return to Note entry** uses the same
-draft resolution as switching to a non-clef tool. Invalid text blocks return,
-and a valid lyric commit is a separate undo step. Returning arms Note entry
-ready to start, with the keyboard slot at the return location and pitch carried
-from the last musical note there. The pointer shows that slot as the initial
-cue and can choose a different slot in ready mode. The handoff control remains
-available in the lyric panel after a save, including an occupied or paused
-anchor. Its shortcut is scoped to the handoff's lyric input. Ordinary Lyrics
-without a TX handoff continues to use its current controls. Normal exits,
-switching to another tool, history navigation, or document replacement discard
-the return bookmark. If its group disappears mid-handoff, clear the bookmark and
-use the ordinary arming rule with a visible explanation. A group created after
-return needs an explicit first pitch and subsequent appends keep its identity.
+Offer a fast path with **Lyrics for active group** and score-local L. That
+action explicitly names the active group as the anchor. Offer a second path
+with **Choose lyric anchor** and score-local Shift+L for any other anchor.
+Both paths work without entering Select.
+
+With an active TX group, the second path opens a temporary anchor chooser on the score, initially
+highlighting the active group. Show the lyric candidate and the music return
+location as distinct cues. A click or tap on a committed group confirms that
+group. Left/Right browses committed groups in score order across systems and
+reveals the current candidate. Enter confirms the highlighted group. Hover
+may highlight a candidate for pointer confirmation. While choosing an anchor,
+placement keys and pointer clicks route to the chooser, so they cannot add or
+extend music. Escape or **Cancel** restores the previous TX cursor and grouping
+intent. If a candidate disappears before confirmation, keep the chooser open
+and require a fresh choice. Confirmation uses the stable group ID and the
+existing targeted lyric activation, including its occupied-anchor behavior.
+
+A successful handoff finishes the music group. Capture the return boundary
+after the last group entered, independent of the chosen lyric anchor. This
+bookmark is a transient music cursor, not a claim about which groups belong to
+the syllable. **Save and return to Note entry** uses the existing draft
+resolution for switching to a non-clef tool. Invalid text blocks return. A
+valid lyric commit is a separate undo step. Returning arms Note entry ready to
+start at the bookmarked boundary, with the final entered pitch as the keyboard
+reference. The pointer initially shows that slot and can choose another in
+ready state. Keep the return control available after a lyric save or at an
+occupied or paused anchor. Show Ctrl/Cmd+Enter beside the control, and scope
+the shortcut to the handoff's lyric input. Ordinary Lyrics keeps its current
+controls. Normal exits, switching to another tool, accepted history navigation,
+or document replacement discard the bookmark. If its group disappears
+mid-handoff, clear the bookmark and use the ordinary arming rule with visible
+feedback.
+
+A separate chooser avoids pinning a lyric anchor before the pitches are entered
+and avoids repeated Select-to-Lyrics transitions afterwards. For one-group
+syllables, the fast path avoids opening the chooser. An alternative would put
+anchor selection inside the open lyric input, but that would have to resolve
+potentially dirty text before a target was chosen. A range of recently entered
+groups would add implicit membership that the source has not specified.
 
 When there is no active group, the score surface's L uses a valid contextual
 selection through the existing Lyrics rules or shows the existing empty-score
@@ -215,18 +248,33 @@ cursor navigation, next-group toggle, place and the existing mode transitions.
    `insertNoteInNeumeResult(document, groupId, null, note)`. Treat that command
    as authoritative, including strict accidental ownership and effective-pitch
    checks. Allocate one new note ID at the interaction boundary and a group ID
-   only for a start. Serialize rapid events against the reducer's latest
-   document. Carry the originating tool activation and explicit gesture
-   (plain acceptance or combined start). In the same uninterrupted activation,
-   successive plain accepts observe a preceding successful first pitch and can
-   append even before the next render. An intent tied to a vanished target or
-   an obsolete activation is rejected. An explicit start stays a start.
+   only for a start. Apply the ordered event rules below.
 3. On success apply `applyDocumentEdit` once and let existing layout,
    persistence and selection reconciliation observe the committed result.
    Clear the redo branch via existing history behavior. Hover, cursor travel,
    tool changes, rejected candidates and cancelled transitions add no history
    and produce no autosave write. Persist and reload through native v10, with
    the transient tool and cursor absent on reload.
+
+### Rapid placement and intent lifetime
+
+Process discrete placements once and in dispatch order against the latest
+document. Capture the tool activation, current interaction generation, gesture,
+and currently presented target or ready slot when the event is dispatched.
+Keep activation and generation outside document history. This can be implemented
+with session tokens and stable target references. A UI render or layout revision
+by itself is not a new activation. Use the following behavior as the test
+contract.
+
+| Event or sequence                                                                                      | Required result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plain placements arrive before the first accepted start renders                                        | The first ready event starts at its resolved slot. Plain events dispatched from that same ready sequence and presented slot can append only to the group that sequence just created, in order, while its authority holds. Reject a queued event from a different ready slot. A fresh plain event in the rendered append state names that active group.                                                                                                                                                                                                                                               |
+| The first ready pitch fails                                                                            | There is no group and no history step. Invalidate dependent events from that ready sequence. A fresh plain gesture in ready state may retry at the visible slot. An already dispatched event from the failed sequence cannot become a fresh start.                                                                                                                                                                                                                                                                                                                                                   |
+| A named append target becomes stale                                                                    | A bound plain append only applies to the recorded group while it is still the active group. If the group has closed, changed target or disappeared, reject the event. A later group or a group restored with the same ID cannot inherit it. A normal unsupported append leaves the active group available for a later valid pitch.                                                                                                                                                                                                                                                                   |
+| Shift gesture or placement with New group armed                                                        | The action is explicitly a start. A fresh Shift gesture after a rejection can start a group, and an earlier successful start can update the continuation point. Resolve continuation from the latest valid active group of the same uninterrupted sequence, or use the deliberately chosen slot if the cursor was relocated. Reject an invalidated source, slot or arm token. Never reinterpret the gesture as append. A failed explicit start keeps the previous active group and any visible New group arm. A queued append never migrates to a new group merely because another event started it. |
+| New group is armed, cancelled or consumed                                                              | A placement made under the visible arm carries that explicit arm. A successful pitch consumes it once. Cancelling the arm makes its queued events obsolete. A second event carrying the consumed arm cannot silently become a plain append or create another group. Independent Shift gestures can each start a group.                                                                                                                                                                                                                                                                               |
+| Accepted placement moves a group through reflow, zoom or scrolling                                     | Re-resolve against current layout and score order while retaining the recorded target and pitch intent. A queued pointer point can commit only if it still maps to the authorized target staff and intended snapped pitch. If the old point would acquire a different meaning, reject it and let the next fresh gesture use the new staff. The keyboard cursor follows stable references and retains its pitch.                                                                                                                                                                                      |
+| Tool exit or rearm, lyric handoff or chooser, accepted undo/redo, unrelated edit, document replacement | Invalidate the previous interaction generation. If cancelling a chooser restores the visible music state, give it a new generation. Re-entering the same tool, reopening the same group ID in another context, or undoing back to the same score does not revive any prior event. Within the same generation, successful placements advance the authorized sequence in order.                                                                                                                                                                                                                        |
 
 ### Preview and failure behavior
 
@@ -261,6 +309,15 @@ not require identical score coordinates after wrapping. Never use a cached
 preview as a commit. Bind preview to the currently shown modifier and update on
 Shift press/release and window blur. If a layout change invalidates the hovered
 point, clear or resolve the preview against the new geometry.
+
+When the pointer crosses another committed group on the active staff, leave
+that group visually unchanged. Keep the active-group outline and the complete
+append ghost at their actual target, paired with a visible **Appending to**
+label and a locator such as figure and position in the score. Hovering the
+unrelated ink must never show a competing append target or move hover focus
+to that group. The pointer height may still choose the pitch. With Shift or
+New group armed, switch the visual cue to the start caret at the explicit
+slot, even when the pointer is over unrelated ink.
 
 Use visible inline feedback for invalid preview and concise activation messages
 from the existing status region. On a failed extension keep the existing group,
@@ -330,10 +387,13 @@ versioned interchange.
 [ADR 0026](../adrs/0026-derived-intra-syllable-spacing.md) preserve the meaning of
 separate groups at the same pitch or under one syllable.
 
-Owner review should approve the default append and combined start gesture,
-the precise score boundary before following events, the explicit lyric handoff
-with its scoped shortcut, the local preview fidelity contract, and the
-ready-state policy after history. Capture approved tool, preview, and history
+The owner approved persistent Note entry, default append to the highlighted
+group, both Shift start gestures, the visible New group control, immediate
+per-note commits, explicit rejection, the ready policy after history, and
+retention of named entry tools. Horizontal position on the active staff is
+provisionally excluded from append targeting, pending actual-chant acceptance.
+Final planning review covers the event lifetime rules, targeted lyric handoff,
+visible guidance and remaining boundary and preview decisions. Capture approved tool, preview, and history
 contracts in the owning guides when implementation lands. No existing ADR
 amendment is anticipated for these interaction decisions. Reassess an ADR if
 implementation would change persisted grouping, notation validity, accidental
@@ -360,12 +420,21 @@ shows the recommended gesture or handoff needs a materially different design.
    `layout/graphical-placement.ts` and reuse its geometry and rendering
    seams. Retain the normal `layoutChant` pipeline. Suggested first
    implementation PR includes TX-1a and TX-1b as one complete vertical slice.
-3. **TX-1c — lyric handoff and integrated acceptance.** Wire the targeted lyric
-   start, bookmark, and Save and return control through existing lyric entry.
+3. **Owner checkpoint — after the TX-1a/b PR is implemented, before TX-1c
+   begins.** Give the owner a runnable revision and the music-entry acceptance
+   cases below. The owner tries actual chants, including the same-staff
+   overlapping-pointer case, group starts, reflow and rejection. Record the
+   revision, examples tested, friction and decisions in the first
+   implementation PR. Wait for explicit owner acceptance or agreed design
+   adjustments. Capture material adjustments in the plan and verify the
+   revised interaction before starting the lyric slice.
+4. **TX-1c — lyric handoff and integrated acceptance.** Wire the active-group
+   fast path, explicit anchor chooser, independent music bookmark and Save and
+   return control through existing lyric entry.
    Expect `SyllableControls.tsx`, the session, and scoped shortcut changes.
    Extend the focused Playwright coverage and run manual transcription
-   acceptance before calling TX-1 complete. This can be a stacked second PR
-   reviewed against the music slice. Update the owning interaction, layout,
+   acceptance before calling TX-1 complete. Use a separate PR after the owner
+   checkpoint. Update the owning interaction, layout,
    history and testing guides alongside their respective changes.
 
 Scope reviews should look specifically for accidental changes to named tool
@@ -396,9 +465,10 @@ results by revision in the implementation PR.
   a new-group attempt that fails and leaves append intent intact. Cover explicit
   slots around both divisions and clefs, decorated and accidental rejection,
   image-independent preview/commit agreement, collision-free temporary IDs,
-  rapid reducer actions, history cursor recovery, stale and replaced targets,
-  competing mode ownership, and valid, invalid, occupied and empty lyric
-  handoffs. Check encode/decode and v10 kind output on a group grown by TX-1.
+  every rapid placement sequence in the intent lifetime table, history cursor
+  recovery, stale and replaced targets, competing mode ownership, and valid,
+  invalid, occupied and empty lyric handoffs. Assert that changing the chosen
+  lyric anchor leaves the music return boundary intact. Check encode/decode and v10 kind output on a group grown by TX-1.
 - **Playwright in Chromium and Firefox.** Add a focused incremental-entry spec
   using the real palette and score. Cover the example gestures, New group
   toggle and touch-sized pointer path, no duplicate held-key insertion,
@@ -406,11 +476,26 @@ results by revision in the implementation PR.
   preservation, keyboard-only pitch entry and Lyrics round trips, Escape
   and Tab focus, undo/redo and reload. Verify real target after resize or
   commit-driven wrap, zoom-aware pointer conversion, protection from stale
-  hit targets and correct scroll reveal. Assert visible status and meaningful
-  accessibility state. Run the affected existing named-tool, continuous
+  hit targets and correct scroll reveal. On the same staff, place the pointer
+  directly over another committed neume at a pitch that permits a valid
+  extension of the active group. Assert that the ghost and active outline stay
+  at the armed group, then click and verify the unrelated group and its note
+  IDs and pitches are unchanged. Repeat with Shift and verify the new group's
+  slot. In TX-1c test pointer and keyboard selection of the first of multiple
+  groups as lyric anchor, return after the last group, explicit word starts and
+  continuations, and chooser cancellation. Assert visible contextual guidance,
+  meaningful accessibility state and a clear add-versus-start cue. Run the affected existing named-tool, continuous
   Lyrics, score boundary, accidental and local persistence specs. Keep a
   compact smoke path if it fits the repository's existing smoke scope.
-- **Manual transcription acceptance.** Transcribe a short approved square
+- **Owner music-entry checkpoint.** In the TX-1a/b build, transcribe music
+  from actual chants with adjacent groups, repeated pitches, and a wrap. Pause
+  over neighboring committed ink on the active staff and ask the owner to
+  identify the append target before clicking. Confirm that the neighboring
+  group is untouched, the active group changes, the Shift cue shows the intended slot,
+  and neither gesture requires an extra mode change. Repeat with zoom or a
+  narrow viewport. Compare placement effort and mistakes with named tools.
+  Collect approval and any adjustments before beginning TX-1c.
+- **Integrated manual transcription acceptance.** Transcribe a short approved square
   notation passage containing the example figures, multiple groups under a
   syllable, a word continuation and a system transition. Use a mouse, keyboard
   alone and a touch device or touch-capable browser with a narrow viewport.
