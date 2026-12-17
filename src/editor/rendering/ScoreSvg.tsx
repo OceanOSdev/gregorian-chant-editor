@@ -502,7 +502,7 @@ export function ScoreSvg({
             : -1
           : undefined
       }
-      className={`score${placementActive ? ' score--placing' : ''}`}
+      className={`score${placementActive ? ' score--placing' : ''}${noteEntry ? ' score--note-entry' : ''}`}
       viewBox={`${layout.x} ${layout.y} ${layout.width} ${layout.height}`}
       style={
         layout.width > 720
@@ -968,12 +968,10 @@ export function ScoreSvg({
                 data-system-index={systemIndex}
               >
                 {caret !== undefined ? (
-                  <line
+                  <path
                     className="score__placement-caret"
-                    x1={caret}
-                    x2={caret}
-                    y1={system.staffLines[0]?.y}
-                    y2={system.bottomStaffY}
+                    d={`M ${caret} ${Math.min(...system.staffLines.map((line) => line.y)) - 8} V ${system.bottomStaffY + 8} m -4 0 h 8`}
+                    fill="none"
                   />
                 ) : null}
                 <path

@@ -124,7 +124,9 @@ test('pointer over another group stays on the active group, with explicit next-g
     neighbor.locator('.score__ink > :first-child').first(),
   );
   await page.mouse.move(point.x, point.y);
-  await expect(page.getByText(/Appending to group 2/)).toBeVisible();
+  await expect(
+    page.getByText('Appending to group 2', { exact: true }),
+  ).toBeVisible();
   await expect(preview(page).locator('.score__placement-ghost')).toBeVisible();
   await expect(neighbor).not.toHaveAttribute('data-entry-target');
   await page.mouse.click(point.x, point.y);
@@ -200,7 +202,10 @@ test.describe('touch controls', () => {
     const pitch = await centre(original);
     await page.touchscreen.tap(pitch.x + 20, pitch.y);
     await expect(target(page)).toHaveAttribute('data-neume-kind', 'punctum');
-    await page.touchscreen.tap(pitch.x + 20, pitch.y);
+    const repeat = await centre(
+      target(page).locator('.score__ink > :first-child').first(),
+    );
+    await page.touchscreen.tap(repeat.x, repeat.y);
     await expect(target(page)).toHaveAttribute('data-neume-kind', 'bistropha');
     await page.getByRole('button', { name: 'New group', exact: true }).tap();
     const refreshed = await centre(original);

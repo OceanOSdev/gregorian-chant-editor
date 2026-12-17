@@ -718,3 +718,7 @@ kbd {
 [data-entry-preview='true'] :is(.score__ink, .score__ledgers) {
   opacity: 0.22;
 }
+
+.score--note-entry {
+  touch-action: manipulation;
+}
