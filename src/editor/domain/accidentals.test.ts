@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
   type StaffLine,
 } from './chant-document';
 import {
@@ -45,6 +44,7 @@ import {
   reduceEditorSession,
 } from '../state/editor-session';
 import { layoutChant } from '../layout/layout-chant';
+import { fixtureNeume } from './neume-test-support';
 const referenceSources = import.meta.glob<string>(
   '../../../docs/verification/b-accidentals/*.chant.json',
   { query: '?raw', import: 'default', eager: true },
@@ -53,8 +53,8 @@ const referenceSources = import.meta.glob<string>(
 function note(id: string, position: number) {
   return { id, staffPosition: staffPosition(position) };
 }
-function punctum(id: string, position: number): Neume {
-  return { id, kind: 'punctum', notes: [note(id + 'n', position)] };
+function punctum(id: string, position: number) {
+  return fixtureNeume('punctum', id, [note(id + 'n', position)]);
 }
 function specimen(): ChantDocument {
   return {
@@ -62,7 +62,7 @@ function specimen(): ChantDocument {
     clef: { type: 'c', staffLine: 4 },
     neumes: [
       punctum('f', 2),
-      { id: 'ga', kind: 'podatus', notes: [note('g', 3), note('a', 4)] },
+      fixtureNeume('podatus', 'ga', [note('g', 3), note('a', 4)]),
       punctum('b', 5),
       punctum('next', 5),
       punctum('low', -2),
@@ -162,15 +162,11 @@ describe('register-specific written accidentals', () => {
       const d = specimen();
       d.syllables = [];
       d.neumes = [
-        {
-          id: 'repeat',
-          kind,
-          notes: [
-            note('first', 5),
-            note('middle', kind === 'torculus' ? 6 : 4),
-            note('last', 5),
-          ],
-        },
+        fixtureNeume(kind, 'repeat', [
+          note('first', 5),
+          note('middle', kind === 'torculus' ? 6 : 4),
+          note('last', 5),
+        ]),
       ];
       const signed = updateAccidental(d, 'last', 'flat', 's');
       expect(signed.accidentals[0].ownerNoteId).toBe('first');
@@ -186,11 +182,11 @@ describe('register-specific written accidentals', () => {
     const d = specimen();
     d.syllables = [];
     d.neumes = [
-      {
-        id: 'wide',
-        kind: 'torculus',
-        notes: [note('first', -2), note('middle', 6), note('last', 5)],
-      },
+      fixtureNeume('torculus', 'wide', [
+        note('first', -2),
+        note('middle', 6),
+        note('last', 5),
+      ]),
     ];
     const signed = updateAccidental(
       updateAccidental(d, 'first', 'flat', 's1'),
@@ -202,10 +198,11 @@ describe('register-specific written accidentals', () => {
     const collision = {
       ...signed,
       neumes: [
-        {
-          ...signed.neumes[0],
-          notes: [note('first', 5), note('middle', 6), note('last', 5)],
-        } as Neume,
+        fixtureNeume('torculus', 'wide', [
+          note('first', 5),
+          note('middle', 6),
+          note('last', 5),
+        ]),
       ],
     };
     expect(reconcileAccidentals(signed, collision)).toBe(null);
@@ -247,11 +244,11 @@ describe('earlier-note placement and mutation', () => {
     const d = specimen();
     d.syllables = [];
     d.neumes = [
-      {
-        id: 'tor',
-        kind: 'torculus',
-        notes: [note('first', 4), note('middle', 6), note('last', 5)],
-      },
+      fixtureNeume('torculus', 'tor', [
+        note('first', 4),
+        note('middle', 6),
+        note('last', 5),
+      ]),
     ];
     const signed = updateAccidental(d, 'last', 'flat', 's');
     expect(moveNoteVertically(signed, 'first', 1).accidentals).toEqual([
@@ -277,13 +274,15 @@ describe('earlier-note placement and mutation', () => {
         beforeDivisionId: null,
       },
     ];
-    d.neumes[0].notes[0] = {
-      ...d.neumes[0].notes[0],
-      form: 'inclinatum',
-      mora: 1,
-      episema: true,
-      verticalEpisema: true,
-    };
+    d.neumes[0] = fixtureNeume('punctum', 'f', [
+      {
+        ...d.neumes[0].notes[0],
+        form: 'inclinatum',
+        mora: 1,
+        episema: true,
+        verticalEpisema: true,
+      },
+    ]);
     const mixed = updateAccidental(d, 'nextn', 'natural', 'cancel');
     expect(decodeDocument(encodeDocument(mixed))).toEqual(mixed);
     for (const id of ['fn', 'f', 'word', 'bar', 'clef']) {

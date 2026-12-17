@@ -5,6 +5,7 @@ import {
   type Neume,
 } from '../domain/chant-document';
 import { documentOf } from '../commands/structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 import {
   decodeDocument,
   encodeDocument,
@@ -141,14 +142,12 @@ describe('encode rejects an in-memory stored kind that disagrees with its notes'
   });
 
   it('encodes the figure the notes form, with its own kind', () => {
-    const document = mismatched({
-      id: 'g',
-      kind: 'podatus',
-      notes: [
+    const document = documentOf([
+      fixtureNeume('podatus', 'g', [
         { id: 'a', staffPosition: p(2) },
         { id: 'b', staffPosition: p(3) },
-      ],
-    });
+      ]),
+    ]);
     expect(JSON.parse(encodeDocument(document)).document.neumes[0].kind).toBe(
       'podatus',
     );

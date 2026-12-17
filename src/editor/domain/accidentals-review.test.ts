@@ -30,15 +30,16 @@ import {
   reduceEditorSession,
 } from '../state/editor-session';
 import { layoutChant } from '../layout/layout-chant';
+import { fixtureNeume } from './neume-test-support';
 
 function fixture(): ChantDocument {
   const d = blankDocument();
   d.clef = { type: 'c', staffLine: 4 };
-  d.neumes = [2, 3, 5, -2].map((p, i) => ({
-    id: `g${i}`,
-    kind: 'punctum',
-    notes: [{ id: `n${i}`, staffPosition: staffPosition(p) }],
-  }));
+  d.neumes = [2, 3, 5, -2].map((p, i) =>
+    fixtureNeume('punctum', `g${i}`, [
+      { id: `n${i}`, staffPosition: staffPosition(p) },
+    ]),
+  );
   return d;
 }
 function anchored() {
@@ -197,15 +198,11 @@ it('reports ownership conflict explicitly and leaves unrelated no-ops and contou
   const collision: ChantDocument = {
     ...d,
     neumes: [
-      {
-        id: 'tor',
-        kind: 'torculus' as const,
-        notes: [
-          { id: 'n2', staffPosition: staffPosition(5) },
-          { id: 'middle', staffPosition: staffPosition(6) },
-          { id: 'n3', staffPosition: staffPosition(5) },
-        ],
-      },
+      fixtureNeume('torculus', 'tor', [
+        { id: 'n2', staffPosition: staffPosition(5) },
+        { id: 'middle', staffPosition: staffPosition(6) },
+        { id: 'n3', staffPosition: staffPosition(5) },
+      ]),
     ],
   };
   const result = reconcileAccidentalsResult(d, collision);
@@ -226,14 +223,10 @@ it('reports ownership conflict explicitly and leaves unrelated no-ops and contou
     ...d,
     neumes: [
       ...d.neumes,
-      {
-        id: 'pes',
-        kind: 'podatus',
-        notes: [
-          { id: 'lower', staffPosition: staffPosition(2) },
-          { id: 'upper', staffPosition: staffPosition(3) },
-        ],
-      },
+      fixtureNeume('podatus', 'pes', [
+        { id: 'lower', staffPosition: staffPosition(2) },
+        { id: 'upper', staffPosition: staffPosition(3) },
+      ]),
     ],
   };
   const contourSession = createEditorSession(contour);
@@ -247,16 +240,12 @@ it('reports ownership conflict explicitly and leaves unrelated no-ops and contou
     ...d,
     neumes: [
       ...d.neumes,
-      {
-        id: 'limit',
-        kind: 'punctum',
-        notes: [
-          {
-            id: 'limit-note',
-            staffPosition: staffPosition(Number.MAX_SAFE_INTEGER),
-          },
-        ],
-      },
+      fixtureNeume('punctum', 'limit', [
+        {
+          id: 'limit-note',
+          staffPosition: staffPosition(Number.MAX_SAFE_INTEGER),
+        },
+      ]),
     ],
   };
   const limitSession = createEditorSession(limit);

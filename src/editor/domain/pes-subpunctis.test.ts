@@ -55,6 +55,7 @@ import {
   getNoteAccessibleLabel,
   getSelectedNeumeDescription,
 } from '../rendering/note-accessible-label';
+import { fixtureNeume } from './neume-test-support';
 
 /** Independent oracle for the documented contour: p0 < p1 > p2 > p3 (> p4). */
 function oracle(pitches: readonly number[]): boolean {
@@ -70,6 +71,7 @@ function notes(pitches: readonly number[], prefix = 'n'): ChantNote[] {
     staffPosition: staffPosition(p),
   }));
 }
+/** The figure itself, for the figure-level subjects (class F). */
 function group(pitches: readonly number[], id = 'g', prefix = 'n'): Neume {
   const tuple = pesSubpunctisNotes(notes(pitches, prefix));
   if (!tuple) throw Error('fixture needs four or five notes');
@@ -79,7 +81,7 @@ function fixture(pitches: readonly number[]): ChantDocument {
   return {
     ...blankDocument(),
     clef: { type: 'c', staffLine: 4 },
-    neumes: [group(pitches)],
+    neumes: [fixtureNeume('pes-subpunctis', 'g', notes(pitches))],
     syllables: [
       { id: 's', text: 'ste', boundaryBefore: 'word', startsAtNeumeId: 'g' },
     ],
@@ -624,7 +626,10 @@ describe('pes subpunctis entry', () => {
   it('inserts the exact entry count with supplied IDs at every mixed-event boundary and rejects insufficient IDs', () => {
     const doc: ChantDocument = {
       ...blankDocument(),
-      neumes: [group([2, 4, 3, 2], 'x', 'x'), group([1, 3, 2, 1], 'y', 'y')],
+      neumes: [
+        fixtureNeume('pes-subpunctis', 'x', notes([2, 4, 3, 2], 'x')),
+        fixtureNeume('pes-subpunctis', 'y', notes([1, 3, 2, 1], 'y')),
+      ],
       syllables: [
         { id: 's', text: 'A', boundaryBefore: 'word', startsAtNeumeId: 'x' },
       ],
@@ -679,7 +684,13 @@ describe('pes subpunctis entry', () => {
       }
     const ids = allocateInsertionIds();
     expect(new Set([ids.neumeId, ...ids.noteIds]).size).toBe(6);
-    expect(insertNeume(doc, group([2, 4, 3, 2], 'x', 'z'), 0)).toBe(doc);
+    expect(
+      insertNeume(
+        doc,
+        fixtureNeume('pes-subpunctis', 'x', notes([2, 4, 3, 2], 'z')),
+        0,
+      ),
+    ).toBe(doc);
   });
 
   it('arms exact variants, recalls them with I/T including selected boundaries, and announces rejected edits', () => {

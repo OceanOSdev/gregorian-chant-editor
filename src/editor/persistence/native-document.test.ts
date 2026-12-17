@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChantDocument } from '../domain/chant-document';
 import { exampleDocument } from '../domain/example-document';
+import { wireDocument, type WireDocument } from '../domain/neume-test-support';
 import { layoutChant } from '../layout/layout-chant';
 import {
   blankDocument,
@@ -124,43 +125,43 @@ describe('native v1 codec', () => {
     const first = score.syllables[0];
     if (first) first.alignment = { start: 0, end: 1 };
     for (const input of [score, blankDocument()]) {
-      const decoded = decodeDocument(envelope(input));
+      const decoded = decodeDocument(envelope(wireDocument(input)));
       expect(decodeDocument(encodeDocument(decoded))).toEqual(input);
       expect(layoutChant(decoded)).toEqual(layoutChant(input));
     }
   });
   it.each([
-    (d: ReturnType<typeof specimen>) => ({ ...d, neumes: null }),
-    (d: ReturnType<typeof specimen>) => ({ ...d, title: 3 }),
-    (d: ReturnType<typeof specimen>) => ({ ...d, lyricLanguage: 'auto' }),
-    (d: ReturnType<typeof specimen>) => ({ ...d, layout: {} }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({ ...d, neumes: null }),
+    (d: WireDocument) => ({ ...d, title: 3 }),
+    (d: WireDocument) => ({ ...d, lyricLanguage: 'auto' }),
+    (d: WireDocument) => ({ ...d, layout: {} }),
+    (d: WireDocument) => ({
       ...d,
       clef: { type: 'x', staffLine: 3 },
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       clef: { type: 'c', staffLine: 0 },
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       clef: { type: 'c', staffLine: 3, x: 1 },
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       neumes: [{ id: 'n', kind: 'punctum', notes: [] }],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       neumes: [{ id: 'n', kind: 'unknown', notes: [] }],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       neumes: [
         { id: 'n', kind: 'punctum', notes: [{ id: 'n', staffPosition: 2 }] },
       ],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       neumes: [
         {
@@ -173,13 +174,13 @@ describe('native v1 codec', () => {
         },
       ],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       neumes: [
         { id: 'n', kind: 'punctum', notes: [{ id: 'a', staffPosition: 1.5 }] },
       ],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       neumes: [
         {
@@ -189,34 +190,34 @@ describe('native v1 codec', () => {
         },
       ],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       syllables: [{ ...d.syllables[0], startsAtNeumeId: 'missing' }],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       syllables: [{ ...d.syllables[0], text: 'two words' }],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       syllables: [{ ...d.syllables[0], boundaryBefore: 'continuation' }],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       syllables: [{ ...d.syllables[0], alignment: { start: 0, end: 999 } }],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       syllables: [
         ...d.syllables,
         { ...d.syllables[0], id: 'duplicate-anchor' },
       ],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       divisions: [{ id: 'division', kind: 'maior', beforeNeumeId: 'missing' }],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       clefChanges: [
         {
@@ -227,7 +228,7 @@ describe('native v1 codec', () => {
         },
       ],
     }),
-    (d: ReturnType<typeof specimen>) => ({
+    (d: WireDocument) => ({
       ...d,
       clefChanges: [
         {
@@ -239,7 +240,9 @@ describe('native v1 codec', () => {
       ],
     }),
   ])('rejects malformed semantic structures %#', (mutate) => {
-    expect(() => decodeDocument(envelope(mutate(specimen())))).toThrow();
+    expect(() =>
+      decodeDocument(envelope(mutate(wireDocument(specimen())))),
+    ).toThrow();
   });
   it('rejects broken, future, foreign and oversized envelopes', () => {
     for (const text of [

@@ -23,7 +23,6 @@ import {
   normalizeNeumeAfterNoteDeletion,
 } from './neume';
 import { resolveEffectivePitches } from './accidentals';
-import { legacyMapNeumeNotes } from './legacy-map-neume-notes-test-support';
 import { updateNeumeLiquescence } from '../commands/update-neume-liquescence';
 import {
   updateMoraScope,
@@ -55,6 +54,7 @@ import {
 } from '../state/editor-tool';
 import { paletteTools } from '../interaction/palette-navigation';
 import { entryName } from '../state/editor-session';
+import { fixtureNeume } from './neume-test-support';
 
 const p = staffPosition;
 const n = (id: string, position: number, extra = {}): ChantNote => ({
@@ -100,6 +100,12 @@ const variants = [
   ['cephalicus', () => clivis('diminutive')],
 ] as const;
 const raw = (value: object) => value as unknown as Neume;
+/**
+ * A figure of the builders above as a checked document input (class G). The
+ * builders themselves stay figures for the figure-level subjects (class F).
+ */
+const checked = (figure: PodatusNeume | ClivisNeume) =>
+  fixtureNeume(figure.kind, figure.id, figure.notes, figure.liquescence);
 
 describe('accepted ADR 0027 validity matrix', () => {
   it('pairs exact values with Podatus and Clivis only', () => {
@@ -131,17 +137,21 @@ describe('accepted ADR 0027 validity matrix', () => {
     for (const distance of [1, 2, 3, 4, 5, 9]) {
       const [a, b] = neume.notes;
       const dir = neume.kind === 'podatus' ? 1 : -1;
-      const wide = legacyMapNeumeNotes(neume, (note, i) =>
-        i === 1
-          ? { ...b, staffPosition: p(a.staffPosition + dir * distance) }
-          : note,
-      );
-      expect(wide && isValidNeume(wide)).toBe(true);
+      const wide: Neume = {
+        ...neume,
+        notes: [
+          a,
+          { ...b, staffPosition: p(a.staffPosition + dir * distance) },
+        ],
+      };
+      expect(isValidNeume(wide)).toBe(true);
     }
-    const unison = legacyMapNeumeNotes(neume, (note, i) =>
-      i === 1 ? { ...note, staffPosition: neume.notes[0].staffPosition } : note,
-    );
-    expect(unison && isValidNeume(unison)).toBe(false);
+    const [a, b] = neume.notes;
+    const unison: Neume = {
+      ...neume,
+      notes: [a, { ...b, staffPosition: a.staffPosition }],
+    };
+    expect(isValidNeume(unison)).toBe(false);
   });
 
   it('rejects unsupported keys, values and kinds at runtime', () => {
@@ -220,7 +230,9 @@ describe('accepted ADR 0027 validity matrix', () => {
 
 describe('appearance transitions', () => {
   const withMarks = doc([
-    podatus(undefined, [n('lo', 2, { mora: 1, episema: true }), n('hi', 3)]),
+    checked(
+      podatus(undefined, [n('lo', 2, { mora: 1, episema: true }), n('hi', 3)]),
+    ),
   ]);
 
   it('changes only the neume field, preserving IDs, pitches, marks and identity', () => {
@@ -246,7 +258,7 @@ describe('appearance transitions', () => {
   });
 
   it('is a no-op (same object) when unchanged, unknown or invalid', () => {
-    const plain = doc([podatus(), clivis()]);
+    const plain = doc([checked(podatus()), checked(clivis())]);
     expect(updateNeumeLiquescence(plain, 'pes', undefined)).toBe(plain);
     expect(updateNeumeLiquescence(plain, 'missing', 'diminutive')).toBe(plain);
     expect(updateNeumeLiquescence(plain, 'cl', 'augmentative-descending')).toBe(
@@ -255,7 +267,9 @@ describe('appearance transitions', () => {
     const on = updateNeumeLiquescence(plain, 'cl', 'diminutive');
     expect(updateNeumeLiquescence(on, 'cl', 'diminutive')).toBe(on);
     const quilisma = doc([
-      podatus(undefined, [n('lo', 2, { form: 'quilisma' }), n('hi', 3)]),
+      checked(
+        podatus(undefined, [n('lo', 2, { form: 'quilisma' }), n('hi', 3)]),
+      ),
     ]);
     expect(updateNeumeLiquescence(quilisma, 'pes', 'diminutive')).toBe(
       quilisma,
@@ -269,8 +283,8 @@ describe('appearance transitions', () => {
       { verticalEpisema: true },
     ]) {
       const marked = doc([
-        podatus(undefined, [n('lo', 2), n('hi', 3, mark)]),
-        clivis(undefined, [n('h', 4), n('l', 3, mark)]),
+        checked(podatus(undefined, [n('lo', 2), n('hi', 3, mark)])),
+        checked(clivis(undefined, [n('h', 4), n('l', 3, mark)])),
       ]);
       expect(
         updateNeumeLiquescence(marked, 'pes', 'augmentative-descending'),
@@ -285,7 +299,7 @@ describe('appearance transitions', () => {
   it('rejects later second-note marks, mora scopes and forms atomically', () => {
     for (const [, make] of variants) {
       const neume = make();
-      const d = doc([neume]);
+      const d = doc([checked(neume)]);
       const [first, second] = neume.notes;
       for (const kind of ['episema', 'verticalEpisema'] as const)
         expect(updateNoteModifiers(d, second.id, { kind, value: true })).toBe(
@@ -317,9 +331,14 @@ describe('deletion, moves and clef translation', () => {
   it.each(variants)(
     '%s: deleting either constituent leaves an ordinary Punctum (D5)',
     (_name, make) => {
-      const marked = legacyMapNeumeNotes(make(), (note, i) =>
-        i === 0 ? { ...note, mora: 1, episema: true } : note,
-      ) as Neume;
+      const figure = make();
+      const [first, second] = figure.notes;
+      const marked = fixtureNeume(
+        figure.kind,
+        figure.id,
+        [{ ...first, mora: 1, episema: true }, second],
+        figure.liquescence,
+      );
       for (const [index, survivorIndex] of [
         [0, 1],
         [1, 0],
@@ -346,7 +365,7 @@ describe('deletion, moves and clef translation', () => {
         ).not.toHaveProperty('liquescence');
       }
       expect(
-        deleteNeumeResult(doc([make()]), make().id).document.neumes,
+        deleteNeumeResult(doc([checked(make())]), make().id).document.neumes,
       ).toEqual([]);
     },
   );
@@ -354,7 +373,7 @@ describe('deletion, moves and clef translation', () => {
   it('applies ordinary accidental reconciliation to D5 deletion (no sign transfer)', () => {
     // C3: position 3 is B. The flat belongs to the epiphonus's lower B.
     const base = updateAccidental(
-      doc([podatus('diminutive', [n('lo', 3), n('hi', 4)])]),
+      doc([checked(podatus('diminutive', [n('lo', 3), n('hi', 4)]))]),
       'lo',
       'flat',
       'flat-1',
@@ -377,7 +396,7 @@ describe('deletion, moves and clef translation', () => {
   it('keeps liquescence through note and neume moves; rejects inversion', () => {
     for (const [, make] of variants) {
       const neume = make();
-      const d = doc([neume]);
+      const d = doc([checked(neume)]);
       const away = neume.kind === 'podatus' ? 1 : -1;
       const toward = neume.kind === 'podatus' ? -1 : 1;
       const wider = moveNoteVerticallyResult(
@@ -405,7 +424,9 @@ describe('deletion, moves and clef translation', () => {
 
   it('keeps liquescence and written B signs through melody-preserving clef edits', () => {
     // C3: position 3 is B. A flat on the epiphonus's lower B.
-    const base = doc([podatus('diminutive', [n('lo', 3), n('hi', 4)])]);
+    const base = doc([
+      checked(podatus('diminutive', [n('lo', 3), n('hi', 4)])),
+    ]);
     const signed = updateAccidental(base, 'lo', 'flat', 'flat-1');
     expect(signed.accidentals).toHaveLength(1);
     const candidate = {
@@ -434,12 +455,12 @@ describe('deletion, moves and clef translation', () => {
 describe('musical clipboard', () => {
   it('copies every appearance between documents and clefs with fresh IDs and equal effective pitches', () => {
     const source = doc([
-      podatus('diminutive', [n('a1', 2), n('a2', 3)]),
-      {
+      checked(podatus('diminutive', [n('a1', 2), n('a2', 3)])),
+      checked({
         ...podatus('augmentative-descending', [n('b1', 2), n('b2', 3)]),
         id: 'aug',
-      },
-      clivis('diminutive', [n('c1', 4), n('c2', 3)]),
+      }),
+      checked(clivis('diminutive', [n('c1', 4), n('c2', 3)])),
     ]);
     const copied = copyMusicalPassage(source, {
       kind: 'neume-range',
@@ -447,7 +468,7 @@ describe('musical clipboard', () => {
       endpointNeumeId: 'cl',
     });
     expect(copied.clipboard).not.toBeNull();
-    const target = doc([{ id: 't', kind: 'punctum', notes: [n('t1', 1)] }], {
+    const target = doc([fixtureNeume('punctum', 't', [n('t1', 1)])], {
       clef: { type: 'f', staffLine: 3 },
     });
     let serial = 0;
@@ -577,7 +598,7 @@ describe('direct entry and session behaviour', () => {
 
   it('explains rejected appearance edits without history, and records valid ones once', () => {
     const marked = doc([
-      podatus(undefined, [n('lo', 2), n('hi', 3, { episema: true })]),
+      checked(podatus(undefined, [n('lo', 2), n('hi', 3, { episema: true })])),
     ]);
     const state = createEditorSession(marked);
     const rejection =
@@ -592,7 +613,7 @@ describe('direct entry and session behaviour', () => {
     // One announcement: the visible role="alert" reason, not the live region.
     expect(rejected.announcement).toEqual(state.announcement);
     expect(rejected.noteFormErrorSequence).toBe(1);
-    const plain = createEditorSession(doc([podatus()]));
+    const plain = createEditorSession(doc([checked(podatus())]));
     const changed = reduceEditorSession(plain, {
       type: 'engraving-edit',
       edit: (d) => updateNeumeLiquescence(d, 'pes', 'augmentative-descending'),
@@ -615,7 +636,7 @@ describe('direct entry and session behaviour', () => {
 
   it('rejects from whole-neume selection once, keeping document, history and appearance', () => {
     const marked = doc([
-      podatus(undefined, [n('lo', 2), n('hi', 3, { episema: true })]),
+      checked(podatus(undefined, [n('lo', 2), n('hi', 3, { episema: true })])),
     ]);
     let state = reduceEditorSession(createEditorSession(marked), {
       type: 'select',
@@ -645,7 +666,7 @@ describe('direct entry and session behaviour', () => {
   });
 
   it('announces D5 deletion normalization in one undoable edit', () => {
-    const state = createEditorSession(doc([podatus('diminutive')]));
+    const state = createEditorSession(doc([checked(podatus('diminutive'))]));
     const deleted = reduceEditorSession(state, {
       type: 'edit',
       formDeletionNoteId: 'hi',
