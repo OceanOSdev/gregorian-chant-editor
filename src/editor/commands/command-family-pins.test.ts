@@ -40,12 +40,11 @@ import {
   deepFreeze,
   documentOf,
   markedVariants,
-  neumeAt,
   oracleKind,
   pitchWindow,
   signatureRealizations,
   supportedSequences,
-  uncheckedNeume,
+  fixtureAt,
 } from './structural-neume-test-support';
 import { updateNeumeLiquescence } from './update-neume-liquescence';
 import { updateNoteForm } from './update-note-form';
@@ -54,6 +53,7 @@ import {
   updateNoteModifiers,
   type NoteModifierEdit,
 } from './update-note-modifiers';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 // CN-3a.1 command-family pins (docs/plans/cn-3-kind-less-representation.md,
 // section 8). One canonical line per case, established against the unchanged
@@ -69,15 +69,15 @@ import {
  * CN-1b window) and their T2 marked variants (one realization per supported
  * signature), built as in `structural-neume-contracts.test.ts`.
  */
-function sources(): Neume[] {
+function sources() {
   const unmarked = supportedSequences(pitchWindow, [1, 2, 3, 4, 5]).map(
-    (positions) => neumeAt('g', positions),
+    (positions) => fixtureAt('g', positions),
   );
   const marked = signatureRealizations().flatMap((positions) =>
     markedVariants(positions, 'g-').map((notes) => {
       const kind = oracleKind(notes);
       if (!kind) throw new Error('marked source must be valid');
-      return uncheckedNeume('g', kind, notes);
+      return fixtureNeume(kind, 'g', notes);
     }),
   );
   return [...unmarked, ...marked].map(deepFreeze);
@@ -384,7 +384,7 @@ describe('CN-3a.1 command-family pins (CN-3 plan, section 8)', () => {
     const lines: OutcomeLine[] = [];
     const failures: string[] = [];
     const base = deepFreeze(
-      documentOf([neumeAt('a', [3]), neumeAt('b', [5, 3])]),
+      documentOf([fixtureAt('a', [3]), fixtureAt('b', [5, 3])]),
     );
     const boundaries: readonly [string, number, ScoreInsertionBoundary][] = [
       ['start', 0, { beforeNeumeId: 'a', beforeDivisionId: null }],

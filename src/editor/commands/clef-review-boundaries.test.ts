@@ -21,6 +21,7 @@ import type {
   ChantDocument,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const insertionIds = { neumeId: 'X', noteIds: ['x1', 'x2', 'x3'] as const };
 describe('PR 60 identity and boundary regressions', () => {
@@ -74,11 +75,7 @@ describe('PR 60 identity and boundary regressions', () => {
     expect(
       insertNeume(
         d,
-        {
-          id: 'X',
-          kind: 'punctum',
-          notes: [{ ...punctum('X').notes[0], id: 'C' }],
-        },
+        fixtureNeume('punctum', 'X', [{ ...punctum('X').notes[0], id: 'C' }]),
         boundary,
       ),
     ).toBe(d);

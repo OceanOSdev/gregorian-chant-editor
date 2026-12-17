@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  staffPosition,
-  type ChantDocument,
-  type ClivisNeume,
-  type PodatusNeume,
-  type PunctumNeume,
-  type ScandicusNeume,
-  type TorculusNeume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { layoutChant } from '../layout/layout-chant';
 import {
   applyDocumentEdit,
@@ -16,37 +8,24 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { deleteNote } from './delete-note';
+import { fixtureNeume } from '../domain/neume-test-support';
 
-const punctum: PunctumNeume = {
-  id: 'neume-punctum',
-  kind: 'punctum',
-  notes: [{ id: 'note-punctum', staffPosition: staffPosition(2) }],
-};
-const podatus: PodatusNeume = {
-  id: 'neume-podatus',
-  kind: 'podatus',
-  notes: [
-    { id: 'note-podatus-1', staffPosition: staffPosition(2) },
-    { id: 'note-podatus-2', staffPosition: staffPosition(4) },
-  ],
-};
-const clivis: ClivisNeume = {
-  id: 'neume-clivis',
-  kind: 'clivis',
-  notes: [
-    { id: 'note-clivis-1', staffPosition: staffPosition(5) },
-    { id: 'note-clivis-2', staffPosition: staffPosition(3) },
-  ],
-};
-const scandicus: ScandicusNeume = {
-  id: 'neume-scandicus',
-  kind: 'scandicus',
-  notes: [
-    { id: 'note-scandicus-1', staffPosition: staffPosition(1) },
-    { id: 'note-scandicus-2', staffPosition: staffPosition(3) },
-    { id: 'note-scandicus-3', staffPosition: staffPosition(6) },
-  ],
-};
+const punctum = fixtureNeume('punctum', 'neume-punctum', [
+  { id: 'note-punctum', staffPosition: staffPosition(2) },
+]);
+const podatus = fixtureNeume('podatus', 'neume-podatus', [
+  { id: 'note-podatus-1', staffPosition: staffPosition(2) },
+  { id: 'note-podatus-2', staffPosition: staffPosition(4) },
+]);
+const clivis = fixtureNeume('clivis', 'neume-clivis', [
+  { id: 'note-clivis-1', staffPosition: staffPosition(5) },
+  { id: 'note-clivis-2', staffPosition: staffPosition(3) },
+]);
+const scandicus = fixtureNeume('scandicus', 'neume-scandicus', [
+  { id: 'note-scandicus-1', staffPosition: staffPosition(1) },
+  { id: 'note-scandicus-2', staffPosition: staffPosition(3) },
+  { id: 'note-scandicus-3', staffPosition: staffPosition(6) },
+]);
 
 function createDocument(): ChantDocument {
   return {
@@ -77,15 +56,11 @@ function createDocument(): ChantDocument {
 function torculusDocument(
   positions: readonly [number, number, number],
 ): ChantDocument {
-  const torculus: TorculusNeume = {
-    id: 'neume-torculus',
-    kind: 'torculus',
-    notes: [
-      { id: 'note-torculus-1', staffPosition: staffPosition(positions[0]) },
-      { id: 'note-torculus-2', staffPosition: staffPosition(positions[1]) },
-      { id: 'note-torculus-3', staffPosition: staffPosition(positions[2]) },
-    ],
-  };
+  const torculus = fixtureNeume('torculus', 'neume-torculus', [
+    { id: 'note-torculus-1', staffPosition: staffPosition(positions[0]) },
+    { id: 'note-torculus-2', staffPosition: staffPosition(positions[1]) },
+    { id: 'note-torculus-3', staffPosition: staffPosition(positions[2]) },
+  ]);
 
   return { ...createDocument(), neumes: [punctum, torculus] };
 }

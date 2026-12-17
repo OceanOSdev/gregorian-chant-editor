@@ -4,6 +4,7 @@ import {
   type ChantDocument,
   type ChantNote,
   type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import {
   insertNoteInNeume,
@@ -14,24 +15,29 @@ import {
   documentOf,
   expectedGroup,
   markedVariants,
-  neumeAt,
   oracleKind,
   pitchWindow,
   signatureOf,
   signatureRealizations,
   supportedSequences,
-  uncheckedNeume,
+  fixtureAt,
 } from './structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const n = (
   id: string,
   position: number,
   marks: Partial<Omit<ChantNote, 'id' | 'staffPosition'>> = {},
 ): ChantNote => ({ id, staffPosition: staffPosition(position), ...marks });
-const group = (id: string, notes: ChantNote[], liquescence?: string) => {
+/** A checked document input (class G) whose figure the oracle names. */
+const group = (
+  id: string,
+  notes: ChantNote[],
+  liquescence?: NoteGroup['liquescence'],
+) => {
   const kind = oracleKind(notes);
   if (!kind) throw new Error(`invalid test group ${id}`);
-  return uncheckedNeume(id, kind, notes, liquescence);
+  return fixtureNeume(kind, id, notes, liquescence);
 };
 const fresh = (position: number, id = 'new') => ({
   id,
@@ -448,7 +454,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
     const sources = supportedSequences(pitchWindow, [1, 2, 3, 4, 5]);
     expect(sources).toHaveLength(1883);
     for (const positions of sources) {
-      const source = neumeAt('g', positions);
+      const source = fixtureAt('g', positions);
       for (let index = 0; index <= positions.length; index++)
         for (const position of pitchWindow) {
           cases++;
@@ -483,7 +489,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
         sources++;
         const kind = oracleKind(notes);
         if (!kind) throw new Error('marked source must be valid');
-        const source = uncheckedNeume('g', kind, notes);
+        const source = fixtureNeume(kind, 'g', notes);
         for (let index = 0; index <= notes.length; index++) {
           const neighbours = [positions[index - 1], positions[index]].filter(
             (p): p is number => p !== undefined,

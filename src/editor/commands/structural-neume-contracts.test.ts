@@ -3,7 +3,6 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
 } from '../domain/chant-document';
 import {
   bundledExamples,
@@ -36,15 +35,15 @@ import {
   documentOf,
   markedVariants,
   mergeWindow,
-  neumeAt,
   oracleKind,
   persistsAtV10,
   pitchWindow,
   sign,
   signatureRealizations,
   supportedSequences,
-  uncheckedNeume,
+  fixtureAt,
 } from './structural-neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const n = (id: string, position: number): ChantNote => ({
   id,
@@ -57,7 +56,7 @@ const fresh = (position: number, id = 'x') => ({
 const group = (id: string, notes: readonly ChantNote[]) => {
   const kind = oracleKind(notes);
   if (!kind) throw new Error(`invalid test group ${id}`);
-  return uncheckedNeume(id, kind, notes);
+  return fixtureNeume(kind, id, notes);
 };
 const markKey = (notes: readonly ChantNote[]) =>
   notes
@@ -75,15 +74,15 @@ const markKey = (notes: readonly ChantNote[]) =>
  * Sources for the inverse and persistence sweeps: every T1 unmarked source
  * (CN-1b window) and every T2 marked realization.
  */
-function sources(): Neume[] {
+function sources() {
   const unmarked = supportedSequences(pitchWindow, [1, 2, 3, 4, 5]).map(
-    (positions) => neumeAt('g', positions),
+    (positions) => fixtureAt('g', positions),
   );
   const marked = signatureRealizations().flatMap((positions) =>
     markedVariants(positions, 'g-').map((notes) => {
       const kind = oracleKind(notes);
       if (!kind) throw new Error('marked source must be valid');
-      return uncheckedNeume('g', kind, notes);
+      return fixtureNeume(kind, 'g', notes);
     }),
   );
   return [...unmarked, ...marked];
@@ -173,7 +172,10 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
     for (const left of operands)
       for (const right of operands) {
         if (left.length + right.length > 5) continue;
-        const document = documentOf([neumeAt('l', left), neumeAt('r', right)]);
+        const document = documentOf([
+          fixtureAt('l', left),
+          fixtureAt('r', right),
+        ]);
         const merged = mergeNeumesResult(document, 'l', 'r');
         if (merged.rejection) continue;
         accepted++;
@@ -413,7 +415,7 @@ describe('structural commands: document validity (test-only)', () => {
     for (const left of all)
       for (const right of supportedSequences(mergeWindow, [1, 2])) {
         if (left.notes.length + right.length > 5) continue;
-        const document = documentOf([left, neumeAt('r', right)]);
+        const document = documentOf([left, fixtureAt('r', right)]);
         const result = mergeNeumesResult(document, 'g', 'r');
         record(
           `merge ${left.kind} ${markKey(left.notes)} + ${right.length} → ${result.document.neumes[0].kind}`,

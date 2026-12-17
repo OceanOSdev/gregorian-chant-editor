@@ -15,7 +15,6 @@ import {
   encodeDocument,
   validateDocument,
 } from '../persistence/native-document';
-import { legacyMapNeumeNotes } from '../domain/legacy-map-neume-notes-test-support';
 import { isValidNeume } from '../domain/neume';
 import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
 import type { EditorSelection } from '../state/selection';
@@ -26,6 +25,7 @@ import {
   pasteRejectionMessage,
   type MusicalClipboard,
 } from './musical-passage-clipboard';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const p = staffPosition;
 const note = (id: string, position: number, extra = {}): ChantNote => ({
@@ -33,14 +33,11 @@ const note = (id: string, position: number, extra = {}): ChantNote => ({
   staffPosition: p(position),
   ...extra,
 });
-const punctum = (id: string, position: number, extra = {}): Neume => ({
-  id,
-  kind: 'punctum',
-  notes: [note(`${id}.0`, position, extra)],
-});
+const punctum = (id: string, position: number, extra = {}) =>
+  fixtureNeume('punctum', id, [note(`${id}.0`, position, extra)]);
 // C clef on line 3: position 4 is do (degree 0); position 3 is B (degree -1).
 const doc = (
-  neumes: Neume[],
+  neumes: ChantDocument['neumes'],
   more: Partial<ChantDocument> = {},
 ): ChantDocument => ({
   title: 'Clipboard',
@@ -111,125 +108,112 @@ const stripIds = (neume: Neume) => ({
   notes: neume.notes.map(({ id: _id, ...rest }) => rest),
 });
 
-const variants: Neume[] = [
-  {
-    id: 'ps',
-    kind: 'pes-subpunctis',
-    notes: [
-      note('ps0', 2, { episema: true }),
-      note('ps1', 6),
-      note('ps2', 5, { verticalEpisema: true }),
-      note('ps3', 4),
-      note('ps4', 2, { mora: 1 }),
-    ],
-  },
-  {
-    id: 'sc5',
-    kind: 'scandicus',
-    notes: [
-      note('s0', 0),
-      note('s1', 1),
-      note('s2', 2),
-      note('s3', 4),
-      note('s4', 5),
-    ],
-  },
-  {
-    id: 'tr',
-    kind: 'torculus-resupinus',
-    notes: [
-      note('t0', 2),
-      note('t1', 5),
-      note('t2', 4),
-      note('t3', 6, { mora: 1 }),
-    ],
-  },
-  {
-    id: 'qp',
-    kind: 'podatus',
-    notes: [note('q0', 2, { form: 'quilisma' }), note('q1', 4)],
-  },
+const variants = [
+  fixtureNeume('pes-subpunctis', 'ps', [
+    note('ps0', 2, { episema: true }),
+    note('ps1', 6),
+    note('ps2', 5, { verticalEpisema: true }),
+    note('ps3', 4),
+    note('ps4', 2, { mora: 1 }),
+  ]),
+  fixtureNeume('scandicus', 'sc5', [
+    note('s0', 0),
+    note('s1', 1),
+    note('s2', 2),
+    note('s3', 4),
+    note('s4', 5),
+  ]),
+  fixtureNeume('torculus-resupinus', 'tr', [
+    note('t0', 2),
+    note('t1', 5),
+    note('t2', 4),
+    note('t3', 6, { mora: 1 }),
+  ]),
+  fixtureNeume('podatus', 'qp', [
+    note('q0', 2, { form: 'quilisma' }),
+    note('q1', 4),
+  ]),
   punctum('vg', 6, { form: 'virga', episema: true }),
-  {
-    id: 'tri',
-    kind: 'tristropha',
-    notes: [note('r0', 5), note('r1', 5), note('r2', 5)],
-  },
+  fixtureNeume('tristropha', 'tri', [
+    note('r0', 5),
+    note('r1', 5),
+    note('r2', 5),
+  ]),
   // The remaining supported kinds and cardinalities (after 'tri', so the
   // snapshot test above keeps its six-neume range).
   punctum('pu', 4, { mora: 1, verticalEpisema: true }),
   punctum('inc', 3, { form: 'inclinatum' }),
-  {
-    id: 'cl',
-    kind: 'clivis',
-    notes: [note('c0', 5, { mora: 1 }), note('c1', 4, { mora: 1 })],
-  },
-  {
-    id: 'bi',
-    kind: 'bistropha',
-    notes: [note('b0', 4), note('b1', 4, { episema: true })],
-  },
-  {
-    id: 'sc3',
-    kind: 'scandicus',
-    notes: [note('x0', 2), note('x1', 3, { form: 'quilisma' }), note('x2', 4)],
-  },
-  {
-    id: 'sc4',
-    kind: 'scandicus',
-    notes: [note('y0', 1), note('y1', 2), note('y2', 3), note('y3', 4)],
-  },
-  {
-    id: 'cm3',
-    kind: 'climacus',
-    notes: [note('z0', 6), note('z1', 5), note('z2', 4, { mora: 1 })],
-  },
-  {
-    id: 'cm4',
-    kind: 'climacus',
-    notes: [note('w0', 6), note('w1', 5), note('w2', 4), note('w3', 3)],
-  },
-  {
-    id: 'cm5',
-    kind: 'climacus',
-    notes: [
-      note('v0', 7),
-      note('v1', 6),
-      note('v2', 5),
-      note('v3', 4),
-      note('v4', 3, { mora: 1 }),
-    ],
-  },
-  {
-    id: 'to',
-    kind: 'torculus',
-    notes: [note('o0', 2), note('o1', 4), note('o2', 3, { mora: 1 })],
-  },
-  {
-    id: 'po',
-    kind: 'porrectus',
-    notes: [note('k0', 5), note('k1', 3), note('k2', 4, { episema: true })],
-  },
-  {
-    id: 'pes4',
-    kind: 'pes-subpunctis',
-    notes: [note('j0', 2), note('j1', 5), note('j2', 4), note('j3', 3)],
-  },
-  {
-    id: 'pf',
-    kind: 'porrectus-flexus',
-    notes: [note('h0', 5), note('h1', 3), note('h2', 6), note('h3', 4)],
-  },
-  {
-    id: 'sf',
-    kind: 'scandicus-flexus',
-    notes: [note('g0', 2), note('g1', 3), note('g2', 5), note('g3', 4)],
-  },
-  {
-    id: 'cr',
-    kind: 'climacus-resupinus',
-    notes: [note('e0', 6), note('e1', 5), note('e2', 3), note('e3', 4)],
-  },
+  fixtureNeume('clivis', 'cl', [
+    note('c0', 5, { mora: 1 }),
+    note('c1', 4, { mora: 1 }),
+  ]),
+  fixtureNeume('bistropha', 'bi', [
+    note('b0', 4),
+    note('b1', 4, { episema: true }),
+  ]),
+  fixtureNeume('scandicus', 'sc3', [
+    note('x0', 2),
+    note('x1', 3, { form: 'quilisma' }),
+    note('x2', 4),
+  ]),
+  fixtureNeume('scandicus', 'sc4', [
+    note('y0', 1),
+    note('y1', 2),
+    note('y2', 3),
+    note('y3', 4),
+  ]),
+  fixtureNeume('climacus', 'cm3', [
+    note('z0', 6),
+    note('z1', 5),
+    note('z2', 4, { mora: 1 }),
+  ]),
+  fixtureNeume('climacus', 'cm4', [
+    note('w0', 6),
+    note('w1', 5),
+    note('w2', 4),
+    note('w3', 3),
+  ]),
+  fixtureNeume('climacus', 'cm5', [
+    note('v0', 7),
+    note('v1', 6),
+    note('v2', 5),
+    note('v3', 4),
+    note('v4', 3, { mora: 1 }),
+  ]),
+  fixtureNeume('torculus', 'to', [
+    note('o0', 2),
+    note('o1', 4),
+    note('o2', 3, { mora: 1 }),
+  ]),
+  fixtureNeume('porrectus', 'po', [
+    note('k0', 5),
+    note('k1', 3),
+    note('k2', 4, { episema: true }),
+  ]),
+  fixtureNeume('pes-subpunctis', 'pes4', [
+    note('j0', 2),
+    note('j1', 5),
+    note('j2', 4),
+    note('j3', 3),
+  ]),
+  fixtureNeume('porrectus-flexus', 'pf', [
+    note('h0', 5),
+    note('h1', 3),
+    note('h2', 6),
+    note('h3', 4),
+  ]),
+  fixtureNeume('scandicus-flexus', 'sf', [
+    note('g0', 2),
+    note('g1', 3),
+    note('g2', 5),
+    note('g3', 4),
+  ]),
+  fixtureNeume('climacus-resupinus', 'cr', [
+    note('e0', 6),
+    note('e1', 5),
+    note('e2', 3),
+    note('e3', 4),
+  ]),
 ];
 
 describe('copying a musical passage', () => {
@@ -706,7 +690,7 @@ describe('pasting a musical passage', () => {
         {
           type: 'neume',
           neume: {
-            template: { id: '', kind: 'punctum', notes: [note('', 0)] },
+            template: fixtureNeume('punctum', '', [note('', 0)]),
             pitches: [{ degree: Number.MAX_SAFE_INTEGER, alteration: 0 }],
           },
         },
@@ -784,6 +768,8 @@ describe('kind-bearing templates (CN-3a.2)', () => {
     restoredPlacementCount: 0,
   });
   // C clef on line 3: degree = position - 4.
+  // Class M (CN-3c): a template whose notes are a valid Clivis; only its
+  // stored kind is wrong. Retained while templates are figures.
   const descendingPodatus = uncheckedNeume('', 'podatus', [
     note('', 3),
     note('', 1),
@@ -793,13 +779,14 @@ describe('kind-bearing templates (CN-3a.2)', () => {
     const destination = deepFreeze(doc([]));
     const clip = mismatched(descendingPodatus, [-1, -3]);
     expect(rejection(destination, none, clip)?.kind).toBe('invalid-music');
-    // The pre-CN-3a.2 path rejected it the same way.
-    const old = legacyMapNeumeNotes(descendingPodatus, (n) => n);
+    // The pre-CN-3a.2 path rejected it the same way: `mapNeumeNotes` kept
+    // the stored kind over the mapped (here unchanged) notes.
+    const old = uncheckedNeume('', 'podatus', [...descendingPodatus.notes]);
     expect(old && isValidNeume(old)).toBe(false);
   });
 
   it('rejects pitches that would change the template figure', () => {
-    const ascending = uncheckedNeume('', 'podatus', [note('', 1), note('', 3)]);
+    const ascending = fixtureNeume('podatus', '', [note('', 1), note('', 3)]);
     const destination = deepFreeze(doc([]));
     expect(
       rejection(destination, none, mismatched(ascending, [-1, -3]))?.kind,
@@ -814,11 +801,17 @@ describe('kind-bearing templates (CN-3a.2)', () => {
     // Before CN-3a.2 the copy succeeded with a mismatched template and its
     // paste was rejected as invalid music; the copy now checks the declared
     // kind when it builds the template.
+    // Class M (CN-3c): only the stored kind is wrong (the notes are a Clivis).
     const source = deepFreeze(
       doc([uncheckedNeume('n', 'podatus', [note('n.0', 3), note('n.1', 1)])]),
     );
+    // The old path (`mapNeumeNotes`) kept the stored kind over the notes.
     expect(
-      legacyMapNeumeNotes(source.neumes[0], (n) => ({ ...n, id: '' }))?.kind,
+      uncheckedNeume(
+        '',
+        source.neumes[0].kind,
+        source.neumes[0].notes.map((n) => ({ ...n, id: '' })),
+      ).kind,
     ).toBe('podatus');
     expect(copyMusicalPassage(source, whole('n'))).toEqual({
       clipboard: null,

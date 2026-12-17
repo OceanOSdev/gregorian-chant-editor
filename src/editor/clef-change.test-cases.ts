@@ -3,13 +3,13 @@ import {
   type ChantDocument,
   type Clef,
   type ClefChange,
-  type Neume,
 } from './domain/chant-document';
-export const punctum = (id: string, position = 2): Neume => ({
-  id,
-  kind: 'punctum',
-  notes: [{ id: `note-${id}`, staffPosition: staffPosition(position) }],
-});
+import { fixtureNeume } from './domain/neume-test-support';
+/** A checked Punctum for documents and `insertNeume` (class G, CN-3c). */
+export const punctum = (id: string, position = 2) =>
+  fixtureNeume('punctum', id, [
+    { id: `note-${id}`, staffPosition: staffPosition(position) },
+  ]);
 export const fixture = (): ChantDocument => ({
   accidentals: [],
   title: 'Clef passages',

@@ -682,9 +682,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   outcome digests, with `OUTCOME_LINES` to dump a group's lines) and
   `command-supplemental-pins.test.ts` (named migration-sensitive cases);
   CN-3a.2 named malformed-input characterizations in the move, clipboard and
-  clef suites (its differential was retired in CN-3a.4; the pre-CN-3a.2 path
-  stays as the test-only `legacyMapNeumeNotes`, a transitional reference:
-  CN-3c reassesses its consumers and CN-3e retires it at the latest); CN-3a.3
+  clef suites (its differential was retired in CN-3a.4; CN-3c retired the
+  test-only `legacyMapNeumeNotes`, and each characterization now states the
+  pre-CN-3a.2 result inline as the stored kind over the mapped notes); CN-3a.3
   `intent-constructors.test.ts` (the bounded-tuple guard of the constructors,
   graphical-entry cardinality and their malformed-input differences) and
   `group-cardinality.test.ts` (out-of-range tuples rejected by every

@@ -23,6 +23,7 @@ import {
   undoDocumentEdit,
   redoDocumentEdit,
 } from '../state/document-history';
+import { fixtureNeume } from '../domain/neume-test-support';
 import { layoutChant } from '../layout/layout-chant';
 
 function syllable(
@@ -32,6 +33,7 @@ function syllable(
 ): LyricSyllable {
   return { id, text: id, startsAtNeumeId, boundaryBefore };
 }
+/** The candidate figure given to the typed `insertPunctum` (class F). */
 function punctum(id: string): Neume & { kind: 'punctum' } {
   return {
     id,
@@ -47,7 +49,11 @@ function fixture(): ChantDocument {
     lyricLanguage: 'la',
     title: 'Anchors',
     clef: { type: 'c', staffLine: 3 },
-    neumes: Array.from({ length: 25 }, (_, i) => punctum(`n${i}`)),
+    neumes: Array.from({ length: 25 }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `n${i}-note`, staffPosition: staffPosition(2) },
+      ]),
+    ),
     syllables: [
       syllable('Al', 'n1'),
       syllable('le', 'n4', 'continuation'),
@@ -163,14 +169,10 @@ describe('anchored lyrics', () => {
   });
   it('preserves an anchor through compound normalization and removes it with the final note', () => {
     const doc = fixture();
-    doc.neumes[1] = {
-      id: 'n1',
-      kind: 'podatus',
-      notes: [
-        { id: 'low', staffPosition: staffPosition(2) },
-        { id: 'high', staffPosition: staffPosition(3) },
-      ],
-    };
+    doc.neumes[1] = fixtureNeume('podatus', 'n1', [
+      { id: 'low', staffPosition: staffPosition(2) },
+      { id: 'high', staffPosition: staffPosition(3) },
+    ]);
     const next = deleteNote(doc, 'low');
     expect(next.syllables).toBe(doc.syllables);
     expect(next.neumes[1].id).toBe('n1');

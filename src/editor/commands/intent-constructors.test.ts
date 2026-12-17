@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantNote,
-  type PodatusNeume,
   type StaffPosition,
 } from '../domain/chant-document';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
@@ -15,6 +14,7 @@ import {
   uncheckedNeume,
 } from './structural-neume-test-support';
 import { updateNeumeLiquescence } from './update-neume-liquescence';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 // CN-3a.3 named cases for the intent-bearing constructors. The valid-domain
 // outcomes are pinned elsewhere and unchanged: entry and liquescence in
@@ -38,6 +38,7 @@ const outOfRange = [
 ];
 
 describe('insertNeume (CN-3a.3)', () => {
+  // Class M (CN-3c): a stated kind over a note list with no figure.
   it.each(outOfRange)(
     'rejects an intended figure with $name without throwing',
     ({ notes }) => {
@@ -51,7 +52,8 @@ describe('insertNeume (CN-3a.3)', () => {
   it('rejects every sparse candidate without throwing (was 10 exceptions; reported)', () => {
     // Outside the valid domain (issue #163 concerns `isValidNeume`, which is
     // unchanged). Before CN-3a.3, `isValidNeume` threw on 10 of these 798
-    // candidates and rejected the rest; `figureAs` rejects them all.
+    // candidates and rejected the rest; `figureAs` rejects them all. Class M
+    // (CN-3c): the count is over stated kinds (14 kinds x 57 sparse masks).
     const document = deepFreeze(documentOf([]));
     let rejected = 0;
     for (const kind of allKinds)
@@ -71,11 +73,10 @@ describe('insertNeume (CN-3a.3)', () => {
 });
 
 describe('updateNeumeLiquescence (CN-3a.3)', () => {
-  const pes: PodatusNeume = {
-    id: 'pes',
-    kind: 'podatus',
-    notes: [note('a', 1, { mora: 1 }), note('b', 3)],
-  };
+  const pes = fixtureNeume('podatus', 'pes', [
+    note('a', 1, { mora: 1 }),
+    note('b', 3),
+  ]);
 
   it('builds the appearance over the same notes, IDs and marks, and clears it by omission', () => {
     const document = deepFreeze(documentOf([pes]));
@@ -90,7 +91,8 @@ describe('updateNeumeLiquescence (CN-3a.3)', () => {
   });
 
   it('keeps the stored kind as the intent: a figure whose notes form another is rejected', () => {
-    // Never in a valid document (CN-1a); rejected before and after.
+    // Never in a valid document (CN-1a); rejected before and after. Class M
+    // (CN-3c): only the stored kind is wrong (the notes are a Clivis).
     const descending = deepFreeze(
       documentOf([
         uncheckedNeume('pes', 'podatus', [note('a', 3), note('b', 1)]),
@@ -101,6 +103,7 @@ describe('updateNeumeLiquescence (CN-3a.3)', () => {
     );
   });
 
+  // Class M (CN-3c): a stored kind over a note list with no figure.
   it.each(outOfRange)(
     'rejects a figure with $name without throwing',
     ({ notes }) => {

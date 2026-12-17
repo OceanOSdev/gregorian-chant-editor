@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  staffPosition,
-  type ChantDocument,
-  type Neume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import {
   applyDocumentEdit,
   createDocumentHistory,
@@ -11,47 +7,30 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { deleteNeume } from './delete-neume';
+import { fixtureNeume } from '../domain/neume-test-support';
 
-const neumes: Neume[] = [
-  {
-    id: 'neume-punctum',
-    kind: 'punctum',
-    notes: [{ id: 'note-punctum', staffPosition: staffPosition(2) }],
-  },
-  {
-    id: 'neume-podatus',
-    kind: 'podatus',
-    notes: [
-      { id: 'note-podatus-lower', staffPosition: staffPosition(2) },
-      { id: 'note-podatus-upper', staffPosition: staffPosition(4) },
-    ],
-  },
-  {
-    id: 'neume-clivis',
-    kind: 'clivis',
-    notes: [
-      { id: 'note-clivis-upper', staffPosition: staffPosition(5) },
-      { id: 'note-clivis-lower', staffPosition: staffPosition(3) },
-    ],
-  },
-  {
-    id: 'neume-scandicus',
-    kind: 'scandicus',
-    notes: [
-      { id: 'note-scandicus-1', staffPosition: staffPosition(1) },
-      { id: 'note-scandicus-2', staffPosition: staffPosition(3) },
-      { id: 'note-scandicus-3', staffPosition: staffPosition(6) },
-    ],
-  },
-  {
-    id: 'neume-torculus',
-    kind: 'torculus',
-    notes: [
-      { id: 'note-torculus-1', staffPosition: staffPosition(2) },
-      { id: 'note-torculus-2', staffPosition: staffPosition(5) },
-      { id: 'note-torculus-3', staffPosition: staffPosition(3) },
-    ],
-  },
+const neumes = [
+  fixtureNeume('punctum', 'neume-punctum', [
+    { id: 'note-punctum', staffPosition: staffPosition(2) },
+  ]),
+  fixtureNeume('podatus', 'neume-podatus', [
+    { id: 'note-podatus-lower', staffPosition: staffPosition(2) },
+    { id: 'note-podatus-upper', staffPosition: staffPosition(4) },
+  ]),
+  fixtureNeume('clivis', 'neume-clivis', [
+    { id: 'note-clivis-upper', staffPosition: staffPosition(5) },
+    { id: 'note-clivis-lower', staffPosition: staffPosition(3) },
+  ]),
+  fixtureNeume('scandicus', 'neume-scandicus', [
+    { id: 'note-scandicus-1', staffPosition: staffPosition(1) },
+    { id: 'note-scandicus-2', staffPosition: staffPosition(3) },
+    { id: 'note-scandicus-3', staffPosition: staffPosition(6) },
+  ]),
+  fixtureNeume('torculus', 'neume-torculus', [
+    { id: 'note-torculus-1', staffPosition: staffPosition(2) },
+    { id: 'note-torculus-2', staffPosition: staffPosition(5) },
+    { id: 'note-torculus-3', staffPosition: staffPosition(3) },
+  ]),
 ];
 
 function createDocument(): ChantDocument {
