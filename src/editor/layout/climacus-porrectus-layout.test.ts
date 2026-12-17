@@ -27,7 +27,7 @@ import {
   firstNeumeCenterX,
   staffEndX,
 } from './layout-chant';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 /**
  * A figure entering a document is checked there (class G, CN-3c), over the
@@ -112,7 +112,7 @@ for (const kind of ['climacus', 'porrectus'] as const) {
       expect(neume.ink).toHaveLength(kind === 'climacus' ? 3 : 1);
       expect(neume.ink.every((part) => part.kind === 'path')).toBe(true);
       expect(neume.bounds).toEqual(getInkBounds(neume.ink));
-      expect(measureNeumeWidth(document.neumes[0])).toBe(
+      expect(measureNeumeWidth(figureOf(document.neumes[0]))).toBe(
         kind === 'climacus' ? 41.5 : 46,
       );
       expect(system.neumes[1].bounds.x).toBe(

@@ -3,15 +3,9 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
-import {
-  findNeume,
-  groupOfFigure,
-  hasGroupCardinality,
-  mapGroupNotes,
-  figureAs,
-} from '../domain/neume';
+import { findNeume, mapGroupNotes, validateGroup } from '../domain/neume';
 
 function moveNote(note: ChantNote, delta: number): ChantNote {
   return {
@@ -57,19 +51,18 @@ function moveNeumeVerticallyCandidate(
 /**
  * Translate every note, keeping the figure, its appearance and every note
  * identity. Null when the translated notes would not keep the classification
- * (`mapGroupNotes`) or would not be a valid figure of the declared kind
- * (`figureAs`, while figures are stored): callers reject, and never keep the
- * untransposed neume
- * (CN-3 plan, 2.7 item 10). An exact translation keeps the contour, so for a
- * valid neume only a sum beyond the safe-integer range can give null; a
- * result can still hold unsafe positions, which callers check.
+ * (`mapGroupNotes`) or would not be a valid group (`validateGroup`): callers
+ * reject, and never keep the untransposed neume (CN-3 plan, 2.7 item 10). An
+ * exact translation keeps the contour, so for a valid group only a sum
+ * beyond the safe-integer range can give null; a result can still hold
+ * unsafe positions, which callers check.
  */
-export function transposeNeume(neume: Neume, delta: number): Neume | null {
-  if (!hasGroupCardinality(neume)) return null;
-  const moved = mapGroupNotes(groupOfFigure(neume), (note) =>
-    moveNote(note, delta),
-  );
-  return moved && figureAs(neume.kind, moved);
+export function transposeNeume(
+  neume: NoteGroup,
+  delta: number,
+): NoteGroup | null {
+  const moved = mapGroupNotes(neume, (note) => moveNote(note, delta));
+  return moved && validateGroup(moved).figure ? moved : null;
 }
 
 export function moveNeumeVerticallyResult(

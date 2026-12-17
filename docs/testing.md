@@ -46,19 +46,35 @@ Tests usually construct small `ChantDocument` fixtures inline. Use descriptive,
 stable IDs such as `syllable-1`, `neume-podatus`, and `note-upper`, and create
 pitch values with `staffPosition(...)`.
 
-Choose a neume's construction by the subject it feeds (CN-3 plan, CN-3c):
+Choose a neume's construction by the subject it feeds (CN-3 plan, CN-3c).
+Since CN-3d a document stores kind-less note groups, and both constructors
+return `NoteGroup`:
 
 - a valid neume entering a document or command: `fixtureNeume(kind, id,
 notes, liquescence?)` from `domain/neume-test-support.ts`, which checks
-  the named figure;
+  the named figure and returns its stored group;
 - a malformed neume the subject must judge: `uncheckedGroup(id, notes,
 liquescence?)`, never the checked constructor, which would reject before
-  the subject runs;
+  the subject runs. It stores no kind and can express an empty, six-note or
+  sparse list;
 - a native-format input, especially at an earlier schema version: wire data
-  (`WireDocument`, `wireDocument(document)` for a valid in-memory document),
-  never a `ChantDocument` serialized as it is;
+  (`WireDocument`, `wireDocument(document)` for a valid in-memory document;
+  mutate the wire value for an invalid one), never a `ChantDocument`
+  serialized as it is. Build it before an exception assertion, never inside
+  the asserted callback, so that only the subject's rejection can satisfy a
+  broad `toThrow()`;
 - a figure-level subject (`isValidNeume`, the rule tables, geometry
-  builders, classification oracles): the figure itself, malformed or not.
+  builders, classification oracles, the typed insertion wrappers): the
+  figure itself, malformed or not.
+
+Expected results never depend on the function under test. To read a stored
+group's kind, use `kindOf(group)` or `figureOf(group)` (its derived figure).
+To assert that a command stored a given figure, use
+`storedFormMismatch(group, figure)`, which checks the ID, the own keys, the
+note objects and the intended kind. To compare a decoded document with its
+kind-bearing wire value, project it with `figureShapedDocument`
+(`persistence/figure-projection-test-support.ts`), which takes the kind from
+the test oracle.
 
 Parameterized matrices are useful for supported neume kinds, valid and invalid
 pitch contours, insertion boundaries, and rejection paths. A regression test
@@ -692,10 +708,15 @@ and consult the owning record for feature-specific assertions and manual checks.
   bytes and layouts, one fixture per schema version, the wire inventory and
   the reader and writer error matrices) and `stored-kind-boundary.test.ts`
   (decode and encode rejection of a stored kind that disagrees with its
-  notes). CN-3b also routes every browser fixture through the native reader
-  (all 16 dev-fixture specs). CN-3c adds the fixture constructors and their
-  self-tests (`neume-test-support.test.ts`) and moves test inputs to them by
-  subject; its inventory and class-M dispositions are in the record.
+  notes; since CN-3d, the encoder's rejection of any own `kind`). CN-3b also
+  routes every browser fixture through the native reader (all 16 dev-fixture
+  specs). CN-3c adds the fixture constructors and their self-tests
+  (`neume-test-support.test.ts`) and moves test inputs to them by subject; its
+  inventory and class-M dispositions are in the record. CN-3d switches the
+  stored representation: the frozen deletion reference runs through a
+  group-level adapter, the malformed comparisons are split (39 N comparisons
+  kept, 95 K1/K2 retired, K2 and authored-notation robustness cases added),
+  and the decoded-JSON pins compare through the compatibility projection.
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired

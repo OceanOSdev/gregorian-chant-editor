@@ -10,6 +10,7 @@ import {
   documentFilename,
   maximumDocumentBytes,
 } from './native-document';
+import { figureShapedDocument } from './figure-projection-test-support';
 
 const envelope = (document: unknown) =>
   JSON.stringify({
@@ -63,22 +64,21 @@ describe('native v1 codec', () => {
         neumes: [{ id: 'neume', kind, notes }],
       };
       expect(
-        decodeDocument(encodeDocument(decodeDocument(envelope(input)))),
-      ).toEqual(input);
-      expect(() =>
-        decodeDocument(
-          envelope({
-            ...input,
-            neumes: [
-              {
-                id: 'neume',
-                kind,
-                notes: [...notes, { id: 'extra', staffPosition: 10 }],
-              },
-            ],
-          }),
+        figureShapedDocument(
+          decodeDocument(encodeDocument(decodeDocument(envelope(input)))),
         ),
-      ).toThrow();
+      ).toEqual(input);
+      const extra = envelope({
+        ...input,
+        neumes: [
+          {
+            id: 'neume',
+            kind,
+            notes: [...notes, { id: 'extra', staffPosition: 10 }],
+          },
+        ],
+      });
+      expect(() => decodeDocument(extra)).toThrow();
     },
   );
   it.each([Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER])(
@@ -95,7 +95,9 @@ describe('native v1 codec', () => {
         ],
       };
       expect(
-        decodeDocument(encodeDocument(decodeDocument(envelope(document)))),
+        figureShapedDocument(
+          decodeDocument(encodeDocument(decodeDocument(envelope(document)))),
+        ),
       ).toEqual(document);
     },
   );
@@ -240,9 +242,10 @@ describe('native v1 codec', () => {
       ],
     }),
   ])('rejects malformed semantic structures %#', (mutate) => {
-    expect(() =>
-      decodeDocument(envelope(mutate(wireDocument(specimen())))),
-    ).toThrow();
+    // The fixture is built outside the exception assertion, so only the
+    // reader's rejection can satisfy it.
+    const bytes = envelope(mutate(wireDocument(specimen())));
+    expect(() => decodeDocument(bytes)).toThrow();
   });
   it('rejects broken, future, foreign and oversized envelopes', () => {
     for (const text of [

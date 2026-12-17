@@ -8,7 +8,7 @@ import type {
   NeumeLayout,
   ScoreSlotLayout,
 } from './chant-layout-types';
-import type { ChantDocument, Neume } from '../domain/chant-document';
+import type { ChantDocument, Neume, NoteGroup } from '../domain/chant-document';
 import { buildClefGeometry } from './clef-geometry';
 import { buildCustosGeometry } from './custos-geometry';
 import { scoreBoundaryAt, type ScoreItem } from '../domain/divisions';
@@ -174,13 +174,17 @@ export function positionComposedSystem(
   };
 }
 
-function accidentalNoteContext(c: PitchContext): AccidentalNoteContext {
+/** `figures` are the pass's derived figures, in document order. */
+function accidentalNoteContext(
+  c: PitchContext,
+  figures: readonly Neume[],
+): AccidentalNoteContext {
   return {
     noteId: c.note.id,
     noteIndex: c.noteIndex,
     neumeId: c.neume.id,
     neumeIndex: c.neumeIndex,
-    neumeKind: c.neume.kind,
+    neumeKind: figures[c.neumeIndex].kind,
   };
 }
 
@@ -189,6 +193,7 @@ function layoutCommittedNeume(
   neume: Neume,
   geometry: NeumeGeometry,
   writtenAccidentals: readonly WrittenAccidental[],
+  figures: readonly Neume[],
 ): NeumeLayout {
   const { accidentals: glyphs, ...body } = geometry;
   const figure = liquescentFigure(neume);
@@ -213,9 +218,9 @@ function layoutCommittedNeume(
           accidentals: glyphs.map((glyph, i) => ({
             ...glyph,
             accidentalId: writtenAccidentals[i].entity.id,
-            owner: accidentalNoteContext(writtenAccidentals[i].owner),
+            owner: accidentalNoteContext(writtenAccidentals[i].owner, figures),
             placement: writtenAccidentals[i].entity.placement
-              ? accidentalNoteContext(writtenAccidentals[i].location)
+              ? accidentalNoteContext(writtenAccidentals[i].location, figures)
               : null,
           })),
         }
@@ -239,6 +244,7 @@ export function buildSystemLayout(
   }: PositionedSystem,
   frame: SystemFrame,
   index: number,
+  /** The pass's derived figures of every document group, in order. */
   neumes: readonly Neume[],
   accidentalsByNeume: ReadonlyMap<string, readonly WrittenAccidental[]>,
 ): ChantSystemLayout {
@@ -276,6 +282,7 @@ export function buildSystemLayout(
         neume,
         geometry,
         accidentalsByNeume.get(neume.id) ?? [],
+        neumes,
       );
     }),
     divisions,
@@ -444,7 +451,7 @@ export function clipCompactNeumeHitAreas(systems: readonly AssembledSystem[]) {
 export function buildScoreSlots(
   system: ChantSystemLayout,
   scoreOrder: readonly ScoreItem[],
-  neumes: readonly Neume[],
+  neumes: readonly NoteGroup[],
 ): ScoreSlotLayout[] {
   const visible = scoreOrder.flatMap((item, index) => {
     const geometry =

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { staffPosition, type ChantDocument } from './chant-document';
+import {
+  staffPosition,
+  type ChantDocument,
+  type ChantNote,
+} from './chant-document';
 import { deriveScoreOrder, scoreBoundaryAt } from './divisions';
 import { isValidNeume } from './neume';
 import {
@@ -32,7 +36,10 @@ import { layoutChant } from '../layout/layout-chant';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
 import {
+  figureOf,
   fixtureNeume,
+  kindOf,
+  uncheckedGroup,
   wireDocument,
   type WireNeume,
 } from './neume-test-support';
@@ -88,17 +95,22 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
       copy.neumes[0].notes.forEach((n, i) => {
         if (mask & (1 << i)) n.mora = 1;
       });
-      expect(isValidNeume(copy.neumes[0])).toBe(mask === 0);
+      expect(isValidNeume(figureOf(copy.neumes[0]))).toBe(mask === 0);
       expect(
         resolveMoraScope(
           kind,
           copy.neumes[0].notes.map((n) => n.mora),
         ),
       ).toBe(mask ? null : 'none');
+      // Class W: the same marks on the wire form of the valid document.
+      const wire = wireDocument(doc);
+      wire.neumes[0].notes.forEach((n, i) => {
+        if (mask & (1 << i)) n.mora = 1;
+      });
       const bytes = JSON.stringify({
         format: 'gregorian-chant-editor',
         version: 6,
-        document: copy,
+        document: wire,
       });
       if (mask) expect(() => decodeDocument(bytes)).toThrow();
       else expect(decodeDocument(bytes)).toEqual(doc);
@@ -124,28 +136,51 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
   });
   it('rejects unequal pitch, incorrect counts, duplicate IDs, forms and unknown fields in native v6 and insertion', () => {
     const doc = fixture(kind);
-    // Each change is applied to the v6 wire data (class W) and, separately,
-    // to the in-memory figure given to insertion. For insertion, the pitch
-    // and count changes are class M: their only fault is the stored kind
-    // (CN-3c inventory); the ID and form changes are class X.
-    const mutations = [
-      (n: WireNeume) => {
-        if (n.notes[1]) n.notes[1].staffPosition = staffPosition(6);
+    // Each change is applied to the v6 wire data (class W) and, where a
+    // kind-less group can still express it, to an unchecked group given to
+    // insertion (class X: the ID and form changes, and four equal notes,
+    // which have no figure). CN-3d retires the insertion assertion of the
+    // class-M rows, whose only fault was the stored kind: unequal pitch
+    // (a valid Podatus or Torculus), one note fewer (a valid Punctum or
+    // Bistropha) and a third equal note on a Bistropha (a valid Tristropha).
+    // The wire decode of every row, the repeated-note `isValidNeume` matrix
+    // and the X rows still cover them.
+    const mutations: {
+      change: (n: WireNeume) => void;
+      insertion: boolean;
+    }[] = [
+      {
+        change: (n) => {
+          if (n.notes[1]) n.notes[1].staffPosition = staffPosition(6);
+        },
+        insertion: false,
       },
-      (n: WireNeume) => {
-        n.notes.pop();
+      {
+        change: (n) => {
+          n.notes.pop();
+        },
+        insertion: false,
       },
-      (n: WireNeume) => {
-        n.notes.push({ ...n.notes[0], id: 'extra' });
+      {
+        change: (n) => {
+          n.notes.push({ ...n.notes[0], id: 'extra' });
+        },
+        insertion: kind === 'tristropha',
       },
-      (n: WireNeume) => {
-        if (n.notes[1]) n.notes[1].id = n.notes[0].id;
+      {
+        change: (n) => {
+          if (n.notes[1]) n.notes[1].id = n.notes[0].id;
+        },
+        insertion: true,
       },
-      (n: WireNeume) => {
-        if (n.notes[1]) n.notes[1].form = 'virga';
+      {
+        change: (n) => {
+          if (n.notes[1]) n.notes[1].form = 'virga';
+        },
+        insertion: true,
       },
     ];
-    for (const change of mutations) {
+    for (const { change, insertion } of mutations) {
       const wire = wireDocument(doc);
       change(wire.neumes[0]);
       expect(() =>
@@ -157,11 +192,13 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
           }),
         ),
       ).toThrow();
-      const copy = structuredClone(doc);
-      change(copy.neumes[0]);
-      expect(insertNeume(blankDocument(), copy.neumes[0], 0)).toEqual(
-        blankDocument(),
-      );
+      if (!insertion) continue;
+      const [group] = doc.neumes;
+      const notes: ChantNote[] = group.notes.map((note) => ({ ...note }));
+      change({ id: group.id, kind, notes });
+      expect(
+        insertNeume(blankDocument(), uncheckedGroup(group.id, notes), 0),
+      ).toEqual(blankDocument());
     }
     const payload = JSON.parse(encodeDocument(doc));
     payload.document.neumes[0].notes[0].other = true;
@@ -173,7 +210,7 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
     for (const note of group.notes) {
       const next = deleteNote(doc, note.id),
         normalized = next.neumes[0];
-      expect(normalized.kind).toBe(
+      expect(kindOf(normalized)).toBe(
         kind === 'tristropha' ? 'bistropha' : 'punctum',
       );
       expect(normalized.id).toBe('n');
@@ -185,7 +222,7 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
       expect(next.syllables).toEqual(doc.syllables);
       expect(next.divisions).toEqual(doc.divisions);
       expect(next.clefChanges).toEqual(doc.clefChanges);
-      expect(isValidNeume(normalized)).toBe(true);
+      expect(isValidNeume(figureOf(normalized))).toBe(true);
       const selection = {
         kind: 'note' as const,
         noteId: normalized.notes[0].id,
@@ -237,7 +274,7 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
       type: 'insert',
       ids: { neumeId: 'new', noteIds: ['a', 'b', 'c'] },
     });
-    expect(inserted.history.present.neumes[0].kind).toBe(kind);
+    expect(kindOf(inserted.history.present.neumes[0])).toBe(kind);
     expect(inserted.rememberedKind).toBe(kind);
   });
   it('moves all notes with stable IDs and independent episemata, preserving exact history and rejected edits', () => {
@@ -432,7 +469,7 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
         neumeId: 'inserted',
         noteIds: ['a', 'b', 'c'],
       });
-      expect(inserted.neumes[placement.insertionIndex].kind).toBe(kind);
+      expect(kindOf(inserted.neumes[placement.insertionIndex])).toBe(kind);
       expect(
         inserted.neumes[placement.insertionIndex].notes.map((n) => n.id),
       ).toEqual(['a', 'b', 'c'].slice(0, count));

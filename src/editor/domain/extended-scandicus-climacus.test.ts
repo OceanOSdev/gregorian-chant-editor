@@ -54,7 +54,7 @@ import {
   getNoteAccessibleLabel,
   getSelectedNeumeDescription,
 } from '../rendering/note-accessible-label';
-import { fixtureNeume } from './neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from './neume-test-support';
 
 const kinds = ['scandicus', 'climacus'] as const;
 type Kind = (typeof kinds)[number];
@@ -192,11 +192,8 @@ describe('bounded Scandicus/Climacus tuples (ADR 0024)', () => {
       );
       for (const length of [4, 5]) {
         const doc = fixture(kind, representative[kind][length === 4 ? 0 : 3]);
-        expect(Object.keys(doc.neumes[0]).sort()).toEqual([
-          'id',
-          'kind',
-          'notes',
-        ]);
+        // CN-3d: a stored group has no kind (and never a count).
+        expect(Object.keys(doc.neumes[0]).sort()).toEqual(['id', 'notes']);
       }
     }
     expect(entryName('scandicus-4')).toBe('Scandicus (4 notes)');
@@ -227,7 +224,7 @@ describe('count-aware forms and mora', () => {
         const forged = structuredClone(doc);
         const forgedNote = forged.neumes[0].notes.at(1);
         if (forgedNote) forgedNote.form = 'quilisma';
-        expect(isValidNeume(forged.neumes[0])).toBe(false);
+        expect(isValidNeume(figureOf(forged.neumes[0]))).toBe(false);
       }
   });
 
@@ -253,8 +250,10 @@ describe('count-aware forms and mora', () => {
             if (mask & (1 << i)) n.mora = 1;
           });
           const valid = mask === 1 << last;
-          expect(getMoraScope(copy.neumes[0])).toBe(valid ? 'final' : null);
-          expect(isValidNeume(copy.neumes[0])).toBe(valid);
+          expect(getMoraScope(figureOf(copy.neumes[0]))).toBe(
+            valid ? 'final' : null,
+          );
+          expect(isValidNeume(figureOf(copy.neumes[0]))).toBe(valid);
           if (valid) expect(decodeDocument(encodeDocument(copy))).toEqual(copy);
           else expect(() => decodeDocument(encodeDocument(copy))).toThrow();
         }
@@ -294,19 +293,19 @@ describe('count-aware forms and mora', () => {
       ).toEqual([undefined, undefined, undefined, undefined, 1]);
       // Deleting an earlier note keeps the surviving final mark (5 -> 4 -> 3).
       const four = deleteNote(five, 'n0');
-      expect(four.neumes[0].kind).toBe(kind);
+      expect(kindOf(four.neumes[0])).toBe(kind);
       expect(four.neumes[0].notes.at(-1)).toBe(five.neumes[0].notes[4]);
-      expect(getMoraScope(four.neumes[0])).toBe('final');
+      expect(getMoraScope(figureOf(four.neumes[0]))).toBe('final');
       const three = deleteNote(four, 'n2');
       expect(three.neumes[0].notes).toHaveLength(3);
-      expect(getMoraScope(three.neumes[0])).toBe('final');
+      expect(getMoraScope(figureOf(three.neumes[0]))).toBe('final');
       // ... and on to the established two-note rule (final = second note).
       const two = deleteNote(three, 'n1').neumes[0];
-      expect(two.kind).toBe(kind === 'scandicus' ? 'podatus' : 'clivis');
-      expect(getMoraScope(two)).toBe('second');
+      expect(kindOf(two)).toBe(kind === 'scandicus' ? 'podatus' : 'clivis');
+      expect(getMoraScope(figureOf(two))).toBe('second');
       // Deleting the marked note removes the mark; it never transfers.
       const unmarked = deleteNote(five, 'n4').neumes[0];
-      expect(unmarked.kind).toBe(kind);
+      expect(kindOf(unmarked)).toBe(kind);
       expect(unmarked.notes.map((n) => n.id)).toEqual(['n0', 'n1', 'n2', 'n3']);
       expect(unmarked.notes.some((n) => n.mora)).toBe(false);
       // v8 round trip; exact v1-v7 readers reject the longer group.
@@ -403,7 +402,7 @@ describe('extended group editing', () => {
               }
               accepted++;
               const neume = result.neumes[0];
-              expect(neume.kind).toBe(kind);
+              expect(kindOf(neume)).toBe(kind);
               expect(neume.id).toBe('g');
               expect(neume.notes.map((n) => n.staffPosition)).toEqual(moved);
               expect(neume.notes.map((n) => n.id)).toEqual(
@@ -438,7 +437,7 @@ describe('extended group editing', () => {
             const result = deleteNote(doc, 'n' + index);
             const neume = result.neumes[0];
             expect(neume.id).toBe('g');
-            expect(neume.kind).toBe(kind);
+            expect(kindOf(neume)).toBe(kind);
             expect(neume.notes).toHaveLength(length - 1);
             neume.notes.forEach((n) =>
               expect(n).toBe(doc.neumes[0].notes.find((o) => o.id === n.id)),
@@ -450,13 +449,13 @@ describe('extended group editing', () => {
             );
             expect(result.syllables).toBe(doc.syllables);
             expect(result.divisions).toEqual(doc.divisions);
-            expect(isValidNeume(neume)).toBe(true);
+            expect(isValidNeume(figureOf(neume))).toBe(true);
           });
         }
       // Three to two is unchanged: Podatus or Clivis with stable IDs.
       const three = fixture(kind, kind === 'scandicus' ? [2, 3, 4] : [4, 3, 2]);
       const two = deleteNote(three, 'n1').neumes[0];
-      expect(two.kind).toBe(kind === 'scandicus' ? 'podatus' : 'clivis');
+      expect(kindOf(two)).toBe(kind === 'scandicus' ? 'podatus' : 'clivis');
       expect(two.notes.map((n) => n.id)).toEqual(['n0', 'n2']);
       // Surviving marks stay on their own notes, never transferred.
       const five = fixture(kind, representative[kind][3]);
@@ -506,16 +505,16 @@ describe('extended group editing', () => {
       const doc = pes(pitches);
       const result = deleteNote(doc, deleted);
       const neume = result.neumes[0];
-      expect(neume.kind).toBe('climacus');
+      expect(kindOf(neume)).toBe('climacus');
       expect(neume.id).toBe('g');
       const survivors = doc.neumes[0].notes.filter((n) => n.id !== deleted);
       neume.notes.forEach((n, i) => expect(n).toBe(survivors[i]));
       expect(result.syllables).toBe(doc.syllables);
       expect(result.divisions).toEqual(doc.divisions);
-      expect(isValidNeume(neume)).toBe(true);
+      expect(isValidNeume(figureOf(neume))).toBe(true);
     }
     // Apex deletion that still rises stays a Pes subpunctis (contour decides).
-    expect(deleteNote(pes([3, 5, 4, 2, 1]), 'n1').neumes[0].kind).toBe(
+    expect(kindOf(deleteNote(pes([3, 5, 4, 2, 1]), 'n1').neumes[0])).toBe(
       'pes-subpunctis',
     );
     // Equal adjacent survivors remain rejected.
@@ -538,7 +537,7 @@ describe('extended group editing', () => {
     ]);
     const normalized = deleteNote(marked, 'n0');
     const climacus = normalized.neumes[0];
-    expect(climacus.kind).toBe('climacus');
+    expect(kindOf(climacus)).toBe('climacus');
     expect(climacus.notes.map((n) => [n.id, n.mora ?? 0])).toEqual([
       ['n1', 0],
       ['n2', 0],
@@ -548,10 +547,10 @@ describe('extended group editing', () => {
     expect(climacus.notes.at(1)?.verticalEpisema).toBe(true);
     expect(climacus.notes.at(2)?.episema).toBe(true);
     expect(normalized.accidentals).toEqual(marked.accidentals);
-    expect(getMoraScope(climacus)).toBe('final');
+    expect(getMoraScope(figureOf(climacus))).toBe('final');
     // Deleting the marked final note keeps the Pes; the mark is not moved.
     const unmarked = deleteNote(marked, 'n4').neumes[0];
-    expect(unmarked.kind).toBe('pes-subpunctis');
+    expect(kindOf(unmarked)).toBe('pes-subpunctis');
     expect(unmarked.notes.some((n) => n.mora)).toBe(false);
     // A surviving mark the Climacus does not allow rejects the deletion.
     const forged = structuredClone(marked);
@@ -609,7 +608,7 @@ describe('extended group editing', () => {
     expect(altered()).toHaveLength(1);
     expect(deleteNote(signed, 'n0').accidentals).toEqual(signed.accidentals);
     const ownerDeleted = deleteNote(signed, 'n3');
-    expect(ownerDeleted.neumes[0].kind).toBe('scandicus');
+    expect(kindOf(ownerDeleted.neumes[0])).toBe('scandicus');
     expect(ownerDeleted.accidentals).toEqual([]);
     const changed = updateClef(signed, { type: 'f', staffLine: 2 });
     expect(changed.accidentals).toEqual(signed.accidentals);
@@ -638,7 +637,7 @@ describe('native v8 persistence', () => {
           // The same old kind with three notes still reads under that version.
           const legacy = structuredClone(payload);
           legacy.document.neumes[0].notes.length = 3;
-          expect(decodeDocument(JSON.stringify(legacy)).neumes[0].kind).toBe(
+          expect(kindOf(decodeDocument(JSON.stringify(legacy)).neumes[0])).toBe(
             kind,
           );
           let bytes = original;
@@ -700,7 +699,7 @@ describe('native v8 persistence', () => {
         'g',
         'final-two',
       );
-      expect(getMoraScope(three.neumes[0])).toBe('final-two');
+      expect(getMoraScope(figureOf(three.neumes[0]))).toBe('final-two');
       expect(decodeDocument(encodeDocument(three))).toEqual(three);
     },
   );
@@ -772,7 +771,7 @@ describe('extended entry', () => {
         } as const;
         const inserted = insertEditorNeume(doc, insertion, ids);
         const added = inserted.neumes.find((n) => n.id === 'new');
-        expect(added?.kind).toBe(semanticNeumeKind(kind));
+        expect(kindOf(added)).toBe(semanticNeumeKind(kind));
         expect(added?.notes.map((n) => n.id)).toEqual(
           ids.noteIds.slice(0, entryNoteCount(kind)),
         );
@@ -837,7 +836,7 @@ describe('extended entry', () => {
         });
         const added = inserted.history.present.neumes;
         expect(added.map((n) => n.id)).toEqual(['g', 'new']);
-        expect(added[1].kind).toBe(kind);
+        expect(kindOf(added[1])).toBe(kind);
         expect(added[1].notes).toHaveLength(entryNoteCount(variant));
         expect(
           resolveEditorToolbarInsertion(

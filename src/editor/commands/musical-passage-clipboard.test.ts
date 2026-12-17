@@ -3,7 +3,7 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import { resolveEffectivePitches } from '../domain/accidentals';
 import { deriveScoreOrder } from '../domain/divisions';
@@ -15,8 +15,8 @@ import {
   encodeDocument,
   validateDocument,
 } from '../persistence/native-document';
-import { isValidNeume } from '../domain/neume';
-import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
+
+import { deepFreeze } from './structural-neume-test-support';
 import type { EditorSelection } from '../state/selection';
 import {
   copyMusicalPassage,
@@ -25,7 +25,7 @@ import {
   pasteRejectionMessage,
   type MusicalClipboard,
 } from './musical-passage-clipboard';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const p = staffPosition;
 const note = (id: string, position: number, extra = {}): ChantNote => ({
@@ -103,8 +103,8 @@ const positions = (document: ChantDocument, ids: readonly string[]) =>
   ids.map((id) =>
     document.neumes.find((n) => n.id === id)?.notes.map((n) => n.staffPosition),
   );
-const stripIds = (neume: Neume) => ({
-  kind: neume.kind,
+const stripIds = (neume: NoteGroup) => ({
+  kind: kindOf(neume),
   notes: neume.notes.map(({ id: _id, ...rest }) => rest),
 });
 
@@ -346,7 +346,9 @@ describe('copying a musical passage', () => {
 describe('pasting a musical passage', () => {
   it('reproduces every supported neume kind and cardinality with its forms and marks, with fresh IDs', () => {
     // Guard: the fixture covers the whole supported vocabulary.
-    expect(new Set(variants.map((n) => `${n.kind}:${n.notes.length}`))).toEqual(
+    expect(
+      new Set(variants.map((n) => `${kindOf(n)}:${n.notes.length}`)),
+    ).toEqual(
       new Set([
         'punctum:1',
         'podatus:2',
@@ -743,13 +745,21 @@ describe('pasting a musical passage', () => {
   });
 });
 
-describe('kind-bearing templates (CN-3a.2)', () => {
-  // Templates keep their kind until the representation switch (CN-3d).
-  // Paste keeps the template's figure (`mapGroupNotes`) and its declared kind
-  // (`figureAs`): a template whose notes do not form its kind is rejected,
+describe('group templates (CN-3a.2, CN-3d)', () => {
+  // Through CN-3c templates kept their kind; from CN-3d a template is a
+  // kind-less group (O12). Paste keeps the template's figure
+  // (`mapGroupNotes` keeps its classification, `validateGroup` checks the
+  // pasted group): pitches that would form another figure are rejected,
   // never pasted as another figure.
+  //
+  // CN-3d retires two class-M tests, whose only fault was a stored kind:
+  // "rejects a template whose notes form another figure, as before" (a
+  // descending Podatus template, a valid Clivis) and "copying a mismatched
+  // stored figure is rejected at copy (outside the valid domain)" (a Clivis
+  // stored as Podatus). A group has no kind to contradict; the test below
+  // and the copy rows of the supplemental pins still cover rejection.
   const mismatched = (
-    template: Neume,
+    template: NoteGroup,
     degrees: readonly number[],
   ): MusicalClipboard => ({
     events: [
@@ -767,55 +777,19 @@ describe('kind-bearing templates (CN-3a.2)', () => {
     divisionCount: 0,
     restoredPlacementCount: 0,
   });
-  // C clef on line 3: degree = position - 4.
-  // Class M (CN-3c): a template whose notes are a valid Clivis; only its
-  // stored kind is wrong. Retained while templates are figures.
-  const descendingPodatus = uncheckedNeume('', 'podatus', [
-    note('', 3),
-    note('', 1),
-  ]);
-
-  it('rejects a template whose notes form another figure, as before', () => {
-    const destination = deepFreeze(doc([]));
-    const clip = mismatched(descendingPodatus, [-1, -3]);
-    expect(rejection(destination, none, clip)?.kind).toBe('invalid-music');
-    // The pre-CN-3a.2 path rejected it the same way: `mapNeumeNotes` kept
-    // the stored kind over the mapped (here unchanged) notes.
-    const old = uncheckedNeume('', 'podatus', [...descendingPodatus.notes]);
-    expect(old && isValidNeume(old)).toBe(false);
-  });
 
   it('rejects pitches that would change the template figure', () => {
+    // C clef on line 3: degree = position - 4.
     const ascending = fixtureNeume('podatus', '', [note('', 1), note('', 3)]);
     const destination = deepFreeze(doc([]));
     expect(
       rejection(destination, none, mismatched(ascending, [-1, -3]))?.kind,
     ).toBe('invalid-music');
     expect(
-      paste(destination, none, mismatched(ascending, [-3, -1])).document
-        .neumes[0]?.kind,
+      kindOf(
+        paste(destination, none, mismatched(ascending, [-3, -1])).document
+          .neumes[0],
+      ),
     ).toBe('podatus');
-  });
-
-  it('copying a mismatched stored figure is rejected at copy (outside the valid domain)', () => {
-    // Before CN-3a.2 the copy succeeded with a mismatched template and its
-    // paste was rejected as invalid music; the copy now checks the declared
-    // kind when it builds the template.
-    // Class M (CN-3c): only the stored kind is wrong (the notes are a Clivis).
-    const source = deepFreeze(
-      doc([uncheckedNeume('n', 'podatus', [note('n.0', 3), note('n.1', 1)])]),
-    );
-    // The old path (`mapNeumeNotes`) kept the stored kind over the notes.
-    expect(
-      uncheckedNeume(
-        '',
-        source.neumes[0].kind,
-        source.neumes[0].notes.map((n) => ({ ...n, id: '' })),
-      ).kind,
-    ).toBe('podatus');
-    expect(copyMusicalPassage(source, whole('n'))).toEqual({
-      clipboard: null,
-      rejection: 'invalid-source',
-    });
   });
 });

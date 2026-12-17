@@ -81,3 +81,14 @@ The **Accepted**
 resupinus, Porrectus flexus, Scandicus flexus and Climacus resupinus. Each
 has a single fixed four-note tuple with strict adjacent directions, so this
 decision applies unqualified.
+
+**CN-3d (2026-12-16).** The Accepted [ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) supersedes one requirement of
+this decision: the stored representation. Under the [CN-3 plan](../plans/cn-3-kind-less-representation.md), a document now
+stores a kind-less group (`NoteGroup`: a stable ID, a one-to-five note tuple
+and an own liquescence where allowed), and the figure is derived from the
+notes (`neumeFigure`). Native v10 still writes the kind, derived on encode.
+Only the rule that the **stored** `Neume` is the discriminated union with a
+kind and a fixed tuple is superseded. Still in force: the explicit kinds and
+their semantic note order; the discriminated union and its tuples, now as the
+derived figure; exhaustive handling by consumers; runtime validation of
+cardinality and order; and the placement whitelist.

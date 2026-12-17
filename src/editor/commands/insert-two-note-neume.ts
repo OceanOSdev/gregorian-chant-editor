@@ -4,7 +4,7 @@ import type {
   PodatusNeume,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
-import { insertNeume } from './insert-neume';
+import { insertFigure } from './insert-neume';
 
 export type TwoNoteNeume = PodatusNeume | ClivisNeume;
 
@@ -13,5 +13,5 @@ export function insertTwoNoteNeume(
   neume: TwoNoteNeume,
   boundary: number | ScoreInsertionBoundary,
 ): ChantDocument {
-  return insertNeume(document, neume, boundary);
+  return insertFigure(document, neume, boundary);
 }

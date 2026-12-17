@@ -26,7 +26,7 @@ import {
   measureNeumeWidth,
   wrapNeumes,
 } from './layout-chant';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 function twoNote(
   kind: 'podatus' | 'clivis',
@@ -526,7 +526,7 @@ describe('approved engraving geometry', () => {
     expect(
       layoutChant(redoDocumentEdit(undoDocumentEdit(edited)).present),
     ).toEqual(after);
-    expect(wrapNeumes(original.neumes)[0].neumes).toHaveLength(
+    expect(wrapNeumes(original.neumes.map(figureOf))[0].neumes).toHaveLength(
       original.neumes.length,
     );
     const transposed = moveNeumeVertically(original, 'tail', 1);

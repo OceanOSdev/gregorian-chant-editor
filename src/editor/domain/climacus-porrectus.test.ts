@@ -11,7 +11,7 @@ import {
   isValidNeume,
   normalizeNeumeAfterNoteDeletion,
 } from './neume';
-import { fixtureNeume } from './neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from './neume-test-support';
 
 /** The figure itself, for the figure-level subjects (class F). */
 function neume(
@@ -82,14 +82,14 @@ describe('Climacus and Porrectus domain', () => {
         original,
         notes[deleted].id,
       );
-      expect(normalized?.kind).toBe(result);
+      expect(kindOf(normalized)).toBe(result);
       expect(normalized?.id).toBe(original.id);
       const survivors = original.notes.filter((_, index) => index !== deleted);
       expect(normalized?.notes).toEqual(survivors);
       survivors.forEach((note, index) =>
         expect(normalized?.notes[index]).toBe(note),
       );
-      expect(normalized && isValidNeume(normalized)).toBe(true);
+      expect(normalized && isValidNeume(figureOf(normalized))).toBe(true);
       expect(original.notes).toHaveLength(3);
     },
   );

@@ -13,7 +13,12 @@ import {
   redoDocumentEdit,
   undoDocumentEdit,
 } from '../state/document-history';
-import { fixtureNeume } from '../domain/neume-test-support';
+import {
+  figureOf,
+  fixtureNeume,
+  kindOf,
+  uncheckedGroup,
+} from '../domain/neume-test-support';
 
 const note = (id: string, pitch: number) => ({
   id,
@@ -77,8 +82,8 @@ describe('initial clef melody preservation', () => {
         const source = { ...document, clef: from };
         const result = updateClef(source, to);
         result.neumes.forEach((n, i) => {
-          expect(isValidNeume(n)).toBe(true);
-          expect(n.kind).toBe(source.neumes[i].kind);
+          expect(isValidNeume(figureOf(n))).toBe(true);
+          expect(kindOf(n)).toBe(kindOf(source.neumes[i]));
           expect(n.id).toBe(source.neumes[i].id);
           n.notes.forEach((note, j) => {
             const original = source.neumes[i].notes[j];
@@ -127,23 +132,15 @@ describe('initial clef melody preservation', () => {
     expect(updateClef(invalid, { type: 'c', staffLine: 4 })).toBe(invalid);
   });
   it('rejects malformed neume contours and cardinality atomically', () => {
-    // Class M (CN-3c): only the stored kind is wrong; the notes are a valid
-    // Podatus. Retained while the document stores figures.
-    const wrongContour: ChantDocument = {
+    // CN-3d: the class-M row of an ascending pair stored as Clivis is
+    // retired: a kind-less group has no stored contour to disagree with
+    // (the notes are a valid Podatus). The persistence decode rejections
+    // still cover a stored kind that disagrees with its notes.
+    // Class X (CN-3d, was class M): an empty group, with no figure.
+    const missing: ChantDocument = {
       ...document,
-      neumes: [
-        ...neumes,
-        { id: 'wrong', kind: 'clivis', notes: [note('x', 1), note('y', 3)] },
-      ],
+      neumes: [uncheckedGroup('empty', [])],
     };
-    expect(updateClef(wrongContour, { type: 'f', staffLine: 3 })).toBe(
-      wrongContour,
-    );
-    // Class M (CN-3c): a stored kind over a note list with no figure.
-    const missing = {
-      ...document,
-      neumes: [{ id: 'empty', kind: 'punctum', notes: [] }],
-    } as unknown as ChantDocument;
     expect(updateClef(missing, { type: 'f', staffLine: 3 })).toBe(missing);
   });
   it('records clef and all pitches in one undo/redo snapshot', () => {

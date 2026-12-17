@@ -18,6 +18,7 @@ import {
   createEditorSession,
   reduceEditorSession,
 } from '../state/editor-session';
+import { kindOf } from '../domain/neume-test-support';
 
 const target = 'note-torculus-3';
 describe('note modifier edits', () => {
@@ -89,7 +90,7 @@ describe('note modifier edits', () => {
     );
     const whole = moveNeumeVertically(moved, 'neume-torculus-1', 1);
     const normalized = deleteNote(whole, 'note-torculus-2');
-    expect(normalized.neumes[1].kind).toBe('clivis');
+    expect(kindOf(normalized.neumes[1])).toBe('clivis');
     expect(findNote(normalized, target)?.note).toMatchObject({
       mora: 1,
       episema: true,

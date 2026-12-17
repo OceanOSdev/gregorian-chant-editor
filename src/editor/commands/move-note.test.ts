@@ -18,7 +18,12 @@ import { classifyContour } from '../domain/classify-contour';
 import { isValidNeume } from '../domain/neume';
 import { moveNoteVertically, type StaffPositionDelta } from './move-note';
 import { deepFreeze, uncheckedNeume } from './structural-neume-test-support';
-import { fixtureNeume } from '../domain/neume-test-support';
+import {
+  figureOf,
+  fixtureNeume,
+  kindOf,
+  uncheckedGroup,
+} from '../domain/neume-test-support';
 
 const punctum: PunctumNeume = {
   id: 'neume-punctum',
@@ -149,7 +154,7 @@ describe('moveNoteVertically', () => {
       const movedIndex = noteId === 'note-clivis-1' ? 0 : 1;
       const otherIndex = movedIndex === 0 ? 1 : 0;
 
-      expect(movedClivis?.kind).toBe('clivis');
+      expect(kindOf(movedClivis)).toBe('clivis');
       expect(movedClivis?.notes[movedIndex]?.staffPosition).toBe(expected);
       expect(movedClivis?.notes[otherIndex]).toBe(
         originalClivis?.notes[otherIndex],
@@ -157,59 +162,12 @@ describe('moveNoteVertically', () => {
     },
   );
 
-  it.each([
-    { noteId: 'note-clivis-1', delta: -1 as StaffPositionDelta },
-    { noteId: 'note-clivis-2', delta: 1 as StaffPositionDelta },
-  ])(
-    'rejects an equal-pitch Clivis move without history for $noteId',
-    ({ noteId, delta }) => {
-      // Class M (CN-3c): a unison stored as Clivis (a valid Bistropha).
-      const document: ChantDocument = {
-        ...createDocument(),
-        neumes: [
-          {
-            ...clivis,
-            notes: [
-              { ...clivis.notes[0], staffPosition: staffPosition(4) },
-              clivis.notes[1],
-            ],
-          },
-        ],
-      };
-      const history = createDocumentHistory(document);
-      const rejectedDocument = moveNoteVertically(document, noteId, delta);
-      const rejectedHistory = applyDocumentEdit(history, (current) =>
-        moveNoteVertically(current, noteId, delta),
-      );
-
-      expect(rejectedDocument).toBe(document);
-      expect(rejectedHistory).toBe(history);
-    },
-  );
-
-  it.each([
-    { noteId: 'note-clivis-1', delta: -1 as StaffPositionDelta },
-    { noteId: 'note-clivis-2', delta: 1 as StaffPositionDelta },
-  ])(
-    'rejects movement of an already reversed Clivis for $noteId',
-    ({ noteId, delta }) => {
-      // Class M (CN-3c): an ascent stored as Clivis (a valid Podatus).
-      const document: ChantDocument = {
-        ...createDocument(),
-        neumes: [
-          {
-            ...clivis,
-            notes: [
-              { ...clivis.notes[0], staffPosition: staffPosition(2) },
-              { ...clivis.notes[1], staffPosition: staffPosition(4) },
-            ],
-          },
-        ],
-      };
-
-      expect(moveNoteVertically(document, noteId, delta)).toBe(document);
-    },
-  );
+  // CN-3d retires two class-M tests: "rejects an equal-pitch Clivis move
+  // without history" (a unison stored as Clivis, a valid Bistropha) and
+  // "rejects movement of an already reversed Clivis" (an ascent stored as
+  // Clivis, a valid Podatus). A kind-less group has no stored kind to
+  // contradict; the equal-pitch Podatus rows below and the move-note family
+  // pins still cover rejection of a change of figure.
 
   it('rejects equal-pitch and reversed movements with the original document', () => {
     const document = createDocument();
@@ -233,29 +191,10 @@ describe('moveNoteVertically', () => {
       nearPodatus,
     );
 
-    // Class M (CN-3c): a descent stored as Podatus (a valid Clivis).
-    const reversedLowerMove: ChantDocument = {
-      ...document,
-      neumes: [
-        {
-          ...podatus,
-          notes: [
-            {
-              ...podatus.notes[0],
-              staffPosition: staffPosition(4),
-            },
-            {
-              ...podatus.notes[1],
-              staffPosition: staffPosition(3),
-            },
-          ],
-        },
-      ],
-    };
-
-    expect(moveNoteVertically(reversedLowerMove, 'note-podatus-1', 1)).toBe(
-      reversedLowerMove,
-    );
+    // CN-3d retires the class-M reversedLowerMove document and its
+    // assertion (a descent stored as Podatus, a valid Clivis): a kind-less
+    // group has no stored kind to contradict. The nearPodatus assertions
+    // above keep the test.
   });
 
   it('does not create history for a rejected equal-pitch movement', () => {
@@ -314,7 +253,7 @@ describe('moveNoteVertically', () => {
       expect(movedScandicus?.notes.map((note) => note.staffPosition)).toEqual(
         expected,
       );
-      expect(movedScandicus).toMatchObject({
+      expect(movedScandicus && figureOf(movedScandicus)).toMatchObject({
         id: 'neume-scandicus',
         kind: 'scandicus',
       });
@@ -508,18 +447,15 @@ describe('malformed stored figures (CN-3a.2, accepted differences outside the va
   // move that happened to make the notes fit it was accepted and repaired the
   // figure. The figure is now kept explicitly (`mapGroupNotes` keeps the
   // contour's classification, `figureAs` the declared kind), so such a move
-  // is rejected and the same document is returned. The existing reversed
-  // Podatus and Clivis tests above are the other half: both paths reject.
+  // is rejected and the same document is returned.
+  //
+  // CN-3d: the row "a Podatus stored over a unison" is retired (class M: a
+  // kind-less group of those notes is a valid Bistropha, so the condition no
+  // longer exists; the supplemental pins keep the move rejections). The
+  // Torculus row stays: its notes have no figure, so the document holds them
+  // as a kind-less group with an unsupported contour (class X), and the
+  // figure-level characterization of the old path is unchanged (class F).
   it.each([
-    {
-      name: 'a Podatus stored over a unison (a Bistropha contour)',
-      kind: 'podatus' as const,
-      positions: [3, 3],
-      contour: 'bistropha',
-      noteIndex: 1,
-      delta: 1 as StaffPositionDelta,
-      repaired: [3, 4],
-    },
     {
       name: 'a Torculus stored over an unsupported contour',
       kind: 'torculus' as const,
@@ -532,8 +468,7 @@ describe('malformed stored figures (CN-3a.2, accepted differences outside the va
   ])(
     'rejects, no longer repairs, a move of $name',
     ({ kind, positions, contour, noteIndex, delta, repaired }) => {
-      // Class M (CN-3c): a stored kind its notes do not form. Retained while
-      // the document stores figures.
+      // Class F: the stated kind over notes it does not form.
       const neume = uncheckedNeume(
         'malformed',
         kind,
@@ -560,8 +495,12 @@ describe('malformed stored figures (CN-3a.2, accepted differences outside the va
       );
       expect(old && isValidNeume(old)).toBe(true);
       expect(old?.notes.map((note) => note.staffPosition)).toEqual(repaired);
-      // The command now rejects it with the same document reference.
-      const document = deepFreeze({ ...createDocument(), neumes: [neume] });
+      // The command rejects the kind-less group (class X) with the same
+      // document reference.
+      const document = deepFreeze({
+        ...createDocument(),
+        neumes: [uncheckedGroup('malformed', neume.notes)],
+      });
       expect(moveNoteVertically(document, `m${noteIndex}`, delta)).toBe(
         document,
       );

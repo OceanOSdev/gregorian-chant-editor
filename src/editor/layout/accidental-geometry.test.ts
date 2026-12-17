@@ -9,6 +9,7 @@ import {
   staffPosition,
   type Neume,
   type ChantNote,
+  type NoteGroup,
 } from '../domain/chant-document';
 import { buildNeumeGeometry } from './neume-geometry';
 import { accidentalPrefixAdvance } from './accidental-geometry';
@@ -268,12 +269,12 @@ it('places the Beata gens flat over F under its written clef, without changing F
         beforeDivisionId: null,
       },
     ],
-    neumes: signed.neumes.map((n) =>
+    neumes: signed.neumes.map((n): NoteGroup =>
       n.id === 'b'
-        ? ({
+        ? {
             ...n,
             notes: [{ id: 'b-note', staffPosition: staffPosition(3) }],
-          } as Neume)
+          }
         : n,
     ),
   };

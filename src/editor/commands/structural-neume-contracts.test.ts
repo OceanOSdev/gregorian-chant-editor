@@ -43,7 +43,12 @@ import {
   supportedSequences,
   fixtureAt,
 } from './structural-neume-test-support';
-import { fixtureNeume } from '../domain/neume-test-support';
+import {
+  figureOf,
+  fixtureNeume,
+  kindOf,
+  wireDocument,
+} from '../domain/neume-test-support';
 
 const n = (id: string, position: number): ChantNote => ({
   id,
@@ -112,20 +117,20 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
           if (canonicalJson(deleted) === canonicalJson(document)) {
             if (deleted.neumes[0].notes.some((x, i) => x !== source.notes[i]))
               failures.push(
-                `${source.kind} +${position}@${index}: notes not reused`,
+                `${kindOf(source)} +${position}@${index}: notes not reused`,
               );
             continue;
           }
-          const resultKind = result.document.neumes[0].kind;
+          const resultKind = figureOf(result.document.neumes[0]).kind;
           const isX1 =
-            source.kind === 'bistropha' &&
+            kindOf(source) === 'bistropha' &&
             index === 1 &&
             position !== positions[0] &&
             deleted === result.document;
           if (isX1) x1.set(resultKind, (x1.get(resultKind) ?? 0) + 1);
           else
             failures.push(
-              `${source.kind} +${position}@${index} → ${resultKind}`,
+              `${kindOf(source)} +${position}@${index} → ${resultKind}`,
             );
         }
     }
@@ -157,7 +162,7 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
           canonicalJson(merged) !== canonicalJson(document) ||
           merged.neumes[0].notes.some((x, i) => x !== source.notes[i])
         )
-          failures.push(`${source.kind} /${boundary}`);
+          failures.push(`${kindOf(source)} /${boundary}`);
       }
     }
     expect(failures).toEqual([]);
@@ -196,7 +201,7 @@ describe('structural commands: named asymmetries', () => {
     ] as const) {
       const document = documentOf([group('g', [n('a', 3), n('b', 3)])]);
       const inserted = insertNoteInNeume(document, 'g', 'b', fresh(position));
-      expect(inserted.neumes[0].kind).toBe(kind);
+      expect(kindOf(inserted.neumes[0])).toBe(kind);
       expect(inserted.neumes[0].notes.map((x) => x.id)).toEqual([
         'a',
         'x',
@@ -215,7 +220,7 @@ describe('structural commands: named asymmetries', () => {
     ] as const) {
       const document = documentOf([group('g', notes)]);
       const inserted = insertNoteInNeume(document, 'g', null, fresh(3));
-      expect(inserted.neumes[0].kind).toBe(kind);
+      expect(kindOf(inserted.neumes[0])).toBe(kind);
       expect(deleteNote(inserted, 'x')).toEqual(document);
     }
   });
@@ -395,7 +400,7 @@ describe('structural commands: document validity (test-only)', () => {
             fresh(position),
           );
           record(
-            `insert ${source.kind} ${markKey(source.notes)} → ${result.document.neumes[0].kind}`,
+            `insert ${kindOf(source)} ${markKey(source.notes)} → ${kindOf(result.document.neumes[0])}`,
             result,
           );
         }
@@ -407,7 +412,7 @@ describe('structural commands: document validity (test-only)', () => {
           'r',
         );
         record(
-          `split ${source.kind} ${markKey(source.notes)} → ${result.document.neumes.map((x) => x.kind).join('+')}`,
+          `split ${kindOf(source)} ${markKey(source.notes)} → ${result.document.neumes.map((x) => kindOf(x)).join('+')}`,
           result,
         );
       }
@@ -418,7 +423,7 @@ describe('structural commands: document validity (test-only)', () => {
         const document = documentOf([left, fixtureAt('r', right)]);
         const result = mergeNeumesResult(document, 'g', 'r');
         record(
-          `merge ${left.kind} ${markKey(left.notes)} + ${right.length} → ${result.document.neumes[0].kind}`,
+          `merge ${kindOf(left)} ${markKey(left.notes)} + ${right.length} → ${kindOf(result.document.neumes[0])}`,
           result,
         );
       }
@@ -536,8 +541,11 @@ describe('structural commands: bundled examples', () => {
             failures.push(`${label}: rejected with a new document`);
           return;
         }
+        // Class W: the reader judges the wire form, built (and checked as a
+        // valid group list) before the reader runs.
+        const wire = wireDocument(result.document);
         try {
-          validateDocument(result.document);
+          validateDocument(wire);
         } catch (error) {
           failures.push(`${label}: ${String(error)}`);
         }

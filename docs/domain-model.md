@@ -22,7 +22,8 @@ identity, ordering, pitch representation, and neume invariants.
 - `clef` is the required initial C (do) or F (fa) clef on staff line 1–4,
   numbered bottom to top; this singleton value object has no ID;
 - `syllables` is the semantic lyric order;
-- `neumes` is the pitched semantic order;
+- `neumes` is the pitched semantic order, as kind-less note groups
+  (`NoteGroup`, since CN-3d; see [note groups](#note-groups-cn-3));
 - `divisions` is a required collection of non-pitched punctuation;
 - `clefChanges` is a required collection of stable-ID authored clef events.
 
@@ -67,8 +68,12 @@ coordinate: layout converts it to absolute score geometry.
 
 ## Supported neumes and tuple order
 
-The `Neume` union is discriminated by `kind`. Its note tuples encode current
-cardinality and musical order:
+The `Neume` union is discriminated by `kind`. Since CN-3d it is the **derived
+figure** of a stored note group, not the stored value
+([ADR 0029](adrs/0029-derive-neume-figures-from-open-note-groups.md)). A
+valid group's notes form exactly one figure, so the kinds, tuples and
+contours below still define what a document may hold. Its note tuples encode
+current cardinality and musical order:
 
 ```text
 Punctum:   [note]
@@ -182,7 +187,8 @@ Since CN-1b, `normalizeNeumeAfterNoteDeletion` derives these results rather
 than encoding each one. `classifyContour` names the survivors' figure. One
 editing policy rejects any reduction of a directional figure to a
 repeated-note one, which is the equal-outer rule above. `isValidNeume` then
-accepts or rejects the rebuilt `{ id, kind, notes }`. The rules are unchanged
+accepts or rejects the rebuilt figure (since CN-3d, the group `{ id, notes }`
+through `validateGroup`). The rules are unchanged
 (see the
 [CN-1b evidence](verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification)).
 
@@ -210,75 +216,91 @@ follow these identity rules:
   owner, and only to the ADR 0021 canonical owner, when every effective pitch
   is unchanged.
 
-## Note-group seam (CN-3a)
+## Note groups (CN-3)
 
-The [CN-3 plan](plans/cn-3-kind-less-representation.md) moves the stored
-representation from kind-bearing neumes to note groups whose figure is
-derived (Proposed ADR 0029). CN-3a.1 added the seam. `ChantDocument` still
-stores `Neume`. Since CN-3a.2 the figure-preserving mapping paths, and
-since CN-3a.3 the intent-bearing constructors (palette entry included), and
-since CN-3a.4 deletion normalization and the CN-2 structural commands, use
-it (see below); no reader or layout code uses it yet.
+Since CN-3d a document stores note groups, and every figure is derived
+([ADR 0029](adrs/0029-derive-neume-figures-from-open-note-groups.md),
+Accepted with qualifications; the
+[CN-3 plan](plans/cn-3-kind-less-representation.md)). The one-to-five bound,
+the 14 kinds, their contours and the native v10 format are unchanged. No
+open-ended group, contour or construction is introduced.
 
-- `NoteGroup` is `{ id, notes, liquescence? }` with a readonly bounded
-  `GroupNotes` tuple of one to five notes, and `readonly kind?: never`. The
-  last member makes an ordinary kind-bearing `Neume` unassignable to a group
-  at compile time; it does not prove that no own `kind` exists at run time.
-  Readonly is shallow: the notes stay mutable and shared. `groupNotes`
-  builds the tuple, or returns `null` for no notes, more than five or a
-  missing slot.
+- `ChantDocument.neumes` is `NoteGroup[]`. `NoteGroup` is
+  `{ id, notes, liquescence? }` with a readonly bounded `GroupNotes` tuple of
+  one to five notes and `readonly kind?: never`. The last member makes an
+  ordinary kind-bearing `Neume` unassignable to a group at compile time. It
+  does not prove that no own `kind` exists at run time (an own
+  `kind: undefined` type-checks), so every producer builds a group
+  explicitly from `id`, `notes` and an own `liquescence`, never by spreading
+  a figure, and the encoder rejects any own `kind`
+  ([persistence](persistence.md#reader-and-writer-stages-cn-3)). Readonly is
+  shallow: the notes stay mutable and shared. `groupNotes` builds the tuple,
+  or returns `null` for no notes, more than five or a missing slot.
 - `neumeFigure(group)` classifies and builds the typed figure, with the
-  group's own appearance; it does not validate. `groupOfFigure(figure)`
-  drops the kind and keeps an own `liquescence`, an own `undefined`
-  included. Both build a fresh tuple over the same note objects.
+  group's own appearance; it does not validate. It is the only source of a
+  figure. `groupOfFigure(figure)` drops the kind and keeps an own
+  `liquescence`, an own `undefined` included. Both build a fresh tuple over
+  the same note objects.
 - `validateGroup(group)` decides group validity on its own merits: the
   figure, or `unsupported-contour` or `authored-notation`. `figureAs(kind,
-group)` also requires the named kind. Over the dense typed domain,
+group)` also requires a named kind. Over the dense typed domain,
   `figureAs(f.kind, groupOfFigure(f))` accepts exactly when `isValidNeume(f)`
   does, which `validateGroup` alone does not.
 - `mapGroupNotes` maps notes one to one and returns `null` instead of
-  reclassifying, or, before mapping, for a group with no figure; its result
-  is a candidate for `validateGroup`. Conversions are total only over tuples
-  of one to five slots: a figure's mutable tuple grown or emptied in place
-  makes them throw.
-  `withAppearance` sets an appearance only where the figure carries it.
+  reclassifying, or, before mapping, for a group with no figure. It builds
+  its result explicitly (`id`, the mapped notes, an own `liquescence`), so
+  no other key is ever carried. Its result is a candidate for
+  `validateGroup`. `withAppearance` sets an appearance only where the figure
+  carries it.
 
-**Figure-preserving mapping (CN-3a.2).** Moving a note, moving a neume
+**Figure-preserving mapping.** Moving a note, moving a neume
 (`transposeNeume`), a clef change, note forms, note modifiers, mora scopes,
-`allowsNotePatch`, copy and paste map a stored figure as
-`mapGroupNotes(groupOfFigure(neume), map)`, then
-`figureAs(neume.kind, mapped)`. The mapping keeps the contour's
-classification and `figureAs` keeps the declared kind while figures are
-stored; none of them reclassifies. `transposeNeume` returns `null`, never the
-untransposed neume, and its callers reject. The clipboard template keeps its
-kind until the representation switch. `mapNeumeNotes` was removed in
-CN-3a.4.
+`allowsNotePatch`, copy and paste map a stored group with
+`mapGroupNotes(group, map)` and accept the candidate only when
+`validateGroup` does. The mapping keeps the contour's classification, so
+none of them reclassifies. `transposeNeume` takes and returns a group, or
+`null` (never the untransposed group), and its callers reject. The clipboard
+template is a group. Through CN-3c these paths also checked the stored kind
+(`figureAs(neume.kind, …)`, CN-3a.2).
 
-**Intent-bearing construction (CN-3a.3).** `insertNeume` accepts a figure
-only when `figureAs(neume.kind, groupOfFigure(neume))` does, and stores the
-caller's figure. Palette entry builds one group from the tool's pitches,
-supplied IDs, forms and appearance and checks it with
-`figureAs(semanticNeumeKind(tool), group)`. `updateNeumeLiquescence` sets the
-appearance on the group, or omits it to clear, and checks it with
-`figureAs(neume.kind, group)`, which constructs through `withAppearance`. A
-stated kind is never replaced by the notes' classification. A tuple outside
-one to five slots is rejected before conversion. Palette entry also rejects
-a pitch count other than the tool's own (`entryNoteCount`).
+**Intent-bearing construction.** `insertNeume` takes a group and stores it
+when `validateGroup` accepts it. The eight typed wrappers (`insertPunctum`,
+`insertPodatus` and the others) keep their figure parameters and their
+intended kind: `insertFigure` accepts a figure only when
+`figureAs(figure.kind, groupOfFigure(figure))` does, and stores the group.
+A figure whose notes form another kind is therefore still rejected through a
+wrapper. Palette entry builds one group from the tool's pitches, supplied
+IDs, forms and appearance and checks it with
+`figureAs(semanticNeumeKind(tool), group)`. `updateNeumeLiquescence` reads
+the group's figure, checks the value for that figure, sets it on the group
+(or omits it to clear) and validates the result. A tuple outside one to five
+slots is rejected before conversion. Palette entry also rejects a pitch
+count other than the tool's own (`entryNoteCount`).
 
-**Reclassifying construction (CN-3a.4).** Deletion normalization and the
-CN-2 commands classify, apply their policy, then build a group with no
+**Reclassifying construction.** Deletion normalization takes and returns a
+group: its before kind is `classifyContour(notes)`, its result is
+`{ id, notes }`, and a group with no classification is returned unchanged,
+checked before survivors are counted, so even a deletion that would leave
+no survivor (duplicate note IDs) keeps it.
+The CN-2 commands classify, apply their policy, then build a group with no
 appearance and validate it with `validateGroup`; see
 [structural note groups](#structural-note-groups-cn-2).
 
+**Consumers.** Layout derives every figure once per pass and treats a group
+with no figure as an invariant violation: it throws an error that names the
+group, its index and its notes
+([layout](layout-and-rendering.md)). The UI, the editor session and playback
+derive at their boundary; a group with no figure is no selection there, and
+playback reports it as an invalid score.
+
 `classifyContour`, `isValidNeume` and the rule tables are unchanged. The
-contracts and evidence are in the
-[CN-3a.1 record](verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
-the
-[CN-3a.2 record](verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping),
-the
-[CN-3a.3 record](verification/compositional-neume-architecture/README.md#cn-3a3-intent-bearing-constructors)
+contracts and evidence are in the CN-3a.1 to CN-3a.4 records
+([CN-3a.1](verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence),
+[CN-3a.2](verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping),
+[CN-3a.3](verification/compositional-neume-architecture/README.md#cn-3a3-intent-bearing-constructors),
+[CN-3a.4](verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal))
 and the
-[CN-3a.4 record](verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal).
+[CN-3d record](verification/compositional-neume-architecture/README.md#cn-3d-representation-switch).
 
 ## Validation boundaries
 

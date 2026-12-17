@@ -4,9 +4,9 @@ import {
   type ChantDocument,
   type ClimacusNeume,
   type PorrectusNeume,
-  type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
-import { isValidNeume } from '../domain/neume';
+import { validateGroup } from '../domain/neume';
 import {
   applyDocumentEdit,
   createDocumentHistory,
@@ -26,9 +26,13 @@ import { moveNeumeVertically } from './move-neume';
 import { deleteNote } from './delete-note';
 import { deleteNeume } from './delete-neume';
 import { resolveToolbarNeumeInsertion } from './resolve-toolbar-neume-insertion';
-import { fixtureNeume } from '../domain/neume-test-support';
+import {
+  fixtureNeume,
+  kindOf,
+  storedFormMismatch,
+} from '../domain/neume-test-support';
 
-function documentWith(neumes: Neume[] = []): ChantDocument {
+function documentWith(neumes: NoteGroup[] = []): ChantDocument {
   return {
     accidentals: [],
     clefChanges: [],
@@ -114,7 +118,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
         const document = documentWith([unrelated]);
         const neume = candidate();
         const result = insert(document, neume, index);
-        expect(result.neumes[index]).toBe(neume);
+        expect(storedFormMismatch(result.neumes[index], neume)).toBeNull();
         expect(result.neumes[1 - index]).toBe(unrelated);
         expect(result.syllables).toBe(document.syllables);
         expect(document.neumes).toEqual([unrelated]);
@@ -127,7 +131,8 @@ for (const { kind, pitches, tight, invalid } of cases) {
       const document = documentWith([unrelated, tail]);
       const neume = candidate();
       const inserted = insert(document, neume, 1);
-      expect(inserted.neumes).toEqual([unrelated, neume, tail]);
+      expect(inserted.neumes).toEqual([unrelated, stored(neume), tail]);
+      expect(storedFormMismatch(inserted.neumes[1], neume)).toBeNull();
       expect(inserted.neumes[0]).toBe(unrelated);
       expect(inserted.neumes[2]).toBe(tail);
     });
@@ -172,7 +177,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
         for (const delta of [-1, 1] as const) {
           const result = moveNoteVertically(document, note.id, delta);
           expect(result).not.toBe(document);
-          expect(result.neumes[0]?.kind).toBe(kind);
+          expect(kindOf(result.neumes[0])).toBe(kind);
           expect(result.neumes[0]?.id).toBe(neume.id);
           expect(result.neumes[0]?.notes.map((n) => n.id)).toEqual(
             neume.notes.map((n) => n.id),
@@ -222,7 +227,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
       expect(moved.neumes[0]?.notes.map((n) => n.id)).toEqual(
         neume.notes.map((n) => n.id),
       );
-      expect(moved.neumes[0]?.kind).toBe(kind);
+      expect(kindOf(moved.neumes[0])).toBe(kind);
       expect(moved.neumes[1]).toBe(unrelated);
       expect(moveNeumeVertically(document, kind, 0)).toBe(document);
     });
@@ -255,7 +260,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
       expect(edited.past).toEqual([document]);
       expect(edited.present.neumes.at(-1)).toBe(unrelated);
       expect(document.neumes).toEqual(
-        action === 'insert' ? [unrelated] : [neume, unrelated],
+        action === 'insert' ? [unrelated] : [stored(neume), unrelated],
       );
       const undone = undoDocumentEdit(edited);
       expect(undone.present).toBe(document);
@@ -285,7 +290,9 @@ for (const { kind, pitches, tight, invalid } of cases) {
         const document = documentWith([stored(neume), unrelated]);
         const deleted = deleteNote(document, id);
         const normalized = deleted.neumes[0];
-        expect(normalized && isValidNeume(normalized)).toBe(true);
+        expect(normalized && validateGroup(normalized).figure !== null).toBe(
+          true,
+        );
         expect(normalized?.notes).toEqual(
           neume.notes.filter((n) => n.id !== id),
         );
@@ -303,7 +310,7 @@ for (const { kind, pitches, tight, invalid } of cases) {
         }
         const survivor = normalized?.notes[0];
         if (!survivor) throw new Error('Missing survivor');
-        expect(deleteNote(deleted, survivor.id).neumes[0]?.kind).toBe(
+        expect(kindOf(deleteNote(deleted, survivor.id).neumes[0])).toBe(
           'punctum',
         );
         expect(deleted.neumes[1]).toBe(unrelated);

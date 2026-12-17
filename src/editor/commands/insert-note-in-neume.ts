@@ -4,12 +4,12 @@ import type {
   ChantNote,
   StaffPosition,
 } from '../domain/chant-document';
-import { neumeLiquescence } from '../domain/liquescence';
 import { findNeume } from '../domain/neume';
 import {
   finalizeStructuralEdit,
   isFreshId,
   regroup,
+  regroupedLiquescence,
   rejectStructuralEdit,
   type StructuralEditRejection,
   type StructuralEditResult,
@@ -51,13 +51,13 @@ export function insertNoteInNeumeResult(
     !Number.isSafeInteger(note.staffPosition + offset)
   )
     return reject('unsafe-pitch');
-  if (neumeLiquescence(neume) !== undefined) return reject('liquescence');
+  if (regroupedLiquescence(neume) !== undefined) return reject('liquescence');
 
   const inserted: ChantNote = {
     id: note.id,
     staffPosition: note.staffPosition,
   };
-  const { figure: regrouped, rejection } = regroup(neume.id, [
+  const { group: regrouped, rejection } = regroup(neume.id, [
     ...neume.notes.slice(0, index),
     inserted,
     ...neume.notes.slice(index),

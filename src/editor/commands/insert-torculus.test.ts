@@ -13,7 +13,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertTorculus } from './insert-torculus';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, storedFormMismatch } from '../domain/neume-test-support';
 
 function punctum(id: string) {
   return fixtureNeume('punctum', `neume-${id}`, [
@@ -72,7 +72,7 @@ describe('insertTorculus', () => {
     const inserted = insertTorculus(document, candidate, index);
 
     expect(inserted.neumes.map((neume) => neume.id)).toEqual(ids);
-    expect(inserted.neumes[index]).toBe(candidate);
+    expect(storedFormMismatch(inserted.neumes[index], candidate)).toBeNull();
     expect(
       inserted.neumes[index]?.notes.map((note) => note.staffPosition),
     ).toEqual([2, 5, 3]);
@@ -137,10 +137,12 @@ describe('insertTorculus', () => {
     const redone = redoDocumentEdit(undone);
 
     expect(inserted.past).toEqual([document]);
-    expect(inserted.present.neumes[1]).toBe(candidate);
+    expect(
+      storedFormMismatch(inserted.present.neumes[1], candidate),
+    ).toBeNull();
     expect(undone.present).toBe(document);
     expect(redone.present).toBe(inserted.present);
-    expect(redone.present.neumes[1]).toBe(candidate);
+    expect(storedFormMismatch(redone.present.neumes[1], candidate)).toBeNull();
   });
 
   it('commits the resolved graphical contour in semantic order', () => {
@@ -182,12 +184,24 @@ describe('insertTorculus', () => {
       2, 3, 2,
     ]);
     expect(placement.insertionIndex).toBe(2);
-    expect(inserted.neumes[placement.insertionIndex]).toBe(candidate);
+    expect(
+      storedFormMismatch(inserted.neumes[placement.insertionIndex], candidate),
+    ).toBeNull();
     expect(edited.past).toEqual([document]);
-    expect(edited.present.neumes[placement.insertionIndex]).toBe(candidate);
+    expect(
+      storedFormMismatch(
+        edited.present.neumes[placement.insertionIndex],
+        candidate,
+      ),
+    ).toBeNull();
     expect(undone.present).toBe(document);
     expect(redone.present).toBe(edited.present);
-    expect(redone.present.neumes[placement.insertionIndex]).toBe(candidate);
+    expect(
+      storedFormMismatch(
+        redone.present.neumes[placement.insertionIndex],
+        candidate,
+      ),
+    ).toBeNull();
   });
 
   it('does not create history for a rejected insertion', () => {

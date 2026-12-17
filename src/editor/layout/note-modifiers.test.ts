@@ -7,6 +7,7 @@ import { buildNeumeGeometry } from './neume-geometry';
 import { layoutChant, measureNeumeWidth } from './layout-chant';
 import { getNoteModifierDescription } from '../rendering/note-accessible-label';
 import { getScoreAccessibleDescription } from '../rendering/score-accessible-description';
+import { figureOf } from '../domain/neume-test-support';
 
 const kinds = [
   ['punctum', [0]],
@@ -197,7 +198,7 @@ describe('measured rhythmic signs', () => {
           );
       }
     // Punctum at 20 adds its 18-unit ledger run (3 left overhang, Stage 11A).
-    expect(measureNeumeWidth(document.neumes[0])).toBe(24);
+    expect(measureNeumeWidth(figureOf(document.neumes[0]))).toBe(24);
     expect(getNoteModifierDescription(document.neumes[0].notes[0])).toBe(
       '. Punctum mora. Horizontal episema',
     );

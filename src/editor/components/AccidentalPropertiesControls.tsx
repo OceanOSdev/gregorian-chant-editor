@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { ChantAccidental, ChantDocument } from '../domain/chant-document';
-import { findNote } from '../domain/neume';
+import { findNote, neumeFigure } from '../domain/neume';
 
 interface AccidentalPropertiesControlsProps {
   accidental: ChantAccidental;
@@ -20,8 +20,10 @@ interface AccidentalPropertiesControlsProps {
 
 function anchorLabel(document: ChantDocument, noteId: string) {
   const target = findNote(document, noteId);
-  return target
-    ? `Note ${target.noteIndex + 1} of ${target.neume.kind}, neume ${target.neumeIndex + 1}`
+  // The label names the derived figure; a group without one is unavailable.
+  const figure = target && neumeFigure(target.neume);
+  return target && figure
+    ? `Note ${target.noteIndex + 1} of ${figure.kind}, neume ${target.neumeIndex + 1}`
     : 'Unavailable note';
 }
 

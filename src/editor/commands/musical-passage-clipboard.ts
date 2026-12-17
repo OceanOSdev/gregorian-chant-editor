@@ -8,7 +8,7 @@ import {
   type ChantDivision,
   type ChantDocument,
   type DivisionKind,
-  type Neume,
+  type NoteGroup,
   type ScoreInsertionBoundary,
 } from '../domain/chant-document';
 import { clefOffset } from '../domain/clef';
@@ -22,13 +22,7 @@ import {
   type ScoreItem,
 } from '../domain/divisions';
 import { hasValidLyricAnchors } from '../domain/lyrics';
-import {
-  findNote,
-  figureAs,
-  groupOfFigure,
-  hasGroupCardinality,
-  mapGroupNotes,
-} from '../domain/neume';
+import { findNote, mapGroupNotes, validateGroup } from '../domain/neume';
 import { resolveNeumeRange, type EditorSelection } from '../state/selection';
 
 /** Position of a copied note inside the snapshot: neume ordinal, then constituent. */
@@ -45,12 +39,12 @@ export interface ClipboardPitch {
 
 export interface ClipboardNeume {
   /**
-   * Typed tuple shape with blank IDs; staff positions are replaced on paste.
-   * A transient candidate, not a document neume. It keeps its kind until the
-   * representation switch (CN-3d), and paste requires the pasted notes to
-   * keep that figure (`figureAs`).
+   * The copied group with blank IDs; staff positions are replaced on paste.
+   * A transient candidate, not a document neume. It stores no kind: its
+   * notes carry its figure, and paste requires the pasted notes to keep that
+   * classification (`mapGroupNotes`) and to form a valid group.
    */
-  template: Neume;
+  template: NoteGroup;
   pitches: readonly ClipboardPitch[];
 }
 
@@ -133,14 +127,12 @@ export function copyMusicalPassage(
       captured.push({ degree: pitch.degree, alteration: pitch.alteration });
       refs.set(note.id, { neume: neumeCount, note: index });
     }
-    if (!hasGroupCardinality(item.entity))
-      return { clipboard: null, rejection: 'invalid-source' };
-    const mapped = mapGroupNotes(groupOfFigure(item.entity), (note) => ({
+    const template = mapGroupNotes(item.entity, (note) => ({
       ...note,
       id: '',
     }));
-    const template = mapped && figureAs(item.entity.kind, mapped);
-    if (!template) return { clipboard: null, rejection: 'invalid-source' };
+    if (!template || !validateGroup(template).figure)
+      return { clipboard: null, rejection: 'invalid-source' };
     events.push({
       type: 'neume',
       neume: { template: { ...template, id: '' }, pitches: captured },
@@ -285,7 +277,7 @@ export function pasteMusicalPassage(
   );
 
   const noteIds: string[][] = [];
-  const neumes: Neume[] = [];
+  const neumes: NoteGroup[] = [];
   const inserted: ScoreItem[] = [];
   for (const event of clipboard.events) {
     if (event.type === 'division') {
@@ -308,18 +300,16 @@ export function pasteMusicalPassage(
     );
     if (!positions.every((p) => Number.isSafeInteger(p)))
       return reject({ kind: 'unsafe-pitch' });
-    if (!hasGroupCardinality(template))
-      return reject({ kind: 'invalid-music' });
-    const mapped = mapGroupNotes(groupOfFigure(template), (note, index) => {
+    const mapped = mapGroupNotes(template, (note, index) => {
       const id = take();
       local.push(id);
       return { ...note, id, staffPosition: staffPosition(positions[index]) };
     });
-    if (!mapped) return reject({ kind: 'invalid-music' });
-    // The template's kind is the intended figure: a template whose notes do
-    // not form it is rejected, never pasted as another figure.
-    const neume = figureAs(template.kind, { ...mapped, id: neumeId });
-    if (!neume) return reject({ kind: 'invalid-music' });
+    // The template's classification is kept (`mapGroupNotes`): pitches that
+    // would form another figure are rejected, never pasted as it.
+    const neume = mapped && { ...mapped, id: neumeId };
+    if (!neume || !validateGroup(neume).figure)
+      return reject({ kind: 'invalid-music' });
     noteIds.push(local);
     neumes.push(neume);
     inserted.push({ type: 'neume', entity: neume });

@@ -8,7 +8,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { deleteNote } from './delete-note';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const punctum = fixtureNeume('punctum', 'neume-punctum', [
   { id: 'note-punctum', staffPosition: staffPosition(2) },
@@ -116,7 +116,7 @@ describe('deleteNote', () => {
       const normalized = deleted.neumes.find((neume) => neume.id === neumeId);
 
       expect(deleted.neumes[originalIndex]).toBe(normalized);
-      expect(normalized).toMatchObject({
+      expect(normalized && figureOf(normalized)).toMatchObject({
         id: neumeId,
         kind: 'punctum',
       });
@@ -147,7 +147,7 @@ describe('deleteNote', () => {
       const deleted = deleteNote(document, deletedNoteId);
       const normalized = deleted.neumes[1];
 
-      expect(normalized).toMatchObject({
+      expect(figureOf(normalized)).toMatchObject({
         id: 'neume-torculus',
         kind,
       });
@@ -169,7 +169,7 @@ describe('deleteNote', () => {
       const original = document.neumes[1];
       const deleted = deleteNote(document, 'note-torculus-2');
 
-      expect(deleted.neumes[1]).toMatchObject({ kind });
+      expect(kindOf(deleted.neumes[1])).toBe(kind);
       expect(deleted.neumes[1]?.notes).toEqual([
         original?.notes[0],
         original?.notes[2],
@@ -218,7 +218,7 @@ describe('deleteNote', () => {
       const redone = redoDocumentEdit(undone);
 
       expect(deleted.past).toHaveLength(1);
-      expect(normalized).toMatchObject({
+      expect(figureOf(normalized)).toMatchObject({
         id: 'neume-scandicus',
         kind: 'podatus',
       });
@@ -237,7 +237,7 @@ describe('deleteNote', () => {
     expect(deleted.neumes[0]).toBe(document.neumes[0]);
     expect(deleted.neumes[2]).toBe(document.neumes[2]);
     expect(deleted.neumes).not.toBe(document.neumes);
-    expect(document.neumes[1]?.kind).toBe('podatus');
+    expect(kindOf(document.neumes[1])).toBe('podatus');
   });
 
   it('returns the original document for an unknown note', () => {
@@ -275,9 +275,9 @@ describe('deleteNote', () => {
     const undone = undoDocumentEdit(deleted);
     const redone = redoDocumentEdit(undone);
 
-    expect(undone.present.neumes[1]?.kind).toBe('podatus');
+    expect(kindOf(undone.present.neumes[1])).toBe('podatus');
     expect(undone.present.neumes[1]?.notes).toHaveLength(2);
-    expect(redone.present.neumes[1]?.kind).toBe('punctum');
+    expect(kindOf(redone.present.neumes[1])).toBe('punctum');
     expect(redone.present.neumes[1]?.notes[0]?.id).toBe('note-podatus-2');
   });
 
@@ -296,7 +296,7 @@ describe('deleteNote', () => {
       const redone = redoDocumentEdit(undone);
 
       expect(undone.present.neumes[2]).toBe(clivis);
-      expect(redone.present.neumes[2]).toMatchObject({
+      expect(figureOf(redone.present.neumes[2])).toMatchObject({
         id: 'neume-clivis',
         kind: 'punctum',
       });

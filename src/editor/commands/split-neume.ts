@@ -1,11 +1,11 @@
 import { resolveEffectivePitches } from '../domain/accidentals';
 import type { ChantDocument } from '../domain/chant-document';
-import { neumeLiquescence } from '../domain/liquescence';
 import { findNeume } from '../domain/neume';
 import {
   finalizeStructuralEdit,
   isFreshId,
   regroup,
+  regroupedLiquescence,
   rejectStructuralEdit,
   type StructuralEditRejection,
   type StructuralEditResult,
@@ -40,7 +40,7 @@ export function splitNeumeResult(
   if (boundary < 0) return reject('missing-target');
   if (boundary === 0) return reject('invalid-position');
   if (!isFreshId(document, rightNeumeId)) return reject('invalid-id');
-  if (neumeLiquescence(neume) !== undefined) return reject('liquescence');
+  if (regroupedLiquescence(neume) !== undefined) return reject('liquescence');
 
   const leftPart = regroup(neume.id, neume.notes.slice(0, boundary));
   const rightPart = regroup(rightNeumeId, neume.notes.slice(boundary));
@@ -50,8 +50,8 @@ export function splitNeumeResult(
     rightPart.rejection === 'unsupported-contour'
   )
     return reject('unsupported-contour');
-  const left = leftPart.figure;
-  const right = rightPart.figure;
+  const left = leftPart.group;
+  const right = rightPart.group;
   if (!left || !right) return reject('authored-notation');
 
   return finalizeStructuralEdit(

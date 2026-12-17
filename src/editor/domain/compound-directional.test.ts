@@ -63,7 +63,7 @@ import {
 } from '../interaction/palette-navigation';
 import { clearSelection, selectNote } from '../state/selection';
 import { getNoteAccessibleLabel } from '../rendering/note-accessible-label';
-import { fixtureNeume } from './neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from './neume-test-support';
 
 const kinds = [
   'torculus-resupinus',
@@ -232,11 +232,11 @@ describe('forms, mora and episemata', () => {
         undefined,
         1,
       ]);
-      expect(getMoraScope(marked.neumes[0])).toBe('final');
+      expect(getMoraScope(figureOf(marked.neumes[0]))).toBe('final');
       // Earlier-note mora is not a supported scope.
       const invalid = structuredClone(doc);
       (invalid.neumes[0].notes[1] as ChantNote).mora = 1;
-      expect(isValidNeume(invalid.neumes[0])).toBe(false);
+      expect(isValidNeume(figureOf(invalid.neumes[0]))).toBe(false);
     }
   });
 
@@ -277,13 +277,15 @@ describe('editing and normalization', () => {
           outcomes.add(`${index}:${expected}`);
           const neume = result.neumes[0];
           expect(neume.id).toBe('g');
-          expect(neume.kind).toBe(expected);
+          expect(kindOf(neume)).toBe(expected);
           // Survivor objects, IDs and order are retained.
           expect(neume.notes).toEqual(
             doc.neumes[0].notes.filter((_, i) => i !== index),
           );
           // A final mora stays on its own note or leaves with it.
-          expect(getMoraScope(neume)).toBe(index === 3 ? 'none' : 'final');
+          expect(getMoraScope(figureOf(neume))).toBe(
+            index === 3 ? 'none' : 'final',
+          );
           expect(result.syllables).toEqual(doc.syllables);
           expect(result.divisions).toEqual(doc.divisions);
         }
@@ -389,7 +391,7 @@ describe('editing and normalization', () => {
         defaults[kind].map((p) => p + 2),
       );
       expect(moved.notes.map((n) => n.id)).toEqual(['n0', 'n1', 'n2', 'n3']);
-      expect(getMoraScope(moved)).toBe('final');
+      expect(getMoraScope(figureOf(moved))).toBe('final');
     }
   });
 
@@ -406,7 +408,7 @@ describe('editing and normalization', () => {
       edit: (d) => deleteNote(d, 'n0'),
     });
     const after = session.history.present;
-    expect(after.neumes[0].kind).toBe('torculus');
+    expect(kindOf(after.neumes[0])).toBe('torculus');
     const undone = reduceEditorSession(session, {
       type: 'history',
       direction: 'undo',
@@ -435,10 +437,10 @@ describe('editing and normalization', () => {
       ),
     ).toHaveLength(1);
     const earlier = deleteNote(signed, 'n0');
-    expect(earlier.neumes[0].kind).toBe('porrectus');
+    expect(kindOf(earlier.neumes[0])).toBe('porrectus');
     expect(earlier.accidentals).toEqual(signed.accidentals);
     const ownerDeleted = deleteNote(signed, 'n3');
-    expect(ownerDeleted.neumes[0].kind).toBe('torculus');
+    expect(kindOf(ownerDeleted.neumes[0])).toBe('torculus');
     expect(ownerDeleted.accidentals).toEqual([]);
     expect(updateClef(signed, { type: 'f', staffLine: 2 }).accidentals).toEqual(
       signed.accidentals,
@@ -581,7 +583,7 @@ describe('entry', () => {
         } as const;
         const inserted = insertEditorNeume(doc, insertion, ids);
         const added = inserted.neumes.find((n) => n.id === 'new');
-        expect(added?.kind).toBe(kind);
+        expect(kindOf(added)).toBe(kind);
         expect(added?.notes.map((n) => n.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
         expect(deriveScoreOrder(inserted)?.map((i) => i.entity.id)).toEqual([
           ...order.slice(0, slot).map((i) => i.entity.id),
@@ -637,7 +639,7 @@ describe('entry', () => {
       });
       const added = inserted.history.present.neumes;
       expect(added.map((n) => n.id)).toEqual(['g', 'new']);
-      expect(added[1].kind).toBe(kind);
+      expect(kindOf(added[1])).toBe(kind);
       expect(added[1].notes).toHaveLength(4);
       expect(
         resolveEditorToolbarInsertion(

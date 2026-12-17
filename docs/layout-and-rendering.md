@@ -346,7 +346,13 @@ values intentionally import them from their owners (for example
 1. **Prepare input** (`layout-chant.ts`): lyric alignments and the
    all-or-nothing measured `LyricRequirement` map, semantic score order split
    into boundary events and per-neume clefs, written accidentals grouped by
-   neume, and one `GeometryInput` per neume.
+   neume, and one `GeometryInput` per neume. Since CN-3d the document stores
+   kind-less note groups, and this step derives every figure once
+   (`neumeFigure`), right after the score-order check. A group with no
+   figure is an invariant violation, not input: layout throws `Neume <id> at
+index <i> has no current figure (notes: <ids>).` and omits nothing
+   silently ([domain model](domain-model.md#note-groups-cn-3)). Later phases
+   receive the figures.
 2. **Compose horizontally once** (`horizontal-system-composition.ts`,
    `composeSystemsHorizontally`): the single greedy walker owns system
    membership, every x position, ink spacing and compaction, lyric clearance,

@@ -3,12 +3,12 @@ import type {
   ClimacusNeume,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
-import { insertNeume } from './insert-neume';
+import { insertFigure } from './insert-neume';
 
 export function insertClimacus(
   document: ChantDocument,
   climacus: ClimacusNeume,
   boundary: number | ScoreInsertionBoundary,
 ): ChantDocument {
-  return insertNeume(document, climacus, boundary);
+  return insertFigure(document, climacus, boundary);
 }

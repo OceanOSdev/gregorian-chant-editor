@@ -692,6 +692,37 @@ describe('unplayable scores', () => {
     });
   });
 
+  // CN-3d review, point 4 (recorded difference): through CN-3c playback
+  // read pitches only, so a supported contour with an appearance its
+  // stored kind could not carry still played. A group has no current
+  // figure then, and playback reports the score instead.
+  it.each([
+    {
+      name: 'a Clivis with an augmentative-descending appearance',
+      group: () =>
+        uncheckedGroup(
+          'g',
+          [note('a', 3), note('b', 1)],
+          'augmentative-descending',
+        ),
+    },
+    {
+      name: 'a Torculus with a diminutive appearance',
+      group: () =>
+        uncheckedGroup(
+          'g',
+          [note('a', 1), note('b', 3), note('c', 2)],
+          'diminutive',
+        ),
+    },
+  ])('rejects $name as an invalid score', ({ group }) => {
+    const d = { ...score([]), neumes: [group()] };
+    expect(interpretProofreadingPlayback(d)).toEqual({
+      ok: false,
+      reason: 'invalid-score',
+    });
+  });
+
   it('rejects an unsafe staff position', () => {
     const d = score([punctum('a', Number.MAX_SAFE_INTEGER)]);
     d.clef = { type: 'f', staffLine: 1 };

@@ -4,23 +4,38 @@ Date: 2026-12-09
 
 ## Status
 
-Proposed.
+Accepted on 2026-12-16 (owner, decision O10 of the
+[CN-3 plan](../plans/cn-3-kind-less-representation.md)), with the
+qualifications of that plan.
 
 The owner approved the direction in principle on 2026-12-09 after reviewing the
 [architectural audit](../verification/compositional-neume-architecture/README.md).
-This record is pending independent review and acceptance. Nothing in it is
-implemented. Only milestone CN-0 (this record and the
-[plan](../plans/compositional-neume-architecture.md)) is authorized.
+The acceptance covers the **architectural direction**: the stored value is an
+ordered group of notes with a stable identity, and the figure (the kind and
+its tuple) is derived from it. CN-3d implements that for the stored
+representation.
 
-When accepted and implemented, this decision would supersede the stored
-fixed-tuple rule of
+The acceptance does **not** complete or authorize the open-ended provisions
+of this record. It authorizes none of the following:
+
+- open-ended groups: the one-to-five bound stays;
+- new contours;
+- new engraving constructions;
+- authored grouping relationships;
+- vocabulary expansion;
+- a new persistence version: native v10 is unchanged.
+
+Each of these still needs its own decision. The deferred decisions below stay
+deferred.
+
+This record supersedes only the **stored-representation** requirements of
 [ADR 0004](0004-use-explicit-neume-types-and-ordered-tuples.md) and the
-bounded-tuple qualifications in ADRs
-[0023](0023-bounded-tuple-union-for-pes-subpunctis.md),
+bounded-tuple ADRs [0023](0023-bounded-tuple-union-for-pes-subpunctis.md),
 [0024](0024-bounded-tuple-union-for-scandicus-and-climacus.md) and
-[0025](0025-compound-directional-four-note-neumes.md). **Until then all of
-them remain Accepted and in force**, and the current domain model, validation
-and native v10 format are unchanged.
+[0025](0025-compound-directional-four-note-neumes.md). Each of those records a
+"Subsequent evolution" note. **All four remain Accepted and in force** for
+everything else. That includes their kinds, contours, tuple shapes and
+cardinalities, which now describe the derived figure.
 
 ## Context
 
@@ -215,8 +230,9 @@ The audit's §8–§9 compare three designs.
 
 ## Relationship to other ADRs
 
-- [ADR 0004](0004-use-explicit-neume-types-and-ordered-tuples.md): storage rule
-  to be superseded; exhaustive-consumer contract kept through derived types.
+- [ADR 0004](0004-use-explicit-neume-types-and-ordered-tuples.md): its storage
+  rule is superseded (CN-3d); the exhaustive-consumer contract is kept through
+  derived types.
 - [ADR 0007](0007-share-derived-neume-engraving-geometry.md): unchanged. One
   shared derived geometry still serves ghosts, layout and hit targets.
 - [ADR 0008](0008-anchor-lyrics-to-neumes.md),

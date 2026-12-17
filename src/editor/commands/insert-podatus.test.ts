@@ -11,7 +11,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertPodatus } from './insert-podatus';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, storedFormMismatch } from '../domain/neume-test-support';
 
 function punctum(id: string) {
   return fixtureNeume('punctum', `neume-${id}`, [
@@ -78,7 +78,7 @@ describe('insertPodatus', () => {
     );
     const inserted = insertPodatus(document, insertedPodatus, 1);
 
-    expect(inserted.neumes[1]).toBe(insertedPodatus);
+    expect(storedFormMismatch(inserted.neumes[1], insertedPodatus)).toBeNull();
     expect(inserted.neumes[1]?.notes.map((note) => note.id)).toEqual([
       'stable-lower',
       'stable-upper',
@@ -135,6 +135,8 @@ describe('insertPodatus', () => {
 
     expect(inserted.past).toHaveLength(1);
     expect(undone.present).toBe(document);
-    expect(redone.present.neumes[1]).toBe(insertedPodatus);
+    expect(
+      storedFormMismatch(redone.present.neumes[1], insertedPodatus),
+    ).toBeNull();
   });
 });

@@ -90,3 +90,16 @@ deletion, and apex deletion with descending survivors. Identity, note order,
 marks (including a final mora on its own note), B ownership and anchors are
 preserved. Equal adjacent survivors remain rejected. The rest of this ADR is
 unchanged.
+
+## Subsequent evolution
+
+**CN-3d (2026-12-16).** The Accepted [ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) supersedes one requirement of
+this decision: the stored representation. Under the [CN-3 plan](../plans/cn-3-kind-less-representation.md), a document now
+stores a kind-less group (`NoteGroup`: a stable ID, a one-to-five note tuple
+and an own liquescence where allowed), and the figure is derived from the
+notes (`neumeFigure`). Native v10 still writes the kind, derived on encode.
+Only the rule that the stored `pes-subpunctis` value carries the kind and the
+4-or-5 tuple union is superseded. Still in force: the family, its contour and
+cardinalities; the tuple union and `pesSubpunctisNotes` for the figure; no
+stored count or variant; entry variants as tool state; the deletion outcomes;
+the mora and form rules; and v7 gating.

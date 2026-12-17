@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import source from './pater-noster.chant.json?raw';
 import { bundledExamples, loadBundledExample } from './bundled-examples';
 import { decodeDocument, encodeDocument } from '../persistence/native-document';
+import { kindOf } from '../domain/neume-test-support';
+import { figureShapedDocument } from '../persistence/figure-projection-test-support';
 
 const exampleSources = import.meta.glob<string>('./*.chant.json', {
   query: '?raw',
@@ -44,7 +46,7 @@ describe('bundled Pater Noster', () => {
     const chantId = './pater-noster.chant.json';
     const document = loadBundledExample(chantId);
     expect(JSON.parse(source).version).toBe(4);
-    expect(document).toEqual({
+    expect(figureShapedDocument(document)).toEqual({
       ...JSON.parse(source).document,
       accidentals: [],
     });
@@ -54,11 +56,15 @@ describe('bundled Pater Noster', () => {
     expect(document.neumes).toHaveLength(103);
     expect(document.syllables).toHaveLength(103);
     expect(document.divisions).toHaveLength(13);
-    expect(document.neumes.filter((n) => n.kind === 'punctum')).toHaveLength(
+    expect(document.neumes.filter((n) => kindOf(n) === 'punctum')).toHaveLength(
       95,
     );
-    expect(document.neumes.filter((n) => n.kind === 'clivis')).toHaveLength(4);
-    expect(document.neumes.filter((n) => n.kind === 'podatus')).toHaveLength(4);
+    expect(document.neumes.filter((n) => kindOf(n) === 'clivis')).toHaveLength(
+      4,
+    );
+    expect(document.neumes.filter((n) => kindOf(n) === 'podatus')).toHaveLength(
+      4,
+    );
     const notes = document.neumes.flatMap((n) => [...n.notes]);
     expect(notes).toHaveLength(111);
     expect(notes.filter((n) => n.mora === 1)).toHaveLength(10);

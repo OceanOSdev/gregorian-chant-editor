@@ -8,6 +8,7 @@ import {
 import { isValidNeume } from '../domain/neume';
 import { layoutChant, staffEndX, intraSyllableInkGap } from './layout-chant';
 import { alignLyricText, type MeasureLyricText } from './lyric-text-metrics';
+import { figureOf, kindOf } from '../domain/neume-test-support';
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 10,
   boundaries: Array.from({ length: text.length + 1 }, (_, i) => i * 10),
@@ -19,9 +20,12 @@ describe.each(etLuxCorpus)('$id', (sample) => {
       at = d.neumes.findIndex((n) => n.id === et.startsAtNeumeId),
       pair = d.neumes.slice(at, at + 2);
     expect(hasValidLyricAnchors(d)).toBe(true);
-    expect(d.neumes.every(isValidNeume)).toBe(true);
+    expect(d.neumes.every((n) => isValidNeume(figureOf(n)))).toBe(true);
     expect(
-      pair.map((n) => [n.kind, ...n.notes.map((note) => note.staffPosition)]),
+      pair.map((n) => [
+        kindOf(n),
+        ...n.notes.map((note) => note.staffPosition),
+      ]),
     ).toEqual([
       ['punctum', 5],
       ['punctum', 5],

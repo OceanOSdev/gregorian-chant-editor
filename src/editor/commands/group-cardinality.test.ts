@@ -3,10 +3,12 @@ import {
   staffPosition,
   type ChantNote,
   type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import type { MoraScope } from '../domain/mora';
 import { allowsNotePatch, hasGroupCardinality } from '../domain/neume';
-import { insertNeume } from './insert-neume';
+import { insertFigure, insertNeume } from './insert-neume';
+import { uncheckedGroup } from '../domain/neume-test-support';
 import { moveNeumeVertically, transposeNeume } from './move-neume';
 import { moveNoteVertically } from './move-note';
 import {
@@ -23,10 +25,18 @@ import { updateMoraScope, updateNoteModifiers } from './update-note-modifiers';
 
 // Corrective CN-3a.2 regression evidence (PR #171 review, point 1). The
 // conversion `groupOfFigure` keeps its contract and throws for a tuple
-// outside one to five slots. A stored figure's tuple is mutable, so ordinary
-// array methods can leave that range without a cast. Every command that
-// converts a figure checks `hasGroupCardinality` first and keeps its usual
-// rejection: the same document, `false`, or the clipboard rejection.
+// outside one to five slots. A figure's tuple is mutable, so ordinary array
+// methods can leave that range without a cast.
+//
+// CN-3d (O14): documents and clipboard templates store kind-less groups, and
+// a command that edits a stored group classifies it first (`validateGroup`,
+// `mapGroupNotes`), which rejects any other length; its cardinality guard is
+// removed. The stored inputs below are kind-less groups over the same empty
+// and six-note lists (class X, was class M with a stated kind); every
+// command keeps its usual rejection: the same document, `false`, or the
+// clipboard rejection. Only figure input still converts with
+// `groupOfFigure`: the typed insertion wrappers (`insertFigure`) keep the
+// guard, covered with the figures themselves (class F).
 
 const note = (index: number, position: number): ChantNote => ({
   id: `n${index}`,
@@ -55,10 +65,9 @@ const sources: Record<string, () => Neume> = {
 
 /**
  * Empties the tuple, or grows it to six notes, with ordinary array methods.
- * Class M (CN-3c): a stored kind over a note list with no figure. Retained
- * while documents and templates store figures; see the CN-3c record.
+ * Class F: a figure outside the bounded tuple, for figure input.
  */
-function malformed(kind: string, shape: 'empty' | 'six'): Neume {
+function malformedFigure(kind: string, shape: 'empty' | 'six'): Neume {
   const neume = sources[kind]();
   if (shape === 'empty') neume.notes.splice(0);
   else
@@ -66,6 +75,10 @@ function malformed(kind: string, shape: 'empty' | 'six'): Neume {
       neume.notes.push(note(neume.notes.length, 5 + neume.notes.length));
   return neume;
 }
+
+/** Class X: a kind-less stored group over the same out-of-range notes. */
+const malformed = (kind: string, shape: 'empty' | 'six'): NoteGroup =>
+  uncheckedGroup('g', malformedFigure(kind, shape).notes);
 
 const cases = Object.keys(sources).flatMap((kind) =>
   (['empty', 'six'] as const).map((shape) => ({ kind, shape })),
@@ -85,8 +98,8 @@ describe('commands reject a figure outside the bounded tuple (corrective CN-3a.2
   it.each(cases)(
     '$kind, $shape: editing commands return the same document',
     ({ kind, shape }) => {
+      expect(hasGroupCardinality(malformedFigure(kind, shape))).toBe(false);
       const neume = malformed(kind, shape);
-      expect(hasGroupCardinality(neume)).toBe(false);
       const document = documentOf([neume]);
       const before = JSON.stringify(document);
       if (neume.notes.length) {
@@ -128,6 +141,11 @@ describe('commands reject a figure outside the bounded tuple (corrective CN-3a.2
   it.each(cases)('$kind, $shape: insertion rejects it', ({ kind, shape }) => {
     const document = documentOf([]);
     expect(insertNeume(document, malformed(kind, shape), 0)).toBe(document);
+    // Figure input keeps the guard: `groupOfFigure` would throw.
+    const boundary = { beforeNeumeId: null, beforeDivisionId: null };
+    expect(insertFigure(document, malformedFigure(kind, shape), boundary)).toBe(
+      document,
+    );
   });
 
   it.each(cases)(
@@ -151,7 +169,7 @@ describe('commands reject a figure outside the bounded tuple (corrective CN-3a.2
             {
               type: 'neume',
               neume: {
-                template: { ...neume, id: '', notes } as Neume,
+                template: uncheckedGroup('', notes),
                 // C clef on line 3: degree = position - 4.
                 pitches: notes.map((n, index) => ({
                   degree:

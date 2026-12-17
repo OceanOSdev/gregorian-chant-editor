@@ -9,7 +9,7 @@ import {
   selectNote,
   type EditorSelection,
 } from './selection';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 function createDocument(): ChantDocument {
   return {
@@ -143,7 +143,7 @@ describe('selection', () => {
     const neumeSelection = selectNeume('neume-1');
     const noteSelection = selectNote('note-2');
 
-    expect(document.neumes[0]?.kind).toBe('punctum');
+    expect(kindOf(document.neumes[0])).toBe('punctum');
     expect(reconcileSelection(document, neumeSelection)).toBe(neumeSelection);
     expect(reconcileSelection(document, noteSelection)).toBe(noteSelection);
   });

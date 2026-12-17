@@ -8,6 +8,7 @@ import {
   type ChantAccidental,
   type ChantNote,
   type Neume,
+  type NoteGroup,
   type LyricSyllable,
 } from '../domain/chant-document';
 import {
@@ -25,6 +26,9 @@ import { hasValidLyricAnchors } from '../domain/lyrics';
 import { resolveMoraScope } from '../domain/mora';
 import { classifyContour } from '../domain/classify-contour';
 import { figureAs, groupOfFigure, isValidNeume } from '../domain/neume';
+
+/** A document as the wire stage reads it: kind-bearing figures (5.1). */
+type WireDocument = Omit<ChantDocument, 'neumes'> & { neumes: Neume[] };
 
 export const maximumDocumentBytes = 1024 * 1024;
 const format = 'gregorian-chant-editor';
@@ -233,19 +237,17 @@ function syllable(value: unknown): LyricSyllable {
   return result;
 }
 /**
- * The stored form of one neume that the wire reader has accepted (CN-3 plan,
- * 5.1). A stored kind that is not the figure of its notes is rejected, never
- * reinterpreted as the figure the notes do form (decision O7). The wire
- * reader's `isValidNeume` has already rejected every such entry, so this is
- * the boundary rule made explicit, with the same message.
- *
- * CN-3b, transitional: `ChantDocument` still stores the kind-bearing figure
- * until the CN-3d representation switch, so the stored figure is returned
- * itself, with its key order; from CN-3d this returns the `NoteGroup`.
+ * The stored group of one neume that the wire reader has accepted (CN-3 plan,
+ * 5.1): its ID, a fresh tuple over the read notes and its own appearance,
+ * without the wire kind. A stored kind that is not the figure of its notes is
+ * rejected, never reinterpreted as the figure the notes do form (decision
+ * O7). The wire reader's `isValidNeume` has already rejected every such
+ * entry, so this is the boundary rule made explicit, with the same message.
  */
-function groupFromStored(stored: Neume): Neume {
-  return figureAs(stored.kind, groupOfFigure(stored))
-    ? stored
+function groupFromStored(stored: Neume): NoteGroup {
+  const group = groupOfFigure(stored);
+  return figureAs(stored.kind, group)
+    ? group
     : fail('Invalid neume contour, note form or rhythmic pattern.');
 }
 
@@ -260,7 +262,7 @@ function readDocument(
   value: unknown,
   version: SchemaVersion,
   readNeume: (entry: unknown) => Neume,
-): { wire: ChantDocument; document: ChantDocument } {
+): { wire: WireDocument; document: ChantDocument } {
   const wireNeumes: Neume[] = [];
   const d = shape(value, [
     'title',
@@ -428,24 +430,60 @@ export function decodeDocument(text: string): ChantDocument {
   if (envelope.version === 2) checkDraftModifiers(envelope.document);
   return validateDocument(envelope.document, envelope.version);
 }
+const storedGroupFields = ['id', 'notes', 'liquescence'];
+
+/** A note's position for classification, or undefined if it has none. */
+function classifiedPosition(value: unknown) {
+  return isRecord(value) && Number.isInteger(value.staffPosition)
+    ? { staffPosition: staffPosition(Number(value.staffPosition)) }
+    : undefined;
+}
+
 /**
- * The neume reader of the encoder (CN-3 plan, 5.2), CN-3b transitional form.
- * The final encoder derives each stored kind by classification before the
- * wire reader runs. While the in-memory figure still carries a kind, that
- * would replace a kind that disagrees with its notes, so here the verbatim
- * wire reader runs on the figure as it is (rejecting any disagreement with
- * its own message), and the derived kind must then equal the stored one. It
- * never normalizes the stored kind. CN-3d replaces this with derivation.
+ * The wire entry of one in-memory group, for the encoder (CN-3 plan, 5.2).
+ * The shape is strict over every own key (`Reflect.ownKeys`: non-enumerable
+ * and symbol keys included): any key other than `id`, `notes` and
+ * `liquescence`, a stray `kind` included (an own `undefined` too), fails
+ * with the wire reader's message for an unexpected neume field. The kind is
+ * then derived by classification alone, inside the neume position of the
+ * document reader, so error precedence is unchanged; every other check is
+ * the verbatim wire reader applied to the derived entry. The entry is built
+ * explicitly from the allowed keys, so an own `liquescence` is passed on
+ * even when it is not enumerable. Notes with no current figure follow the
+ * reader's order: note-level faults, then the group ID, then the contour.
+ * Without a kind, the reader's kind-dependent appearance pre-check cannot
+ * run for them (see the CN-3d record).
  */
-function encodedNeume(entry: unknown): Neume {
-  const stored = neume(entry, currentSchemaVersion);
-  return classifyContour(stored.notes) === stored.kind
-    ? stored
-    : fail('Invalid neume contour, note form or rhythmic pattern.');
+function storedEntry(entry: unknown): unknown {
+  const group = record(entry);
+  if (
+    !Object.hasOwn(group, 'id') ||
+    !Object.hasOwn(group, 'notes') ||
+    Reflect.ownKeys(group).some(
+      (key) => typeof key !== 'string' || !storedGroupFields.includes(key),
+    )
+  )
+    fail('Expected fields: id, kind, notes.');
+  const notes = array(group.notes);
+  // A hole or a note without an integer position has no contour.
+  const positions = notes.flatMap((value) => classifiedPosition(value) ?? []);
+  const kind =
+    positions.length === notes.length ? classifyContour(positions) : null;
+  if (kind)
+    return Object.hasOwn(group, 'liquescence')
+      ? { id: group.id, kind, notes, liquescence: group.liquescence }
+      : { id: group.id, kind, notes };
+  // As the reader: notes (holes skipped, as by its `map`), then the ID, then
+  // the contour.
+  notes.forEach((value) => note(value, currentSchemaVersion));
+  id(group.id);
+  return fail('Invalid neume contour, note form or rhythmic pattern.');
 }
 
 export function encodeDocument(document: ChantDocument): string {
-  const { wire } = readDocument(document, currentSchemaVersion, encodedNeume);
+  const { wire } = readDocument(document, currentSchemaVersion, (entry) =>
+    neume(storedEntry(entry), currentSchemaVersion),
+  );
   const text = JSON.stringify(
     {
       format,

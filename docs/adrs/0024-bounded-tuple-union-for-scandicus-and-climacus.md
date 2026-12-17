@@ -144,3 +144,14 @@ guarantee: a one-to-one mapping over a fresh tuple of the same length, never
 truncated or widened, and it also never reclassifies the group. Commands
 check its candidate with `figureAs` while figures are stored. The decision
 above is unchanged.
+
+**CN-3d (2026-12-16).** The Accepted [ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) supersedes one requirement of
+this decision: the stored representation. Under the [CN-3 plan](../plans/cn-3-kind-less-representation.md), a document now
+stores a kind-less group (`NoteGroup`: a stable ID, a one-to-five note tuple
+and an own liquescence where allowed), and the figure is derived from the
+notes (`neumeFigure`). Native v10 still writes the kind, derived on encode.
+Only the rule that the stored `scandicus` and `climacus` values carry the
+kind and the 3–5 tuple union is superseded. Still in force: the cardinalities
+and strict contours; `MonotonicNotes` and `monotonicNotes` for the figure;
+one shared rebuilding helper with no truncation (`mapGroupNotes`, above);
+cardinality-aware forms and mora; the amendment to ADR 0023; and v8 gating.

@@ -3,12 +3,12 @@ import type {
   PorrectusNeume,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
-import { insertNeume } from './insert-neume';
+import { insertFigure } from './insert-neume';
 
 export function insertPorrectus(
   document: ChantDocument,
   porrectus: PorrectusNeume,
   boundary: number | ScoreInsertionBoundary,
 ): ChantDocument {
-  return insertNeume(document, porrectus, boundary);
+  return insertFigure(document, porrectus, boundary);
 }

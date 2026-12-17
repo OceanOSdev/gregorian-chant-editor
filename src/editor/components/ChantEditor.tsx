@@ -64,7 +64,12 @@ import {
 } from '../commands/update-lyric-alignment';
 import { lyricLanguage } from '../domain/lyric-alignment';
 import type { LyricAction } from '../state/lyric-entry';
-import { allowsNotePatch, findNeume, findNote } from '../domain/neume';
+import {
+  allowsNotePatch,
+  findNeume,
+  findNote,
+  neumeFigure,
+} from '../domain/neume';
 import {
   useCallback,
   useEffect,
@@ -244,7 +249,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     selection.kind === 'syllable'
       ? history.present.syllables.find((s) => s.id === selection.syllableId)
       : null;
-  const selectedNeume =
+  const selectedGroup =
     selection.kind === 'note'
       ? findNote(history.present, selection.noteId)?.neume
       : selection.kind === 'neume'
@@ -252,10 +257,16 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
         : selectedSyllable
           ? findNeume(history.present, selectedSyllable.startsAtNeumeId)?.neume
           : null;
+  // Figure consumers derive the figure here, once (CN-3 plan, 3.3 A): a group
+  // without one behaves like no selection.
+  const selectedNeume = selectedGroup ? neumeFigure(selectedGroup) : null;
   const selectedNoteLocation =
     selection.kind === 'note'
       ? findNote(history.present, selection.noteId)
       : null;
+  const selectedNoteFigure = selectedNoteLocation
+    ? neumeFigure(selectedNoteLocation.neume)
+    : null;
   const selectedNote = selectedNoteLocation?.note;
   const selectedNoteId = selectedNote?.id;
   const selectedNoteAccidental = selectedNoteId
@@ -377,8 +388,10 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     if (!selectedNote || !selectedNoteLocation) return;
     const { neume, noteIndex } = selectedNoteLocation;
     const restriction =
-      value && !allowsNotePatch(neume, noteIndex, { [kind]: true })
-        ? liquescentNoteRestriction(neume, noteIndex)
+      value &&
+      selectedNoteFigure &&
+      !allowsNotePatch(neume, noteIndex, { [kind]: true })
+        ? liquescentNoteRestriction(selectedNoteFigure, noteIndex)
         : null;
     dispatch({
       type: 'engraving-edit',
@@ -709,7 +722,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     () => dispatch({ type: 'copy-passage' }),
     [dispatch],
   );
-  const selectedNeumeId = selectedNeume?.id ?? null;
+  const selectedNeumeId = selectedGroup?.id ?? null;
   const startLyricsAtSelection = useCallback(
     () => lyricAction({ type: 'start', neumeId: selectedNeumeId }),
     [lyricAction, selectedNeumeId],
@@ -1183,7 +1196,10 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               }
             />
           </div>
-          {noteToolbarAvailable && selectedNote && selectedNoteLocation ? (
+          {noteToolbarAvailable &&
+          selectedNote &&
+          selectedNoteLocation &&
+          selectedNoteFigure ? (
             <NoteContextToolbar
               key={selectedNote.id}
               ref={noteToolbar}
@@ -1197,7 +1213,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                     }
                   : undefined
               }
-              neume={selectedNoteLocation.neume}
+              neume={selectedNoteFigure}
               layout={layout}
               getNoteElement={getSelectedNoteElement}
               onFormChange={changeNoteForm}
@@ -1207,7 +1223,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               onEpisemaChange={changeEpisema}
               onHistory={navigateHistory}
               onLiquescenceChange={(liquescence) =>
-                changeLiquescence(selectedNoteLocation.neume, liquescence)
+                changeLiquescence(selectedNoteFigure, liquescence)
               }
             />
           ) : neumeToolbarAvailable && selectedWholeNeume ? (
@@ -1300,7 +1316,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             selectedSyllableId={
               selection.kind === 'syllable' ? selection.syllableId : null
             }
-            selectedNeumeId={selectedNeume?.id ?? null}
+            selectedNeumeId={selectedGroup?.id ?? null}
             focusedSyllableId={focusedLyricId}
             pointerHold={pointerHold}
             focusRequest={session.focusRequest}

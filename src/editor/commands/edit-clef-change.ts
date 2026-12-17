@@ -2,7 +2,7 @@ import type {
   ChantDocument,
   ClefChange,
   Clef,
-  Neume,
+  NoteGroup,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
 import {
@@ -12,7 +12,7 @@ import {
   resolveScoreBoundary,
 } from '../domain/divisions';
 import { isValidClef, clefOffset } from '../domain/clef';
-import { isValidNeume } from '../domain/neume';
+import { validateGroup } from '../domain/neume';
 import { transposeNeume } from './move-neume';
 import {
   hasValidAccidentals,
@@ -52,7 +52,7 @@ export function hasValidClefCandidate(document: ChantDocument): boolean {
     effectiveOffsets(document) !== null &&
     document.neumes.every(
       (n) =>
-        isValidNeume(n) &&
+        validateGroup(n).figure !== null &&
         n.notes.every((note) => Number.isSafeInteger(note.staffPosition)),
     )
   );
@@ -69,7 +69,7 @@ export function preserveClefMelodyResult(
   const old = effectiveOffsets(before),
     next = effectiveOffsets(candidate);
   if (!old || !next) return { document: null, reason: 'invalid-candidate' };
-  if (candidate.neumes.some((n) => !isValidNeume(n)))
+  if (candidate.neumes.some((n) => !validateGroup(n).figure))
     return { document: null, reason: 'invalid-candidate' };
   const deltas = candidate.neumes.map((n) =>
     old.has(n.id) ? (old.get(n.id) ?? 0) - (next.get(n.id) ?? 0) : 0,
@@ -84,7 +84,7 @@ export function preserveClefMelodyResult(
     )
   )
     return { document: null, reason: 'overflow' };
-  const neumes: Neume[] = [];
+  const neumes: NoteGroup[] = [];
   for (const [i, n] of candidate.neumes.entries()) {
     const moved = deltas[i] ? transposeNeume(n, deltas[i]) : n;
     // Unreachable after the safe-integer check above, since an exact

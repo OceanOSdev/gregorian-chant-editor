@@ -5,10 +5,10 @@ import {
   type NeumeLiquescence,
 } from '../domain/liquescence';
 import {
-  figureAs,
   findNeume,
   groupOfFigure,
-  hasGroupCardinality,
+  neumeFigure,
+  validateGroup,
 } from '../domain/neume';
 
 /**
@@ -25,21 +25,21 @@ export function updateNeumeLiquescence(
 ): ChantDocument {
   const located = findNeume(document, neumeId);
   if (!located) return document;
-  const { neume } = located;
-  if (neumeLiquescence(neume) === liquescence) return document;
-  if (liquescence !== undefined && !isLiquescenceFor(neume.kind, liquescence))
+  // The derived figure names the allowed values. A group without a figure
+  // has no appearance to change.
+  const figure = neumeFigure(located.neume);
+  if (!figure) return document;
+  if (neumeLiquescence(figure) === liquescence) return document;
+  if (liquescence !== undefined && !isLiquescenceFor(figure.kind, liquescence))
     return document;
-  // A tuple outside one to five slots is rejected before conversion, which
-  // would throw for it (the bounded-tuple invariant), as it was before.
-  if (!hasGroupCardinality(neume)) return document;
-  // The stored kind is the intended figure; the appearance is set, or omitted
-  // to restore the ordinary figure (never an own `undefined`). `figureAs`
-  // builds it through `withAppearance` and validates it (ADR 0027).
-  const { liquescence: _previous, ...ordinary } = groupOfFigure(neume);
-  const group: NoteGroup =
+  // The appearance is set, or omitted to restore the ordinary figure (never
+  // an own `undefined`), over a fresh tuple of the same note objects. An
+  // appearance never changes the classification, so `validateGroup` checks
+  // the same figure with its new appearance (ADR 0027).
+  const { liquescence: _previous, ...ordinary } = groupOfFigure(figure);
+  const updated: NoteGroup =
     liquescence === undefined ? ordinary : { ...ordinary, liquescence };
-  const updated = figureAs(neume.kind, group);
-  if (!updated) return document;
+  if (!validateGroup(updated).figure) return document;
   return {
     ...document,
     neumes: document.neumes.map((n, index) =>

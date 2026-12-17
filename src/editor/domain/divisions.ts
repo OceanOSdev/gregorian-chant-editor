@@ -3,7 +3,7 @@ import type {
   ChantDivision,
   ClefChange,
   DivisionKind,
-  Neume,
+  NoteGroup,
   ScoreInsertionBoundary,
 } from './chant-document';
 import { isValidClef } from './clef';
@@ -101,7 +101,7 @@ export function hasValidDivisions(document: ChantDocument): boolean {
 }
 
 export type ScoreItem =
-  | { type: 'neume'; entity: Neume }
+  | { type: 'neume'; entity: NoteGroup }
   | { type: 'division'; entity: ChantDivision }
   | { type: 'clef'; entity: ClefChange };
 

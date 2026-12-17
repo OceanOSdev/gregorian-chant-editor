@@ -16,6 +16,7 @@ import {
 import { deriveScoreOrder, scoreBoundaryAt } from '../domain/divisions';
 import { getGraphicalNeumeKind } from './get-graphical-neume-kind';
 import type { Clef, StaffLine } from '../domain/chant-document';
+import { kindOf } from '../domain/neume-test-support';
 
 const arm = (clefType: Clef['type'] = 'c'): EditorAction => ({
   type: 'arm',
@@ -303,7 +304,7 @@ describe('graphical C/F clef placement', () => {
       type: 'insert',
       ids: { neumeId: 'X', noteIds: ['x1', 'x2', 'x3'] },
     });
-    expect(s.history.present.neumes.at(-1)?.kind).toBe('podatus');
+    expect(kindOf(s.history.present.neumes.at(-1))).toBe('podatus');
   });
   it('finds continuation-side slots and a safe existing-clef draft without changing committed layout', () => {
     const d = {

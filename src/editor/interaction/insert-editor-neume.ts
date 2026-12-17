@@ -71,8 +71,9 @@ export function insertEditorNeume(
   const group: NoteGroup = liquescence
     ? { id: ids.neumeId, notes, liquescence }
     : { id: ids.neumeId, notes };
-  const figure = figureAs(semanticNeumeKind(kind), group);
-  return figure ? insertNeume(document, figure, insertion.boundary) : document;
+  return figureAs(semanticNeumeKind(kind), group)
+    ? insertNeume(document, group, insertion.boundary)
+    : document;
 }
 
 const toolbarFallbackPitches = {
