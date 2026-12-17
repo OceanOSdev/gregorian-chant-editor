@@ -13,7 +13,10 @@ The owner approved the direction in principle on 2026-12-09 after reviewing the
 The acceptance covers the **architectural direction**: the stored value is an
 ordered group of notes with a stable identity, and the figure (the kind and
 its tuple) is derived from it. CN-3d implements that for the stored
-representation.
+representation. CN-3e (verification only) closes CN-3. The resulting
+architecture is kind-less stored groups of one to five notes, figures derived
+over the 14 current kinds, and native v10 unchanged. Nothing beyond that is
+implemented.
 
 The acceptance does **not** complete or authorize the open-ended provisions
 of this record. It authorizes none of the following:

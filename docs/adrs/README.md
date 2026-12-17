@@ -230,6 +230,8 @@ covers the direction only. It authorizes no open-ended groups, new contours,
 new engraving constructions, authored grouping relationships, vocabulary
 expansion or new persistence version. CN-3d implements the stored
 representation: documents hold kind-less groups, and the figure is derived.
+CN-3e closes CN-3 by retiring the frozen deletion reference, with no change
+to production.
 It supersedes only the stored-representation requirements of ADRs 0004 and
 0023–0025. Those remain Accepted and in force for everything else, each with
 a "Subsequent evolution" note. See the

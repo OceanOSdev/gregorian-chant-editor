@@ -1858,3 +1858,178 @@ Verification at the refinement head:
 - Every pin is unchanged: valid-domain, command-family, supplemental, the
   143,909-case digest and its certification, the 39 N comparisons and 8
   rows, the persistence byte and decoded hashes, and the 99 reader rows.
+
+## CN-3e: retirement and closeout
+
+The owner accepted the revised CN-3d head (`862dd0a`), its three documented
+malformed-input differences and the CN-3d equivalence evidence for decision
+O4 and plan 7.4 step 4. PR #178 merged as `2bed56c`, which is
+tree-identical to `862dd0a`. CN-3e retires the frozen CN-1b reference and
+closes CN-3. It changes tests and documentation only.
+
+**What the CN-3d verification covered.** The full Playwright run, the
+geometry comparison and the link and checksum checks of the
+[CN-3d verification](#cn-3d-verification) ran at `6b5651c` and its docs
+commits. At the revised head `862dd0a` only the code tier, the unit suite and
+hosted CI ran (see [the refinements](#cn-3d-review-refinements)). CN-3e
+reruns the full browser suite and the geometry comparison against the merged
+CN-3d, so both are now complete for the final state.
+
+### Retired (plan 7.4 step 5)
+
+All of it is in `src/editor/domain/deletion-normalization.test.ts`. The
+frozen reference never lived anywhere else.
+
+- **The frozen implementation:** `legacyNormalizeNeumeAfterNoteDeletion` and
+  its two helpers, `normalizeCompoundSurvivors` and
+  `normalizePesSubpunctisSurvivors`. These are the production function as it
+  stood at `85eb637`, kept verbatim until now.
+- **Reference-only helpers:** `Reference`, `reference`, `difference`,
+  `attempt`, `run`, `describeCase`, `outcomeOf` and `deletionLine`. The
+  digest test used `deletionLine` to write the reference's certified line.
+- **Comparisons:**
+  - the 143,909 reference agreements of the valid inventory;
+  - the reference's line certification in the digest test, which compared
+    every line;
+  - the reference half of each of the 17 named cases;
+  - the 39 N comparisons, with `expectedMalformedDifferences`. Their 8
+    rows are recorded below and in the [CN-3d record](#frozen-reference-plan-7).
+- **Imports** used only by the frozen implementation:
+  `isCompoundDirectionalKind`, `monotonicNotes`, `pesSubpunctisNotes`,
+  `ClivisNeume`, `PodatusNeume`, `PunctumNeume` and `hasValidNoteForms`.
+
+**Tests.** The suite has the same number of tests before and after: 24 in the
+file, 3,105 in the suite. The reference's retirement removes no test by
+count, because its comparisons ran inside tests that keep their own
+assertions.
+
+| Before (CN-3d)                                                                       | CN-3e                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "reports the N malformed-input differences (39 comparisons)"                         | **Retired.** Its subject-side checks (no throw, never unclassifiable, `validateGroup` on any new group: CN-3d review, point 5) stay as **"keeps duplicate-ID groups robust (25 deletions)"**, a new test over the same 25 duplicate-ID deletions. The other 14 N deletions (authored notation) were already in the K2 and authored-notation robustness test |
+| "agrees exactly on every deletion of every valid inventory neume"                    | **Renamed** "reaches exactly the recorded transitions on every deletion of every valid inventory neume". The reference comparison is removed. The 143,909 count, the transition table and the absent-ID set are unchanged, and the subject must reach them                                                                                                  |
+| "pins one digest per source variant, certified case by case by the frozen reference" | **Renamed** "pins one digest per source variant". The certification is removed. Pins, generator, input-kind check, immutability and postconditions are unchanged                                                                                                                                                                                            |
+| "classifies the malformed sample as recorded (34 inputs, 134 comparisons)"           | **Renamed** "… (34 inputs, 134 deletions)". The counts are unchanged                                                                                                                                                                                                                                                                                        |
+| The 17 named policy cases                                                            | **Same names.** Each loses its reference half; the subject's assertions are unchanged                                                                                                                                                                                                                                                                       |
+
+The describe block "CN-1b deletion normalization: production versus frozen
+reference" is renamed "CN-1b deletion normalization over the shared
+inventory". Every other test is unchanged, including "returns an unsupported
+contour with duplicate IDs unchanged…" and "keeps K2 and authored-notation
+groups robust…".
+
+### Kept, and why
+
+**Permanent regression evidence.** The plan 7.4 step 5 items below are
+byte-identical between `2bed56c` and the CN-3e head, checked block by block:
+
+- `pinnedDeletionOutcomes`, the 22 per-variant SHA-256 values and counts
+  plus the total;
+- `buildInventory` with its windows and mark realizations;
+- `deletionIds`, `sourceOf` and `expectedSources`;
+- `expectedTransitions`;
+- the 17 named cases;
+- `deletionPostconditions`, the identity, own-key, validity and
+  directional checks;
+- `subjectLine`;
+- the deep-freeze immutability.
+
+The following stay for the robustness tests, also unchanged:
+
+- `malformedSample`, `malformedClass` and `malformedGroup`;
+- `expectedMalformedRobustness`;
+- the CN-3d review regression.
+
+**The group-level outcome classifier.** `runSubject`, `SubjectOutcome` and
+`subjectOutcomeOf` were introduced in 7.1 as the adapter's subject half.
+They are kept, unchanged and redocumented. They classify one deletion of the
+production function; no comparison uses them now. The robustness tests and
+the transition table read the subject through them.
+
+**Not transitional, so not removed:**
+
+- the fixture constructors (`neume-test-support.ts`);
+- the persistence compatibility projection (`figureShapedDocument`), which
+  keeps the CN-3b decoded hashes comparable without regenerating them;
+- `outcome-digest-test-support.ts`, which the command-family pins share;
+- the derived-figure APIs (`neumeFigure`, `validateGroup`, `figureAs`,
+  `groupOfFigure`).
+
+**Already retired.** `legacyMapNeumeNotes` was deleted in CN-3c (`7be3b96`).
+`git log --diff-filter=D` shows its file, and no source mentions it. No
+other migration adapter exists: `src/` has no comment or helper marked
+transitional or for CN-3e.
+
+**No kind-bearing figure is stored.**
+
+- `NoteGroup` declares `kind?: never`, and the CN-3d kind-read probe, rerun
+  at the CN-3e head, finds 0 reads.
+- Production has no `as unknown`, `as never`, `as NoteGroup`,
+  `as ChantDocument` or `as Neume` cast.
+- The encoder rejects any own `kind` at run time.
+
+### Historical evidence (record only)
+
+None of this runs anymore. The last commits that ran the reference were:
+
+- `36f629c`: all 134 malformed comparisons;
+- `2bed56c` (`862dd0a`): the 143,909 valid agreements, the 17 named cases,
+  the digest certification and the 39 N comparisons.
+
+At those commits the reference agreed on every valid deletion. The 21
+CN-1b malformed difference rows are in the
+[CN-3d record](#frozen-reference-plan-7): 11 K1 and 2 K2 rows retired in
+CN-3d, and 8 N duplicate-ID rows retired here. The 8 N rows, verbatim
+(reference → subject):
+
+- `bistropha with duplicate IDs, delete d: unchanged -> removed`
+- `podatus with duplicate IDs, delete d: punctum/1 -> removed`
+- `scandicus with duplicate first IDs, delete d: podatus/2 -> punctum/1`
+- `scandicus with duplicate outer IDs, delete d: podatus/2 -> punctum/1`
+- `torculus with duplicate outer IDs, delete d: clivis/2 -> punctum/1`
+- `climacus with duplicate IDs, delete e: unchanged -> clivis/2`
+- `pes subpunctis with duplicate IDs, delete d: unchanged -> clivis/2`
+- `torculus resupinus with duplicate IDs, delete d: unchanged -> podatus/2`
+
+### Future limitations
+
+Each of these needs its own decision. CN-3 does not address them:
+
+- The one-to-five bound and the 14 figures stay.
+- A group with no current figure is outside the valid domain.
+- Issue #163 (sparse arrays in `isValidNeume`) is open and untouched.
+- A deletion-policy change must follow plan 7.3, "Changing the policy
+  later". There is no oracle to certify a new digest, so the owning guide,
+  the transition table or a named case must state the change, and the PR
+  must carry the outcome-line diff.
+
+### CN-3e verification
+
+Against the merged CN-3d `2bed56c`, at the CN-3e test commit `a859d58`
+(tests only) with the documentation of this record:
+
+- **Production.** No production source changed: the `src` diff is the one
+  test file. The production bundle (`npm run build`, 4 files) is
+  byte-identical, by SHA-256, to `2bed56c`'s.
+- **Checks.** `format:check`, `lint`, `build` and `git diff --check` pass.
+- **Vitest.** 137 files and 3,105 tests pass, the same count as `2bed56c`
+  (see Tests above).
+  - A first full run overlapped the Playwright run. Under that load,
+    `classify-contour.test.ts` ("classifies every accepted decoration…")
+    and `extended-scandicus-climacus-geometry.test.ts` (the `[2,3,4,5,6]`
+    episema-mask test) failed; their messages were not captured.
+  - Both files then passed alone (70 tests), and a full run on an idle
+    machine passed. Neither file is touched by CN-3e.
+- **Pins.** Every permanent pin passes with unchanged values. No value was
+  regenerated. The suites are command-family, supplemental, deletion
+  (digest, transitions, named cases), CN-2 structural contracts, persistence
+  baseline (bytes, decoded hashes through the projection, reader and
+  encoder matrices, layout hashes) and the stored-kind boundary, with
+  `layout-chant`: 7 files, 162 tests.
+- **Full Playwright (Chromium and Firefox).** 1,212 passed and 6 skipped
+  (the Chromium-only cases under Firefox). Exit 0.
+- **Geometry baseline.** `2bed56c` against `a859d58`: 295,090 cases on each
+  side, identical key sets, 0 baseline-only, 0 candidate-only, 0 changed.
+  Result: IDENTICAL.
+- **Documentation.** Every relative link and anchor in the 175 Markdown
+  files resolves. The audit's SHA-256 is unchanged (`fb9791b2…a32d16f`).
+- **Hosted CI.** Recorded in the PR.

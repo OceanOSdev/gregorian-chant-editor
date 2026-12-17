@@ -8,9 +8,11 @@ are recorded in section 13; none is open. CN-3a.1 is merged (PR #169,
 `3accee3`), CN-3a.2 with the approved refinement O12 (PR #170,
 `df0961c`), and CN-3a.3 with its corrective CN-3a.2 commit and the
 graphical-entry cardinality guard (PR #171, `33cf55e`, O13 and O14), and
-CN-3a.4 (PR #172, `dd07acb`, O15), CN-3b (PR #174, `57af200`) and CN-3c
-(PRs #175–#177). CN-3d is implemented on `feat/cn-3d-kind-less-representation`
-and is pending independent review; CN-3e is not authorized. Evidence is in the
+CN-3a.4 (PR #172, `dd07acb`, O15), CN-3b (PR #174, `57af200`), CN-3c
+(PRs #175–#177, `e98d3c0`) and CN-3d (PR #178, `2bed56c`, with its review
+refinements). The owner accepted the CN-3d evidence for O4 and 7.4 step 4,
+and CN-3e (retirement and closeout) is implemented and pending independent
+review. Evidence is in the
 [CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
 the
 [CN-3a.2 record](../verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping)
@@ -22,9 +24,11 @@ the
 [CN-3b record](../verification/compositional-neume-architecture/README.md#cn-3b-persistence-boundary)
 the
 [CN-3c record](../verification/compositional-neume-architecture/README.md#cn-3c-fixtures-and-test-inputs)
+the
+[CN-3d record](../verification/compositional-neume-architecture/README.md#cn-3d-representation-switch)
 and the
-[CN-3d record](../verification/compositional-neume-architecture/README.md#cn-3d-representation-switch).
-Each later checkpoint needs its own authorization.
+[CN-3e record](../verification/compositional-neume-architecture/README.md#cn-3e-retirement-and-closeout).
+CN-4 and every later milestone need their own authorization.
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
 Decision record: [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
@@ -1631,6 +1635,27 @@ the geometry baseline against CN-3c with equal key sets.
 - Record the CN-3 evidence in the verification README.
 - Update the roadmap.
 
+**As implemented (CN-3e).** Recorded in the
+[CN-3e record](../verification/compositional-neume-architecture/README.md#cn-3e-retirement-and-closeout).
+Test-only; the production bundle is byte-identical to CN-3d.
+
+- The frozen implementation, its two helpers, the reference-only
+  comparison helpers and the 39 N comparisons are removed (7.4 step 5).
+  The pinned constants, the case generator, the transition table, the
+  named cases and the identity, immutability and validity assertions are
+  byte-identical in the diff, and now run on the production function
+  alone.
+- The group-level outcome classifier of 7.1 (`runSubject`,
+  `subjectOutcomeOf`) stays. It is no longer an adapter: the robustness
+  tests and the transition table read the subject through it.
+- The subject-side checks of the N comparisons (no throw, no unclassifiable
+  result, `validateGroup` on any new group) stay as a duplicate-ID
+  robustness test over the same 25 deletions.
+- `legacyMapNeumeNotes` was already retired in CN-3c (`7be3b96`). No other
+  transitional adapter remains. The fixture constructors, the
+  compatibility projection (`figureShapedDocument`) and the derived-figure
+  APIs are permanent.
+
 **Dual representation.** None at any step. Through CN-3c the kind is
 stored, and every write derives the kind and checks it against intent.
 After CN-3d it is derived only. Nothing ever holds both a stored figure and
@@ -1647,22 +1672,22 @@ milestone runs the code tier (`format:check`, `lint`, `build`, `test`) and
 the areas below. Every equivalence uses one case generator feeding both
 sides.
 
-| Area                               | Evidence                                                                                                                                                                                 | Milestones |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Seam contract and types            | Stored-kind agreement through `figureAs`, group validity, round trips, the descending-Podatus case, tuple ownership, own-`undefined` liquescence, sparse arrays, type tests (CN-3a, a.1) | a          |
-| Construction and classification    | `classify-contour.test.ts` and the figure-validator tests unchanged                                                                                                                      | a–e        |
-| Command families                   | The family pins (CN-3a), established before any production change and unchanged afterwards; the a.2 direct differential                                                                  | a, d       |
-| Persistence v10 and historical     | Pinned byte hashes, per-version fixtures, the error and precedence matrix, the mismatch-rejection matrix, the existing persistence suites, `local-persistence.spec.ts`                   | b, d       |
-| Command suites                     | Existing command suites unchanged in assertions. CN-2: `structural-neume-contracts.test.ts` (T1–T6, 2,247 inverse checks, `bundledOutcomes`) unchanged                                   | a, d       |
-| Identity, authored notation, pitch | CN-2 identity and accidental suites; `delete-note.test.ts`; `document-history.test.ts` (exact snapshots)                                                                                 | a, d       |
-| Deletion                           | Per-case digest (from a.1, permanent); frozen-reference differential (to d, adapted in d); identity, immutability and postcondition assertions; malformed disposition (7.2)              | a–e        |
-| History, selection, clipboard      | `selection.test.ts`, `range-selection.test.ts`, `musical-passage-clipboard.test.ts`, `passage-clipboard.test.ts`, `editor-session.test.ts`, `transition-precedence.test.ts`              | a, d       |
-| Playback                           | `src/editor/playback/*.test.ts`                                                                                                                                                          | d          |
-| Accessibility                      | `note-accessible-label.test.ts`; Playwright family specs (accessible names, `data-neume-kind`)                                                                                           | d          |
-| Single-neume geometry              | `geometry-baseline.mjs` (2.7 item 4): identical per-kind compared counts, equal key sets, zero baseline-only and candidate-only keys, zero changed hashes                                | a, d       |
-| Whole-document layout              | `layout-chant.test.ts`, `multi-system-layout.test.ts`, `system-vertical-layout.test.ts`, `intra-syllable-spacing.test.ts`; the pinned `layoutChant` hash per bundled example (CN-3b)     | b (pin), d |
-| Layout invariant error             | One test: a document with an unclassifiable group makes `layoutChant` throw, and the message names the group                                                                             | d          |
-| Browser                            | Full Playwright (Chromium, Firefox) at each CN-3a PR, at b (the fixture page changes) and at d; smoke at c and e                                                                         | a–e        |
+| Area                               | Evidence                                                                                                                                                                                  | Milestones |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Seam contract and types            | Stored-kind agreement through `figureAs`, group validity, round trips, the descending-Podatus case, tuple ownership, own-`undefined` liquescence, sparse arrays, type tests (CN-3a, a.1)  | a          |
+| Construction and classification    | `classify-contour.test.ts` and the figure-validator tests unchanged                                                                                                                       | a–e        |
+| Command families                   | The family pins (CN-3a), established before any production change and unchanged afterwards; the a.2 direct differential                                                                   | a, d       |
+| Persistence v10 and historical     | Pinned byte hashes, per-version fixtures, the error and precedence matrix, the mismatch-rejection matrix, the existing persistence suites, `local-persistence.spec.ts`                    | b, d       |
+| Command suites                     | Existing command suites unchanged in assertions. CN-2: `structural-neume-contracts.test.ts` (T1–T6, 2,247 inverse checks, `bundledOutcomes`) unchanged                                    | a, d       |
+| Identity, authored notation, pitch | CN-2 identity and accidental suites; `delete-note.test.ts`; `document-history.test.ts` (exact snapshots)                                                                                  | a, d       |
+| Deletion                           | Per-case digest (from a.1, permanent); frozen-reference differential (to d, adapted in d, retired in e); identity, immutability and postcondition assertions; malformed disposition (7.2) | a–e        |
+| History, selection, clipboard      | `selection.test.ts`, `range-selection.test.ts`, `musical-passage-clipboard.test.ts`, `passage-clipboard.test.ts`, `editor-session.test.ts`, `transition-precedence.test.ts`               | a, d       |
+| Playback                           | `src/editor/playback/*.test.ts`                                                                                                                                                           | d          |
+| Accessibility                      | `note-accessible-label.test.ts`; Playwright family specs (accessible names, `data-neume-kind`)                                                                                            | d          |
+| Single-neume geometry              | `geometry-baseline.mjs` (2.7 item 4): identical per-kind compared counts, equal key sets, zero baseline-only and candidate-only keys, zero changed hashes                                 | a, d       |
+| Whole-document layout              | `layout-chant.test.ts`, `multi-system-layout.test.ts`, `system-vertical-layout.test.ts`, `intra-syllable-spacing.test.ts`; the pinned `layoutChant` hash per bundled example (CN-3b)      | b (pin), d |
+| Layout invariant error             | One test: a document with an unclassifiable group makes `layoutChant` throw, and the message names the group                                                                              | d          |
+| Browser                            | Full Playwright (Chromium, Firefox) at each CN-3a PR, at b (the fixture page changes) and at d; smoke at c and e                                                                          | a–e        |
 
 **Bounded inventories:**
 
