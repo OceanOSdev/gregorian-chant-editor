@@ -279,7 +279,9 @@ count other than the tool's own (`entryNoteCount`).
 
 **Reclassifying construction.** Deletion normalization takes and returns a
 group: its before kind is `classifyContour(notes)`, its result is
-`{ id, notes }`, and a group with no classification is returned unchanged.
+`{ id, notes }`, and a group with no classification is returned unchanged,
+checked before survivors are counted, so even a deletion that would leave
+no survivor (duplicate note IDs) keeps it.
 The CN-2 commands classify, apply their policy, then build a group with no
 appearance and validate it with `validateGroup`; see
 [structural note groups](#structural-note-groups-cn-2).

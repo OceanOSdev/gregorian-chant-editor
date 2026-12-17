@@ -476,7 +476,10 @@ encoding, autosave or exports.
 Podatus/Clivis neume-level appearance ([ADR 0027](adrs/0027-neume-level-liquescence.md)).
 Undefined restores the ordinary figure by removing the field. It reads the
 stored group's derived figure, checks the value for that figure, and stores
-the group with the property set or omitted (CN-3d). It returns the
+the group with the property set or omitted (CN-3d). A group whose stored
+appearance its figure cannot carry has no figure, so it is left unchanged for
+every value; through CN-3c the stored kind let a new value replace such an
+appearance. No repair path exists. It returns the
 same document for unknown targets, unchanged values and invalid results, so
 history and autosave skip them; IDs, pitches, marks, lyric anchors and
 accidentals are untouched. The editor dispatches it as an `engraving-edit`

@@ -364,15 +364,20 @@ still writes the kind. `version: 10`, the bytes written for a valid document
   the kind-less group (`groupOfFigure`): the kind is dropped only after it has
   been checked.
 - **Writer.** Export and autosave write the wire document of the same reader.
-  Since CN-3d each in-memory group passes a strict shape first: its own keys
-  must be `id`, `notes` and optionally `liquescence`. Any other own key,
-  including an own `kind`, `kind: undefined` included, fails with the
+  Since CN-3d each in-memory group passes a strict shape first, over every
+  own key (`Reflect.ownKeys`, so non-enumerable and symbol keys count): its
+  own keys must be `id`, `notes` and optionally `liquescence`. Any other own
+  key, including an own `kind`, `kind: undefined` included, fails with the
   reader's unknown-field message (`Expected fields: id, kind, notes.`). The
-  kind is then derived by classification alone, and the derived entry passes
-  the verbatim wire reader, so an appearance or a mark that does not fit
-  fails with the reader's own message. A group that forms no figure (an
-  unsupported contour, or a note list that is empty, sparse or longer than
-  five) fails with the contour message, after any note-level fault. The
+  historical wire reader's shape check is unchanged. The kind is then
+  derived by classification alone, and the derived entry, built from the
+  allowed keys only, passes the verbatim wire reader, so an appearance or a
+  mark that does not fit fails with the reader's own message. A group that
+  forms no figure (an unsupported contour, or a note list that is empty,
+  sparse or longer than five) keeps the reader's order: note-level faults,
+  then the group ID, then the contour message. Without a kind, the reader's
+  kind-keyed appearance check cannot run before the contour for such a
+  group, so an appearance there reports the contour message. The
   writer therefore never stores a kind it was given, and never repairs one.
   Through CN-3c the writer checked an in-memory stored kind instead; the
   changed encoder messages are listed in the

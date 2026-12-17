@@ -1780,3 +1780,81 @@ At `6b5651c` with its docs commit:
   files resolves. The audit's SHA-256 is unchanged
   (`fb9791b2…a32d16f`).
 - **Hosted CI.** Recorded in the PR.
+
+### CN-3d review refinements
+
+Independent review of `968806a` found no valid-domain regression. It asked
+for five narrow corrections, made here without reopening the design. The
+classifier, the figure validator, the notation rules, the tuple bound and
+native v10 are unchanged. Every new regression test below fails at
+`968806a` (9 failures in 160 tests across the four files) and passes after
+the change.
+
+1. **Deletion of an unclassifiable group.** `normalizeNeumeAfterNoteDeletion`
+   now checks the original contour before the empty-survivor return. An
+   unsupported four-note unison whose notes all share one ID was removed;
+   it is now returned unchanged (plan 4.1). Recognised contours with
+   duplicate IDs keep their policy. Regression: "returns an unsupported
+   contour with duplicate IDs unchanged, even when no note would survive"
+   (deletion-normalization), which also pins a Bistropha with one shared ID
+   as still removed.
+2. **Strict own keys.** The encoder's group shape now checks
+   `Reflect.ownKeys`, so non-enumerable and symbol keys count. The wire
+   entry is built from the allowed keys explicitly. The old spread dropped
+   a non-enumerable `liquescence`, which this also corrects. The wire
+   reader's shape check is unchanged. Regressions (stored-kind-boundary,
+   "encode checks every own key of an in-memory group"):
+   - "a non-enumerable own kind: no bytes"
+   - "a non-enumerable own kind: undefined: no bytes"
+   - "a non-enumerable ordinary property: no bytes"
+   - "a symbol-keyed property: no bytes"
+   - "keeps the document-level precedence of the field rejection" (a clef
+     error still comes first; a duplicate ID never reaches the fields
+     rejection)
+   - "passes on an allowed field that is present but not enumerable" (the
+     bytes equal those of the enumerable form)
+3. **Encoder precedence.** For a group with no figure the encoder now
+   checks notes, then the group ID, then the contour, as the reader does.
+   Regressions: "unsupported contour and blank ID", "unsupported contour
+   and a non-text ID" (exact messages `IDs must be nonblank.` and
+   `Expected text.`), with "malformed note and blank ID: the note first"
+   and "unsupported contour alone" as controls. Each message equals the
+   CN-3c encoder's for the same notes stored as a Torculus.
+   - **Reported difference, not preservable.** With an appearance on an
+     unsupported contour, the CN-3c reader ran its kind-keyed appearance
+     check first: stored as a Torculus with `diminutive`, an unknown value
+     or an own `undefined`, it failed with `Only a Podatus or Clivis may be
+liquescent.`. A group has no kind to key that check, so CN-3d reports
+     the contour message. No kind is invented. Pinned by "malformed
+     appearance and unsupported contour: the contour (reported)".
+4. **Malformed appearance in `updateNeumeLiquescence`.** Characterized
+   against `36f629c` for three groups and every value:
+   - A Clivis with `augmentative-descending`: CN-3c cleared it (value
+     undefined) or replaced it with `diminutive`. CN-3d leaves it
+     unchanged.
+   - A Podatus with an unknown value: CN-3c cleared it or replaced it with
+     either value. CN-3d leaves it unchanged.
+   - A Podatus with an own `liquescence: undefined`: CN-3c set either value
+     and left the clear unchanged. CN-3d leaves it unchanged.
+   - A Torculus with `diminutive`: unchanged in both.
+
+   The disposition is rejection, as accepted in principle. No repair path
+   was added. Pinned by "leaves … unchanged for every value (no repair)"
+   (intent-constructors, 3 rows). **Playback** differs too: CN-3c played
+   all four groups, reading pitches only, and CN-3d reports
+   `invalid-score`. Pinned by "rejects … as an invalid score"
+   (proofreading-performance, the Clivis and Torculus rows). These are
+   the only further malformed-input differences found.
+
+5. **N postcondition.** Each of the 39 N comparisons whose subject
+   normalizes now also requires `validateGroup(group).figure` to be
+   non-null. All 39 pass, with the same 8 difference rows. The frozen
+   reference, the inventory and the digest are untouched.
+
+Verification at the refinement head:
+
+- `format:check`, `lint`, `build` and `git diff --check` pass.
+- 137 files and 3,105 tests pass (17 new).
+- Every pin is unchanged: valid-domain, command-family, supplemental, the
+  143,909-case digest and its certification, the 39 N comparisons and 8
+  rows, the persistence byte and decoded hashes, and the 99 reader rows.
