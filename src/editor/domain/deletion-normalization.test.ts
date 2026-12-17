@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isCompoundDirectionalKind,
-  monotonicNotes,
-  pesSubpunctisNotes,
   staffPosition,
   type ChantNote,
-  type ClivisNeume,
   type Neume,
   type NoteForm,
   type NoteGroup,
-  type PodatusNeume,
-  type PunctumNeume,
 } from './chant-document';
 import {
   deepFreeze,
@@ -27,7 +21,7 @@ import {
   validateGroup,
 } from './neume';
 import { uncheckedGroup } from './neume-test-support';
-import { allowedNoteForms, hasValidNoteForms } from './note-forms';
+import { allowedNoteForms } from './note-forms';
 import {
   dumpOutcomeLines,
   groupText,
@@ -38,207 +32,16 @@ import {
   type OutcomePin,
 } from './outcome-digest-test-support';
 
-// CN-1b differential evidence (docs/plans/compositional-neume-architecture.md).
-// The classifier-based production normalizeNeumeAfterNoteDeletion is compared
-// with the frozen pre-CN-1b implementation over one shared, kind-independent
-// case inventory. Expected behaviour is never derived from the subject.
+// Deletion normalization over the CN-1b inventory
+// (docs/plans/compositional-neume-architecture.md). Until CN-3e the
+// production function was compared case by case with the frozen pre-CN-1b
+// implementation; that reference is retired (CN-3 plan, 7.4, decision O4)
+// and its evidence is a historical record in the verification README. The
+// permanent evidence is the per-case outcome digest it certified, the
+// transition table, the named policy cases and the direct assertions below.
+// Expected behaviour is never derived from the subject.
 
 type Kind = Neume['kind'];
-
-// ---------------------------------------------------------------------------
-// Frozen reference: the production normalizeNeumeAfterNoteDeletion exactly as
-// it stood before CN-1b (master at 85eb637, src/editor/domain/neume.ts), with
-// its two helpers. It is the oracle that the classifier-based production
-// function must match, so it is kept verbatim and must not be edited, except
-// to remove it once the owner no longer needs the differential guard.
-
-/**
- * Three survivors of a compound four-note neume become the three-note kind
- * named by their adjacent contour (ADR 0025): ++ Scandicus, -- Climacus,
- * +- Torculus, -+ Porrectus. An adjacent unison, or a surviving mark the
- * result does not allow, rejects by returning the input.
- */
-function normalizeCompoundSurvivors(
-  neume: Neume,
-  survivors: readonly ChantNote[],
-): Neume {
-  const [a, b, c] = survivors;
-  if (!a || !b || !c || survivors.length !== 3) return neume;
-  const first = Math.sign(b.staffPosition - a.staffPosition);
-  const second = Math.sign(c.staffPosition - b.staffPosition);
-  if (first === 0 || second === 0) return neume;
-  const kind =
-    first > 0
-      ? second > 0
-        ? 'scandicus'
-        : 'torculus'
-      : second < 0
-        ? 'climacus'
-        : 'porrectus';
-  const result: Neume = { id: neume.id, kind, notes: [a, b, c] };
-  return isValidNeume(result) ? result : neume;
-}
-
-/**
- * Preserves the owning neume ID and every surviving note ID while reducing
- * three-note kinds to a supported two-note contour, two-note kinds to Punctum,
- * or Punctum to no neume. Unsupported equal-pitch survivors reject deletion.
- */
-function legacyNormalizeNeumeAfterNoteDeletion(
-  neume: Neume,
-  noteId: string,
-): Neume | null {
-  const noteIndex = neume.notes.findIndex((note) => note.id === noteId);
-
-  if (noteIndex < 0) {
-    return neume;
-  }
-
-  if (neume.kind === 'punctum') {
-    return null;
-  }
-
-  if (isCompoundDirectionalKind(neume.kind)) {
-    return normalizeCompoundSurvivors(
-      neume,
-      neume.notes.filter((note) => note.id !== noteId),
-    );
-  }
-
-  if (neume.kind === 'pes-subpunctis') {
-    return normalizePesSubpunctisSurvivors(
-      neume,
-      neume.notes.filter((note) => note.id !== noteId),
-    );
-  }
-
-  if (neume.kind === 'bistropha' || neume.kind === 'tristropha') {
-    const survivors = neume.notes.filter((note) => note.id !== noteId);
-    const [a, b] = survivors;
-    if (!a) return neume;
-    const normalized: Neume = b
-      ? { id: neume.id, kind: 'bistropha', notes: [a, b] }
-      : { id: neume.id, kind: 'punctum', notes: [a] };
-    return isValidNeume(normalized) ? normalized : neume;
-  }
-
-  if (
-    (neume.kind === 'scandicus' || neume.kind === 'climacus') &&
-    neume.notes.length > 3
-  ) {
-    // Five to four and four to three keep the family. Survivors of a strict
-    // contour stay strict; any form or mora that the shorter group does not
-    // allow rejects the deletion rather than being dropped or transferred.
-    const notes = monotonicNotes(
-      neume.notes.filter((note) => note.id !== noteId),
-    );
-    if (!notes) return neume;
-    const shorter: Neume = { id: neume.id, kind: neume.kind, notes };
-    return isValidNeume(shorter) ? shorter : neume;
-  }
-
-  if (neume.kind === 'scandicus') {
-    const [firstNote, secondNote, thirdNote] = neume.notes;
-    let survivingNotes: [ChantNote, ChantNote];
-
-    if (noteIndex === 0) {
-      survivingNotes = [secondNote, thirdNote];
-    } else if (noteIndex === 1) {
-      survivingNotes = [firstNote, thirdNote];
-    } else {
-      survivingNotes = [firstNote, secondNote];
-    }
-
-    const podatus: PodatusNeume = {
-      id: neume.id,
-      kind: 'podatus',
-      notes: survivingNotes,
-    };
-
-    return hasValidNoteForms(podatus) ? podatus : neume;
-  }
-
-  if (
-    neume.kind === 'torculus' ||
-    neume.kind === 'climacus' ||
-    neume.kind === 'porrectus'
-  ) {
-    const [firstNote, secondNote, thirdNote] = neume.notes;
-    let survivingNotes: [ChantNote, ChantNote];
-
-    if (noteIndex === 0) {
-      survivingNotes = [secondNote, thirdNote];
-    } else if (noteIndex === 1) {
-      survivingNotes = [firstNote, thirdNote];
-    } else {
-      survivingNotes = [firstNote, secondNote];
-    }
-
-    if (survivingNotes[0].staffPosition === survivingNotes[1].staffPosition) {
-      // Equal outer notes cannot form either supported two-note neume.
-      return neume;
-    }
-
-    if (survivingNotes[0].staffPosition < survivingNotes[1].staffPosition) {
-      const podatus: PodatusNeume = {
-        id: neume.id,
-        kind: 'podatus',
-        notes: survivingNotes,
-      };
-
-      return hasValidNoteForms(podatus) ? podatus : neume;
-    }
-
-    const clivis: ClivisNeume = {
-      id: neume.id,
-      kind: 'clivis',
-      notes: survivingNotes,
-    };
-
-    return hasValidNoteForms(clivis) ? clivis : neume;
-  }
-
-  // Accepted ADR 0027 D5: a liquescent pair's appearance belongs to the
-  // two-note figure, so its survivor becomes an ordinary Punctum. It keeps its
-  // ID, pitch and compatible marks; the neume field is not transferred, and no
-  // single-note liquescent is synthesized.
-  const [firstNote, secondNote] = neume.notes;
-  const survivingNote = noteIndex === 0 ? secondNote : firstNote;
-  const punctum: PunctumNeume = {
-    id: neume.id,
-    kind: 'punctum',
-    notes: [survivingNote],
-  };
-
-  return hasValidNoteForms(punctum) ? punctum : neume;
-}
-
-/**
- * Decided from the surviving contour, not the deleted index. Four survivors
- * of a five-note group stay a Pes subpunctis when they still rise to the apex,
- * or become a four-note Climacus when they strictly descend (ADR 0023
- * amendment, ADR 0024). Three survivors become the three-note kind whose rule
- * they satisfy. Anything else (equal adjacent pitches) or any surviving mark
- * the result does not allow is rejected by returning the input.
- */
-function normalizePesSubpunctisSurvivors(
-  neume: Neume,
-  survivors: readonly ChantNote[],
-): Neume {
-  const [a, b, c] = survivors;
-  const candidates: Neume[] = [];
-  const tuple = pesSubpunctisNotes(survivors);
-  const monotonic = monotonicNotes(survivors);
-  if (tuple) {
-    candidates.push({ id: neume.id, kind: 'pes-subpunctis', notes: tuple });
-    if (monotonic && survivors.length === 4)
-      candidates.push({ id: neume.id, kind: 'climacus', notes: monotonic });
-  } else if (a && b && c && survivors.length === 3)
-    // Survivors of p0 < p1 > p2 > p3 can only rise-fall or strictly descend.
-    for (const kind of ['torculus', 'climacus'] as const)
-      candidates.push({ id: neume.id, kind, notes: [a, b, c] });
-  return candidates.find(isValidNeume) ?? neume;
-}
 
 // ---------------------------------------------------------------------------
 // Inventory helpers. The oracle for "valid input" is isValidNeume.
@@ -444,16 +247,14 @@ function buildInventory(): Case[] {
 }
 
 // ---------------------------------------------------------------------------
-// Differential comparison of one neume and one deletion.
-
-/** The frozen reference's signature: figure in, figure or null out. */
-type Reference = (neume: Neume, noteId: string) => Neume | null;
+// The subject's outcome of one deletion.
 
 /**
- * The CN-3d adapter (CN-3 plan, 7.1). The subject takes and returns stored
- * groups; its outcome is classified at group level, before any conversion,
- * so a rejection is the input group itself and an unclassifiable result is
- * reported as such, never mistaken for a removal.
+ * The outcome of one deletion, classified at group level: a rejection is
+ * the input group itself, and a result with no figure is reported as
+ * `unclassifiable`, never mistaken for a removal. (Through CN-3d this
+ * classification also fed the adapter that compared the subject with the
+ * frozen reference, CN-3 plan 7.1; the comparison is retired.)
  */
 type SubjectOutcome =
   | { outcome: 'unchanged' }
@@ -481,13 +282,6 @@ function runSubject(
     : { outcome: 'unclassifiable', group: result };
 }
 
-function outcomeOf(neume: Neume, result: Neume | null | symbol): string {
-  if (typeof result === 'symbol') return 'throws';
-  if (result === neume) return 'unchanged';
-  if (result === null) return 'removed';
-  return `${result.kind}/${result.notes.length}`;
-}
-
 function subjectOutcomeOf(result: SubjectOutcome | typeof threw): string {
   if (result === threw) return 'throws';
   if (result.outcome === 'normalized')
@@ -501,101 +295,14 @@ function sourceOf(neume: Neume): string {
   return `${neume.kind}/${neume.notes.length}${liquescence}`;
 }
 
-/**
- * Why the subject's outcome differs from the reference's, or null when they
- * agree exactly (7.1): a reference rejection must be `unchanged` (the input
- * group itself; an equal copy is `normalized` and fails), a removal
- * `removed`, and a new figure `normalized` with the same figure kind, the
- * neume ID, the reference's own keys without `kind`, equal values, the same
- * note objects in the same order, and the survivors in order. An
- * unclassifiable result is never accepted.
- */
-function difference(
-  neume: Neume,
-  noteId: string,
-  expected: Neume | null,
-  actual: SubjectOutcome,
-): string | null {
-  if (expected === neume)
-    return actual.outcome === 'unchanged' ? null : 'outcome';
-  if (expected === null) return actual.outcome === 'removed' ? null : 'outcome';
-  if (actual.outcome === 'unclassifiable')
-    return `unclassifiable ${JSON.stringify(actual.group)}`;
-  if (actual.outcome !== 'normalized') return 'outcome';
-  const { group, figure } = actual;
-  if (figure.kind !== expected.kind) return 'kind';
-  if (group.id !== neume.id) return 'neume ID';
-  const keys = Object.keys(expected)
-    .filter((key) => key !== 'kind')
-    .sort();
-  if (keys.join() !== Object.keys(group).sort().join()) return 'own keys';
-  for (const key of keys)
-    if (
-      key !== 'notes' &&
-      !Object.is(Reflect.get(expected, key), Reflect.get(group, key))
-    )
-      return `field ${key}`;
-  if (
-    group.notes.length !== expected.notes.length ||
-    group.notes.some((note, index) => note !== expected.notes[index])
-  )
-    return 'note references';
-  const survivors = neume.notes.filter((note) => note.id !== noteId);
-  if (group.notes.some((note, index) => note !== survivors[index]))
-    return 'survivor order';
-  return null;
-}
-
-function describeCase(neume: Neume, noteId: string, why: string): string {
-  return `${why}: ${sourceOf(neume)} ${JSON.stringify(neume)} delete ${noteId}`;
-}
-
-function attempt(
-  normalize: Reference,
-  neume: Neume,
-  noteId: string,
-): Neume | null | typeof threw {
-  try {
-    return normalize(neume, noteId);
-  } catch {
-    return threw;
-  }
-}
-
-/**
- * Runs one deletion: the reference on the figure, the subject on `group`,
- * the stored form of the same input (built once by the caller and passed to
- * the subject).
- */
-function run(
-  neume: Neume,
-  group: NoteGroup,
-  noteId: string,
-): {
-  outcome: string;
-  why: string | null;
-  expected: Neume | null | typeof threw;
-  actual: SubjectOutcome | typeof threw;
-} {
-  const expected = attempt(reference, neume, noteId);
-  const actual = runSubject(group, noteId);
-  const why =
-    expected === threw || actual === threw
-      ? expected === actual
-        ? null
-        : 'outcome'
-      : difference(neume, noteId, expected, actual);
-  return { outcome: outcomeOf(neume, expected), why, expected, actual };
-}
-
 const deletionIds = (neume: Neume) => [
   ...new Set(neume.notes.map((note) => note.id)),
   'absent',
 ];
 
 // ---------------------------------------------------------------------------
-// Malformed input: outside the equivalence claim, compared and reported.
-// Sparse arrays are excluded (issue #163).
+// Malformed input: outside the valid domain. Sparse arrays are excluded
+// (issue #163).
 
 function malformedSample(): { name: string; neume: Neume }[] {
   const withIds = (positions: number[], ids: string[]) =>
@@ -741,14 +448,6 @@ const malformedGroup = (neume: Neume): NoteGroup =>
     'liquescence' in neume ? neume.liquescence : undefined,
   );
 
-// ---------------------------------------------------------------------------
-// Which implementations are compared: the frozen pre-CN-1b reference and the
-// production function, through the CN-3d adapter above (`runSubject`). (Phase
-// A compared the same inventory with the production function as reference
-// and a test-local candidate as subject.)
-
-const reference: Reference = legacyNormalizeNeumeAfterNoteDeletion;
-
 /** The deletion-policy inventory: every transition the inventory reaches. */
 const expectedTransitions = [
   'bistropha/2 -> punctum/1',
@@ -826,7 +525,7 @@ const formPattern = (neume: Neume) =>
     .map((note) => note.form ?? '-')
     .join(',')}`;
 
-describe('CN-1b deletion normalization: production versus frozen reference', () => {
+describe('CN-1b deletion normalization over the shared inventory', () => {
   const inventory = buildInventory();
 
   it('covers every kind, cardinality, form, liquescence and mark tier', () => {
@@ -876,17 +575,20 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
     expect(marked('mora').size).toBeGreaterThan(0);
   });
 
-  it('agrees exactly on every deletion of every valid inventory neume', () => {
+  it('reaches exactly the recorded transitions on every deletion of every valid inventory neume', () => {
+    // Through CN-3d each deletion was also compared with the frozen
+    // reference (143,909 agreements, recorded in the verification README).
+    // The transition table and the absent-ID set are the reference's
+    // outcomes, unchanged; the subject must reach exactly them.
     const transitions = new Set<string>();
     const absent = new Set<string>();
     const mismatches: string[] = [];
     let deletions = 0;
     for (const { neume } of inventory) {
-      // The stored form of the case, built once (7.1).
+      // The stored form of the case, built once.
       const group = groupOfFigure(neume);
       for (const noteId of deletionIds(neume)) {
-        const { outcome, why } = run(neume, group, noteId);
-        if (why) mismatches.push(describeCase(neume, noteId, why));
+        const outcome = subjectOutcomeOf(runSubject(group, noteId));
         if (noteId === 'absent') {
           if (outcome === 'unchanged') absent.add(sourceOf(neume));
           else mismatches.push(`absent ID changed ${sourceOf(neume)}`);
@@ -901,8 +603,8 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
     expect(absent).toEqual(new Set(expectedSources));
   });
 
-  // Named policy cases. Each expectation is the documented policy, checked
-  // against both implementations.
+  // Named policy cases. Each expectation is the documented policy. (Through
+  // CN-3d it was also checked against the frozen reference.)
   const n = (id: string, position: number, extra?: Partial<ChantNote>) => ({
     id,
     staffPosition: staffPosition(position),
@@ -1087,17 +789,8 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
       typeof expected === 'string'
         ? []
         : expected.ids.map((id) => neume.notes.find((note) => note.id === id));
-    // The reference, on the figure.
-    const legacy = reference(neume, noteId);
-    if (expected === 'unchanged') expect(legacy).toBe(neume);
-    else if (expected === 'removed') expect(legacy).toBeNull();
-    else {
-      expect(legacy).toEqual({ id: neume.id, kind: expected.kind, notes });
-      legacy?.notes.forEach((note, index) => expect(note).toBe(notes[index]));
-      expect(legacy).not.toHaveProperty('liquescence');
-    }
-    // The subject, on the stored group (CN-3d): the same policy, with the
-    // kind of the result's derived figure and no stored kind.
+    // The subject, on the stored group: the policy, with the kind of the
+    // result's derived figure and no stored kind.
     const group = groupOfFigure(neume);
     const result = normalizeNeumeAfterNoteDeletion(group, noteId);
     if (expected === 'unchanged') expect(result).toBe(group);
@@ -1109,18 +802,17 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
       expect(result).not.toHaveProperty('liquescence');
       expect(result).not.toHaveProperty('kind');
     }
-    expect(run(neume, group, noteId).why).toBeNull();
   });
 
-  // Malformed input is outside the equivalence claim. Through CN-3c all 134
-  // comparisons over the 34 inputs ran, with 21 recorded differences. CN-3d
-  // splits them by class (CN-3 plan, 7.2; decision O11): the 95 comparisons
-  // of K1 and K2, whose condition is the stored kind, are retired as
-  // reference comparisons (their evidence is in the verification README);
-  // the 39 of N stay, with the subject on a kind-less group of the same ID,
-  // notes and appearance; K2 and the authored-notation inputs gain
-  // group-level robustness cases. Decoding rejects all of these.
-  it('classifies the malformed sample as recorded (34 inputs, 134 comparisons)', () => {
+  // Malformed input is outside the valid domain, and decoding rejects all
+  // of it. Through CN-3c all 134 reference comparisons over the 34 inputs
+  // ran, with 21 recorded differences. CN-3d retired the 95 of K1 and K2
+  // (CN-3 plan, 7.2; decision O11), and CN-3e the 39 of N with the
+  // reference (7.4). Their evidence, the 8 N difference rows included, is a
+  // historical record in the verification README. What stays is about the
+  // group-based subject alone: the sample's classes, and robustness over
+  // the kind-less groups of K2 and both N classes.
+  it('classifies the malformed sample as recorded (34 inputs, 134 deletions)', () => {
     const counts = new Map<MalformedClass, [number, number]>();
     for (const { name, neume } of malformedSample()) {
       const kind = malformedClass(name, neume);
@@ -1135,32 +827,26 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
     });
   });
 
-  it('reports the N malformed-input differences (39 comparisons)', () => {
-    const report: string[] = [];
-    let compared = 0;
+  it('keeps duplicate-ID groups robust (25 deletions)', () => {
+    // The subject-side checks of the retired N comparisons (CN-3d review,
+    // point 5): no throw, no unclassifiable result, and any new replacement
+    // group passes `validateGroup` (a recognised figure alone is not
+    // enough). It may return the invalid input unchanged.
+    let deletions = 0;
     for (const { name, neume } of malformedSample()) {
-      if (!malformedClass(name, neume).startsWith('N')) continue;
-      const group = malformedGroup(neume);
+      if (malformedClass(name, neume) !== 'N duplicate') continue;
+      const group = deepFreeze(malformedGroup(neume));
       for (const noteId of deletionIds(neume)) {
-        compared++;
-        const { why, expected, actual } = run(neume, group, noteId);
-        // The subject does not throw, and any new replacement group passes
-        // `validateGroup` (a recognised figure alone is not enough); it may
-        // return the invalid input unchanged.
+        deletions++;
+        const actual = runSubject(group, noteId);
         expect(actual, name).not.toBe(threw);
-        if (actual !== threw) {
-          expect(actual.outcome, name).not.toBe('unclassifiable');
-          if (actual.outcome === 'normalized')
-            expect(validateGroup(actual.group).figure, name).not.toBeNull();
-        }
-        if (why)
-          report.push(
-            `${name}, delete ${noteId}: ${outcomeOf(neume, expected)} -> ${subjectOutcomeOf(actual)}`,
-          );
+        if (actual === threw) continue;
+        expect(actual.outcome, name).not.toBe('unclassifiable');
+        if (actual.outcome === 'normalized')
+          expect(validateGroup(actual.group).figure, name).not.toBeNull();
       }
     }
-    expect(compared).toBe(39);
-    expect(report).toEqual(expectedMalformedDifferences);
+    expect(deletions).toBe(25);
   });
 
   it('returns an unsupported contour with duplicate IDs unchanged, even when no note would survive', () => {
@@ -1205,30 +891,14 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
 });
 
 /**
- * Reference outcome -> subject outcome, for each differing N case: the 8
- * duplicate-ID rows, unchanged from CN-1b. The other 13 rows of the 21 that
- * CN-1b recorded (11 K1, 2 K2) are retired with their comparisons (O11) and
- * recorded verbatim in the verification README.
- */
-const expectedMalformedDifferences = [
-  'bistropha with duplicate IDs, delete d: unchanged -> removed',
-  'podatus with duplicate IDs, delete d: punctum/1 -> removed',
-  'scandicus with duplicate first IDs, delete d: podatus/2 -> punctum/1',
-  'scandicus with duplicate outer IDs, delete d: podatus/2 -> punctum/1',
-  'torculus with duplicate outer IDs, delete d: clivis/2 -> punctum/1',
-  'climacus with duplicate IDs, delete e: unchanged -> clivis/2',
-  'pes subpunctis with duplicate IDs, delete d: unchanged -> clivis/2',
-  'torculus resupinus with duplicate IDs, delete d: unchanged -> podatus/2',
-];
-
-/**
  * The group-based subject's outcome for each K2 and authored-notation
  * deletion, reviewed (7.2). A K2 group has no classification before the
  * deletion, so every deletion returns it unchanged (plan 4.1). Through CN-3c
  * the stored kind took part in the policy and 15 of these 34 deletions
  * normalized (13 as the reference did, and the 2 recorded `pes-subpunctis
- * contour 0,3,4,2,1` differences). The authored-notation outcomes are the
- * reference's, as through CN-3c (no difference was recorded for them).
+ * contour 0,3,4,2,1` differences). The authored-notation outcomes equal the
+ * frozen reference's, as through CN-3c (no difference was recorded for
+ * them); since CN-3e they are pinned here alone.
  */
 const expectedMalformedRobustness = [
   'scandicus contour 0,1,1,2, delete n0: unchanged',
@@ -1285,8 +955,9 @@ const expectedMalformedRobustness = [
 // CN-3a.1 per-case outcome digest (CN-3 plan, section 7.3). One canonical line
 // per case of the valid inventory above, in its generator order. Pinned
 // against the unchanged figure-based production function and certified by
-// the frozen reference: both must write the same line for every case. The
-// digest is permanent; the reference is retired only after CN-3d (O4).
+// the frozen reference, which wrote the same line for every case at every
+// commit from CN-3a.1 to CN-3d. The digest is permanent; the reference is
+// retired in CN-3e (O4), and the pinned values are the ones it certified.
 
 /** One SHA-256 and the outcome counts per source variant, and in total. */
 const pinnedDeletionOutcomes: Record<string, OutcomePin> = {
@@ -1384,20 +1055,6 @@ const pinnedDeletionOutcomes: Record<string, OutcomePin> = {
   },
 };
 
-function deletionLine(
-  index: number,
-  neume: Neume,
-  source: string,
-  noteId: string,
-  result: Neume | null,
-): OutcomeLine {
-  const at = (category: string, detail?: string) =>
-    outcomeLine(sourceOf(neume), index, source, noteId, category, detail);
-  if (result === neume) return at('unchanged');
-  if (result === null) return at('removed');
-  return at('normalized', neumeText(result));
-}
-
 /**
  * The subject's line (CN-3d): the same canonical form, from the stored
  * group, with the kind of its derived figure (7.3). A result with no figure,
@@ -1469,14 +1126,14 @@ function deletionPostconditions(
 }
 
 describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
-  // Built once, as the differential above builds its inventory.
+  // Built once, as the tests above build theirs.
   const inventory = buildInventory();
 
-  it('pins one digest per source variant, certified case by case by the frozen reference', async () => {
+  it('pins one digest per source variant', async () => {
     const lines: OutcomeLine[] = [];
     const failures: string[] = [];
     for (const { neume } of inventory) {
-      // Immutability: any write by either implementation throws.
+      // Immutability: any write by the subject throws.
       deepFreeze(neume);
       // The subject's input: the stored form of the case, built once (7.1).
       const group = deepFreeze(groupOfFigure(neume));
@@ -1493,15 +1150,6 @@ describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
           noteId,
           actual,
         );
-        const certified = deletionLine(
-          lines.length,
-          neume,
-          source,
-          noteId,
-          reference(neume, noteId),
-        );
-        if (certified.line !== line.line)
-          failures.push(`reference ${certified.line} subject ${line.line}`);
         failures.push(...deletionPostconditions(neume, group, noteId, actual));
         lines.push(line);
       }

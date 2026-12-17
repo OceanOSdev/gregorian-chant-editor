@@ -7,11 +7,17 @@ Status: **CN-0 to CN-2 merged** (CN-2 as PR #167, `ce09695`). The
 CN-3a.1 checkpoint (additive domain seam and baseline evidence) is merged
 (PR #169), CN-3a.2 (explicit figure-preserving mapping) is merged (PR #170),
 CN-3a.3 (intent-bearing constructors) is merged (PR #171), CN-3a.4
-(reclassifying commands and helper removal) is merged (PR #172), and CN-3b
-(persistence boundary) is authorized. Each later milestone needs its own authorization.
+(reclassifying commands and helper removal) is merged (PR #172), CN-3b
+(persistence boundary, PR #174), CN-3c (fixtures and test inputs, PRs
+#175–#177) and CN-3d (the kind-less representation, PR #178) are merged,
+and CN-3e (retiring the frozen deletion reference and closing out CN-3) is
+pending independent review. CN-4 is not authorized. Each later milestone
+needs its own authorization.
 
 Decision record:
-[Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md).
+[ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
+Accepted on 2026-12-16 for the direction only, with the CN-3 plan's
+qualifications.
 Evidence: [audit and review notes](../verification/compositional-neume-architecture/README.md).
 
 ## Problem and goal
@@ -121,7 +127,9 @@ Notes on later milestones, to be developed in their own plans:
   inventory on both sides (see [Verification](#verification-requirements)).
   Reassess, and preferably retire, the CN-1b frozen deletion reference here,
   keeping independent regression coverage and the historical equivalence
-  evidence (owner review of PR #165).
+  evidence (owner review of PR #165). Done in CN-3e: the reference is
+  retired, and the per-case digest it certified is the permanent coverage
+  ([CN-3e record](../verification/compositional-neume-architecture/README.md#cn-3e-retirement-and-closeout)).
 - **CN-5A.** Must settle oversized-group layout before any open-ended group
   exists, grounded in the existing engraving contracts (ADRs 0010, 0026, 0028)
   and notation evidence. Default segmentation must be deterministic and

@@ -717,6 +717,21 @@ and consult the owning record for feature-specific assertions and manual checks.
   group-level adapter, the malformed comparisons are split (39 N comparisons
   kept, 95 K1/K2 retired, K2 and authored-notation robustness cases added),
   and the decoded-JSON pins compare through the compatibility projection.
+  CN-3e retires the frozen reference and its N comparisons. In
+  `deletion-normalization.test.ts` the **permanent regression evidence** is:
+  - the per-case outcome digest (22 per-variant SHA-256 pins and a total,
+    over the 143,909-case generator);
+  - the transition table and the absent-ID set;
+  - the named policy cases;
+  - the identity, immutability and validity postconditions;
+  - the malformed-group robustness tests (K2, authored notation, duplicate
+    IDs, and the CN-3d review regression).
+
+  The 143,909 reference agreements, the 134 malformed comparisons and their
+  21 difference rows are **historical evidence only**, kept in the
+  verification record. A deletion-policy change follows plan 7.3 ("Changing
+  the policy later"), and the digest is never regenerated to pass.
+
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired

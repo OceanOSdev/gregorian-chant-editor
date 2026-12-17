@@ -514,6 +514,18 @@ fixture constructors. CN-3d switches the stored representation: a document
 holds kind-less note groups, and every figure is derived. The one-to-five
 bound, the 14 kinds, the validation rules, engraving and the native v10
 format are unchanged. No open-ended group, contour, construction, grouping
-relationship or persistence version is introduced. CN-3e (retiring the
-frozen deletion reference) waits for the owner's acceptance of the CN-3d
-evidence.
+relationship or persistence version is introduced. CN-3e retires the
+frozen deletion reference after the owner's acceptance of the CN-3d
+evidence. The per-case digest it certified stays as the permanent
+regression pin. CN-3 changes no notation capability.
+
+Remaining limitations after CN-3 (each needs its own decision):
+
+- A group still holds one to five notes, and only the 14 current figures
+  are valid.
+- A group with no current figure is outside the valid domain: the reader
+  and the writer reject it, and layout throws.
+- Sparse note arrays in `isValidNeume` are still open (issue #163).
+- Open-ended groups, new contours, new engraving constructions, authored
+  grouping relationships, vocabulary expansion and a new persistence version
+  remain future milestones (CN-4 on), each needing its own authorization.
