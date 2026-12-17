@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import salveRegina from '../examples/Salve-Regina-Dominican.chant.json?raw';
 import kyrieXi from '../examples/Kyrie-XI.chant.json?raw';
-import {
-  staffPosition,
-  type ChantDocument,
-  type Neume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { blankDocument, decodeDocument } from '../persistence/native-document';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { resolveScoreSlot } from '../interaction/resolve-score-slot';
@@ -50,7 +46,7 @@ import {
   moveCaptionBaseline,
   moveCaptionFontSize,
 } from '../rendering/render-band';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 const bundledSources = import.meta.glob<string>('../examples/*.chant.json', {
   query: '?raw',
@@ -153,7 +149,7 @@ function expectConsistentOrigin(system: ChantSystemLayout, doc: ChantDocument) {
     // The shared builder at the resolved origin reproduces the committed
     // geometry (paths, bounds, ledgers, anchors and hit shapes).
     const rebuilt = buildNeumeGeometry(
-      geometryKindFor(semantic),
+      geometryKindFor(figureOf(semantic)),
       semantic.notes.map((n) => n.staffPosition),
       neume.bounds.x,
       system.bottomStaffY,
@@ -598,7 +594,7 @@ describe('translation of composed systems (Stage 11B)', () => {
             if (!semantic) throw Error('Missing neume');
             // The same group composed in the canonical frame (origin 124).
             const canonical = buildNeumeGeometry(
-              geometryKindFor(semantic),
+              geometryKindFor(figureOf(semantic)),
               semantic.notes.map((n) => n.staffPosition),
               neume.bounds.x,
               firstSystemBottomStaffY,
@@ -674,7 +670,7 @@ describe('bundled Dominican Salve Regina (Stage 11B acceptance)', () => {
     );
     expect(
       layout.systems.flatMap((s) => s.neumes.map((n) => n.neumeId)),
-    ).toEqual(document.neumes.map((n: Neume) => n.id));
+    ).toEqual(document.neumes.map((n) => n.id));
     const last = layout.systems.at(-1);
     expect(last?.lyrics.at(-1)?.text).toBe('ia.');
     for (const system of layout.systems)

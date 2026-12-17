@@ -3,7 +3,6 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
   type NoteGroup,
 } from '../domain/chant-document';
 import {
@@ -22,7 +21,7 @@ import {
   supportedSequences,
   fixtureAt,
 } from './structural-neume-test-support';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const n = (
   id: string,
@@ -60,7 +59,7 @@ describe('insertNoteInNeume (CN-2): plan examples', () => {
     ]);
     const result = insertNoteInNeumeResult(document, 'g', null, fresh(1));
     expect(result.rejection).toBeNull();
-    expect(result.document.neumes[0].kind).toBe('pes-subpunctis');
+    expect(kindOf(result.document.neumes[0])).toBe('pes-subpunctis');
   });
 
   it('E2: a lower note before a quilismatic Podatus gives a quilismatic Scandicus', () => {
@@ -68,7 +67,7 @@ describe('insertNoteInNeume (CN-2): plan examples', () => {
     const document = documentOf([group('g', [q, n('b', 4)])]);
     const result = insertNoteInNeumeResult(document, 'g', 'q', fresh(0));
     expect(result.rejection).toBeNull();
-    expect(result.document.neumes[0].kind).toBe('scandicus');
+    expect(kindOf(result.document.neumes[0])).toBe('scandicus');
     expect(result.document.neumes[0].notes[1]).toBe(q);
   });
 
@@ -114,17 +113,17 @@ describe('insertNoteInNeume (CN-2): plan examples', () => {
 
   it('E22 and E24: explicit repeated-note results are allowed (D1)', () => {
     const punctum = documentOf([group('g', [n('a', 3)])]);
-    expect(insertNoteInNeume(punctum, 'g', null, fresh(3)).neumes[0].kind).toBe(
-      'bistropha',
-    );
+    expect(
+      kindOf(insertNoteInNeume(punctum, 'g', null, fresh(3)).neumes[0]),
+    ).toBe('bistropha');
     const bistropha = documentOf([group('g', [n('a', 3), n('b', 3)])]);
     expect(
-      insertNoteInNeume(bistropha, 'g', null, fresh(3)).neumes[0].kind,
+      kindOf(insertNoteInNeume(bistropha, 'g', null, fresh(3)).neumes[0]),
     ).toBe('tristropha');
     const middle = documentOf([group('g', [n('a', 2), n('b', 2)])]);
-    expect(insertNoteInNeume(middle, 'g', 'b', fresh(4)).neumes[0].kind).toBe(
-      'torculus',
-    );
+    expect(
+      kindOf(insertNoteInNeume(middle, 'g', 'b', fresh(4)).neumes[0]),
+    ).toBe('torculus');
   });
 
   it('E21: every liquescent figure rejects at every position', () => {
@@ -272,9 +271,9 @@ describe('insertNoteInNeume: targets, IDs, precedence and identity', () => {
     const next = result.document;
     expect(next).not.toBe(document);
     const [regrouped, other] = next.neumes;
-    expect(Object.keys(regrouped)).toEqual(['id', 'kind', 'notes']);
+    expect(Object.keys(regrouped)).toEqual(['id', 'notes']);
     expect(regrouped.id).toBe('g');
-    expect(regrouped.kind).toBe('scandicus');
+    expect(kindOf(regrouped)).toBe('scandicus');
     expect(regrouped.notes[0]).toBe(g.notes[0]);
     expect(regrouped.notes[1]).toBe(g.notes[1]);
     const inserted = regrouped.notes.at(-1);
@@ -379,7 +378,7 @@ describe('insertNoteInNeume: episemata on several existing notes', () => {
     );
     expect(result.rejection).toBeNull();
     const [regrouped] = result.document.neumes;
-    expect(regrouped.kind).toBe(kind);
+    expect(kindOf(regrouped)).toBe(kind);
     const existing = regrouped.notes.filter((x) => x.id !== 'new');
     expect(existing).toHaveLength(source.notes.length);
     existing.forEach((x, i) => expect(x).toBe(source.notes[i]));
@@ -398,7 +397,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
    * that tens of thousands of cases need one assertion each tier.
    */
   function check(
-    source: Neume,
+    source: NoteGroup,
     index: number,
     position: number,
     failures: string[],
@@ -417,7 +416,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
       staffPosition: staffPosition(position),
     });
     const expected = expectedGroup(notes);
-    const label = `${source.kind} ${source.notes.map((x) => x.staffPosition).join(',')} +${position}@${index}`;
+    const label = `${kindOf(source)} ${source.notes.map((x) => x.staffPosition).join(',')} +${position}@${index}`;
     if (
       expected === 'unsupported-contour' ||
       expected === 'authored-notation'
@@ -431,9 +430,9 @@ describe('insertNoteInNeume: bounded inventories', () => {
     const [regrouped] = result.document.neumes;
     if (
       result.rejection !== null ||
-      regrouped.kind !== expected ||
+      kindOf(regrouped) !== expected ||
       regrouped.id !== source.id ||
-      Object.keys(regrouped).join() !== 'id,kind,notes' ||
+      Object.keys(regrouped).join() !== 'id,notes' ||
       regrouped.notes.length !== notes.length ||
       regrouped.notes.some((note, i) =>
         i === index
@@ -442,7 +441,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
       )
     )
       failures.push(
-        `${label}: expected ${expected}, got ${result.rejection ?? regrouped.kind}`,
+        `${label}: expected ${expected}, got ${result.rejection ?? kindOf(regrouped)}`,
       );
     return signatureOf(notes.map((note) => note.staffPosition));
   }

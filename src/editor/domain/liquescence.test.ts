@@ -5,6 +5,7 @@ import {
   type ChantNote,
   type ClivisNeume,
   type Neume,
+  type NoteGroup,
   type PodatusNeume,
 } from './chant-document';
 import {
@@ -18,6 +19,7 @@ import {
 import { getMoraScope, moraChoices } from './mora';
 import {
   allowsNotePatch,
+  groupOfFigure,
   isValidNeume,
   neumeAppearanceName,
   normalizeNeumeAfterNoteDeletion,
@@ -54,7 +56,7 @@ import {
 } from '../state/editor-tool';
 import { paletteTools } from '../interaction/palette-navigation';
 import { entryName } from '../state/editor-session';
-import { fixtureNeume } from './neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from './neume-test-support';
 
 const p = staffPosition;
 const n = (id: string, position: number, extra = {}): ChantNote => ({
@@ -81,7 +83,7 @@ const clivis = (
   ...(liquescence ? { liquescence } : {}),
 });
 const doc = (
-  neumes: Neume[],
+  neumes: NoteGroup[],
   more: Partial<ChantDocument> = {},
 ): ChantDocument => ({
   title: 'Liquescence',
@@ -211,8 +213,12 @@ describe('accepted ADR 0027 validity matrix', () => {
         moraChoices(neume.kind, 2, neume.liquescence).map((c) => c.value),
       ).toEqual(['none', 'first']);
       expect(getMoraScope(with0({ mora: 1 }))).toBe('first');
-      expect(allowsNotePatch(neume, 1, { episema: true })).toBe(false);
-      expect(allowsNotePatch(neume, 0, { episema: true })).toBe(true);
+      expect(allowsNotePatch(groupOfFigure(neume), 1, { episema: true })).toBe(
+        false,
+      );
+      expect(allowsNotePatch(groupOfFigure(neume), 0, { episema: true })).toBe(
+        true,
+      );
       expect(hasValidLiquescence(neume)).toBe(true);
     },
   );
@@ -247,7 +253,7 @@ describe('appearance transitions', () => {
       const next = updateNeumeLiquescence(current, 'pes', value);
       expect(next).not.toBe(current);
       const neume = next.neumes[0];
-      expect(neume.kind).toBe('podatus');
+      expect(kindOf(neume)).toBe('podatus');
       expect(neume.notes).toEqual(withMarks.neumes[0].notes);
       expect(neume.id).toBe('pes');
       expect('liquescence' in neume).toBe(value !== undefined);
@@ -274,9 +280,9 @@ describe('appearance transitions', () => {
     expect(updateNeumeLiquescence(quilisma, 'pes', 'diminutive')).toBe(
       quilisma,
     );
-    expect(liquescenceRejection(quilisma.neumes[0], 'diminutive')).toMatch(
-      /quilismatic pes cannot also be an epiphonus.*Form to default/,
-    );
+    expect(
+      liquescenceRejection(figureOf(quilisma.neumes[0]), 'diminutive'),
+    ).toMatch(/quilismatic pes cannot also be an epiphonus.*Form to default/);
     for (const mark of [
       { mora: 1 },
       { episema: true },
@@ -290,7 +296,9 @@ describe('appearance transitions', () => {
         updateNeumeLiquescence(marked, 'pes', 'augmentative-descending'),
       ).toBe(marked);
       expect(updateNeumeLiquescence(marked, 'cl', 'diminutive')).toBe(marked);
-      expect(liquescenceRejection(marked.neumes[1], 'diminutive')).toMatch(
+      expect(
+        liquescenceRejection(figureOf(marked.neumes[1]), 'diminutive'),
+      ).toMatch(
         /second note of a cephalicus.*Remove marks from the second note first/,
       );
     }
@@ -320,7 +328,7 @@ describe('appearance transitions', () => {
         }).neumes[0].notes[0].verticalEpisema,
       ).toBe(true);
       expect(updateNoteForm(d, first.id, 'quilisma')).toBe(d);
-      expect(liquescentNoteRestriction(d.neumes[0], 1)).toMatch(
+      expect(liquescentNoteRestriction(figureOf(d.neumes[0]), 1)).toMatch(
         /cannot carry a mora or episema/,
       );
     }
@@ -356,9 +364,8 @@ describe('deletion, moves and clef translation', () => {
           ],
         });
         const result = deleteNoteResult(d, deleted).document;
-        expect(result.neumes).toEqual([
-          { id: marked.id, kind: 'punctum', notes: [survivor] },
-        ]);
+        expect(result.neumes).toEqual([{ id: marked.id, notes: [survivor] }]);
+        expect(result.neumes.map(kindOf)).toEqual(['punctum']);
         expect(result.syllables).toEqual(d.syllables);
         expect(
           normalizeNeumeAfterNoteDeletion(marked, deleted),
@@ -382,14 +389,12 @@ describe('deletion, moves and clef translation', () => {
       { id: 'flat-1', kind: 'flat', ownerNoteId: 'lo' },
     ]);
     const keepOwner = deleteNoteResult(base, 'hi').document;
-    expect(keepOwner.neumes).toEqual([
-      { id: 'pes', kind: 'punctum', notes: [n('lo', 3)] },
-    ]);
+    expect(keepOwner.neumes).toEqual([{ id: 'pes', notes: [n('lo', 3)] }]);
+    expect(keepOwner.neumes.map(kindOf)).toEqual(['punctum']);
     expect(keepOwner.accidentals).toEqual(base.accidentals);
     const dropOwner = deleteNoteResult(base, 'lo').document;
-    expect(dropOwner.neumes).toEqual([
-      { id: 'pes', kind: 'punctum', notes: [n('hi', 4)] },
-    ]);
+    expect(dropOwner.neumes).toEqual([{ id: 'pes', notes: [n('hi', 4)] }]);
+    expect(dropOwner.neumes.map(kindOf)).toEqual(['punctum']);
     expect(dropOwner.accidentals).toEqual([]);
   });
 
@@ -412,7 +417,7 @@ describe('deletion, moves and clef translation', () => {
         moveNoteVerticallyResult(d, neume.notes[1].id, toward).document,
       ).toBe(d);
       const moved = moveNeumeVerticallyResult(d, neume.id, 2).document;
-      expect(moved.neumes[0]).toEqual({
+      expect(figureOf(moved.neumes[0])).toEqual({
         ...neume,
         notes: neume.notes.map((x) => ({
           ...x,
@@ -486,7 +491,9 @@ describe('musical clipboard', () => {
     ).document;
     if (!pasted) throw Error('paste failed');
     const added = pasted.neumes.slice(1);
-    expect(added.map((x) => [x.kind, liquescentFigure(x)])).toEqual([
+    expect(
+      added.map((x) => [kindOf(x), liquescentFigure(figureOf(x))]),
+    ).toEqual([
       ['podatus', 'epiphonus'],
       ['podatus', 'augmentative-pes'],
       ['clivis', 'cephalicus'],
@@ -526,7 +533,7 @@ describe('direct entry and session behaviour', () => {
       } as Parameters<typeof insertEditorNeume>[1],
       { neumeId: 'new', noteIds: ['x', 'y', 'z'] },
     );
-    expect(inserted.neumes).toEqual([
+    expect(inserted.neumes.map(figureOf)).toEqual([
       {
         id: 'new',
         kind,
@@ -602,7 +609,7 @@ describe('direct entry and session behaviour', () => {
     ]);
     const state = createEditorSession(marked);
     const rejection =
-      liquescenceRejection(marked.neumes[0], 'diminutive') ?? '';
+      liquescenceRejection(figureOf(marked.neumes[0]), 'diminutive') ?? '';
     const rejected = reduceEditorSession(state, {
       type: 'engraving-edit',
       edit: (d) => updateNeumeLiquescence(d, 'pes', 'diminutive'),
@@ -643,7 +650,10 @@ describe('direct entry and session behaviour', () => {
       selection: { kind: 'neume', neumeId: 'pes' },
     });
     const before = state;
-    const rejection = liquescenceRejection(marked.neumes[0], 'diminutive');
+    const rejection = liquescenceRejection(
+      figureOf(marked.neumes[0]),
+      'diminutive',
+    );
     expect(rejection).toMatch(/Remove marks from the second note first/);
     const attempt = () =>
       reduceEditorSession(state, {
@@ -673,8 +683,9 @@ describe('direct entry and session behaviour', () => {
       edit: (d) => deleteNoteResult(d, 'hi'),
     });
     expect(deleted.history.present.neumes).toEqual([
-      { id: 'pes', kind: 'punctum', notes: [n('lo', 2)] },
+      { id: 'pes', notes: [n('lo', 2)] },
     ]);
+    expect(deleted.history.present.neumes.map(kindOf)).toEqual(['punctum']);
     expect(deleted.announcement.text).toBe(
       'Note deleted from the epiphonus. The remaining note is now an ordinary punctum. Undo restores the epiphonus.',
     );

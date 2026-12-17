@@ -23,7 +23,7 @@ import {
   undoDocumentEdit,
   redoDocumentEdit,
 } from '../state/document-history';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 import { layoutChant } from '../layout/layout-chant';
 
 function syllable(
@@ -186,15 +186,15 @@ describe('anchored lyrics', () => {
     for (const index of [-1, 26, 0.5, NaN])
       expect(insertPunctum(doc, punctum('new'), index)).toBe(doc);
     expect(insertPunctum(doc, punctum('n1'), 0)).toBe(doc);
+    // The figure of the first stored group, over the same note objects.
+    const first = figureOf(doc.neumes[0]);
     expect(
       insertPunctum(
         doc,
         {
           ...punctum('new'),
           notes:
-            doc.neumes[0].kind === 'punctum'
-              ? doc.neumes[0].notes
-              : [punctum('new').notes[0]],
+            first.kind === 'punctum' ? first.notes : [punctum('new').notes[0]],
         },
         0,
       ),

@@ -12,7 +12,7 @@ import {
 } from './editor-session';
 import type { EditorTool } from './editor-tool';
 import { selectNeume, selectNote } from './selection';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const kinds = [
   'punctum',
@@ -158,7 +158,7 @@ describe('placement lifecycle', () => {
         type: 'insert',
         ids: ids(2),
       });
-      expect(repeated.history.present.neumes[1]?.kind).toBe(kind);
+      expect(kindOf(repeated.history.present.neumes[1])).toBe(kind);
       expect(repeated.history.past).toHaveLength(2);
     },
   );
@@ -187,7 +187,7 @@ describe('placement lifecycle', () => {
     });
     expect(state.rememberedKind).toBe('podatus');
     state = reduceEditorSession(state, { type: 'insert', ids: ids(2) });
-    expect(state.history.present.neumes[0]?.kind).toBe('podatus');
+    expect(kindOf(state.history.present.neumes[0])).toBe('podatus');
     expect(state.history.present.syllables).toBe(
       original.history.present.syllables,
     );

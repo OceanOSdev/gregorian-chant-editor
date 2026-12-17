@@ -1,12 +1,6 @@
 import { reconcileAccidentalsResult } from '../domain/accidentals';
 import { staffPosition, type ChantDocument } from '../domain/chant-document';
-import {
-  findNote,
-  groupOfFigure,
-  hasGroupCardinality,
-  mapGroupNotes,
-  figureAs,
-} from '../domain/neume';
+import { findNote, mapGroupNotes, validateGroup } from '../domain/neume';
 
 export type StaffPositionDelta = -1 | 1;
 
@@ -26,17 +20,14 @@ function moveNoteVerticallyCandidate(
     staffPosition: staffPosition(locatedNote.note.staffPosition + delta),
   };
   if (!Number.isSafeInteger(movedNote.staffPosition)) return document;
-  if (!hasGroupCardinality(locatedNote.neume)) return document;
   // A move keeps the figure explicitly: `mapGroupNotes` rejects a change of
-  // classification and `figureAs` keeps the declared kind while figures are
-  // stored (until CN-3d). A move is never a reclassification.
-  const moved = mapGroupNotes(
-    groupOfFigure(locatedNote.neume),
-    (note, index) => (index === locatedNote.noteIndex ? movedNote : note),
+  // classification and `validateGroup` validates the moved group. A move is
+  // never a reclassification.
+  const movedNeume = mapGroupNotes(locatedNote.neume, (note, index) =>
+    index === locatedNote.noteIndex ? movedNote : note,
   );
-  const movedNeume = moved && figureAs(locatedNote.neume.kind, moved);
 
-  if (!movedNeume) {
+  if (!movedNeume || !validateGroup(movedNeume).figure) {
     return document;
   }
 

@@ -24,7 +24,7 @@ import {
   layoutChant,
   type NoteLayout,
 } from './layout-chant';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, uncheckedGroup } from '../domain/neume-test-support';
 
 function punctum(id: string, position: number): PunctumNeume {
   return {
@@ -814,5 +814,34 @@ describe('layoutChant', () => {
     ]);
     expect(neumeLayout).not.toHaveProperty('selection');
     expect(neumeLayout).not.toHaveProperty('selected');
+  });
+});
+
+describe('layoutChant figure invariant (CN-3d, plan 4.4, O2)', () => {
+  it('derives every figure once and names a group with no figure', () => {
+    const valid = createDocument([punctum('note-1', 0)]);
+    const malformed: ChantDocument = {
+      ...valid,
+      neumes: [
+        ...valid.neumes,
+        uncheckedGroup('neume-bad', [
+          { id: 'bad-1', staffPosition: staffPosition(1) },
+          { id: 'bad-2', staffPosition: staffPosition(2) },
+          { id: 'bad-3', staffPosition: staffPosition(2) },
+        ]),
+      ],
+    };
+    expect(() => layoutChant(malformed)).toThrow(
+      new Error(
+        'Neume neume-bad at index 1 has no current figure (notes: bad-1, bad-2, bad-3).',
+      ),
+    );
+    expect(() =>
+      layoutChant({ ...valid, neumes: [uncheckedGroup('neume-empty', [])] }),
+    ).toThrow(
+      new Error(
+        'Neume neume-empty at index 0 has no current figure (notes: none).',
+      ),
+    );
   });
 });

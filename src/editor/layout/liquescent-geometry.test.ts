@@ -18,6 +18,7 @@ import {
 } from './neume-geometry';
 import { liquescentMetrics } from './neumes/liquescent';
 import { layoutChant } from './layout-chant';
+import { figureOf } from '../domain/neume-test-support';
 
 const p = staffPosition;
 const bottom = 140;
@@ -236,7 +237,7 @@ describe('preview and committed parity', () => {
         noteIds: ['a', 'b', 'c'],
       });
       const neume = committed.neumes[0];
-      expect(geometryKindFor(neume)).toBe(kind);
+      expect(geometryKindFor(figureOf(neume))).toBe(kind);
       const laid = layoutChant(committed).systems[0].neumes[0];
       expect(laid.liquescentFigure).toBe(entry);
       const bottomY = layoutChant(committed).systems[0].bottomStaffY;

@@ -2,14 +2,14 @@ import type {
   ChantAccidental,
   ChantDocument,
   ChantNote,
-  Neume,
+  NoteGroup,
 } from './chant-document';
 import { clefOffset } from './clef';
 import { deriveScoreOrder, semanticIds } from './divisions';
 
 export interface PitchContext {
   note: ChantNote;
-  neume: Neume;
+  neume: NoteGroup;
   neumeIndex: number;
   noteIndex: number;
   degree: number;

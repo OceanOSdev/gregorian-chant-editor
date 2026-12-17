@@ -55,7 +55,12 @@ import {
   getNoteAccessibleLabel,
   getSelectedNeumeDescription,
 } from '../rendering/note-accessible-label';
-import { fixtureNeume } from './neume-test-support';
+import {
+  figureOf,
+  fixtureNeume,
+  kindOf,
+  wireDocument,
+} from './neume-test-support';
 
 /** Independent oracle for the documented contour: p0 < p1 > p2 > p3 (> p4). */
 function oracle(pitches: readonly number[]): boolean {
@@ -206,15 +211,21 @@ describe('pes subpunctis semantic family', () => {
           if (mask & (1 << i)) n.mora = 1;
         });
         const valid = mask === 0 || mask === finalMask;
-        expect(isValidNeume(copy.neumes[0])).toBe(valid);
+        expect(isValidNeume(figureOf(copy.neumes[0]))).toBe(valid);
         expect(
           resolveMoraScope(
             'pes-subpunctis',
             copy.neumes[0].notes.map((n) => n.mora),
           ),
         ).toBe(mask === 0 ? 'none' : valid ? 'final' : null);
-        if (valid) expect(decodeDocument(envelope(copy, 7))).toEqual(copy);
-        else expect(() => decodeDocument(envelope(copy, 7))).toThrow();
+        // Class W: the same marks on the wire form of the valid document.
+        const wire = wireDocument(doc);
+        wire.neumes[0].notes.forEach((n, i) => {
+          if (mask & (1 << i)) n.mora = 1;
+        });
+        const bytes = envelope(wire, 7);
+        if (valid) expect(decodeDocument(bytes)).toEqual(copy);
+        else expect(() => decodeDocument(bytes)).toThrow();
         if (!valid) expect(() => encodeDocument(copy)).toThrow();
       }
       for (const scope of [
@@ -226,7 +237,7 @@ describe('pes subpunctis semantic family', () => {
       ] satisfies MoraScope[])
         expect(updateMoraScope(doc, 'g', scope)).toBe(doc);
       const marked = updateMoraScope(doc, 'g', 'final');
-      expect(getMoraScope(marked.neumes[0])).toBe('final');
+      expect(getMoraScope(figureOf(marked.neumes[0]))).toBe('final');
       expect(marked.neumes[0].notes.map((n) => n.mora)).toEqual(
         pitches.map((_, i) => (i === last ? 1 : undefined)),
       );
@@ -272,9 +283,9 @@ describe('pes subpunctis semantic family', () => {
     ]);
     // Deleting an earlier constituent keeps the surviving final mora.
     const fiveToFour = deleteNote(five, 'n1');
-    expect(fiveToFour.neumes[0].kind).toBe('pes-subpunctis');
+    expect(kindOf(fiveToFour.neumes[0])).toBe('pes-subpunctis');
     expect(fiveToFour.neumes[0].notes.at(-1)).toBe(five.neumes[0].notes[4]);
-    expect(getMoraScope(fiveToFour.neumes[0])).toBe('final');
+    expect(getMoraScope(figureOf(fiveToFour.neumes[0]))).toBe('final');
     const four = marked([2, 4, 3, 2]);
     for (const [deleted, kind] of [
       ['n0', 'climacus'],
@@ -282,13 +293,13 @@ describe('pes subpunctis semantic family', () => {
       ['n1', 'torculus'],
     ] as const) {
       const result = deleteNote(four, deleted).neumes[0];
-      expect(result.kind).toBe(kind);
+      expect(kindOf(result)).toBe(kind);
       expect(result.notes.at(-1)).toBe(four.neumes[0].notes[3]);
-      expect(getMoraScope(result)).toBe('final');
+      expect(getMoraScope(figureOf(result))).toBe('final');
     }
     // Deleting the marked note removes the mora; it never transfers.
     const withoutMark = deleteNote(five, 'n4').neumes[0];
-    expect(withoutMark.kind).toBe('pes-subpunctis');
+    expect(kindOf(withoutMark)).toBe('pes-subpunctis');
     expect(withoutMark.notes.map((n) => n.id)).toEqual([
       'n0',
       'n1',
@@ -297,14 +308,14 @@ describe('pes subpunctis semantic family', () => {
     ]);
     expect(withoutMark.notes.some((n) => n.mora)).toBe(false);
     const fourWithoutMark = deleteNote(four, 'n3').neumes[0];
-    expect(fourWithoutMark.kind).toBe('torculus');
+    expect(kindOf(fourWithoutMark)).toBe('torculus');
     expect(fourWithoutMark.notes.some((n) => n.mora)).toBe(false);
     // ADR 0023 amendment: four strictly descending survivors become a
     // four-note Climacus, keeping the final mora on its own stable note.
     const climacusFour = deleteNote(five, 'n0').neumes[0];
-    expect(climacusFour.kind).toBe('climacus');
+    expect(kindOf(climacusFour)).toBe('climacus');
     expect(climacusFour.notes.at(-1)).toBe(five.neumes[0].notes[4]);
-    expect(getMoraScope(climacusFour)).toBe('final');
+    expect(getMoraScope(figureOf(climacusFour))).toBe('final');
     // Unsupported (equal adjacent) survivors still reject, mark intact.
     const equal = marked([4, 5, 4, 3, 2]);
     expect(deleteNote(equal, 'n1')).toBe(equal);
@@ -405,7 +416,7 @@ describe('pes subpunctis semantic family', () => {
           expect(moved.neumes[0].notes.map((n) => n.staffPosition)).toEqual(
             expected,
           );
-          expect(moved.neumes[0].kind).toBe('pes-subpunctis');
+          expect(kindOf(moved.neumes[0])).toBe('pes-subpunctis');
           expect(moved.neumes[0].notes.map((n) => n.id)).toEqual(
             doc.neumes[0].notes.map((n) => n.id),
           );
@@ -465,7 +476,7 @@ describe('pes subpunctis semantic family', () => {
           if (expectedKind === 'pes-subpunctis') fiveToFour++;
           const neume = result.neumes[0];
           expect(neume.id).toBe('g');
-          expect(neume.kind).toBe(expectedKind);
+          expect(kindOf(neume)).toBe(expectedKind);
           expect(neume.notes).toEqual(
             doc.neumes[0].notes.filter((_, i) => i !== index),
           );
@@ -474,7 +485,7 @@ describe('pes subpunctis semantic family', () => {
           );
           expect(result.syllables).toBe(doc.syllables);
           expect(result.divisions).toEqual(doc.divisions);
-          expect(isValidNeume(neume)).toBe(true);
+          expect(isValidNeume(figureOf(neume))).toBe(true);
         });
       }
     expect([...seen].sort()).toEqual([
@@ -490,7 +501,7 @@ describe('pes subpunctis semantic family', () => {
     // amendment); apex deletion follows the actual survivors.
     const five = fixture([2, 5, 4, 3, 2]);
     const firstDeleted = deleteNote(five, 'n0').neumes[0];
-    expect(firstDeleted.kind).toBe('climacus');
+    expect(kindOf(firstDeleted)).toBe('climacus');
     expect(firstDeleted.id).toBe('g');
     expect(firstDeleted.notes.map((n) => n.id)).toEqual([
       'n1',
@@ -499,27 +510,27 @@ describe('pes subpunctis semantic family', () => {
       'n4',
     ]);
     const apexToClimacus = deleteNote(fixture([4, 5, 3, 2, 1]), 'n1').neumes[0];
-    expect(apexToClimacus.kind).toBe('climacus');
+    expect(kindOf(apexToClimacus)).toBe('climacus');
     expect(apexToClimacus.notes.map((n) => n.id)).toEqual([
       'n0',
       'n2',
       'n3',
       'n4',
     ]);
-    expect(deleteNote(five, 'n4').neumes[0].kind).toBe('pes-subpunctis');
+    expect(kindOf(deleteNote(five, 'n4').neumes[0])).toBe('pes-subpunctis');
     // Peak deletion: survivors decide (rise -> pes, equal or fall -> reject).
-    expect(deleteNote(five, 'n1').neumes[0].kind).toBe('pes-subpunctis');
+    expect(kindOf(deleteNote(five, 'n1').neumes[0])).toBe('pes-subpunctis');
     const equal = fixture([4, 5, 4, 3, 2]);
     expect(deleteNote(equal, 'n1')).toBe(equal);
     const four = fixture([2, 4, 3, 2]);
-    expect(deleteNote(four, 'n0').neumes[0].kind).toBe('climacus');
-    expect(deleteNote(four, 'n1').neumes[0].kind).toBe('torculus');
-    expect(deleteNote(four, 'n2').neumes[0].kind).toBe('torculus');
-    expect(deleteNote(four, 'n3').neumes[0].kind).toBe('torculus');
-    expect(deleteNote(fixture([1, 4, 3, 2]), 'n1').neumes[0].kind).toBe(
+    expect(kindOf(deleteNote(four, 'n0').neumes[0])).toBe('climacus');
+    expect(kindOf(deleteNote(four, 'n1').neumes[0])).toBe('torculus');
+    expect(kindOf(deleteNote(four, 'n2').neumes[0])).toBe('torculus');
+    expect(kindOf(deleteNote(four, 'n3').neumes[0])).toBe('torculus');
+    expect(kindOf(deleteNote(fixture([1, 4, 3, 2]), 'n1').neumes[0])).toBe(
       'torculus',
     );
-    expect(deleteNote(fixture([3, 4, 2, 1]), 'n1').neumes[0].kind).toBe(
+    expect(kindOf(deleteNote(fixture([3, 4, 2, 1]), 'n1').neumes[0])).toBe(
       'climacus',
     );
     // Surviving episemata stay on their own notes.
@@ -548,7 +559,7 @@ describe('pes subpunctis semantic family', () => {
     expect(bs).toHaveLength(2);
     expect(deleteNote(signed, 'n2').accidentals).toEqual(signed.accidentals);
     const ownerDeleted = deleteNote(signed, 'n0');
-    expect(ownerDeleted.neumes[0].kind).toBe('climacus');
+    expect(kindOf(ownerDeleted.neumes[0])).toBe('climacus');
     expect(ownerDeleted.accidentals).toEqual([]);
     const changed = updateClef(signed, { type: 'f', staffLine: 2 });
     expect(changed.accidentals).toEqual(signed.accidentals);
@@ -658,7 +669,7 @@ describe('pes subpunctis entry', () => {
         } as const;
         const inserted = insertEditorNeume(doc, insertion, ids);
         const added = inserted.neumes.find((n) => n.id === 'new');
-        expect(added?.kind).toBe('pes-subpunctis');
+        expect(kindOf(added)).toBe('pes-subpunctis');
         expect(added?.notes.map((n) => n.id)).toEqual(
           ['p1', 'p2', 'p3', 'p4', 'p5'].slice(0, entryNoteCount(kind)),
         );
@@ -761,7 +772,7 @@ describe('pes subpunctis entry', () => {
       formDeletionNoteId: 'n0',
       edit: (d) => deleteNote(d, 'n0'),
     });
-    expect(normalized.history.present.neumes[0].kind).toBe('climacus');
+    expect(kindOf(normalized.history.present.neumes[0])).toBe('climacus');
     expect(normalized.history.past).toHaveLength(1);
     const equalDoc = fixture([4, 5, 4, 3, 2]);
     const equalSession = createEditorSession(equalDoc);

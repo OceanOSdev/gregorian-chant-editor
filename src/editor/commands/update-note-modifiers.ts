@@ -7,10 +7,9 @@ import {
 } from '../domain/mora';
 import {
   findNote,
-  groupOfFigure,
-  hasGroupCardinality,
   mapGroupNotes,
-  figureAs,
+  neumeFigure,
+  validateGroup,
 } from '../domain/neume';
 import { neumeLiquescence } from '../domain/liquescence';
 
@@ -39,13 +38,11 @@ export function updateNoteModifiers(
     else delete note[edit.kind];
   } else return document;
   // Keep the figure explicitly: `mapGroupNotes` keeps the classification,
-  // and `figureAs` the declared kind while figures are stored (until CN-3d).
+  // and `validateGroup` validates the updated group.
   const replace = (n: ChantNote) => (n.id === noteId ? note : n);
   const neume = located.neume;
-  if (!hasGroupCardinality(neume)) return document;
-  const mapped = mapGroupNotes(groupOfFigure(neume), replace);
-  const updated = mapped && figureAs(neume.kind, mapped);
-  if (!updated) return document;
+  const updated = mapGroupNotes(neume, replace);
+  if (!updated || !validateGroup(updated).figure) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),
@@ -59,15 +56,20 @@ export function updateMoraScope(
   scope: MoraScope,
 ): ChantDocument {
   const neume = document.neumes.find((n) => n.id === neumeId);
+  // The scope rules are figure rules: the figure is derived here, and a
+  // group without one has no scope to change.
+  const figure = neume && neumeFigure(neume);
   if (
     !neume ||
-    !moraChoices(neume.kind, neume.notes.length, neumeLiquescence(neume)).some(
-      (c) => c.value === scope,
-    ) ||
-    getMoraScope(neume) === scope
+    !figure ||
+    !moraChoices(
+      figure.kind,
+      figure.notes.length,
+      neumeLiquescence(figure),
+    ).some((c) => c.value === scope) ||
+    getMoraScope(figure) === scope
   )
     return document;
-  if (!hasGroupCardinality(neume)) return document;
   const indexes = moraIndexes(scope, neume.notes.length);
   const replace = (note: ChantNote, index: number): ChantNote => {
     const marked = indexes.includes(index);
@@ -77,9 +79,8 @@ export function updateMoraScope(
     else delete result.mora;
     return result;
   };
-  const mapped = mapGroupNotes(groupOfFigure(neume), replace);
-  const updated = mapped && figureAs(neume.kind, mapped);
-  if (!updated) return document;
+  const updated = mapGroupNotes(neume, replace);
+  if (!updated || !validateGroup(updated).figure) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),

@@ -23,7 +23,7 @@ import { buildPodatusOrClivis } from './neumes/podatus-clivis';
 import { buildClimacus } from './neumes/climacus';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 const kinds = [
   'torculus-resupinus',
@@ -555,7 +555,7 @@ describe('compound deletion never reaches the pre-existing sign exceptions', () 
           expect(result.notes).toHaveLength(3);
           expect(() =>
             buildNeumeGeometry(
-              result.kind,
+              figureOf(result).kind,
               result.notes.map((n) => n.staffPosition),
               50,
               140,

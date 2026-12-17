@@ -12,7 +12,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertClivis } from './insert-clivis';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, storedFormMismatch } from '../domain/neume-test-support';
 
 function punctum(id: string) {
   return fixtureNeume('punctum', `neume-${id}`, [
@@ -75,7 +75,7 @@ describe('insertClivis', () => {
     );
     const inserted = insertClivis(document, insertedClivis, 1);
 
-    expect(inserted.neumes[1]).toBe(insertedClivis);
+    expect(storedFormMismatch(inserted.neumes[1], insertedClivis)).toBeNull();
     expect(inserted.neumes[1]?.notes.map((note) => note.id)).toEqual([
       'stable-upper',
       'stable-lower',
@@ -151,7 +151,9 @@ describe('insertClivis', () => {
 
     expect(inserted.past).toHaveLength(1);
     expect(undone.present).toBe(document);
-    expect(redone.present.neumes[1]).toBe(insertedClivis);
+    expect(
+      storedFormMismatch(redone.present.neumes[1], insertedClivis),
+    ).toBeNull();
     expect(redone.present.neumes[1]?.notes.map((note) => note.id)).toEqual([
       'stable-upper',
       'stable-lower',

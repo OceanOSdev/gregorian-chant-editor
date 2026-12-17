@@ -5,16 +5,21 @@
  *
  * A line is `index|source|operation|outcome`. Every text is written in a
  * fixed field order, with only own properties, so it does not depend on
- * property enumeration order. A kind-bearing value is written with its
- * actual stored kind, never a derived one; agreement with `classifyContour`
- * is asserted separately by the tests that use these helpers.
+ * property enumeration order. A kind-bearing value (a figure) is written
+ * with its actual stored kind, never a derived one; agreement with
+ * `classifyContour` is asserted separately by the tests that use these
+ * helpers. A stored group (from CN-3d) is written in the same form with the
+ * kind of its derived figure (`groupText`, plan 7.3), so a text crosses the
+ * representation switch unchanged.
  */
 import type {
   ChantAccidental,
   ChantDocument,
   ChantNote,
   Neume,
+  NoteGroup,
 } from './chant-document';
+import { neumeFigure } from './neume';
 
 const noteFields = [
   'id',
@@ -72,13 +77,31 @@ export function neumeText(neume: Neume): string {
     .join('')}`;
 }
 
+/**
+ * A stored group in the form of `neumeText`: identity, the kind of its
+ * derived figure, own neume-level fields, then the notes in order. Throws for
+ * a group with no figure (the `unclassifiable` outcome, which has no line) or
+ * with an own `kind`, which a group never stores.
+ */
+export function groupText(group: NoteGroup): string {
+  const figure = neumeFigure(group);
+  if (!figure || Object.hasOwn(group, 'kind'))
+    throw new Error(`groupText: '${group.id}' has no derived figure`);
+  const view: Record<string, unknown> = { kind: figure.kind };
+  for (const key of Object.keys(group))
+    if (key !== 'notes') view[key] = Reflect.get(group, key);
+  return `{${fieldsText(view, ['id', 'kind', 'liquescence'])}}${group.notes
+    .map(noteText)
+    .join('')}`;
+}
+
 export function accidentalText(sign: ChantAccidental): string {
   return `<${fieldsText(sign, ['id', 'kind', 'ownerNoteId', 'placement'])}>`;
 }
 
 /** The neumes and accidental entities of a document, in document order. */
 export function documentText(document: ChantDocument): string {
-  return `${document.neumes.map(neumeText).join(' ')} # ${document.accidentals
+  return `${document.neumes.map(groupText).join(' ')} # ${document.accidentals
     .map(accidentalText)
     .join(' ')}`;
 }

@@ -3,12 +3,12 @@ import type {
   PunctumNeume,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
-import { insertNeume } from './insert-neume';
+import { insertFigure } from './insert-neume';
 
 export function insertPunctum(
   document: ChantDocument,
   punctum: PunctumNeume,
   boundary: number | ScoreInsertionBoundary,
 ): ChantDocument {
-  return insertNeume(document, punctum, boundary);
+  return insertFigure(document, punctum, boundary);
 }

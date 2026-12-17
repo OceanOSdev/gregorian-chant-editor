@@ -10,9 +10,11 @@ import {
   type ChantAccidental,
   type ChantDocument,
   type ChantNote,
+  type NoteGroup,
 } from '../domain/chant-document';
+import { classifyContour } from '../domain/classify-contour';
 import { semanticIds } from '../domain/divisions';
-import { validateGroup, type GroupValidation } from '../domain/neume';
+import { validateGroup, type GroupRejection } from '../domain/neume';
 
 /**
  * Why a structural neume command (CN-2) left the document unchanged. The
@@ -62,19 +64,39 @@ export function rejectStructuralEdit(
 }
 
 /**
- * The validated figure of a regrouped neume, or why it has none (CN-3a.4):
- * the notes become a group with this ID and no appearance, and
- * `validateGroup` classifies and validates it. No notes, more than five or
- * a missing slot have no current figure (`unsupported-contour`), as before.
+ * The authored appearance that the `liquescence` precondition reads (CN-2
+ * D-decisions): the group's own value when its contour is a Podatus or
+ * Clivis, as `neumeLiquescence` read it from the stored kind before CN-3d.
+ * Equal to `group.liquescence` for every valid group.
+ */
+export function regroupedLiquescence(
+  group: NoteGroup,
+): NoteGroup['liquescence'] {
+  const kind = classifyContour(group.notes);
+  return kind === 'podatus' || kind === 'clivis'
+    ? group.liquescence
+    : undefined;
+}
+
+export type RegroupResult =
+  | { group: NoteGroup; rejection: null }
+  | { group: null; rejection: GroupRejection };
+
+/**
+ * A regrouped neume, or why it is not valid (CN-3a.4, CN-3d): the notes
+ * become the group `{ id, notes }` with no appearance, and `validateGroup`
+ * classifies and validates it. No notes, more than five or a missing slot
+ * have no current figure (`unsupported-contour`), as before.
  */
 export function regroup(
   id: string,
   notes: readonly ChantNote[],
-): GroupValidation {
+): RegroupResult {
   const tuple = groupNotes(notes);
-  return tuple
-    ? validateGroup({ id, notes: tuple })
-    : { figure: null, rejection: 'unsupported-contour' };
+  if (!tuple) return { group: null, rejection: 'unsupported-contour' };
+  const group: NoteGroup = { id, notes: tuple };
+  const { rejection } = validateGroup(group);
+  return rejection ? { group: null, rejection } : { group, rejection: null };
 }
 
 /** A fresh ID: a non-blank string used by no semantic entity or division. */

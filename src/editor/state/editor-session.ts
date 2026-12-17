@@ -62,7 +62,12 @@ import {
   type LyricAction,
   type LyricEntry,
 } from './lyric-entry';
-import { findNeume, findNote, neumeDisplayName } from '../domain/neume';
+import {
+  findNeume,
+  findNote,
+  neumeDisplayName,
+  neumeFigure,
+} from '../domain/neume';
 import { getGraphicalNeumeKind } from '../interaction/get-graphical-neume-kind';
 import {
   insertEditorNeume,
@@ -737,8 +742,11 @@ function reduceOrdinaryAction(
         'document' in edited ? edited : { document: edited, rejection: null };
       const history = applyDocumentEdit(state.history, () => result.document);
       if (history === state.history && action.noteMoveId) {
-        const kind = findNote(state.history.present, action.noteMoveId)?.neume
-          .kind;
+        // The rejection text names the present figure, derived here; a group
+        // without one behaves like a missing neume.
+        const moving = findNote(state.history.present, action.noteMoveId);
+        const moved = moving ? neumeFigure(moving.neume) : null;
+        const kind = moved?.kind;
         if (kind === 'bistropha' || kind === 'tristropha')
           return announce(
             state,
@@ -761,7 +769,6 @@ function reduceOrdinaryAction(
             state,
             `Edit rejected: a ${neumeDisplayName(kind, 4)} must keep its contour (${compoundDirectionalContours[kind].map((step) => (step > 0 ? 'up' : 'down')).join(', ')}). Select the whole neume to move the group.`,
           );
-        const moved = findNote(state.history.present, action.noteMoveId)?.neume;
         if (
           moved &&
           (moved.kind === 'scandicus' || moved.kind === 'climacus') &&
@@ -773,9 +780,10 @@ function reduceOrdinaryAction(
             `Edit rejected: every note of a ${neumeDisplayName(moved.kind, moved.notes.length)} must be strictly ${moved.kind === 'scandicus' ? 'higher' : 'lower'} than the previous note. Select the whole neume to move the group.`,
           );
       }
-      const shortened = action.formDeletionNoteId
+      const shortenedGroup = action.formDeletionNoteId
         ? findNote(state.history.present, action.formDeletionNoteId)?.neume
         : undefined;
+      const shortened = shortenedGroup ? neumeFigure(shortenedGroup) : null;
       const shortenedKind = shortened?.kind;
       if (
         history === state.history &&
@@ -838,7 +846,8 @@ function reduceOrdinaryAction(
       const deletedFrom = action.formDeletionNoteId
         ? findNote(state.history.present, action.formDeletionNoteId)?.neume
         : undefined;
-      const figure = deletedFrom && liquescentFigure(deletedFrom);
+      const deletedFigure = deletedFrom ? neumeFigure(deletedFrom) : null;
+      const figure = deletedFigure && liquescentFigure(deletedFigure);
       if (deletedFrom && figure && findNeume(history.present, deletedFrom.id))
         return announce(
           next,

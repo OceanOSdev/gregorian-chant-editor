@@ -8,6 +8,7 @@ import {
 } from './native-document';
 import { BrowserDocument, autosaveKey } from './browser-document';
 import { updateNoteModifiers } from '../commands/update-note-modifiers';
+import { figureShapedDocument } from './figure-projection-test-support';
 
 const baseline = (name: string) =>
   name === 'baseline-v1' ? originalSample : originalEvents;
@@ -29,7 +30,10 @@ describe('native v2 and exact v1 compatibility', () => {
       };
       const adapter = new BrowserDocument(() => storage);
       const doc = adapter.load(original);
-      expect(doc).toEqual({ ...original, accidentals: [] });
+      expect(figureShapedDocument(doc)).toEqual({
+        ...original,
+        accidentals: [],
+      });
       expect(bytes).toBe(baseline(name));
       const marked = updateNoteModifiers(doc, 'note-punctum-1', {
         kind: 'mora',
@@ -72,7 +76,9 @@ describe('native v2 and exact v1 compatibility', () => {
     expect(() => decodeDocument(JSON.stringify(payload))).toThrow();
     payload.version = 2;
     expect(
-      decodeDocument(encodeDocument(decodeDocument(JSON.stringify(payload)))),
+      figureShapedDocument(
+        decodeDocument(encodeDocument(decodeDocument(JSON.stringify(payload)))),
+      ),
     ).toEqual({ ...payload.document, accidentals: [] });
     for (const invalid of [
       { ...payload, version: 9 },

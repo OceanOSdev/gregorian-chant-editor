@@ -3,7 +3,13 @@ import {
   type WrittenAccidental,
 } from '../domain/accidentals';
 import type { ChantLayout } from './chant-layout-types';
-import type { ChantDocument, Clef, Neume } from '../domain/chant-document';
+import type {
+  ChantDocument,
+  Clef,
+  Neume,
+  NoteGroup,
+} from '../domain/chant-document';
+import { neumeFigure } from '../domain/neume';
 import { deriveScoreOrder, type ScoreItem } from '../domain/divisions';
 import {
   composeSystemsHorizontally,
@@ -273,12 +279,12 @@ function groupAccidentalsByNeume(document: ChantDocument) {
  * (ADR 0008), leaving the lyricless prefix undefined.
  */
 function prepareGeometryInputs(
-  document: ChantDocument,
+  figures: readonly Neume[],
   requirements: ReadonlyMap<number, LyricRequirement>,
   accidentalsByNeume: ReadonlyMap<string, readonly WrittenAccidental[]>,
 ): GeometryInput[] {
   let activeSyllableId: string | undefined;
-  return document.neumes.map((neume, index) => {
+  return figures.map((neume, index) => {
     const anchor = requirements.get(index);
     if (anchor) activeSyllableId = anchor.syllableId;
     return {
@@ -312,6 +318,22 @@ function systemHasLyricRow(
 }
 
 /**
+ * The figure of a document group, for layout. A group in a document with no
+ * figure is an invariant violation, not user input (CN-3 plan, 4.4, decision
+ * O2): it throws an error that names the group, its index and its notes, and
+ * no note is omitted silently. Validity beyond the figure is geometry's to
+ * check, as before.
+ */
+function figureOrThrow(group: NoteGroup, index: number): Neume {
+  const figure = neumeFigure(group);
+  if (figure) return figure;
+  const noteIds = Array.from(group.notes, (note) => note?.id ?? '(missing)');
+  throw new Error(
+    `Neume ${group.id} at index ${index} has no current figure (notes: ${noteIds.join(', ') || 'none'}).`,
+  );
+}
+
+/**
  * Derives score-absolute layout (ADR 0028): prepare semantic input, compose
  * horizontally once in the canonical local frame, measure and stack
  * systems, rebuild each system at its resolved origin, then attach lyrics,
@@ -321,17 +343,18 @@ export function layoutChant(
   document: ChantDocument,
   measure?: MeasureLyricText,
 ): ChantLayout {
-  // 1. Prepare semantic input.
+  // 1. Prepare semantic input. Figures are derived once per pass.
   const lyricMetrics = prepareLyricMetrics(document, measure);
   const scoreOrder = deriveScoreOrder(document);
   if (!scoreOrder) throw new Error('Invalid division collection');
+  const figures = document.neumes.map(figureOrThrow);
   const { followingEvents, noteClefs } = prepareBoundaryEvents(
     document,
     scoreOrder,
   );
   const accidentalsByNeume = groupAccidentalsByNeume(document);
   const inputs = prepareGeometryInputs(
-    document,
+    figures,
     lyricMetrics.requirements,
     accidentalsByNeume,
   );
@@ -374,7 +397,7 @@ export function layoutChant(
       ),
       frames[index],
       index,
-      document.neumes,
+      figures,
       accidentalsByNeume,
     ),
   );

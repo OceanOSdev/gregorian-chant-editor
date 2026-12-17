@@ -16,6 +16,7 @@ import {
   blankDocument,
 } from '../persistence/native-document';
 import source from '../examples/pater-noster.chant.json?raw';
+import { figureOf } from '../domain/neume-test-support';
 
 // The bundled example now contains five authored ticks. Start these command
 // invariants from the same score with those signs cleared, so the original
@@ -93,7 +94,7 @@ describe('selected-note vertical episema semantics', () => {
         verticalEpisema: true,
       });
     }
-    const compound = doc.neumes.find((n) => n.kind === 'podatus');
+    const compound = doc.neumes.map(figureOf).find((n) => n.kind === 'podatus');
     expect(compound).toBeDefined();
     if (!compound) return;
     const survivor = compound.notes[1].id;

@@ -13,7 +13,11 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertScandicus } from './insert-scandicus';
-import { fixtureNeume } from '../domain/neume-test-support';
+import {
+  figureOf,
+  fixtureNeume,
+  storedFormMismatch,
+} from '../domain/neume-test-support';
 
 function punctum(id: string) {
   return fixtureNeume('punctum', `neume-${id}`, [
@@ -71,8 +75,8 @@ describe('insertScandicus', () => {
     const inserted = insertScandicus(createDocument(), candidate, index);
 
     expect(inserted.neumes.map((neume) => neume.id)).toEqual(ids);
-    expect(inserted.neumes[index]).toBe(candidate);
-    expect(inserted.neumes[index]).toMatchObject({
+    expect(storedFormMismatch(inserted.neumes[index], candidate)).toBeNull();
+    expect(figureOf(inserted.neumes[index])).toMatchObject({
       kind: 'scandicus',
       notes: [
         { id: 'note-scandicus-1', staffPosition: 2 },
@@ -139,10 +143,12 @@ describe('insertScandicus', () => {
     const redone = redoDocumentEdit(undone);
 
     expect(inserted.past).toEqual([document]);
-    expect(inserted.present.neumes[1]).toBe(candidate);
+    expect(
+      storedFormMismatch(inserted.present.neumes[1], candidate),
+    ).toBeNull();
     expect(undone.present).toBe(document);
     expect(redone.present).toBe(inserted.present);
-    expect(redone.present.neumes[1]).toBe(candidate);
+    expect(storedFormMismatch(redone.present.neumes[1], candidate)).toBeNull();
   });
 
   it('applies one canonically resolved graphical Scandicus with stable identity', () => {
@@ -190,7 +196,6 @@ describe('insertScandicus', () => {
     expect(edited.past).toEqual([document]);
     expect(restored).toEqual({
       id: 'graphical-scandicus',
-      kind: 'scandicus',
       notes: [
         { id: 'graphical-first', staffPosition: 2 },
         { id: 'graphical-second', staffPosition: 3 },
@@ -199,7 +204,7 @@ describe('insertScandicus', () => {
     });
     expect(undone.present).toBe(document);
     expect(redone.present).toBe(edited.present);
-    expect(restored).toBe(candidate);
+    expect(storedFormMismatch(restored, candidate)).toBeNull();
   });
 
   it('does not create history for a rejected insertion', () => {

@@ -9,6 +9,7 @@ import { classifyContour } from './classify-contour';
 import { isValidNeume } from './neume';
 import { allowedNoteForms } from './note-forms';
 import { decodeDocument } from '../persistence/native-document';
+import { figureOf, kindOf } from './neume-test-support';
 
 // CN-1a agreement tests (docs/plans/compositional-neume-architecture.md).
 // The oracle is the existing validator, `isValidNeume`; nothing here derives
@@ -520,9 +521,12 @@ describe('classifyContour on bundled examples', () => {
     for (const [path, contents] of Object.entries(sources)) {
       for (const neume of decodeDocument(contents).neumes) {
         expect(classifyContour(neume.notes), `${path} ${neume.id}`).toBe(
-          neume.kind,
+          kindOf(neume),
         );
-        byKind.set(neume.kind, (byKind.get(neume.kind) ?? 0) + 1);
+        byKind.set(
+          figureOf(neume).kind,
+          (byKind.get(figureOf(neume).kind) ?? 0) + 1,
+        );
       }
     }
     expect(Object.keys(sources)).toHaveLength(11);

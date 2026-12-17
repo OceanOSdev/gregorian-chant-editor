@@ -11,7 +11,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { insertPunctum } from './insert-punctum';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, storedFormMismatch } from '../domain/neume-test-support';
 
 /** The candidate figure given to the typed wrapper (class F). */
 function createPunctum(id: string, noteId = `${id}-note`): PunctumNeume {
@@ -69,7 +69,7 @@ describe('insertPunctum', () => {
     const punctum = createPunctum('stable-neume', 'stable-note');
     const inserted = insertPunctum(document, punctum, 1);
 
-    expect(inserted.neumes[1]).toBe(punctum);
+    expect(storedFormMismatch(inserted.neumes[1], punctum)).toBeNull();
     expect(inserted.neumes[1]?.notes[0]?.id).toBe('stable-note');
     expect(inserted.neumes[0]).toBe(document.neumes[0]);
     expect(inserted.neumes[2]).toBe(document.neumes[1]);

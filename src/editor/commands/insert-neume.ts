@@ -2,6 +2,7 @@ import { reconcileAccidentals } from '../domain/accidentals';
 import type {
   ChantDocument,
   Neume,
+  NoteGroup,
   ScoreInsertionBoundary,
 } from '../domain/chant-document';
 import {
@@ -11,28 +12,26 @@ import {
   resolveScoreBoundary,
   semanticIds,
 } from '../domain/divisions';
-import { figureAs, groupOfFigure, hasGroupCardinality } from '../domain/neume';
+import {
+  figureAs,
+  groupOfFigure,
+  hasGroupCardinality,
+  validateGroup,
+} from '../domain/neume';
 
 /**
- * Whether the caller's figure is valid as the figure it names. Its kind is
- * the intent, so notes that form another figure are rejected, never accepted
- * as that figure (`figureAs`, CN-3a.3). A tuple outside one to five slots is
- * rejected here, before conversion, rather than thrown by it. The caller's
- * object is what is stored, as before.
+ * Inserts a group that is valid on its own merits (`validateGroup`): it
+ * names no figure, so a group whose notes form any valid figure is accepted
+ * as that figure. The caller's group object is what is stored. Callers that
+ * intend a particular figure check it first (`insertFigure`, entry).
  */
-function isIntendedFigure(neume: Neume): boolean {
-  return (
-    hasGroupCardinality(neume) &&
-    figureAs(neume.kind, groupOfFigure(neume)) !== null
-  );
-}
-
 function insertNeumeCandidate(
   document: ChantDocument,
-  neume: Neume,
+  neume: NoteGroup,
   boundary: number | ScoreInsertionBoundary,
 ): ChantDocument {
-  if (!hasValidDivisions(document) || !isIntendedFigure(neume)) return document;
+  if (!hasValidDivisions(document) || validateGroup(neume).rejection)
+    return document;
   let intent: ScoreInsertionBoundary;
   if (typeof boundary === 'number') {
     if (
@@ -83,4 +82,24 @@ export function insertNeume(
   return (
     reconcileAccidentals(args[0], insertNeumeCandidate(...args)) ?? args[0]
   );
+}
+
+/**
+ * The typed insertion wrappers' path. The caller's figure names the intended
+ * figure, so notes that form another figure are rejected, never inserted as
+ * it (`figureAs`, CN-3a.3). Its stored form is `groupOfFigure` of it: a fresh
+ * tuple over the same note objects, without its kind. A figure tuple outside
+ * one to five slots is rejected before conversion, which would throw for it
+ * (O14). A rejection returns the same document, as `insertNeume` does.
+ */
+export function insertFigure(
+  document: ChantDocument,
+  figure: Neume,
+  boundary: number | ScoreInsertionBoundary,
+): ChantDocument {
+  if (!hasGroupCardinality(figure)) return document;
+  const group = groupOfFigure(figure);
+  return figureAs(figure.kind, group)
+    ? insertNeume(document, group, boundary)
+    : document;
 }

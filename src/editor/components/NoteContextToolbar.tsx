@@ -15,7 +15,11 @@ import {
   noteFormLabels,
 } from '../domain/note-forms';
 import { getMoraScope, moraChoices, type MoraScope } from '../domain/mora';
-import { allowsNotePatch, neumeAppearanceName } from '../domain/neume';
+import {
+  allowsNotePatch,
+  groupOfFigure,
+  neumeAppearanceName,
+} from '../domain/neume';
 import {
   isLiquescenceFor,
   liquescenceChoices,
@@ -101,11 +105,13 @@ export function NoteContextToolbar({
   const formHelpId = useId();
   const appearanceHelpId = useId();
   const noteIndex = note ? neume.notes.findIndex((n) => n.id === note.id) : -1;
-  // Liquescent figures derive availability from the shared validity rules.
+  // Liquescent figures derive availability from the shared validity rules,
+  // which judge the stored group.
   const figure = liquescentFigure(neume);
+  const group = groupOfFigure(neume);
   const forms = note
     ? allowedNoteForms(neume.kind, noteIndex, neume.notes.length).filter(
-        (form) => !figure || allowsNotePatch(neume, noteIndex, { form }),
+        (form) => !figure || allowsNotePatch(group, noteIndex, { form }),
       )
     : [];
   const markRestriction = note
@@ -114,11 +120,11 @@ export function NoteContextToolbar({
   const episemaBlocked =
     !!note &&
     !note.episema &&
-    !allowsNotePatch(neume, noteIndex, { episema: true });
+    !allowsNotePatch(group, noteIndex, { episema: true });
   const verticalBlocked =
     !!note &&
     !note.verticalEpisema &&
-    !allowsNotePatch(neume, noteIndex, { verticalEpisema: true });
+    !allowsNotePatch(group, noteIndex, { verticalEpisema: true });
 
   useImperativeHandle(ref, () => ({
     show() {

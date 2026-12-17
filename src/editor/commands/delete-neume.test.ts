@@ -7,7 +7,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import { deleteNeume } from './delete-neume';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 const neumes = [
   fixtureNeume('punctum', 'neume-punctum', [
@@ -115,7 +115,7 @@ describe('deleteNeume', () => {
 
     expect(deleted.past).toHaveLength(1);
     expect(undone.present.neumes[1]).toBe(neumes[1]);
-    expect(undone.present.neumes[1]).toEqual({
+    expect(figureOf(undone.present.neumes[1])).toEqual({
       id: 'neume-podatus',
       kind: 'podatus',
       notes: [

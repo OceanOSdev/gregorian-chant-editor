@@ -4,15 +4,14 @@ import {
   type ChantAccidental,
   type ChantDocument,
   type ChantNote,
-  type Neume,
   type ScoreInsertionBoundary,
+  type NoteGroup,
 } from '../domain/chant-document';
-import { classifyContour } from '../domain/classify-contour';
-import { isValidNeume } from '../domain/neume';
+import { validateGroup } from '../domain/neume';
 import {
   documentText,
   dumpOutcomeLines,
-  neumeText,
+  groupText,
   outcomeLine,
   pinsOf,
   type OutcomeLine,
@@ -20,7 +19,9 @@ import {
 } from '../domain/outcome-digest-test-support';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
 import { insertNeume } from './insert-neume';
+import { insertClivis } from './insert-clivis';
 import { insertPodatus } from './insert-podatus';
+import { insertTorculus } from './insert-torculus';
 import { moveNeumeVertically } from './move-neume';
 import { moveNoteVertically } from './move-note';
 import {
@@ -35,7 +36,7 @@ import {
 } from './structural-neume-test-support';
 import { updateNoteForm } from './update-note-form';
 import { updateMoraScope, updateNoteModifiers } from './update-note-modifiers';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 // CN-3a.1 supplemental named baseline (review of PR #169, point 3): a small
 // set of migration-sensitive cases outside the primary family inventories,
@@ -143,7 +144,7 @@ interface NamedCase {
   expected: Expectation;
 }
 
-const neumeOf = (document: ChantDocument, id: string): Neume | undefined =>
+const neumeOf = (document: ChantDocument, id: string): NoteGroup | undefined =>
   document.neumes.find((neume) => neume.id === id);
 
 const cases: NamedCase[] = [
@@ -271,7 +272,7 @@ const cases: NamedCase[] = [
     document: liquescent,
     run: (d) => pasteInto(d, { kind: 'neume', neumeId: 'a' }),
     expected: (r) =>
-      expect(r.neumes).toEqual([
+      expect(r.neumes.map(figureOf)).toEqual([
         {
           id: 'p0',
           kind: 'podatus',
@@ -353,13 +354,15 @@ const cases: NamedCase[] = [
       ),
     expected: 'unchanged',
   },
-  // Class M (CN-3c): this row and the next state a kind for `insertNeume`,
-  // which takes a kind-less group from CN-3d. Retained unchanged.
+  // CN-3d (was class M through `insertNeume`, which now takes a kind-less
+  // group): this row and the next state the kind through its typed wrapper
+  // (class F), which keeps the stated-kind check. The pinned lines are the
+  // same.
   {
     name: 'insertion: a Clivis over ascending notes rejects',
     document: base,
     run: (d) =>
-      insertNeume(
+      insertClivis(
         d,
         { id: 'x', kind: 'clivis', notes: [n('x0', 1), n('x1', 3)] },
         1,
@@ -370,7 +373,7 @@ const cases: NamedCase[] = [
     name: 'insertion: a Torculus over a Scandicus contour rejects',
     document: base,
     run: (d) =>
-      insertNeume(
+      insertTorculus(
         d,
         {
           id: 'x',
@@ -389,7 +392,6 @@ const cases: NamedCase[] = [
     expected: (r) =>
       expect(neumeOf(r, 'x')).toEqual({
         id: 'x',
-        kind: 'clivis',
         notes: [n('x0', 3), n('x1', 1)],
       }),
   },
@@ -513,7 +515,7 @@ const cases: NamedCase[] = [
         'quilisma',
       ),
     expected: (r) =>
-      expect(neumeOf(r, 'x')).toEqual({
+      expect(figureOf(neumeOf(r, 'x') ?? r.neumes[0])).toEqual({
         id: 'x',
         kind: 'podatus',
         notes: [n('x0', 1, { form: 'quilisma' }), n('x1', 3)],
@@ -534,9 +536,14 @@ describe('CN-3a.1 supplemental named baseline (PR #169 review, point 3)', () => 
       if (typeof result === 'string') throw new Error(result);
       expect(result).not.toBe(document);
       expected(result);
+      // Every result group is valid and stores no kind (through CN-3c: its
+      // stored kind agreed with `classifyContour`; CN-3d stores none).
       for (const neume of result.neumes) {
-        expect(isValidNeume(neume), neumeText(neume)).toBe(true);
-        expect(classifyContour(neume.notes), neumeText(neume)).toBe(neume.kind);
+        expect(
+          validateGroup(neume).figure,
+          JSON.stringify(neume),
+        ).not.toBeNull();
+        expect(Object.hasOwn(neume, 'kind'), groupText(neume)).toBe(false);
       }
       expect(persistsAtV10(result)).toBe(true);
     }

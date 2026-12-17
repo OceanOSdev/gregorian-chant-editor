@@ -15,7 +15,7 @@ import {
   isValidNeume,
   normalizeNeumeAfterNoteDeletion,
 } from './neume';
-import { fixtureNeume } from './neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from './neume-test-support';
 
 const punctum: PunctumNeume = {
   id: 'neume-punctum',
@@ -244,7 +244,10 @@ describe('Torculus deletion normalization', () => {
     );
     const normalized = normalizeNeumeAfterNoteDeletion(neume, noteId);
 
-    expect(normalized).toMatchObject({ id: neume.id, kind });
+    expect(normalized && figureOf(normalized)).toMatchObject({
+      id: neume.id,
+      kind,
+    });
     expect(normalized?.notes.map((note) => note.id)).toEqual(ids);
   });
 
@@ -262,7 +265,7 @@ describe('Torculus deletion normalization', () => {
       'note-torculus-2',
     );
 
-    expect(normalized).toMatchObject({ kind });
+    expect(kindOf(normalized)).toBe(kind);
     expect(normalized?.notes).toEqual([neume.notes[0], neume.notes[2]]);
   });
 

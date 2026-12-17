@@ -18,7 +18,7 @@ import {
 import { buildNeumeGeometry, firstHeadHalfWidth } from './neume-geometry';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import type { MeasureLyricText } from './lyric-text-metrics';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 const measure: MeasureLyricText = (text) => {
   const count = lyricGraphemes(text).length;
@@ -84,7 +84,7 @@ describe('combined music and lyric placement', () => {
       ),
     );
     const layout = layoutChant(d, measure);
-    const music = wrapNeumes(d.neumes);
+    const music = wrapNeumes(d.neumes.map(figureOf));
     expect(layout).toEqual(layoutChant(d));
     expect(layout.systems.map((s) => s.startNeumeIndex)).toEqual(
       music.map((s) => s.startNeumeIndex),

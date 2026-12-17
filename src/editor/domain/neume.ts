@@ -26,14 +26,14 @@ import {
 } from './chant-document';
 
 export interface LocatedNote {
-  neume: Neume;
+  neume: NoteGroup;
   neumeIndex: number;
   note: ChantNote;
   noteIndex: number;
 }
 
 export interface LocatedNeume {
-  neume: Neume;
+  neume: NoteGroup;
   neumeIndex: number;
 }
 
@@ -63,7 +63,7 @@ export function findNote(
   return null;
 }
 
-export function countNotes(neumes: readonly Neume[]): number {
+export function countNotes(neumes: readonly NoteGroup[]): number {
   return neumes.reduce((count, neume) => count + neume.notes.length, 0);
 }
 
@@ -248,8 +248,8 @@ function neumeOfKind(
 }
 
 // ---------------------------------------------------------------------------
-// The CN-3 domain seam (CN-3 plan, sections 3.1-3.4). Additive in CN-3a.1:
-// documents still store `Neume`, and no existing caller uses these yet.
+// The CN-3 domain seam (CN-3 plan, sections 3.1-3.4). Documents store
+// `NoteGroup`s; a figure is derived by `neumeFigure` and never stored.
 
 /**
  * A fresh tuple of the same length over the mapped notes, mapped in order.
@@ -335,10 +335,13 @@ export function neumeFigure(group: NoteGroup): Neume | null {
 
 /**
  * Whether a figure's tuple satisfies the bounded-tuple invariant that
- * `groupOfFigure` requires: one to five slots. Commands check it before
- * converting a stored or supplied figure, so a tuple outside it (grown or
- * emptied in place with ordinary array methods, or behind a cast) is
- * rejected by the command's usual contract instead of throwing.
+ * `groupOfFigure` requires: one to five slots. A producer that converts a
+ * caller's figure (the typed insertion wrappers) checks it first, so a
+ * figure tuple outside it (grown or emptied in place with ordinary array
+ * methods, or behind a cast) is rejected by the producer's usual contract
+ * instead of throwing. Group paths need no such check: a group's readonly
+ * tuple cannot leave the bound without a cast, and `mapGroupNotes` and
+ * `validateGroup` classify first, which rejects any other length (O14).
  */
 export function hasGroupCardinality(figure: Neume): boolean {
   return figure.notes.length >= 1 && figure.notes.length <= 5;
@@ -399,8 +402,11 @@ export function figureAs(kind: Neume['kind'], group: NoteGroup): Neume | null {
  * appearance and figure, over a fresh tuple. Null when the group has no
  * figure, without calling `map` (so `map` never sees a missing slot), or
  * when the mapped notes would classify differently: it never reclassifies.
- * Otherwise `map` is called once per note, in order. The result is a
- * CANDIDATE, not validated; the caller must call `validateGroup`.
+ * Otherwise `map` is called once per note, in order. The result is built
+ * explicitly from the ID, the mapped tuple and an own `liquescence` (an own
+ * `undefined` stays own, to be rejected by `validateGroup`), so no other
+ * own property, a stray `kind` included, is carried over (O13). The result
+ * is a CANDIDATE, not validated; the caller must call `validateGroup`.
  */
 export function mapGroupNotes(
   group: NoteGroup,
@@ -409,7 +415,10 @@ export function mapGroupNotes(
   const kind = classifyContour(group.notes);
   if (!kind) return null;
   const notes = ownTuple(group.notes, map);
-  return classifyContour(notes) === kind ? { ...group, notes } : null;
+  if (classifyContour(notes) !== kind) return null;
+  return Object.hasOwn(group, 'liquescence')
+    ? { id: group.id, notes, liquescence: group.liquescence }
+    : { id: group.id, notes };
 }
 
 const isRepeatedNoteKind = (kind: Neume['kind']) =>
@@ -417,17 +426,17 @@ const isRepeatedNoteKind = (kind: Neume['kind']) =>
 
 /**
  * Deletes one note and names the survivors' figure (ADR 0029, CN-1b).
- * `classifyContour` names the figure, this function applies editing policy,
- * and `validateGroup` builds and validates the survivors' group (CN-3a.4):
+ * `classifyContour` names the figures, this function applies editing policy,
+ * and `validateGroup` validates the survivors' group (CN-3a.4, CN-3d):
  *
  * - An unknown note ID changes nothing. Deleting a Punctum's note removes the
  *   neume (`null`).
- * - The result keeps the neume ID and the surviving note objects in order.
- *   It is built from the group `{ id, notes }`, so no neume-level field
- *   carries over: a liquescent pair's survivor is an ordinary Punctum (ADR
- *   0027 D5).
- * - The figure-level signature and the stored kind's part in the policy
- *   below stay until the CN-3d representation switch.
+ * - The result is the group `{ id, notes }`: the neume ID and the surviving
+ *   note objects in order, built explicitly, so no neume-level field carries
+ *   over: a liquescent pair's survivor is an ordinary Punctum (ADR 0027 D5).
+ * - The before figure is `classifyContour` of the input's notes, which does
+ *   not depend on its appearance, as the stored kind did not. An input with
+ *   no figure is outside the valid domain and is returned unchanged.
  * - A directional figure never reduces to a repeated-note one, so equal
  *   outer notes left by a Torculus or Porrectus reject the deletion.
  * - An unsupported contour, or a surviving form or mark that the result does
@@ -437,17 +446,23 @@ const isRepeatedNoteKind = (kind: Neume['kind']) =>
  * neumes (`deletion-normalization.test.ts`).
  */
 export function normalizeNeumeAfterNoteDeletion(
-  neume: Neume,
+  neume: NoteGroup,
   noteId: string,
-): Neume | null {
+): NoteGroup | null {
   if (!neume.notes.some((note) => note.id === noteId)) return neume;
   const survivors = neume.notes.filter((note) => note.id !== noteId);
   if (!survivors.length) return null;
+  const before = classifyContour(neume.notes);
   const kind = classifyContour(survivors);
-  if (!kind || (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(neume.kind)))
+  if (
+    !before ||
+    !kind ||
+    (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(before))
+  )
     return neume;
   const notes = groupNotes(survivors);
-  return (notes && validateGroup({ id: neume.id, notes }).figure) ?? neume;
+  const group: NoteGroup | null = notes && { id: neume.id, notes };
+  return group && validateGroup(group).figure ? group : neume;
 }
 /**
  * Lowercase descriptive name derived from the actual count: Pes subpunctis
@@ -482,13 +497,12 @@ export function neumeAppearanceName(neume: Neume): string {
  * commands, paste and decoding (ADR 0027 D7/D8).
  */
 export function allowsNotePatch(
-  neume: Neume,
+  neume: NoteGroup,
   noteIndex: number,
   patch: Partial<Omit<ChantNote, 'id' | 'staffPosition'>>,
 ): boolean {
-  if (!hasGroupCardinality(neume)) return false;
-  const candidate = mapGroupNotes(groupOfFigure(neume), (note, index) =>
+  const candidate = mapGroupNotes(neume, (note, index) =>
     index === noteIndex ? { ...note, ...patch } : note,
   );
-  return Boolean(candidate && figureAs(neume.kind, candidate));
+  return Boolean(candidate && validateGroup(candidate).figure);
 }

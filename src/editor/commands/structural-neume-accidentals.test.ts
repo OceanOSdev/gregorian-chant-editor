@@ -8,7 +8,7 @@ import {
   type ChantAccidental,
   type ChantDocument,
   type ChantNote,
-  type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import { deleteNote } from './delete-note';
 import { insertNoteInNeumeResult } from './insert-note-in-neume';
@@ -23,9 +23,12 @@ import {
   notesAt,
   sequences,
   sign,
-  uncheckedNeume,
 } from './structural-neume-test-support';
-import { fixtureNeume } from '../domain/neume-test-support';
+import {
+  fixtureNeume,
+  kindOf,
+  uncheckedGroup,
+} from '../domain/neume-test-support';
 
 // T3 (CN-2 plan, section 10). C clef on line 3: G = 1, A = 2, B = 3, C = 4.
 const [G, B] = [1, 3];
@@ -107,7 +110,7 @@ type Expected =
  */
 function expectedOutcome(
   before: ChantDocument,
-  neumes: readonly Neume[],
+  neumes: readonly NoteGroup[],
   ownership: 'fixed' | 'canonical',
 ): Expected {
   const owners = before.accidentals.map((accidental) => {
@@ -160,18 +163,20 @@ function expectedOutcome(
 }
 
 /**
- * Regroups notes with oracle kinds; a notation rejection if any group fails.
- * The expected result's model, so its figures stay unchecked (class F).
+ * Regroups notes, the oracle deciding each group; a notation rejection if
+ * any group fails. The expected result's model: its groups are the stored
+ * `{ id, notes }`, unchecked, with no kind (CN-3d); their figure is the
+ * oracle's by the notes.
  */
 function regroup(
   groups: readonly (readonly [string, readonly ChantNote[]])[],
-): Neume[] | NotationRejection {
-  const neumes: Neume[] = [];
+): NoteGroup[] | NotationRejection {
+  const neumes: NoteGroup[] = [];
   for (const [id, notes] of groups) {
     const kind = expectedGroup(notes);
     if (kind === 'unsupported-contour' || kind === 'authored-notation')
       return kind;
-    neumes.push(uncheckedNeume(id, kind, notes));
+    neumes.push(uncheckedGroup(id, notes));
   }
   return neumes;
 }
@@ -287,7 +292,7 @@ describe('structural commands: T3 accidentals', () => {
           // Inverse level 2: delete restores the input, except X1.
           const deleted = deleteNote(result.document, 'x');
           const isX1 =
-            target.kind === 'bistropha' &&
+            kindOf(target) === 'bistropha' &&
             index === 1 &&
             position !== target.notes[0].staffPosition;
           if (isX1) {

@@ -20,7 +20,8 @@ import {
   createEditorSession,
   reduceEditorSession,
 } from '../state/editor-session';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from '../domain/neume-test-support';
+import { figureShapedDocument } from '../persistence/figure-projection-test-support';
 import { layoutChant } from '../layout/layout-chant';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { entryAppearance } from '../state/editor-tool';
@@ -187,7 +188,7 @@ describe('authored form validation and immutable commands', () => {
     const doc = updateNoteForm(document(), 'sca1', 'quilisma');
     expect(deleteNote(doc, 'sca2')).toBe(doc);
     const lowerDeleted = deleteNote(doc, 'sca0');
-    expect(lowerDeleted.neumes[3]).toEqual({
+    expect(figureOf(lowerDeleted.neumes[3])).toEqual({
       id: 'sca',
       kind: 'podatus',
       notes: doc.neumes[3].notes.slice(1),
@@ -202,8 +203,11 @@ describe('authored form validation and immutable commands', () => {
     ]);
     for (const neume of examples)
       for (const note of neume.notes) {
-        const result = normalizeNeumeAfterNoteDeletion(neume, note.id);
-        if (result) expect(isValidNeume(result)).toBe(true);
+        const result = normalizeNeumeAfterNoteDeletion(
+          fixtureNeume(neume.kind, neume.id, neume.notes),
+          note.id,
+        );
+        if (result) expect(isValidNeume(figureOf(result))).toBe(true);
       }
     const state = {
       ...createEditorSession(doc),
@@ -252,7 +256,7 @@ describe('atomic direct insertion and matching ghost', () => {
     });
     expect(placed.history.past).toEqual([doc]);
     const neume = placed.history.present.neumes[0];
-    expect(neume.kind).toBe(kind);
+    expect(kindOf(neume)).toBe(kind);
     expect(neume.notes[kind === 'scandicus' ? 1 : 0]?.form).toBe(form);
     expect(placed.activeTool).toBe(session.activeTool);
     const geometry = buildNeumeGeometry(
@@ -297,9 +301,12 @@ describe('exact versioned readers and guarded upgrade', () => {
       }));
       const doc = adapter.load(blankDocument());
       expect(bytes).toBe(source);
-      expect(doc).toEqual({ ...JSON.parse(source).document, accidentals: [] });
+      expect(figureShapedDocument(doc)).toEqual({
+        ...JSON.parse(source).document,
+        accidentals: [],
+      });
       const id = doc.neumes[0].notes[0].id;
-      const form = doc.neumes[0].kind === 'punctum' ? 'virga' : 'quilisma';
+      const form = kindOf(doc.neumes[0]) === 'punctum' ? 'virga' : 'quilisma';
       const edit = updateNoteForm(doc, id, form);
       expect(edit).not.toBe(doc);
       expect(edit.neumes[0].notes[0].form).toBe(form);

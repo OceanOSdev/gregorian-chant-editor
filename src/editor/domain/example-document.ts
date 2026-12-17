@@ -21,7 +21,6 @@ export const exampleDocument: ChantDocument = {
   neumes: [
     {
       id: 'neume-punctum-1',
-      kind: 'punctum',
       notes: [
         {
           id: 'note-punctum-1',
@@ -31,7 +30,6 @@ export const exampleDocument: ChantDocument = {
     },
     {
       id: 'neume-torculus-1',
-      kind: 'torculus',
       notes: [
         {
           id: 'note-torculus-1',

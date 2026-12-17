@@ -14,6 +14,7 @@ import {
   createEditorSession,
   reduceEditorSession,
 } from '../state/editor-session';
+import { figureOf, wireDocument } from '../domain/neume-test-support';
 
 const { accidentals: _accidentals, ...legacyExample } = exampleDocument;
 const kinds = [
@@ -62,26 +63,31 @@ describe('conventional mora scope', () => {
               0,
             ) === mask,
         );
-        expect(isValidNeume(candidate.neumes[0])).toBe(valid);
+        expect(isValidNeume(figureOf(candidate.neumes[0]))).toBe(valid);
         if (valid)
           expect(decodeDocument(encodeDocument(candidate))).toEqual(candidate);
         else {
           expect(() => encodeDocument(candidate)).toThrow();
-          expect(() =>
-            decodeDocument(
-              JSON.stringify({
-                format: 'gregorian-chant-editor',
-                version: 2,
-                document: (({ accidentals: _accidentals, ...legacy }) =>
-                  legacy)(candidate),
-              }),
-            ),
-          ).toThrow(IncompatibleDraftDocumentError);
+          // Class W: the same marks on the wire form of the valid document,
+          // built before the decode assertion.
+          const wire = wireDocument(document);
+          wire.neumes[0].notes.forEach((n, i) => {
+            if (mask & (1 << i)) n.mora = 1;
+          });
+          const { accidentals: _accidentals, ...legacy } = wire;
+          const bytes = JSON.stringify({
+            format: 'gregorian-chant-editor',
+            version: 2,
+            document: legacy,
+          });
+          expect(() => decodeDocument(bytes)).toThrow(
+            IncompatibleDraftDocumentError,
+          );
         }
       }
       for (const choice of moraChoices(kind, pitches.length)) {
         const marked = updateMoraScope(document, 'neume', choice.value);
-        expect(getMoraScope(marked.neumes[0])).toBe(choice.value);
+        expect(getMoraScope(figureOf(marked.neumes[0]))).toBe(choice.value);
         expect(marked.neumes[0].notes.map((n) => n.id)).toEqual(
           document.neumes[0].notes.map((n) => n.id),
         );
@@ -90,7 +96,9 @@ describe('conventional mora scope', () => {
         for (const note of marked.neumes[0].notes) {
           const removed = deleteNote(marked, note.id);
           if (removed === marked) continue; // equal-pitch survivors reject as before
-          expect(removed.neumes.every(isValidNeume)).toBe(true);
+          expect(removed.neumes.every((n) => isValidNeume(figureOf(n)))).toBe(
+            true,
+          );
           for (const survivor of removed.neumes[0]?.notes ?? [])
             expect(survivor).toBe(
               marked.neumes[0].notes.find((n) => n.id === survivor.id),

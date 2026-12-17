@@ -7,14 +7,9 @@ import {
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
 import { createNeumeEntryPitches } from '../neume-entry-pitches';
 import { insertNeume } from './insert-neume';
-import {
-  allKinds,
-  deepFreeze,
-  documentOf,
-  uncheckedNeume,
-} from './structural-neume-test-support';
+import { deepFreeze, documentOf } from './structural-neume-test-support';
 import { updateNeumeLiquescence } from './update-neume-liquescence';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, uncheckedGroup } from '../domain/neume-test-support';
 
 // CN-3a.3 named cases for the intent-bearing constructors. The valid-domain
 // outcomes are pinned elsewhere and unchanged: entry and liquescence in
@@ -38,37 +33,36 @@ const outOfRange = [
 ];
 
 describe('insertNeume (CN-3a.3)', () => {
-  // Class M (CN-3c): a stated kind over a note list with no figure.
+  // Class X (CN-3d, was class M with a stated Scandicus): a kind-less group
+  // over a note list with no figure.
   it.each(outOfRange)(
     'rejects an intended figure with $name without throwing',
     ({ notes }) => {
       const document = deepFreeze(documentOf([]));
-      expect(
-        insertNeume(document, uncheckedNeume('g', 'scandicus', notes), 0),
-      ).toBe(document);
+      expect(insertNeume(document, uncheckedGroup('g', notes), 0)).toBe(
+        document,
+      );
     },
   );
 
   it('rejects every sparse candidate without throwing (was 10 exceptions; reported)', () => {
     // Outside the valid domain (issue #163 concerns `isValidNeume`, which is
     // unchanged). Before CN-3a.3, `isValidNeume` threw on 10 of these 798
-    // candidates and rejected the rest; `figureAs` rejects them all. Class M
-    // (CN-3c): the count is over stated kinds (14 kinds x 57 sparse masks).
+    // candidates and rejected the rest; `figureAs` rejects them all. CN-3d
+    // (was class M, 798 = 14 stated kinds x 57 sparse masks): a group states
+    // no kind, so the candidates are the 57 kind-less sparse groups (class
+    // X), one per mask: 1 + 3 + 7 + 15 + 31 for lengths one to five.
     const document = deepFreeze(documentOf([]));
     let rejected = 0;
-    for (const kind of allKinds)
-      for (let length = 1; length <= 5; length++)
-        for (let mask = 0; mask < 2 ** length - 1; mask++) {
-          const notes = new Array<ChantNote>(length);
-          for (let index = 0; index < length; index++)
-            if (mask & (1 << index)) notes[index] = note(`n${index}`, index);
-          if (
-            insertNeume(document, uncheckedNeume('g', kind, notes), 0) ===
-            document
-          )
-            rejected++;
-        }
-    expect(rejected).toBe(798);
+    for (let length = 1; length <= 5; length++)
+      for (let mask = 0; mask < 2 ** length - 1; mask++) {
+        const notes = new Array<ChantNote>(length);
+        for (let index = 0; index < length; index++)
+          if (mask & (1 << index)) notes[index] = note(`n${index}`, index);
+        if (insertNeume(document, uncheckedGroup('g', notes), 0) === document)
+          rejected++;
+      }
+    expect(rejected).toBe(57);
   });
 });
 
@@ -90,26 +84,18 @@ describe('updateNeumeLiquescence (CN-3a.3)', () => {
     expect(Object.hasOwn(off.neumes[0], 'liquescence')).toBe(false);
   });
 
-  it('keeps the stored kind as the intent: a figure whose notes form another is rejected', () => {
-    // Never in a valid document (CN-1a); rejected before and after. Class M
-    // (CN-3c): only the stored kind is wrong (the notes are a Clivis).
-    const descending = deepFreeze(
-      documentOf([
-        uncheckedNeume('pes', 'podatus', [note('a', 3), note('b', 1)]),
-      ]),
-    );
-    expect(updateNeumeLiquescence(descending, 'pes', 'diminutive')).toBe(
-      descending,
-    );
-  });
+  // CN-3d retires the class-M test "keeps the stored kind as the intent: a
+  // figure whose notes form another is rejected" (a descent stored as
+  // Podatus): with no stored kind the descent is a Clivis, so the premise no
+  // longer exists. The out-of-range rows below and the liquescence D-rules
+  // in `domain/liquescence.test.ts` still cover rejection.
 
-  // Class M (CN-3c): a stored kind over a note list with no figure.
+  // Class X (CN-3d, was class M with a stored Podatus): a kind-less group
+  // over a note list with no figure.
   it.each(outOfRange)(
     'rejects a figure with $name without throwing',
     ({ notes }) => {
-      const document = deepFreeze(
-        documentOf([uncheckedNeume('pes', 'podatus', notes)]),
-      );
+      const document = deepFreeze(documentOf([uncheckedGroup('pes', notes)]));
       expect(updateNeumeLiquescence(document, 'pes', 'diminutive')).toBe(
         document,
       );

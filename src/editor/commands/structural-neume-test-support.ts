@@ -13,11 +13,12 @@ import {
   type ChantDocument,
   type ChantNote,
   type Neume,
+  type NoteGroup,
   type NoteForm,
 } from '../domain/chant-document';
 import { moraChoices, moraIndexes } from '../domain/mora';
 import { isValidNeume } from '../domain/neume';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, wireDocument } from '../domain/neume-test-support';
 import { allowedNoteForms } from '../domain/note-forms';
 import {
   decodeDocument,
@@ -257,7 +258,7 @@ export function markedVariants(
 }
 
 export function documentOf(
-  neumes: readonly Neume[],
+  neumes: readonly NoteGroup[],
   extra: Partial<ChantDocument> = {},
 ): ChantDocument {
   return {
@@ -313,9 +314,10 @@ export function canonicalJson(value: unknown): string {
 }
 
 /**
- * Test-only persistence property (CN-2 plan, section 3): the document passes
- * `validateDocument` unchanged, encodes at schema version 10, and decodes to
- * an equal document. Production commands never call the parser.
+ * Test-only persistence property (CN-2 plan, section 3): the document's wire
+ * form (`wireDocument`, CN-3d) passes `validateDocument` back to the
+ * document unchanged, the document encodes at schema version 10, and decodes
+ * to an equal document. Production commands never call the parser.
  */
 export function persistsAtV10(document: ChantDocument): boolean {
   const encoded = encodeDocument(document);
@@ -326,8 +328,9 @@ export function persistsAtV10(document: ChantDocument): boolean {
       : undefined;
   return (
     version === 10 &&
-    canonicalJson(validateDocument(JSON.parse(JSON.stringify(document)))) ===
-      canonicalJson(document) &&
+    canonicalJson(
+      validateDocument(JSON.parse(JSON.stringify(wireDocument(document)))),
+    ) === canonicalJson(document) &&
     canonicalJson(decodeDocument(encoded)) === canonicalJson(document)
   );
 }

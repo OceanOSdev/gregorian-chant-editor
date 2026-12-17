@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
+  type NoteGroup,
   type NoteAppearance,
 } from '../domain/chant-document';
 import { lyricGraphemes } from '../domain/lyric-alignment';
@@ -44,7 +44,7 @@ import {
   type GeometryKind,
   type NeumeGeometry,
 } from './neume-geometry';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
 
 const bottom = 124;
 const positions = (pitches: readonly number[]) => pitches.map(staffPosition);
@@ -589,7 +589,7 @@ function nearestB(pitch: number) {
 /** One distant note as plain, marked, authored-form, flat and custos ink. */
 function extremeVariants(pitch: number) {
   const at = staffPosition(pitch);
-  const with_ = (neume: Neume, accidental = false) => {
+  const with_ = (neume: NoteGroup, accidental = false) => {
     const document = punctaDocument(3, 1);
     document.neumes = [neume];
     if (accidental)
@@ -732,7 +732,9 @@ describe('ledgers in layout', () => {
     expect(low[1].notes[0].anchorX - low[0].notes[0].anchorX).toBe(18 + 33);
     const plain = layoutChant(punctaDocument(3, 2)).systems[0].neumes;
     expect(plain[1].notes[0].anchorX - plain[0].notes[0].anchorX).toBe(12 + 33);
-    expect(measureNeumeWidth(punctaDocument(-3, 1).neumes[0])).toBe(18);
+    expect(measureNeumeWidth(figureOf(punctaDocument(-3, 1).neumes[0]))).toBe(
+      18,
+    );
     // A melisma's 6-unit compact gap keeps separate, unbridged ledgers.
     const melisma = punctaDocument(-3, 2);
     melisma.syllables = [
@@ -743,8 +745,10 @@ describe('ledgers in layout', () => {
     expect(compact[1].ledgers?.[0].x1).toBeGreaterThan(
       compact[0].ledgers?.[0].x2 ?? Infinity,
     );
-    const fitLow = wrapNeumes(punctaDocument(-3, 40).neumes)[0].neumes.length;
-    const fitPlain = wrapNeumes(punctaDocument(3, 40).neumes)[0].neumes.length;
+    const fitLow = wrapNeumes(punctaDocument(-3, 40).neumes.map(figureOf))[0]
+      .neumes.length;
+    const fitPlain = wrapNeumes(punctaDocument(3, 40).neumes.map(figureOf))[0]
+      .neumes.length;
     expect(fitLow).toBeLessThan(fitPlain);
   });
 

@@ -3,7 +3,6 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
   type NoteGroup,
 } from '../domain/chant-document';
 import { findSyllableForNeume } from '../domain/lyrics';
@@ -20,7 +19,7 @@ import {
   supportedSequences,
   fixtureAt,
 } from './structural-neume-test-support';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const n = (
   id: string,
@@ -37,7 +36,8 @@ const group = (
   if (!kind) throw new Error(`invalid test group ${id}`);
   return fixtureNeume(kind, id, notes, liquescence);
 };
-const kinds = (document: ChantDocument) => document.neumes.map((x) => x.kind);
+const kinds = (document: ChantDocument) =>
+  document.neumes.map((x) => kindOf(x));
 
 function expectRejected(
   document: ChantDocument,
@@ -239,7 +239,7 @@ describe('splitNeume: targets, IDs, anchors and identity', () => {
       .flatMap((x) => [...x.notes])
       .forEach((note, i) => expect(note).toBe(g.notes[i]));
     for (const x of next.neumes.slice(1, 3))
-      expect(Object.keys(x)).toEqual(['id', 'kind', 'notes']);
+      expect(Object.keys(x)).toEqual(['id', 'notes']);
     for (const key of [
       'syllables',
       'divisions',
@@ -326,7 +326,7 @@ describe('splitNeume: episemata on several existing notes', () => {
 describe('splitNeume: bounded inventories', () => {
   /** One case against the oracle; mismatches go to `failures`. */
   function check(
-    source: Neume,
+    source: NoteGroup,
     boundary: number,
     failures: string[],
   ): readonly [string, string] | string {
@@ -341,7 +341,7 @@ describe('splitNeume: bounded inventories', () => {
     const rightNotes = source.notes.slice(boundary);
     const expectedLeft = expectedGroup(leftNotes);
     const expectedRight = expectedGroup(rightNotes);
-    const label = `${source.kind} ${source.notes.map((x) => x.staffPosition).join(',')} /${boundary}`;
+    const label = `${kindOf(source)} ${source.notes.map((x) => x.staffPosition).join(',')} /${boundary}`;
     const rejection =
       [expectedLeft, expectedRight].find((x) => x === 'unsupported-contour') ??
       [expectedLeft, expectedRight].find((x) => x === 'authored-notation');
@@ -358,8 +358,8 @@ describe('splitNeume: bounded inventories', () => {
       result.document.neumes.length !== 2 ||
       left.id !== source.id ||
       right.id !== 'r' ||
-      left.kind !== expectedLeft ||
-      right.kind !== expectedRight ||
+      kindOf(left) !== expectedLeft ||
+      kindOf(right) !== expectedRight ||
       [...left.notes, ...right.notes].some((x, i) => x !== source.notes[i])
     )
       failures.push(

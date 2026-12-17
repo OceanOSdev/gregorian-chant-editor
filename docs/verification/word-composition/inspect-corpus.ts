@@ -18,6 +18,7 @@ import {
   type MeasureLyricText,
 } from '../../../src/editor/layout/lyric-text-metrics';
 import type { CompositionCase } from './corpus';
+import { neumeFigure } from '../../../src/editor/domain/neume';
 
 export function inspectCorpusCase(
   sample: CompositionCase,
@@ -84,12 +85,13 @@ export function inspectCorpusCase(
     check(system.neumes.length > 0, 'unexpected empty system');
     for (const [i, n] of system.neumes.entries()) {
       const semantic = document.neumes.find((s) => s.id === n.neumeId);
-      if (!semantic) {
-        errors.push('unknown neume');
+      const figure = semantic && neumeFigure(semantic);
+      if (!semantic || !figure) {
+        errors.push(semantic ? 'unclassifiable neume' : 'unknown neume');
         continue;
       }
       const original = buildNeumeGeometry(
-        semantic.kind,
+        figure.kind,
         semantic.notes.map((note) => note.staffPosition),
         n.bounds.x,
         system.bottomStaffY,
@@ -197,15 +199,17 @@ export function inspectCorpusCase(
     );
     const at = document.neumes.findIndex((n) => n.id === anchor?.neumeId);
     const semantic = document.neumes[at];
+    const figure = semantic && neumeFigure(semantic);
     if (
       !word &&
       !outgoing &&
       previousNeume &&
       semantic &&
+      figure &&
       document.neumes[at - 1]?.id === previousNeume.neumeId
     ) {
       const safe = buildNeumeGeometry(
-        semantic.kind,
+        figure.kind,
         semantic.notes.map((n) => n.staffPosition),
         previousNeume.bounds.x +
           previousNeume.bounds.width +

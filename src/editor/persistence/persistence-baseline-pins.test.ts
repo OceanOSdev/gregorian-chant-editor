@@ -31,6 +31,7 @@ import {
   encodeDocument,
   validateDocument,
 } from './native-document';
+import { figureShapedDocument } from './figure-projection-test-support';
 
 // CN-3b baseline pins (docs/plans/cn-3-kind-less-representation.md, section
 // 8, CN-3b first commit). Established against the unchanged production reader
@@ -185,13 +186,13 @@ const versionFixtures: [number, string, string][] = [
 /**
  * version|fixture|neumes|SHA-256 of the decoded JSON|SHA-256 of its v10 encoding
  *
- * CN-3d requirement (CN-3c): the decoded JSON hashes are of the kind-bearing
- * in-memory figures. After the representation switch they are compared
- * through an explicit compatibility projection of each decoded group into
- * this figure-shaped form (`{ id, kind, notes, liquescence? }`, the kind
- * derived from the group), never by regenerating these values. The
- * projection must not rely only on the production encoder under test. The
- * encoded-byte hashes stay directly comparable.
+ * The decoded JSON hashes are of the kind-bearing in-memory figures of
+ * CN-3b. From CN-3d they are compared through the explicit compatibility
+ * projection `figureShapedDocument` (CN-3c requirement 1), which writes each
+ * decoded group in that figure-shaped form (`{ id, kind, notes,
+ * liquescence? }`) with the kind from the test oracle, not from the encoder
+ * under test. None of these values was regenerated. The encoded-byte hashes
+ * stay directly comparable.
  */
 const versionPins = [
   '1|note-modifiers/baseline-v1|2|fd087dca56e8e8c79a1f0e48373dc9ca9cf9c4e1e0991bf807fa51783182a5da|d4e919e9d91f313fa6b4a1ed30b1ed3d029aee1ee5dffeaea704aced9bf4d4cc',
@@ -213,7 +214,7 @@ describe('one accepted fixture per schema version (CN-3b baseline)', () => {
       expect(JSON.parse(source).version).toBe(version);
       const document = decodeDocument(source);
       rows.push(
-        `${version}|${name}|${document.neumes.length}|${await sha256(JSON.stringify(document))}|${await sha256(encodeDocument(document))}`,
+        `${version}|${name}|${document.neumes.length}|${await sha256(JSON.stringify(figureShapedDocument(document)))}|${await sha256(encodeDocument(document))}`,
       );
     }
     expect(rows).toEqual(versionPins);
@@ -1036,6 +1037,23 @@ const p = staffPosition;
 const memoryBase = (): ChantDocument =>
   validateDocument(base().document) as ChantDocument;
 
+/** The first neume's notes over an unsupported contour, with no kind. */
+const unsupportedTorculus = (d: ChantDocument) => ({
+  ...d.neumes[0],
+  notes: [
+    { id: 'tor-0', staffPosition: p(5) },
+    { id: 'tor-1', staffPosition: p(6) },
+    { id: 'tor-2', staffPosition: p(6) },
+  ],
+});
+
+// CN-3d (plan 5.2): a group stores no kind, and the encoder's strict shape
+// rejects any own `kind`, `undefined` included, as an unknown field. Rows
+// that state or override a kind (own kind undefined, unknown kind, the four
+// mismatches and the three combined mismatch rows) therefore fail with that
+// message; the "six-note scandicus" and "empty punctum" rows lose their
+// kind and fail as unclassifiable groups. The CN-3b messages of every
+// changed row are recorded in the verification README.
 const encoderCases: [string, (d: ChantDocument) => unknown][] = [
   ['valid base', (d) => d],
   [
@@ -1112,7 +1130,6 @@ const encoderCases: [string, (d: ChantDocument) => unknown][] = [
         d.neumes[0],
         {
           id: 'pod',
-          kind: 'scandicus',
           notes: [0, 1, 2, 3, 4, 5].map((x) => ({
             id: `pod-${x}`,
             staffPosition: p(x),
@@ -1125,7 +1142,7 @@ const encoderCases: [string, (d: ChantDocument) => unknown][] = [
     'empty punctum',
     (d) => ({
       ...d,
-      neumes: [d.neumes[0], { id: 'pod', kind: 'punctum', notes: [] }],
+      neumes: [d.neumes[0], { id: 'pod', notes: [] }],
     }),
   ],
   [
@@ -1213,6 +1230,34 @@ const encoderCases: [string, (d: ChantDocument) => unknown][] = [
       divisions: [{ ...d.divisions[0], id: 'tor' }],
     }),
   ],
+  // CN-3d: the three combined rows above now fail at the own `kind`, a
+  // neume fault like the mismatch they named. These kind-less rows keep the
+  // other fault of each beside a neume fault a group can express (an
+  // unsupported contour), so the precedence stays pinned.
+  [
+    'clef error and unsupported contour',
+    (d) => ({
+      ...d,
+      clef: { type: 'c', staffLine: 5 },
+      neumes: [unsupportedTorculus(d), d.neumes[1]],
+    }),
+  ],
+  [
+    'unsupported contour and syllable error',
+    (d) => ({
+      ...d,
+      neumes: [unsupportedTorculus(d), d.neumes[1]],
+      syllables: [{ ...d.syllables[0], boundaryBefore: 'space' }],
+    }),
+  ],
+  [
+    'unsupported contour and duplicate IDs',
+    (d) => ({
+      ...d,
+      neumes: [unsupportedTorculus(d), d.neumes[1]],
+      divisions: [{ ...d.divisions[0], id: 'tor' }],
+    }),
+  ],
   [
     'duplicate IDs',
     (d) => ({ ...d, divisions: [{ ...d.divisions[0], id: 'tor' }] }),
@@ -1223,22 +1268,25 @@ const encoderCases: [string, (d: ChantDocument) => unknown][] = [
 const encoderPins = [
   'valid base → ok',
   'unknown neume field → Error: Expected fields: id, kind, notes.',
-  'own kind undefined → Error: Unsupported neume kind.',
-  'unknown kind → Error: Unsupported neume kind.',
-  'mismatch: podatus stored as clivis → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'mismatch: unison stored as podatus → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'mismatch: torculus notes stored as porrectus → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'mismatch: three notes stored as podatus → Error: Two-note neume requires two notes.',
-  'six-note scandicus → Error: Scandicus and Climacus require three, four or five notes.',
-  'empty punctum → Error: Punctum requires one note.',
+  'own kind undefined → Error: Expected fields: id, kind, notes.',
+  'unknown kind → Error: Expected fields: id, kind, notes.',
+  'mismatch: podatus stored as clivis → Error: Expected fields: id, kind, notes.',
+  'mismatch: unison stored as podatus → Error: Expected fields: id, kind, notes.',
+  'mismatch: torculus notes stored as porrectus → Error: Expected fields: id, kind, notes.',
+  'mismatch: three notes stored as podatus → Error: Expected fields: id, kind, notes.',
+  'six-note scandicus → Error: Invalid neume contour, note form or rhythmic pattern.',
+  'empty punctum → Error: Invalid neume contour, note form or rhythmic pattern.',
   'unsupported contour stored as torculus → Error: Invalid neume contour, note form or rhythmic pattern.',
   'liquescence on a torculus → Error: Only a Podatus or Clivis may be liquescent.',
   'own liquescence undefined → Error: Unknown liquescent appearance for this neume.',
   'virga in a torculus → Error: Invalid neume contour, note form or rhythmic pattern.',
   'unknown note field → Error: Expected fields: id, staffPosition.',
   'clef error and mismatch → Error: Clefs require C/F and staff line 1–4.',
-  'mismatch and syllable error → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'mismatch and duplicate IDs → Error: Invalid neume contour, note form or rhythmic pattern.',
+  'mismatch and syllable error → Error: Expected fields: id, kind, notes.',
+  'mismatch and duplicate IDs → Error: Expected fields: id, kind, notes.',
+  'clef error and unsupported contour → Error: Clefs require C/F and staff line 1–4.',
+  'unsupported contour and syllable error → Error: Invalid neume contour, note form or rhythmic pattern.',
+  'unsupported contour and duplicate IDs → Error: Invalid neume contour, note form or rhythmic pattern.',
   'duplicate IDs → Error: Duplicate IDs or invalid division/clef slot anchors.',
   'unknown document field → Error: Expected fields: title, lyricLanguage, clef, neumes, syllables, divisions, clefChanges, accidentals.',
 ];

@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
+  type ChantNote,
 } from '../domain/chant-document';
 import { documentOf } from '../commands/structural-neume-test-support';
-import { fixtureNeume } from '../domain/neume-test-support';
+import {
+  fixtureNeume,
+  kindOf,
+  uncheckedGroup,
+} from '../domain/neume-test-support';
 import {
   decodeDocument,
   encodeDocument,
@@ -15,8 +19,8 @@ import {
 // CN-3b persistence boundary (CN-3 plan, 5.1-5.3 and section 8): a stored
 // kind that is not the figure of its notes is rejected at decode and at
 // encode, with its exact message, and never reclassified as the figure that
-// the notes do form. While `ChantDocument` stores kind-bearing figures the
-// mismatch is representable in memory, so both directions are named.
+// the notes do form. From CN-3d an in-memory group stores no kind, so the
+// encoder instead rejects any own `kind` key.
 
 const contour = 'Invalid neume contour, note form or rhythmic pattern.';
 const notesAt = (positions: number[]) =>
@@ -90,55 +94,59 @@ describe('decode rejects a stored kind that disagrees with its notes', () => {
       notes: notesAt([1, 3, 2]),
     });
     const decoded = decodeDocument(text);
-    expect(decoded.neumes[0].kind).toBe('torculus');
+    expect(kindOf(decoded.neumes[0])).toBe('torculus');
     expect(validateDocument(JSON.parse(text).document)).toEqual(decoded);
   });
 });
 
-describe('encode rejects an in-memory stored kind that disagrees with its notes', () => {
+describe('encode rejects any own kind on an in-memory group', () => {
+  // CN-3d: a group stores no kind, so an in-memory kind that disagrees with
+  // its notes is no longer a distinct condition. The CN-3b rows (Podatus
+  // notes stored as a Clivis, Torculus notes stored as a Porrectus, three
+  // notes stored as a Podatus) are replaced by the encoder's strict shape:
+  // any own `kind` key, agreeing, disagreeing or `undefined`, is an unknown
+  // field and fails before classification, with the reader's unknown-field
+  // message (plan 5.2). Through CN-3c these rows failed with the contour
+  // message, and the three-note row with 'Two-note neume requires two
+  // notes.'. The decode rows above keep every wire mismatch.
   const p = staffPosition;
-  const mismatched = (neume: Neume): ChantDocument => documentOf([neume]);
+  const fields = 'Expected fields: id, kind, notes.';
+  const pair = [
+    { id: 'a', staffPosition: p(2) },
+    { id: 'b', staffPosition: p(3) },
+  ];
+  const three = [...pair, { id: 'c', staffPosition: p(1) }];
+  /**
+   * A document whose only group carries an own `kind`: only a cast or a
+   * mutation can produce it, since the type excludes a defined one.
+   */
+  const withOwnKind = (
+    notes: readonly ChantNote[],
+    kind: string | undefined,
+  ): ChantDocument =>
+    documentOf([Object.assign(uncheckedGroup('g', notes), { kind })]);
   it.each([
     {
-      name: 'Podatus notes stored as a Clivis',
-      neume: {
-        id: 'g',
-        kind: 'clivis',
-        notes: [
-          { id: 'a', staffPosition: p(2) },
-          { id: 'b', staffPosition: p(3) },
-        ],
-      } as Neume,
-      message: contour,
+      name: 'Podatus notes with an own agreeing kind',
+      notes: pair,
+      kind: 'podatus',
     },
+    { name: 'Podatus notes stored as a Clivis', notes: pair, kind: 'clivis' },
     {
       name: 'Torculus notes stored as a Porrectus',
-      neume: {
-        id: 'g',
-        kind: 'porrectus',
-        notes: [
-          { id: 'a', staffPosition: p(1) },
-          { id: 'b', staffPosition: p(3) },
-          { id: 'c', staffPosition: p(2) },
-        ],
-      } as Neume,
-      message: contour,
+      notes: [
+        { id: 'a', staffPosition: p(1) },
+        { id: 'b', staffPosition: p(3) },
+        { id: 'c', staffPosition: p(2) },
+      ],
+      kind: 'porrectus',
     },
-    {
-      name: 'three notes stored as a Podatus',
-      neume: {
-        id: 'g',
-        kind: 'podatus',
-        notes: [
-          { id: 'a', staffPosition: p(1) },
-          { id: 'b', staffPosition: p(3) },
-          { id: 'c', staffPosition: p(2) },
-        ],
-      } as unknown as Neume,
-      message: 'Two-note neume requires two notes.',
-    },
-  ])('$name: no bytes, and no reclassification', ({ neume, message }) => {
-    expect(() => encodeDocument(mismatched(neume))).toThrow(new Error(message));
+    { name: 'three notes stored as a Podatus', notes: three, kind: 'podatus' },
+    { name: 'an own kind: undefined', notes: pair, kind: undefined },
+  ])('$name: no bytes, and no reclassification', ({ notes, kind }) => {
+    const document = withOwnKind(notes, kind);
+    expect(Object.hasOwn(document.neumes[0], 'kind')).toBe(true);
+    expect(() => encodeDocument(document)).toThrow(new Error(fields));
   });
 
   it('encodes the figure the notes form, with its own kind', () => {

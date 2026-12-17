@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import {
   blankDocument,
@@ -15,7 +15,8 @@ import { updateNeumeLiquescence } from '../commands/update-neume-liquescence';
 import wip from '../../../docs/verification/liquescent-notation/fixtures/salve-regina-dominican-wip.chant.json?raw';
 import acceptance from '../../../docs/verification/liquescent-notation/fixtures/salve-regina-liquescent-acceptance.chant.json?raw';
 import { liquescentFigure } from '../domain/liquescence';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume } from '../domain/neume-test-support';
+import { figureShapedDocument } from './figure-projection-test-support';
 
 const p = staffPosition;
 const envelope = (document: unknown, version: number) =>
@@ -159,20 +160,18 @@ describe('native v10 liquescent appearance (ADR 0027)', () => {
       [{ staffPosition: 2 }, { staffPosition: 3, episema: true }],
       [{ staffPosition: 2 }, { staffPosition: 3, verticalEpisema: true }],
       [{ staffPosition: 3 }, { staffPosition: 3 }],
-    ])
-      expect(() =>
-        decodeDocument(
-          envelope(
-            one({
-              id: 'x',
-              kind: 'podatus',
-              liquescence: 'diminutive',
-              notes: notes.map((n, i) => ({ id: `x${i}`, ...n })),
-            }),
-            10,
-          ),
-        ),
-      ).toThrow();
+    ]) {
+      const bytes = envelope(
+        one({
+          id: 'x',
+          kind: 'podatus',
+          liquescence: 'diminutive',
+          notes: notes.map((n, i) => ({ id: `x${i}`, ...n })),
+        }),
+        10,
+      );
+      expect(() => decodeDocument(bytes)).toThrow();
+    }
     expect(() => decodeDocument(envelope(one(appearances[0]), 11))).toThrow(
       'This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10.',
     );
@@ -202,7 +201,7 @@ describe("owner's Dominican Salve Regina WIP (GregoBase #4577)", () => {
   it('decodes the committed v9 fixture with no semantic change', () => {
     expect(parsed.version).toBe(9);
     const document = decodeDocument(wip);
-    expect(document).toEqual(parsed.document);
+    expect(figureShapedDocument(document)).toEqual(parsed.document);
     expect(document.neumes).toHaveLength(35);
     expect(document.neumes.flatMap((n) => n.notes)).toHaveLength(62);
     expect(document.syllables).toHaveLength(24);
@@ -217,7 +216,7 @@ describe("owner's Dominican Salve Regina WIP (GregoBase #4577)", () => {
     expect(state.bytes).toBe(wip);
     // Ad(d/fg~) te(h ;3): punctum d, epiphonus f–g (same syllable), punctum h.
     // After the fixture's final maior division ("salve." :) at the score end.
-    const add = (document: ChantDocument, neume: Neume) => {
+    const add = (document: ChantDocument, neume: NoteGroup) => {
       const result = insertNeume(document, neume, {
         beforeNeumeId: null,
         beforeDivisionId: null,
@@ -298,7 +297,7 @@ describe('Salve Regina liquescent acceptance fixture (research record §2)', () 
     const document = decodeDocument(acceptance);
     expect(encodeDocument(document)).toBe(acceptance.replace(/\n$/, ''));
     const figures = document.neumes.flatMap((n) => {
-      const figure = liquescentFigure(n);
+      const figure = liquescentFigure(figureOf(n));
       return figure
         ? [[n.id, figure, n.notes.map((x) => x.staffPosition)] as const]
         : [];

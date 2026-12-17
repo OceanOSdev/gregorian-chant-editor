@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
-  type Neume,
+  type NoteGroup,
 } from '../domain/chant-document';
 import {
   applyDocumentEdit,
@@ -12,7 +12,7 @@ import {
 } from '../state/document-history';
 import { deepFreeze } from './structural-neume-test-support';
 import { moveNeumeVertically, transposeNeume } from './move-neume';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const punctum = fixtureNeume('punctum', 'neume-punctum', [
   { id: 'note-punctum', staffPosition: staffPosition(3) },
@@ -75,7 +75,7 @@ describe('moveNeumeVertically', () => {
   ])('moves a punctum by $delta', ({ delta, expected }) => {
     const moved = moveNeumeVertically(createDocument(), 'neume-punctum', delta);
 
-    expect(moved.neumes[0]).toMatchObject({
+    expect(figureOf(moved.neumes[0])).toMatchObject({
       id: 'neume-punctum',
       kind: 'punctum',
       notes: [{ id: 'note-punctum', staffPosition: expected }],
@@ -117,7 +117,7 @@ describe('moveNeumeVertically', () => {
         (movedPodatus?.notes[1]?.staffPosition ?? 0) -
           (movedPodatus?.notes[0]?.staffPosition ?? 0),
       ).toBe(3);
-      expect(movedPodatus).toMatchObject({
+      expect(movedPodatus && figureOf(movedPodatus)).toMatchObject({
         id: 'neume-podatus',
         kind: 'podatus',
       });
@@ -147,7 +147,7 @@ describe('moveNeumeVertically', () => {
         (movedClivis?.notes[0]?.staffPosition ?? 0) -
           (movedClivis?.notes[1]?.staffPosition ?? 0),
       ).toBe(2);
-      expect(movedClivis).toMatchObject({
+      expect(movedClivis && figureOf(movedClivis)).toMatchObject({
         id: 'neume-clivis',
         kind: 'clivis',
       });
@@ -180,7 +180,7 @@ describe('moveNeumeVertically', () => {
     const movedScandicus = moved.neumes[3];
 
     expect(positions(moved, 3)).toEqual([2, 4, 7]);
-    expect(movedScandicus).toMatchObject({
+    expect(movedScandicus && figureOf(movedScandicus)).toMatchObject({
       id: 'neume-scandicus',
       kind: 'scandicus',
     });
@@ -190,15 +190,14 @@ describe('moveNeumeVertically', () => {
       'note-scandicus-3',
     ]);
 
-    if (movedScandicus?.kind !== 'scandicus') {
+    const figure = movedScandicus && figureOf(movedScandicus);
+    if (figure?.kind !== 'scandicus') {
       throw new Error('Missing moved Scandicus');
     }
 
     expect([
-      movedScandicus.notes[1].staffPosition -
-        movedScandicus.notes[0].staffPosition,
-      movedScandicus.notes[2].staffPosition -
-        movedScandicus.notes[1].staffPosition,
+      figure.notes[1].staffPosition - figure.notes[0].staffPosition,
+      figure.notes[2].staffPosition - figure.notes[1].staffPosition,
     ]).toEqual([2, 3]);
   });
 
@@ -277,38 +276,11 @@ describe('moveNeumeVertically', () => {
     expect(moveNeumeVertically(document, 'unknown-neume', 1)).toBe(document);
   });
 
-  it.each([
-    {
-      kind: 'podatus' as const,
-      notes: [
-        { id: 'invalid-1', staffPosition: staffPosition(4) },
-        { id: 'invalid-2', staffPosition: staffPosition(2) },
-      ] as const,
-    },
-    {
-      kind: 'clivis' as const,
-      notes: [
-        { id: 'invalid-1', staffPosition: staffPosition(2) },
-        { id: 'invalid-2', staffPosition: staffPosition(4) },
-      ] as const,
-    },
-  ])('does not translate or repair an invalid $kind', ({ kind, notes }) => {
-    // Class M (CN-3c): each pair is a valid figure of the other kind; only
-    // the stored kind is wrong. Retained while the document stores figures.
-    const document: ChantDocument = {
-      ...createDocument(),
-      neumes: [
-        {
-          id: 'invalid-neume',
-          kind,
-
-          notes: [...notes],
-        },
-      ],
-    };
-
-    expect(moveNeumeVertically(document, 'invalid-neume', 1)).toBe(document);
-  });
+  // CN-3d retires the class-M test "does not translate or repair an invalid
+  // $kind" (a descending Podatus and an ascending Clivis): each pair is a
+  // valid figure of the other kind, and a kind-less group has no stored kind
+  // to contradict. `transposeNeume`'s null on an inexact sum and the
+  // move-neume family pins still cover rejection without repair.
 
   it('uses structural sharing without mutating the input', () => {
     const document = createDocument();
@@ -374,7 +346,7 @@ describe('transposeNeume (CN-3a.2: explicit figure, no fallback)', () => {
       'diminutive',
     ),
   );
-  const documentOf = (neume: Neume): ChantDocument => ({
+  const documentOf = (neume: NoteGroup): ChantDocument => ({
     ...createDocument(),
     neumes: [neume],
     syllables: [],
@@ -409,7 +381,7 @@ describe('transposeNeume (CN-3a.2: explicit figure, no fallback)', () => {
 
   it('leaves unsafe positions that keep the figure to its callers, which reject them', () => {
     const moved = transposeNeume(epiphonus, 2 ** 53 + 16);
-    expect(moved?.kind).toBe('podatus');
+    expect(kindOf(moved)).toBe('podatus');
     expect(
       moved?.notes.every((note) => Number.isSafeInteger(note.staffPosition)),
     ).toBe(false);

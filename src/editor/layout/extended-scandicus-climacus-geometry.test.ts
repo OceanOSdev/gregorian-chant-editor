@@ -15,7 +15,7 @@ import { layoutChant } from './layout-chant';
 import { extendedScandicusElements } from './neumes/scandicus-extended';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const positions = (pitches: readonly number[]) => pitches.map(staffPosition);
 
@@ -407,7 +407,7 @@ describe.each(['scandicus', 'climacus'] as const)(
             .find((n) => n.neumeId === 'new');
           if (!committed) throw Error('committed');
           const added = inserted.neumes.find((n) => n.id === 'new');
-          expect(added?.kind).toBe(kind);
+          expect(kindOf(added)).toBe(kind);
           expect(added?.notes.map((n) => n.staffPosition)).toEqual(
             placement.staffPositions,
           );

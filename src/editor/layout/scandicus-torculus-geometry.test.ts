@@ -34,7 +34,7 @@ import {
   measureNeumeWidth,
   wrapNeumes,
 } from './layout-chant';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const kinds = ['scandicus', 'torculus'] as const;
 const intervals = [1, 2, 3, 4, 5, 6, 12];
@@ -317,7 +317,9 @@ describe('ordinary Scandicus and Torculus engraving', () => {
         (d) => moveNoteVertically(d, target.notes[0].id, 1),
       );
       expect(edited.past).toHaveLength(1);
-      expect(wrapNeumes(edited.present.neumes, boundary)).toHaveLength(2);
+      expect(
+        wrapNeumes(edited.present.neumes.map(figureOf), boundary),
+      ).toHaveLength(2);
       expect(edited.present.neumes.at(-1)?.notes.map((n) => n.id)).toEqual(
         target.notes.map((n) => n.id),
       );
@@ -334,20 +336,19 @@ describe('ordinary Scandicus and Torculus engraving', () => {
       expect(redoDocumentEdit(undoDocumentEdit(edited)).present).toEqual(
         edited.present,
       );
-      expect(
-        measureNeumeWidth(
-          moveNeumeVertically(original, target.id, 1).neumes.find(
-            (n) => n.id === target.id,
-          ) ?? target,
-        ),
-      ).toBe(tail.bounds.width);
+      const moved = moveNeumeVertically(original, target.id, 1).neumes.find(
+        (n) => n.id === target.id,
+      );
+      expect(measureNeumeWidth(moved ? figureOf(moved) : target)).toBe(
+        tail.bounds.width,
+      );
       expect(
         deleteNeume(original, target.id).neumes.some((n) => n.id === target.id),
       ).toBe(false);
       const normalized = deleteNote(original, target.notes[0].id).neumes.find(
         (n) => n.id === target.id,
       );
-      expect(normalized?.kind).toBe(
+      expect(kindOf(normalized)).toBe(
         kind === 'scandicus' ? 'podatus' : 'clivis',
       );
       expect(normalized?.notes.map((n) => n.id)).toEqual(

@@ -25,7 +25,7 @@ import {
 import { buildNeumeGeometry, getInkBounds } from './neume-geometry';
 import type { MeasureLyricText } from './lyric-text-metrics';
 import kyrieXI from '../examples/Kyrie-XI.chant.json?raw';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 10,
@@ -403,7 +403,7 @@ it.each(['Christe', 'last Kyrie'] as const)(
               boundaryBefore: 'continuation',
             },
           ];
-    expect(d.neumes.every(isValidNeume)).toBe(true);
+    expect(d.neumes.every((n) => isValidNeume(figureOf(n)))).toBe(true);
     const snapshot = JSON.stringify(d);
     const layout = layoutChant(d, measure);
     const neumes = layout.systems.flatMap((s) => s.neumes);
@@ -415,7 +415,7 @@ it.each(['Christe', 'last Kyrie'] as const)(
         const semantic = d.neumes.find((v) => v.id === n.neumeId);
         if (!semantic) throw Error('Missing semantic neume');
         const original = buildNeumeGeometry(
-          semantic.kind,
+          figureOf(semantic).kind,
           semantic.notes.map((q) => q.staffPosition),
           n.bounds.x,
           system.bottomStaffY,
@@ -473,7 +473,7 @@ it('keeps all fourteen existing kinds independent with unchanged geometry and ly
       q(2),
     ]),
   ];
-  expect(d.neumes.every(isValidNeume)).toBe(true);
+  expect(d.neumes.every((n) => isValidNeume(figureOf(n)))).toBe(true);
   for (const [anchor, neume] of d.neumes.entries()) {
     // Rotate the start to exercise each kind as the lyric-bearing first neume.
     const rotated = [...d.neumes.slice(anchor), ...d.neumes.slice(0, anchor)];
@@ -503,7 +503,7 @@ it('keeps all fourteen existing kinds independent with unchanged geometry and ly
         const semantic = rotated.find((v) => v.id === n.neumeId);
         if (!semantic) throw Error('Missing neume');
         const original = buildNeumeGeometry(
-          semantic.kind,
+          figureOf(semantic).kind,
           semantic.notes.map((v) => v.staffPosition),
           n.bounds.x,
           s.bottomStaffY,
@@ -554,7 +554,7 @@ it('keeps the Kyrie XI nine-note eleison in existing kinds and places its flat a
       placement: { kind: 'above-note', noteId: 'f' },
     },
   ];
-  expect(d.neumes.every(isValidNeume)).toBe(true);
+  expect(d.neumes.every((n) => isValidNeume(figureOf(n)))).toBe(true);
   expect(hasValidAccidentals(d)).toBe(true);
   const s = layoutChant(d, measure).systems[0];
   expect(s.neumes[0].accidentals?.[0].owner.noteId).toBe('i');
@@ -578,7 +578,7 @@ it('compacts all four bundled Kyrie XI eleison melismas without changing the doc
     return (
       s.text === 'e' &&
       end - start === 3 &&
-      d.neumes[start]?.kind === 'scandicus'
+      kindOf(d.neumes[start]) === 'scandicus'
     );
   });
   expect(syllables).toHaveLength(4);
@@ -601,7 +601,7 @@ it.each([
 ])(
   'keeps the $id browser specimen valid and exactly readable as the current native version (v10)',
   ({ document }) => {
-    expect(document.neumes.every(isValidNeume)).toBe(true);
+    expect(document.neumes.every((n) => isValidNeume(figureOf(n)))).toBe(true);
     expect(hasValidAccidentals(document)).toBe(true);
     const encoded = encodeDocument(document);
     expect(JSON.parse(encoded).version).toBe(10);

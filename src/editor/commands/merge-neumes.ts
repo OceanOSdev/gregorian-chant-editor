@@ -1,10 +1,10 @@
 import { resolveEffectivePitches } from '../domain/accidentals';
 import type { ChantDocument } from '../domain/chant-document';
-import { neumeLiquescence } from '../domain/liquescence';
 import { findNeume } from '../domain/neume';
 import {
   finalizeStructuralEdit,
   regroup,
+  regroupedLiquescence,
   rejectStructuralEdit,
   type StructuralEditRejection,
   type StructuralEditResult,
@@ -41,12 +41,12 @@ export function mergeNeumesResult(
   )
     return reject('structural-boundary');
   if (
-    neumeLiquescence(left.neume) !== undefined ||
-    neumeLiquescence(right.neume) !== undefined
+    regroupedLiquescence(left.neume) !== undefined ||
+    regroupedLiquescence(right.neume) !== undefined
   )
     return reject('liquescence');
 
-  const { figure: merged, rejection } = regroup(leftNeumeId, [
+  const { group: merged, rejection } = regroup(leftNeumeId, [
     ...left.neume.notes,
     ...right.neume.notes,
   ]);

@@ -3,7 +3,6 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
   type NoteGroup,
 } from '../domain/chant-document';
 import { mergeNeumes, mergeNeumesResult } from './merge-neumes';
@@ -22,7 +21,7 @@ import {
   supportedSequences,
   fixtureAt,
 } from './structural-neume-test-support';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const n = (
   id: string,
@@ -39,7 +38,8 @@ const group = (
   if (!kind) throw new Error(`invalid test group ${id}`);
   return fixtureNeume(kind, id, notes, liquescence);
 };
-const kinds = (document: ChantDocument) => document.neumes.map((x) => x.kind);
+const kinds = (document: ChantDocument) =>
+  document.neumes.map((x) => kindOf(x));
 
 /**
  * Inverse contract, level 2: splitting an accepted merge at the original
@@ -307,7 +307,7 @@ describe('mergeNeumes: identity', () => {
     expect(next.neumes[0]).toBe(p);
     expect(next.neumes[2]).toBe(q);
     const merged = next.neumes[1];
-    expect(Object.keys(merged)).toEqual(['id', 'kind', 'notes']);
+    expect(Object.keys(merged)).toEqual(['id', 'notes']);
     [...l.notes, ...r.notes].forEach((note, i) =>
       expect(merged.notes[i]).toBe(note),
     );
@@ -323,12 +323,16 @@ describe('mergeNeumes: identity', () => {
 
 describe('mergeNeumes: bounded inventories', () => {
   /** One case against the oracle; mismatches go to `failures`. */
-  function check(left: Neume, right: Neume, failures: string[]): string {
+  function check(
+    left: NoteGroup,
+    right: NoteGroup,
+    failures: string[],
+  ): string {
     const document = documentOf([left, right]);
     const result = mergeNeumesResult(document, left.id, right.id);
     const notes = [...left.notes, ...right.notes];
     const expected = expectedGroup(notes);
-    const label = `${left.kind}+${right.kind} ${notes.map((x) => x.staffPosition).join(',')}`;
+    const label = `${kindOf(left)}+${kindOf(right)} ${notes.map((x) => x.staffPosition).join(',')}`;
     if (
       expected === 'unsupported-contour' ||
       expected === 'authored-notation'
@@ -344,7 +348,7 @@ describe('mergeNeumes: bounded inventories', () => {
       result.rejection !== null ||
       result.document.neumes.length !== 1 ||
       merged.id !== left.id ||
-      merged.kind !== expected ||
+      kindOf(merged) !== expected ||
       merged.notes.some((x, i) => x !== notes[i])
     )
       failures.push(
@@ -440,7 +444,7 @@ describe('mergeNeumes: bounded inventories', () => {
                   mergeNeumes(document, 'l', 'r'),
                 );
                 if (failure)
-                  failures.push(`${left.kind}+${right.kind}: ${failure}`);
+                  failures.push(`${kindOf(left)}+${kindOf(right)}: ${failure}`);
               }
             }
         }
@@ -558,7 +562,7 @@ describe('mergeNeumes: bounded inventories', () => {
     for (const [name, left, right, expected] of cases) {
       const document = pair(left, right);
       const result = mergeNeumesResult(document, 'l', 'r');
-      expect(result.rejection ?? result.document.neumes[0].kind, name).toBe(
+      expect(result.rejection ?? kindOf(result.document.neumes[0]), name).toBe(
         expected,
       );
       expect(expectedGroup([...left, ...right]), name).toBe(expected);

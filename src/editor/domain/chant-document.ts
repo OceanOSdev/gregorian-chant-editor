@@ -347,5 +347,5 @@ export interface ChantDocument {
   title: string;
   clef: Clef;
   syllables: LyricSyllable[];
-  neumes: Neume[];
+  neumes: NoteGroup[];
 }

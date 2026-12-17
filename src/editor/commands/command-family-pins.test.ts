@@ -4,18 +4,17 @@ import {
   type ChantDocument,
   type ChantNote,
   type Clef,
-  type Neume,
   type NoteForm,
   type ScoreInsertionBoundary,
+  type NoteGroup,
 } from '../domain/chant-document';
-import { classifyContour } from '../domain/classify-contour';
 import type { NeumeLiquescence } from '../domain/liquescence';
 import type { MoraScope } from '../domain/mora';
-import { allowsNotePatch, isValidNeume } from '../domain/neume';
+import { allowsNotePatch, validateGroup } from '../domain/neume';
 import {
   documentText,
   dumpOutcomeLines,
-  neumeText,
+  groupText,
   outcomeLine,
   pinsOf,
   type OutcomeLine,
@@ -83,16 +82,21 @@ function sources() {
   return [...unmarked, ...marked].map(deepFreeze);
 }
 
-const sourceDocuments = (all: readonly Neume[]) =>
+const sourceDocuments = (all: readonly NoteGroup[]) =>
   all.map((neume) => deepFreeze(documentOf([neume])));
 
-/** Every neume of an accepted result is valid and its stored kind agrees. */
+/**
+ * Every group of an accepted result is valid and stores no kind. Through
+ * CN-3c the second check was stored-kind agreement with `classifyContour`;
+ * from CN-3d a group has no stored kind to agree, and the line's kind is
+ * its derived figure's (plan 7.3).
+ */
 function checkResult(result: ChantDocument, failures: string[]) {
   for (const neume of result.neumes) {
-    if (!isValidNeume(neume))
-      failures.push(`invalid result neume: ${neumeText(neume)}`);
-    if (classifyContour(neume.notes) !== neume.kind)
-      failures.push(`stored kind differs: ${neumeText(neume)}`);
+    if (!validateGroup(neume).figure)
+      failures.push(`invalid result group: ${JSON.stringify(neume)}`);
+    else if (Object.hasOwn(neume, 'kind'))
+      failures.push(`stored kind: ${groupText(neume)}`);
   }
 }
 
@@ -240,7 +244,7 @@ describe('CN-3a.1 command-family pins (CN-3 plan, section 8)', () => {
     // As in the CN-2 sweeps, the unmarked T2 variant of the 10 signature
     // realizations that lie in the CN-1b window is also a T1 source. A case is
     // identified by its index and source text, so the overlap is kept.
-    expect(new Set(all.map(neumeText)).size).toBe(pinnedSourceCount - 10);
+    expect(new Set(all.map(groupText)).size).toBe(pinnedSourceCount - 10);
   });
 
   it('move note: every note × −1, +1', async () => {
@@ -338,7 +342,7 @@ describe('CN-3a.1 command-family pins (CN-3 plan, section 8)', () => {
             outcomeLine(
               'allows-note-patch',
               lines.length,
-              neumeText(neume),
+              groupText(neume),
               `${index}:${JSON.stringify(patch)}`,
               allowsNotePatch(neume, index, patch) ? 'allowed' : 'refused',
             ),
@@ -430,7 +434,7 @@ describe('CN-3a.1 command-family pins (CN-3 plan, section 8)', () => {
           outcomeLine(
             'paste',
             lines.length,
-            neumeText(neume),
+            groupText(neume),
             operation,
             category,
             detail,
@@ -462,7 +466,7 @@ describe('CN-3a.1 command-family pins (CN-3 plan, section 8)', () => {
               note.staffPosition !== neume.notes[index].staffPosition + shift,
           )
         )
-          failures.push(`paste ${operation} moved ${neumeText(neume)}`);
+          failures.push(`paste ${operation} moved ${groupText(neume)}`);
         checkResult(pasted.document, failures);
         lines.push(at('pasted', documentText(pasted.document)));
       }

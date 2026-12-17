@@ -26,7 +26,7 @@ import {
   type LayoutBounds,
 } from './neume-geometry';
 import { layoutChant, measureNeumeWidth, wrapNeumes } from './layout-chant';
-import { fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 type Kind = 'climacus' | 'porrectus';
 interface ApprovedRecipe {
@@ -274,13 +274,19 @@ describe('approved Climacus and Porrectus engraving', () => {
       const boundary = laidOut.bounds.x + laidOut.bounds.width;
       expect(boundary).toBe(656);
       expect(layoutChant(original).systems).toHaveLength(1);
-      expect(wrapNeumes(original.neumes, boundary)).toHaveLength(1);
-      expect(wrapNeumes(original.neumes, boundary - 0.01)).toHaveLength(2);
+      expect(wrapNeumes(original.neumes.map(figureOf), boundary)).toHaveLength(
+        1,
+      );
+      expect(
+        wrapNeumes(original.neumes.map(figureOf), boundary - 0.01),
+      ).toHaveLength(2);
       const edited = applyDocumentEdit(createDocumentHistory(original), (d) =>
         moveNoteVertically(d, 'tail-0', 1),
       );
       expect(edited.past).toHaveLength(1);
-      expect(wrapNeumes(edited.present.neumes, boundary)).toHaveLength(2);
+      expect(
+        wrapNeumes(edited.present.neumes.map(figureOf), boundary),
+      ).toHaveLength(2);
       expect(layoutChant(edited.present).systems[1].neumes[0].neumeId).toBe(
         'tail',
       );
@@ -296,10 +302,14 @@ describe('approved Climacus and Porrectus engraving', () => {
         edited.present,
       );
       expect(
-        measureNeumeWidth(moveNeumeVertically(original, 'tail', 1).neumes[6]),
+        measureNeumeWidth(
+          figureOf(moveNeumeVertically(original, 'tail', 1).neumes[6]),
+        ),
       ).toBe(measureNeumeWidth(tail));
       const normalized = deleteNote(original, 'tail-0').neumes[6];
-      expect(normalized.kind).toBe(kind === 'climacus' ? 'clivis' : 'podatus');
+      expect(kindOf(normalized)).toBe(
+        kind === 'climacus' ? 'clivis' : 'podatus',
+      );
       expect(normalized.notes.map((n) => n.id)).toEqual(['tail-1', 'tail-2']);
     },
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { staffPosition, type ChantNote } from './chant-document';
-import { isValidNeume } from './neume';
+import { validateGroup } from './neume';
 import {
   fixtureNeume,
   uncheckedGroup,
@@ -8,8 +8,9 @@ import {
 } from './neume-test-support';
 import { blankDocument, decodeDocument } from '../persistence/native-document';
 
-// The CN-3c fixture constructors (CN-3 plan, section 8). Each is checked
-// against literal expectations, not against the classification it uses.
+// The CN-3c fixture constructors (CN-3 plan, section 8), with their CN-3d
+// contract: each returns a stored group with no kind. Each is checked against
+// literal expectations, not against the classification it uses.
 
 const note = (id: string, position: number, extra = {}): ChantNote => ({
   id,
@@ -22,12 +23,13 @@ describe('fixtureNeume (class G)', () => {
     const a = note('a', 2);
     const b = note('b', 3);
     const figure = fixtureNeume('podatus', 'g', [a, b], 'diminutive');
+    // CN-3d: the stored group, with no kind.
     expect(figure).toEqual({
       id: 'g',
-      kind: 'podatus',
       notes: [a, b],
       liquescence: 'diminutive',
     });
+    expect(Object.keys(figure)).toEqual(['id', 'notes', 'liquescence']);
     expect(figure.notes[0]).toBe(a);
     expect(figure.notes[1]).toBe(b);
   });
@@ -67,19 +69,30 @@ describe('uncheckedGroup (class X)', () => {
     const notes = [note('a', 1), note('b', 3, { form: 'virga' }), note('c', 2)];
     const value = uncheckedGroup('g', notes);
     expect(value.notes).toBe(notes);
-    expect(Object.keys(value)).toEqual(['id', 'kind', 'notes']);
-    expect(isValidNeume(value)).toBe(false);
+    expect(Object.keys(value)).toEqual(['id', 'notes']);
+    expect(validateGroup(value).figure).toBeNull();
     const liquescent = uncheckedGroup(
       'l',
       [note('a', 1), note('b', 3), note('c', 2)],
       'diminutive',
     );
     expect(liquescent).toMatchObject({ liquescence: 'diminutive' });
-    expect(isValidNeume(liquescent)).toBe(false);
+    expect(validateGroup(liquescent).figure).toBeNull();
   });
 
-  it('throws for notes with no classified contour (decided per test until CN-3d)', () => {
-    expect(() => uncheckedGroup('g', [])).toThrow(/^uncheckedGroup: /);
+  // Through CN-3c it stored the notes' classified contour and threw for a
+  // list with none ("throws for notes with no classified contour (decided per
+  // test until CN-3d)"). From CN-3d it stores no kind, so it expresses them.
+  it('expresses an empty, six-note or sparse list as given', () => {
+    const six = [0, 1, 2, 3, 4, 5].map((p) => note(`n${p}`, p));
+    const sparse = new Array<ChantNote>(3);
+    sparse[1] = note('b', 2);
+    for (const notes of [[], six, sparse]) {
+      const value = uncheckedGroup('g', notes);
+      expect(value.notes).toBe(notes);
+      expect(Object.keys(value)).toEqual(['id', 'notes']);
+      expect(validateGroup(value).figure).toBeNull();
+    }
   });
 });
 
@@ -108,6 +121,15 @@ describe('wireDocument (class W)', () => {
     ]);
     wire.neumes[0].notes[0].staffPosition = 9;
     expect(a.staffPosition).toBe(2);
+    // Every other field is the document's own value, shared by reference.
+    for (const key of [
+      'accidentals',
+      'syllables',
+      'divisions',
+      'clefChanges',
+      'clef',
+    ] as const)
+      expect(wire[key]).toBe(document[key]);
     const text = JSON.stringify({
       format: 'gregorian-chant-editor',
       version: 10,
