@@ -73,6 +73,8 @@ export function paletteButtonLabel(tool: ButtonPaletteTool): string {
   switch (tool) {
     case 'select':
       return 'Select';
+    case 'note-entry':
+      return 'Note entry';
     case 'c-clef':
       return 'C clef';
     case 'f-clef':
@@ -96,6 +98,8 @@ export function paletteButtonCommand(
   switch (tool) {
     case 'select':
       return { type: 'select-tool' };
+    case 'note-entry':
+      return { type: 'arm', tool: { kind: 'note-entry' } };
     case 'c-clef':
     case 'f-clef':
       return {
@@ -116,6 +120,8 @@ export function isPaletteButtonPressed(
   switch (tool) {
     case 'select':
       return !isPlacementTool(activeTool);
+    case 'note-entry':
+      return activeTool.kind === 'note-entry';
     case 'c-clef':
     case 'f-clef':
       return (

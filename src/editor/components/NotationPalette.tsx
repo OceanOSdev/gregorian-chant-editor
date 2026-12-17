@@ -236,6 +236,7 @@ export function NotationPalette({
   // compile error here until it gets an explicit icon decision.
   function renderButtonIcon(tool: ButtonPaletteTool): ReactElement | null {
     switch (tool) {
+      case 'note-entry':
       case 'select':
         return null;
       case 'virga':

@@ -331,6 +331,18 @@ wrapping walker lives in `horizontal-system-composition.ts`, score slot
 geometry in `system-layout-assembly.ts`, and division-aware semantic slot
 resolution remains in the interaction layer.
 
+### Incremental note preview
+
+Note entry resolves an explicit slot or a stable active-group ID in the
+committed layout. Preview evaluates the same command as placement using
+temporary IDs and draws the complete approved figure through
+`buildNeumeGeometry`, including its accidental inputs. The candidate overlay
+is pointer-inert and keeps the existing score dimensions and hit regions.
+An append de-emphasizes the covered group's ink and retains its outline.
+Accepted edits use normal whole-neume composition, so the committed location
+can change as a group grows. A queued pointer point must still resolve to the
+authorized staff and pitch before it can commit.
+
 ### Layout pipeline ownership
 
 `layoutChant` in `layout-chant.ts` is the only score layout pipeline.

@@ -1,0 +1,382 @@
+import { insertNeume } from '../commands/insert-neume';
+import { insertNoteInNeumeResult } from '../commands/insert-note-in-neume';
+import { writtenAccidentals } from '../domain/accidentals';
+import {
+  staffPosition,
+  type ChantDocument,
+  type ScoreInsertionBoundary,
+  type StaffPosition,
+} from '../domain/chant-document';
+import {
+  deriveScoreOrder,
+  scoreBoundaryAt,
+  semanticIds,
+} from '../domain/divisions';
+import { findNeume, findNote, neumeFigure } from '../domain/neume';
+import {
+  getSystemNeumePlacement,
+  staffEndX,
+  staffPositionY,
+  staffStartX,
+  type ChantLayout,
+  type ChantSystemLayout,
+} from '../layout/layout-chant';
+import { buildNeumeGeometry, geometryKindFor } from '../layout/neume-geometry';
+import { selectionNeumeId, type EditorSelection } from '../state/selection';
+import { resolveScoreSlot } from './resolve-score-slot';
+
+export interface NoteEntry {
+  /** Invalidated on a mode change, failed first placement, or unrelated edit. */
+  authority: object;
+  groupId: string | null;
+  firstBoundary?: ScoreInsertionBoundary;
+  nextGroup: boolean;
+  boundary: ScoreInsertionBoundary;
+  pitch: StaffPosition;
+  feedback?: string;
+}
+
+export type EntryKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
+export type EntryAction =
+  | { type: 'entry-next'; authority: object }
+  | { type: 'entry-key'; authority: object; key: EntryKey }
+  | {
+      type: 'entry-place';
+      shown: NoteEntry;
+      next: boolean;
+      target: EntryTarget | null;
+      point?: EntryPoint;
+      ids: { groupId: string; noteId: string };
+    };
+export interface EntryPoint {
+  x: number;
+  y: number;
+}
+type EntryTarget = { pitch: StaffPosition } & (
+  | { kind: 'append'; groupId: string }
+  | { kind: 'start'; boundary: ScoreInsertionBoundary }
+);
+
+function followingId(boundary: ScoreInsertionBoundary) {
+  return (
+    boundary.beforeClefId ?? boundary.beforeDivisionId ?? boundary.beforeNeumeId
+  );
+}
+
+export function boundaryAfter(document: ChantDocument, id: string | null) {
+  const order = deriveScoreOrder(document) ?? [];
+  const index = id ? order.findIndex((item) => item.entity.id === id) : -1;
+  return scoreBoundaryAt(order, index < 0 ? order.length : index + 1);
+}
+
+export function createNoteEntry(
+  document: ChantDocument,
+  selection: EditorSelection,
+): NoteEntry {
+  const note =
+    selection.kind === 'note'
+      ? findNote(document, selection.noteId)?.note
+      : undefined;
+  const groupId =
+    selectionNeumeId(document, selection) ??
+    (selection.kind === 'syllable'
+      ? document.syllables.find((item) => item.id === selection.syllableId)
+          ?.startsAtNeumeId
+      : null);
+  const group = groupId
+    ? findNeume(document, groupId)?.neume
+    : document.neumes.at(-1);
+  const boundary = boundaryAfter(
+    document,
+    selection.kind === 'division'
+      ? selection.divisionId
+      : selection.kind === 'clef-change'
+        ? selection.clefChangeId
+        : (groupId ?? null),
+  );
+  return {
+    authority: {},
+    groupId: null,
+    nextGroup: false,
+    boundary,
+    pitch: boundedPitch(
+      note?.staffPosition ?? group?.notes.at(-1)?.staffPosition ?? 3,
+    ),
+  };
+}
+
+function boundedPitch(pitch: number) {
+  return staffPosition(Math.max(-1, Math.min(7, pitch)));
+}
+
+export function moveEntryCursor(
+  document: ChantDocument,
+  entry: NoteEntry,
+  key: EntryKey,
+): NoteEntry {
+  if (key === 'ArrowUp' || key === 'ArrowDown') {
+    return {
+      ...entry,
+      feedback: undefined,
+      pitch: boundedPitch(entry.pitch + (key === 'ArrowUp' ? 1 : -1)),
+    };
+  }
+  if (entry.groupId && !entry.nextGroup) return entry;
+  const order = deriveScoreOrder(document) ?? [];
+  const id = followingId(entry.boundary);
+  const found =
+    id === null
+      ? order.length
+      : order.findIndex((item) => item.entity.id === id);
+  const index = Math.max(
+    0,
+    Math.min(order.length, found + (key === 'ArrowRight' ? 1 : -1)),
+  );
+  return {
+    ...entry,
+    authority: {},
+    feedback: undefined,
+    boundary: scoreBoundaryAt(order, index),
+  };
+}
+
+export function entrySystem(layout: ChantLayout, groupId: string) {
+  return layout.systems.find((system) =>
+    system.neumes.some((neume) => neume.neumeId === groupId),
+  );
+}
+
+function slotAt(
+  layout: ChantLayout,
+  boundary: ScoreInsertionBoundary,
+  preferred?: ChantSystemLayout,
+) {
+  const match = (system: ChantSystemLayout) =>
+    system.slots.find(
+      (slot) => followingId(slot.boundary) === followingId(boundary),
+    );
+  if (preferred) {
+    const slot = match(preferred);
+    if (slot) return { slot, system: preferred };
+  }
+  for (const system of layout.systems) {
+    const slot = match(system);
+    if (slot) return { slot, system };
+  }
+  return null;
+}
+
+export function resolveEntryTarget(
+  document: ChantDocument,
+  layout: ChantLayout,
+  entry: NoteEntry,
+  next: boolean,
+  point?: EntryPoint,
+): EntryTarget | null {
+  const groupSystem = entry.groupId
+    ? entrySystem(layout, entry.groupId)
+    : undefined;
+  if (entry.groupId && !groupSystem) return null;
+  const freePoint =
+    point && !entry.groupId && !entry.nextGroup
+      ? resolveScoreSlot(layout, point)
+      : null;
+  const boundary =
+    freePoint?.slot.boundary ??
+    (entry.groupId && next && !entry.nextGroup
+      ? boundaryAfter(document, entry.groupId)
+      : entry.boundary);
+  const start = !entry.groupId || next || entry.nextGroup;
+  const slot = start ? slotAt(layout, boundary, groupSystem) : null;
+  if (start && !slot) return null;
+  const system = freePoint
+    ? layout.systems[freePoint.systemIndex]
+    : (slot?.system ?? groupSystem);
+  const snapped =
+    point && system ? getSystemNeumePlacement(point, 'punctum', system) : null;
+  if (point && (!snapped || (!entry.groupId && !entry.nextGroup && !freePoint)))
+    return null;
+  const pitch = snapped?.firstStaffPosition ?? entry.pitch;
+  return start || !entry.groupId
+    ? { kind: 'start', boundary, pitch }
+    : { kind: 'append', groupId: entry.groupId, pitch };
+}
+
+export function resolveEntryActivation(
+  document: ChantDocument,
+  layout: ChantLayout,
+  entry: NoteEntry,
+  action: Extract<EntryAction, { type: 'entry-place' }>,
+) {
+  const shown = action.target;
+  if (!shown) return null;
+  const current = resolveEntryTarget(
+    document,
+    layout,
+    // Queued keyboard accepts keep the explicitly chosen pitch.
+    action.point ? entry : { ...entry, pitch: shown.pitch },
+    action.next,
+    action.point,
+  );
+  if (!current || current.pitch !== shown.pitch) return null;
+  if (shown.kind === 'append') {
+    return current.kind === 'append' && current.groupId === shown.groupId
+      ? current
+      : null;
+  }
+  if (action.shown.nextGroup && !entry.nextGroup) return null;
+  if (action.next && !action.shown.nextGroup) {
+    // An explicit combined start can follow an earlier accepted start in the
+    // same sequence, with the pitch checked against its new continuation staff.
+    return current.kind === 'start' ? current : null;
+  }
+  if (
+    !action.shown.groupId &&
+    !action.shown.nextGroup &&
+    current.kind === 'append'
+  ) {
+    return entry.firstBoundary &&
+      followingId(entry.firstBoundary) === followingId(shown.boundary)
+      ? current
+      : null;
+  }
+  return current.kind === 'start' &&
+    followingId(current.boundary) === followingId(shown.boundary)
+    ? current
+    : null;
+}
+
+export function evaluateNoteEntry(
+  document: ChantDocument,
+  target: EntryTarget,
+  ids: { groupId: string; noteId: string },
+) {
+  const note = { id: ids.noteId, staffPosition: target.pitch };
+  const groupId = target.kind === 'append' ? target.groupId : ids.groupId;
+  const result =
+    target.kind === 'append'
+      ? insertNoteInNeumeResult(document, groupId, null, note)
+      : {
+          document: insertNeume(
+            document,
+            { id: groupId, notes: [note] },
+            target.boundary,
+          ),
+          rejection: null,
+        };
+  const group = findNeume(result.document, groupId)?.neume;
+  const figure = group && neumeFigure(group);
+  if (result.document === document || !figure) {
+    const message =
+      group && group.notes.length >= 5
+        ? 'A group can hold up to five notes. Choose New group to continue.'
+        : result.rejection === 'unsupported-contour'
+          ? 'That pitch cannot extend this figure. Try another pitch or choose New group.'
+          : result.rejection?.startsWith('accidental')
+            ? 'That pitch would change the written accidental or its meaning. Try another pitch or choose New group.'
+            : result.rejection === 'authored-notation' ||
+                result.rejection === 'liquescence'
+              ? 'The existing notation prevents that extension. Try another pitch or choose New group.'
+              : 'This pitch could not be placed. Check the entry target and try again.';
+    return { ok: false as const, message };
+  }
+  return { ok: true as const, document: result.document, figure };
+}
+
+export function previewNoteEntry(
+  document: ChantDocument,
+  layout: ChantLayout,
+  entry: NoteEntry,
+  next: boolean,
+  point?: EntryPoint,
+) {
+  const target = resolveEntryTarget(document, layout, entry, next, point);
+  if (!target) return null;
+  const activeSystem = entry.groupId
+    ? entrySystem(layout, entry.groupId)
+    : undefined;
+  const slot =
+    target.kind === 'start'
+      ? slotAt(
+          layout,
+          target.boundary,
+          point && !entry.groupId
+            ? layout.systems[resolveScoreSlot(layout, point)?.systemIndex ?? -1]
+            : activeSystem,
+        )
+      : null;
+  const system = slot?.system ?? activeSystem;
+  if (!system) return null;
+  const existing =
+    target.kind === 'append'
+      ? system.neumes.find((neume) => neume.neumeId === target.groupId)
+      : undefined;
+  const ids = new Set([
+    ...semanticIds(document),
+    ...document.divisions.map((division) => division.id),
+  ]);
+  const scratchId = (base: string) => {
+    while (ids.has(base)) base += '-';
+    return base;
+  };
+  const result = evaluateNoteEntry(document, target, {
+    groupId: scratchId('entry-preview-group'),
+    noteId: scratchId('entry-preview-note'),
+  });
+  const caret = slot?.slot.x;
+  const x =
+    existing?.bounds.x ??
+    Math.max(
+      staffStartX + 3,
+      Math.min(
+        (system.staffLines[0]?.x2 ?? staffEndX) - 18,
+        caret ?? staffStartX,
+      ),
+    );
+  const geometry = result.ok
+    ? buildNeumeGeometry(
+        geometryKindFor(result.figure),
+        result.figure.notes.map((note) => note.staffPosition),
+        x,
+        system.bottomStaffY,
+        result.figure.notes,
+        (writtenAccidentals(result.document) ?? [])
+          .filter((sign) => sign.location.neume.id === result.figure.id)
+          .map((sign) => ({
+            kind: sign.entity.kind,
+            staffPosition: sign.owner.degree - sign.location.offset,
+            noteIndex: sign.entity.placement ? sign.location.noteIndex : null,
+          })),
+      )
+    : null;
+  return {
+    systemIndex: system.index,
+    caret,
+    pitchY: staffPositionY(target.pitch, system.bottomStaffY),
+    pitch: target.pitch,
+    geometry,
+    message: result.ok ? null : result.message,
+  };
+}
+
+export type NoteEntryPreview = ReturnType<typeof previewNoteEntry>;
+
+export function entryLocation(document: ChantDocument, entry: NoteEntry) {
+  const order = deriveScoreOrder(document) ?? [];
+  if (entry.groupId && !entry.nextGroup) {
+    return (
+      'Appending to group ' +
+      (document.neumes.findIndex((group) => group.id === entry.groupId) + 1)
+    );
+  }
+  const id = followingId(entry.boundary);
+  const item = order.find((candidate) => candidate.entity.id === id);
+  if (item?.type === 'clef')
+    return 'Before ' + item.entity.clef.type.toUpperCase() + ' clef';
+  if (item?.type === 'division')
+    return 'Before ' + item.entity.kind + ' division';
+  return item
+    ? 'Before group ' +
+        (document.neumes.findIndex((group) => group.id === id) + 1)
+    : 'End of score';
+}

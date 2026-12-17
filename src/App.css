@@ -680,3 +680,41 @@ kbd {
 .editor-sticky-toolbar[data-too-tall='true'] {
   position: static;
 }
+
+.note-entry-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 3px solid #275ea2;
+}
+
+.note-entry-controls button {
+  flex: none;
+}
+
+.note-entry-controls button[aria-pressed='true'] {
+  outline: 2px solid #275ea2;
+}
+
+.note-entry-feedback {
+  font-weight: 600;
+}
+
+.score__entry-target {
+  fill: none;
+  stroke: #275ea2;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.score__entry-pitch {
+  fill: none;
+  stroke: #275ea2;
+  stroke-width: 2;
+}
+
+[data-entry-preview='true'] :is(.score__ink, .score__ledgers) {
+  opacity: 0.22;
+}

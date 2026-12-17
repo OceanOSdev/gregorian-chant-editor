@@ -78,6 +78,8 @@ interface NeumeControlProps {
   selection: EditorSelection;
   inSelectedRange: boolean;
   placementActive: boolean;
+  incrementalTarget?: boolean;
+  incrementalPreview?: boolean;
   transactionBlocked: boolean;
   lyricMove: LyricMoveTarget | null;
   accidentalPlacement: AccidentalPlacementTargets | null;
@@ -120,6 +122,8 @@ export function NeumeControl({
   selection,
   inSelectedRange,
   placementActive,
+  incrementalTarget,
+  incrementalPreview,
   transactionBlocked,
   lyricMove,
   accidentalPlacement,
@@ -160,6 +164,8 @@ export function NeumeControl({
   return (
     <g
       data-neume-id={neume.neumeId}
+      data-entry-target={incrementalTarget || undefined}
+      data-entry-preview={incrementalPreview || undefined}
       data-neume-kind={neume.kind}
       data-liquescent-figure={neume.liquescentFigure}
     >
@@ -195,7 +201,16 @@ export function NeumeControl({
           aria-hidden="true"
         />
       ) : null}
-      {showsPlacementContext ? (
+      {incrementalTarget ? (
+        <rect
+          className="score__entry-target"
+          {...moveBounds}
+          rx="3"
+          pointerEvents="none"
+          aria-hidden="true"
+        />
+      ) : null}
+      {showsPlacementContext && !incrementalTarget ? (
         <rect
           className="score__placement-context"
           clipPath={ownershipClip}

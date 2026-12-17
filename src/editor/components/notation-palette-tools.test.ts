@@ -35,6 +35,7 @@ describe('paletteControls', () => {
       'porrectus family',
       'c-clef',
       'f-clef',
+      'note-entry',
       'division family',
     ]);
   });

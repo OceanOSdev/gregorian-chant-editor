@@ -1,3 +1,9 @@
+import {
+  entryLocation,
+  previewNoteEntry,
+  resolveEntryTarget,
+  type EntryPoint,
+} from '../interaction/incremental-note-entry';
 import { EditorActionBar } from './EditorActionBar';
 import { EditorStickyToolbar } from './EditorStickyToolbar';
 import { PlaybackControls } from './PlaybackControls';
@@ -244,7 +250,10 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     '-',
     ...history.present.syllables.map((s) => s.text),
   ]);
-  const layout = layoutChant(history.present, measureLyrics);
+  const layout = useMemo(
+    () => layoutChant(history.present, measureLyrics),
+    [history.present, measureLyrics],
+  );
   const selectedSyllable =
     selection.kind === 'syllable'
       ? history.present.syllables.find((s) => s.id === selection.syllableId)
@@ -511,6 +520,76 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
       dispatch({ type: 'focus-handled', request }),
     [dispatch],
   );
+  const noteEntry = session.noteEntry;
+  const [entryHover, setEntryHover] = useState<{
+    authority: object;
+    document: typeof history.present;
+    point: EntryPoint;
+    next: boolean;
+  } | null>(null);
+  const hover =
+    entryHover?.authority === noteEntry?.authority &&
+    entryHover?.document === history.present
+      ? entryHover
+      : null;
+  const noteEntryActive = !!noteEntry;
+  useEffect(() => {
+    if (!noteEntryActive) return;
+    function setShift(event: KeyboardEvent) {
+      if (event.key === 'Shift') {
+        setEntryHover((previous) =>
+          previous ? { ...previous, next: event.shiftKey } : previous,
+        );
+      }
+    }
+    function clearHover() {
+      setEntryHover(null);
+    }
+    window.addEventListener('keydown', setShift);
+    window.addEventListener('keyup', setShift);
+    window.addEventListener('blur', clearHover);
+    return () => {
+      window.removeEventListener('keydown', setShift);
+      window.removeEventListener('keyup', setShift);
+      window.removeEventListener('blur', clearHover);
+    };
+  }, [noteEntryActive]);
+  const entryPreview = noteEntry
+    ? previewNoteEntry(
+        history.present,
+        layout,
+        noteEntry,
+        !!hover?.next,
+        hover?.point,
+      )
+    : null;
+  const entryInstructions =
+    noteEntry?.groupId && !noteEntry.nextGroup && !hover?.next
+      ? 'Click or press Enter to append. Up/Down changes pitch. Shift+click or Shift+Enter starts the next group.'
+      : 'Click a pitch or press Enter to start a group. Left/Right chooses a slot. Up/Down changes pitch.';
+  function placeEntryPitch(next: boolean, point?: EntryPoint) {
+    if (!noteEntry) return;
+    const target = resolveEntryTarget(
+      history.present,
+      layout,
+      noteEntry,
+      next,
+      point,
+    );
+    dispatch({
+      type: 'entry-place',
+      shown: noteEntry,
+      next,
+      target,
+      point,
+      measureLyrics,
+      ids: {
+        noteId: crypto.randomUUID(),
+        groupId: target?.kind === 'start' ? crypto.randomUUID() : '',
+      },
+    });
+  }
+
   const placementName = placementKind
     ? entryName(placementKind, toolNoteForm(activeTool))
     : '';
@@ -1087,6 +1166,40 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             </button>
           </div>
         ) : null}
+        {noteEntry ? (
+          <div className="note-entry-controls">
+            <div>
+              <strong>
+                {entryLocation(history.present, {
+                  ...noteEntry,
+                  nextGroup: noteEntry.nextGroup || !!hover?.next,
+                })}
+              </strong>
+              {' · '}Staff position {entryPreview?.pitch ?? noteEntry.pitch}
+              {entryPreview ? ' · Staff ' + (entryPreview.systemIndex + 1) : ''}
+              <div>{entryInstructions} Escape returns to Select.</div>
+              {noteEntry.feedback || entryPreview?.message ? (
+                <div className="note-entry-feedback">
+                  {noteEntry.feedback ?? entryPreview?.message}
+                </div>
+              ) : null}
+            </div>
+            {noteEntry.groupId ? (
+              <button
+                type="button"
+                aria-pressed={noteEntry.nextGroup}
+                onClick={() =>
+                  dispatch({
+                    type: 'entry-next',
+                    authority: noteEntry.authority,
+                  })
+                }
+              >
+                New group
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="score-workspace" ref={scoreWorkspace}>
           <div
             className="score-viewport"
@@ -1164,7 +1277,40 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               placementPreview={placementPreview}
               selection={selection}
               activeTool={activeTool}
-              placementDescription={placementDescription}
+              placementDescription={
+                noteEntry
+                  ? entryLocation(history.present, noteEntry) +
+                    `. ${entryInstructions} Escape returns to Select.`
+                  : placementDescription
+              }
+              noteEntry={
+                noteEntry
+                  ? {
+                      activeGroupId: noteEntry.groupId,
+                      preview: entryPreview,
+                      onPoint: (point, next) =>
+                        setEntryHover(
+                          point
+                            ? {
+                                authority: noteEntry.authority,
+                                document: history.present,
+                                point,
+                                next,
+                              }
+                            : null,
+                        ),
+                      onPlace: placeEntryPitch,
+                      onStep: (key) => {
+                        setEntryHover(null);
+                        dispatch({
+                          type: 'entry-key',
+                          authority: noteEntry.authority,
+                          key,
+                        });
+                      },
+                    }
+                  : undefined
+              }
               focusRequest={session.focusRequest}
               onFocusHandled={(request) => {
                 syncNotationFocus();

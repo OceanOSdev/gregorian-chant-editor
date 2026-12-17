@@ -1,3 +1,13 @@
+import {
+  boundaryAfter,
+  createNoteEntry,
+  entryLocation,
+  evaluateNoteEntry,
+  moveEntryCursor,
+  resolveEntryActivation,
+  type EntryAction,
+  type NoteEntry,
+} from '../interaction/incremental-note-entry';
 import type { AccidentalEditResult } from '../domain/accidentals';
 import {
   liquescentFigure,
@@ -113,6 +123,7 @@ const noteFormRejection =
 export type EditorFocusRequest =
   | { kind: 'accidental'; accidentalId: string }
   | { kind: 'clef-placement'; clefChangeId?: string }
+  | { kind: 'note-entry' }
   | { kind: 'clef' }
   | { kind: 'clef-change'; clefChangeId: string }
   | { kind: 'division'; divisionId: string }
@@ -139,6 +150,7 @@ export interface ClefTransaction {
 }
 
 export interface EditorSession {
+  noteEntry?: NoteEntry;
   accidentalTargetId: string | null;
   /** Transient app-session music snapshot; never in history or persistence. */
   clipboard: MusicalClipboard | null;
@@ -216,6 +228,7 @@ export type ClefKeyboardCommand =
   'start' | 'previous' | 'next' | 'up' | 'down' | 'first' | 'last';
 
 export type EditorAction =
+  | (EntryAction & { measureLyrics?: MeasureLyricText })
   | { type: 'copy-passage' }
   | { type: 'paste-passage'; ids: readonly string[] }
   | { type: 'delete-accidental'; id: string }
@@ -480,6 +493,10 @@ function reduceOrdinaryAction(
   const placing = isPlacementTool(state.activeTool);
   const neumePlacing = getGraphicalNeumeKind(state.activeTool);
   switch (action.type) {
+    case 'entry-next':
+    case 'entry-key':
+    case 'entry-place':
+      return reduceNoteEntry(state, action);
     case 'arm': {
       const kind = getGraphicalNeumeKind(action.tool);
       if (
@@ -517,7 +534,9 @@ function reduceOrdinaryAction(
           hoveredPoint: null,
           focusRequest: null,
         },
-        `Placing ${kind ? entryName(kind, toolNoteForm(action.tool)) : action.tool.kind === 'place-division' ? action.tool.divisionKind + ' division' : action.tool.kind === 'place-clef' ? action.tool.clefType.toUpperCase() + ' clef' : ''}.${state.selection.kind === 'neume-range' ? ' Passage selection cleared.' : ''}`,
+        action.tool.kind === 'note-entry'
+          ? 'Note entry. Choose a slot and pitch.'
+          : `Placing ${kind ? entryName(kind, toolNoteForm(action.tool)) : action.tool.kind === 'place-division' ? action.tool.divisionKind + ' division' : action.tool.kind === 'place-clef' ? action.tool.clefType.toUpperCase() + ' clef' : ''}.${state.selection.kind === 'neume-range' ? ' Passage selection cleared.' : ''}`,
       );
     }
     case 'focus-palette':
@@ -572,6 +591,7 @@ function reduceOrdinaryAction(
     }
     case 'insert':
     case 'place': {
+      if (state.noteEntry) return state;
       if (action.type === 'place' && neumePlacing !== action.kind) return state;
       const kind = action.type === 'place' ? action.kind : state.rememberedKind;
       const document = state.history.present;
@@ -1010,7 +1030,161 @@ export function reduceEditorSession(
     state,
     reduceOwnedAction(state, action),
   );
-  return clearStaleClipboardFeedback(state, action, next);
+  return clearStaleClipboardFeedback(
+    state,
+    action,
+    reconcileNoteEntry(state, next, action),
+  );
+}
+
+function reconcileNoteEntry(
+  previous: EditorSession,
+  next: EditorSession,
+  action: EditorAction,
+): EditorSession {
+  if (next.activeTool.kind !== 'note-entry') {
+    return next.noteEntry ? { ...next, noteEntry: undefined } : next;
+  }
+  if (!next.noteEntry) {
+    return {
+      ...next,
+      noteEntry: createNoteEntry(next.history.present, next.selection),
+      focusRequest: { kind: 'note-entry' },
+    };
+  }
+  if (
+    next.history.present === previous.history.present ||
+    action.type === 'entry-place'
+  )
+    return next;
+  const document = next.history.present;
+  const cursor = createNoteEntry(document, next.selection);
+  const previousEntry = previous.noteEntry;
+  const id = previousEntry?.groupId;
+  if (id && findNeume(document, id)) {
+    cursor.boundary = boundaryAfter(document, id);
+  } else if (id) {
+    const oldOrder = deriveScoreOrder(previous.history.present) ?? [];
+    const order = deriveScoreOrder(document) ?? [];
+    const oldIndex = oldOrder.findIndex((item) => item.entity.id === id);
+    const remaining = new Map(
+      order.map((item, index) => [item.entity.id, index]),
+    );
+    const following = oldOrder
+      .slice(oldIndex + 1)
+      .find((item) => remaining.has(item.entity.id));
+    const preceding = oldOrder
+      .slice(0, oldIndex)
+      .findLast((item) => remaining.has(item.entity.id));
+    const afterIndex = following && remaining.get(following.entity.id);
+    const beforeIndex = preceding && remaining.get(preceding.entity.id);
+    cursor.boundary = scoreBoundaryAt(
+      order,
+      afterIndex ?? (beforeIndex === undefined ? 0 : beforeIndex + 1),
+    );
+  } else if (
+    previousEntry &&
+    resolveScoreBoundary(document, previousEntry.boundary)
+  ) {
+    cursor.boundary = previousEntry.boundary;
+  }
+  return { ...next, noteEntry: cursor, focusRequest: { kind: 'note-entry' } };
+}
+
+function reduceNoteEntry(
+  state: EditorSession,
+  action: EntryAction & { measureLyrics?: MeasureLyricText },
+): EditorSession {
+  const entry = state.noteEntry;
+  const authority =
+    action.type === 'entry-place' ? action.shown.authority : action.authority;
+  if (
+    !entry ||
+    state.activeTool.kind !== 'note-entry' ||
+    entry.authority !== authority
+  )
+    return state;
+  const document = state.history.present;
+  if (action.type === 'entry-next') {
+    if (!entry.groupId) return state;
+    const noteEntry = {
+      ...entry,
+      authority: {},
+      nextGroup: !entry.nextGroup,
+      feedback: undefined,
+      boundary: boundaryAfter(document, entry.groupId),
+    };
+    return announce(
+      { ...state, noteEntry, focusRequest: { kind: 'note-entry' } },
+      noteEntry.nextGroup
+        ? 'New group armed. Choose a pitch.'
+        : entryLocation(document, noteEntry),
+    );
+  }
+  if (action.type === 'entry-key') {
+    const noteEntry = moveEntryCursor(document, entry, action.key);
+    if (noteEntry === entry) return state;
+    return announce(
+      { ...state, noteEntry, focusRequest: { kind: 'note-entry' } },
+      entryLocation(document, noteEntry) +
+        '. Staff position ' +
+        noteEntry.pitch +
+        '.',
+    );
+  }
+  const target = resolveEntryActivation(
+    document,
+    layoutChant(document, action.measureLyrics),
+    entry,
+    action,
+  );
+  const result = target && evaluateNoteEntry(document, target, action.ids);
+  if (!result || !result.ok || !target) {
+    const feedback =
+      result && !result.ok
+        ? result.message
+        : 'That point no longer resolves to the entry target. Check the highlighted staff or slot and try again.';
+    return announce(
+      {
+        ...state,
+        noteEntry: {
+          ...entry,
+          feedback,
+          authority: entry.groupId ? entry.authority : {},
+        },
+      },
+      feedback,
+    );
+  }
+  const { figure } = result;
+  return announce(
+    reconcile({
+      ...state,
+      history: applyDocumentEdit(state.history, () => result.document),
+      selection: selectNote(action.ids.noteId),
+      focusRequest: { kind: 'placement', noteId: action.ids.noteId },
+      noteEntry: {
+        ...entry,
+        authority: entry.nextGroup ? {} : entry.authority,
+        nextGroup: false,
+        groupId: figure.id,
+        firstBoundary:
+          target.kind === 'append'
+            ? entry.firstBoundary
+            : !entry.groupId && !action.next
+              ? target.boundary
+              : undefined,
+        pitch: target.pitch,
+        feedback: undefined,
+        boundary: boundaryAfter(result.document, figure.id),
+      },
+    }),
+    (target.kind === 'start' ? 'New group. ' : '') +
+      neumeDisplayName(figure.kind, figure.notes.length) +
+      ', ' +
+      plural(figure.notes.length, 'note') +
+      '.',
+  );
 }
 
 /**

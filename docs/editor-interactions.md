@@ -277,6 +277,29 @@ Undo/Redo buttons are additionally disabled during a lyric move; the
 reducer guards the shortcut path. Clipboard ID allocation, copy/paste scope
 and history navigation stay in the shell and reducer.
 
+## Incremental Note entry (TX-1a/b)
+
+**Note entry** stays active after each pitch. Click a score slot at the intended
+pitch or use Left/Right to choose a slot, Up/Down to choose a pitch, and Enter
+to place it. After the first note, the outlined group is the append target.
+Click height or the keyboard pitch determines the next note. Pointing over
+another neume on the same staff still extends the outlined group.
+
+Shift+click or Shift+Enter starts a separate group in the slot immediately
+following the active one, before any following division or clef change. The
+**New group** button arms the same start for the next pitch and can be pressed
+again to cancel that intent. While it is armed, Left/Right can move to a
+different slot. The full candidate figure appears at the target and the
+start caret identifies the boundary. Unsupported extensions and a sixth note
+leave the active group available for another pitch or an explicit start.
+
+The focused Note entry score owns its arrows and Enter variants. Enter
+autorepeat is consumed without placing another note. Use Select or Escape to
+return to ordinary editing. Named graphical tools, remembered figures, and
+the Select-mode contextual insertion and Lyrics workflows remain available.
+Undo and redo keep Note entry available at a recovered slot in ready state.
+A fresh pitch starts a group after history navigation.
+
 ## Continuous lyric entry
 
 The visible **Lyrics** action resumes or activates entry. Unmodified **L** does

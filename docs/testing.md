@@ -923,6 +923,15 @@ and consult the owning record for feature-specific assertions and manual checks.
 - [Sticky editor toolbar](verification/sticky-editor-toolbar.md): focused Kyrie XI,
   division split menu, focus visibility and contextual-toolbar regression evidence.
 
+## Incremental Note entry
+
+`incremental-note-entry.test.ts` verifies bounded prefixes, native v10,
+identity, per-pitch history and queued placement authority. The corresponding
+Playwright spec checks keyboard and pointer placement, an unrelated same-staff
+neume, wrapping, status and focus in both projects. The
+[TX-1 plan](plans/tx-1-incremental-note-entry.md#verification-and-acceptance)
+describes the separate owner transcription and interaction acceptance.
+
 ## Contiguous selection
 
 `range-selection.test.ts` covers directional membership, contraction/reversal,

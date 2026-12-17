@@ -1,3 +1,7 @@
+import type {
+  EntryKey,
+  NoteEntryPreview,
+} from '../interaction/incremental-note-entry';
 import { rangeSelectionBounds } from './range-selection-bounds';
 import { useVerticalEpisemaRasterization } from './use-vertical-episema-rasterization';
 import {
@@ -90,6 +94,13 @@ interface ScoreSvgProps {
   } | null;
   onMoveDestination: (neumeId: string) => void;
   placementPreview: GraphicalPlacementPreviewLayout | null;
+  noteEntry?: {
+    activeGroupId: string | null;
+    preview: NoteEntryPreview;
+    onPoint: (point: SvgPoint | null, next: boolean) => void;
+    onPlace: (next: boolean, point?: SvgPoint) => void;
+    onStep: (key: EntryKey) => void;
+  };
   selection: EditorSelection;
   rangeIds?: ReadonlySet<string>;
   onExtendSelection?: (noteId: string, direction: -1 | 1) => void;
@@ -145,6 +156,7 @@ export function ScoreSvg({
   lyricMove,
   onMoveDestination,
   placementPreview,
+  noteEntry,
   selection,
   rangeIds,
   onExtendSelection,
@@ -268,6 +280,7 @@ export function ScoreSvg({
     if (element) focusAndReveal(element);
   });
   const placementActive = isPlacementTool(activeTool);
+  const entryCursor = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
     if (
       !focusRequest ||
@@ -275,6 +288,14 @@ export function ScoreSvg({
       focusRequest.kind === 'lyrics'
     )
       return;
+    if (focusRequest.kind === 'note-entry') {
+      if (scoreElement.current) {
+        const cursor = entryCursor.current ?? undefined;
+        focusAndReveal(scoreElement.current, cursor, cursor);
+      }
+      onFocusHandled(focusRequest);
+      return;
+    }
     if (focusRequest.kind === 'clef-placement') {
       const target = focusRequest.clefChangeId
         ? clefChangeElements.current.get(focusRequest.clefChangeId)
@@ -425,6 +446,10 @@ export function ScoreSvg({
     }
 
     if (transactionBlocked) return;
+    if (noteEntry) {
+      noteEntry.onPlace(event.shiftKey, localPoint);
+      return;
+    }
     if (activeTool.kind === 'place-clef') {
       if (event.detail > 1) return;
       onPlaceClef(localPoint);
@@ -452,6 +477,10 @@ export function ScoreSvg({
       event.clientY,
     );
 
+    if (noteEntry) {
+      noteEntry.onPoint(localPoint, event.shiftKey);
+      return;
+    }
     if (localPoint) {
       onPlacementPointerMove(localPoint);
     } else {
@@ -468,7 +497,7 @@ export function ScoreSvg({
       ref={scoreElement}
       tabIndex={
         placementActive
-          ? activeTool.kind === 'place-clef'
+          ? activeTool.kind === 'place-clef' || noteEntry
             ? 0
             : -1
           : undefined
@@ -481,12 +510,46 @@ export function ScoreSvg({
           : undefined
       }
       role="group"
-      aria-label={placementActive ? 'Score placement' : undefined}
+      aria-label={
+        noteEntry
+          ? 'Note entry score'
+          : placementActive
+            ? 'Score placement'
+            : undefined
+      }
       aria-labelledby={
         placementActive ? undefined : 'score-title score-description'
       }
       aria-describedby={placementActive ? 'placement-description' : undefined}
       onKeyDown={(event) => {
+        if (noteEntry && event.target === event.currentTarget) {
+          if (
+            transactionBlocked ||
+            event.defaultPrevented ||
+            event.nativeEvent.isComposing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey
+          )
+            return;
+          const key = event.key;
+          if (key === 'Enter') {
+            event.preventDefault();
+            if (!event.repeat) noteEntry.onPlace(event.shiftKey);
+          } else if (
+            !event.shiftKey &&
+            (key === 'ArrowLeft' ||
+              key === 'ArrowRight' ||
+              key === 'ArrowUp' ||
+              key === 'ArrowDown')
+          ) {
+            event.preventDefault();
+            noteEntry.onStep(key);
+          } else if (!event.shiftKey && key.toLowerCase() === 'i') {
+            event.preventDefault();
+          }
+          return;
+        }
         if (
           activeTool.kind !== 'place-clef' ||
           transactionBlocked ||
@@ -521,7 +584,9 @@ export function ScoreSvg({
       }}
       onClick={handleScoreClick}
       onPointerMove={handlePointerMove}
-      onPointerLeave={() => onPlacementPointerLeave()}
+      onPointerLeave={() =>
+        noteEntry ? noteEntry.onPoint(null, false) : onPlacementPointerLeave()
+      }
     >
       {placementActive ? (
         <desc id="placement-description">{placementDescription}</desc>
@@ -767,6 +832,14 @@ export function ScoreSvg({
                       selection={selection}
                       inSelectedRange={rangeIds?.has(neume.neumeId) ?? false}
                       placementActive={placementActive}
+                      incrementalTarget={
+                        noteEntry?.activeGroupId === neume.neumeId
+                      }
+                      incrementalPreview={
+                        noteEntry?.activeGroupId === neume.neumeId &&
+                        !!noteEntry.preview?.geometry &&
+                        noteEntry.preview.caret === undefined
+                      }
                       transactionBlocked={transactionBlocked}
                       lyricMove={lyricMoveTargetFor(neume.neumeId)}
                       accidentalPlacement={accidentalPlacement}
@@ -875,6 +948,51 @@ export function ScoreSvg({
           </g>
         </g>
       ) : null}
+      {noteEntry?.preview
+        ? (() => {
+            const { systemIndex, geometry, caret, pitchY } = noteEntry.preview;
+            const system = layout.systems[systemIndex];
+            if (!system) return null;
+            const x =
+              caret ??
+              system.neumes.find(
+                (group) => group.neumeId === noteEntry.activeGroupId,
+              )?.bounds.x ??
+              system.x;
+            return (
+              <g
+                ref={entryCursor}
+                className="score__placement-preview score__entry-preview"
+                aria-hidden="true"
+                pointerEvents="none"
+                data-system-index={systemIndex}
+              >
+                {caret !== undefined ? (
+                  <line
+                    className="score__placement-caret"
+                    x1={caret}
+                    x2={caret}
+                    y1={system.staffLines[0]?.y}
+                    y2={system.bottomStaffY}
+                  />
+                ) : null}
+                <path
+                  className="score__entry-pitch"
+                  d={`M ${x - 9} ${pitchY} h 6`}
+                />
+                {geometry ? (
+                  <g className="score__placement-ghost">
+                    <NeumeInk
+                      ink={geometry.ink}
+                      ledgers={geometry.ledgers}
+                      band={bandFor(system)}
+                    />
+                  </g>
+                ) : null}
+              </g>
+            );
+          })()
+        : null}
       {placementPreview && placementSystem ? (
         <g
           className="score__placement-preview"

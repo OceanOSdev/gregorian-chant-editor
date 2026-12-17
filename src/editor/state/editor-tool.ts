@@ -5,6 +5,7 @@ import {
 } from '../neume-entry-pitches';
 import { staffPosition } from '../domain/chant-document';
 export type EditorTool =
+  | { kind: 'note-entry' }
   | { kind: 'place-clef'; clefType: Clef['type'] }
   | { kind: 'place-division'; divisionKind: DivisionKind }
   | { kind: 'select' }
@@ -126,6 +127,7 @@ export function placePorrectusTool(): EditorTool {
 
 export function isPlacementTool(tool: EditorTool): boolean {
   return (
+    tool.kind === 'note-entry' ||
     tool.kind === 'place-clef' ||
     tool.kind === 'place-division' ||
     tool.kind === 'place-pes-subbipunctis' ||

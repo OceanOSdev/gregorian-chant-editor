@@ -545,6 +545,9 @@ Undo and redo restore exact snapshots through `applyDocumentEdit`.
 `deleteNote(insertNoteInNeume(d))` restore `d` except for two named
 asymmetries (plan, section 6): X2, where a merge moved an owner, and X1, a
 Bistropha middle insertion whose deletion the repeated-note policy rejects.
-No editor action, selection remapping, ID allocation or control dispatches
-these commands yet; the existing `reconcileSelection` clears a selection of a
-retired neume and keeps note selections.
+Note entry invokes the append result with a stable group ID and a fresh
+note ID. The first pitch of a group uses ordinary `insertNeume` at an explicit
+score boundary. Each accepted pitch is one document edit. Preview, cursor
+movement, toggling New group and rejected pitches create no history entry.
+Undo and redo restore semantic snapshots and clear the transient append
+target. Split and merge remain pure commands without editor controls.
