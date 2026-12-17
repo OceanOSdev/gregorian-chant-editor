@@ -44,8 +44,7 @@ carry no grouping intent.
 | Finish and start the next group             | Shift+click at the next pitch on the continuation staff. Or activate **New group**, then tap or click the pitch.                            | Set the pitch with Up/Down, then Shift+Enter. Or activate **New group** and use Enter on the surface.                |
 | Enter Selection                             | Activate **Select**.                                                                                                                        | Escape from the score surface returns to Select in one press, or activate the Select palette control.                |
 | Enter Lyrics at the active group            | Activate **Lyrics for active group**.                                                                                                       | Press L on the score surface.                                                                                        |
-
-| Enter Lyrics at another group | Activate **Choose lyric anchor**, then click or tap the intended group. | Press Shift+L, browse groups with Left/Right, then press Enter at the intended anchor. |
+| Enter Lyrics at another group               | Activate **Choose lyric anchor**, then click or tap the intended group.                                                                     | Press Shift+L, browse groups with Left/Right, then press Enter at the intended anchor.                               |
 
 The combined start gesture ends the old group only when the new first note is
 accepted. With an active group it starts at the immediate following
@@ -339,8 +338,12 @@ feedback where needed. No automatic segmentation occurs at any rejection.
   group, and a visible cursor identifies system, slot and pitch. Use shape or
   outline as well as color. The ghost and caret are aria-hidden and
   pointer-inert.
-- The focused TX score owns unmodified arrows, Enter, Shift+Enter, and L in
-  its documented local role. Use single-key actions only in that focused
+- Show contextual instructions beside the score or entry controls for pointer
+  placement, arrows and Enter, Shift+click and Shift+Enter, and New group. In
+  TX-1c show L, Shift+L, and the Save and return shortcut beside their actions.
+  Keep this guidance visible during keyboard entry.
+- The focused TX score owns unmodified arrows, Enter, and Shift+Enter.
+  TX-1c adds L for Lyrics at the active group and Shift+L for the anchor chooser. Use single-key actions only in that focused
   scope and decline composing or already claimed events and unrelated
   modifiers. Arrow repeat may browse pitches or slots. Consume held Enter
   and Shift+Enter without repeating placement. Escape keeps existing higher
