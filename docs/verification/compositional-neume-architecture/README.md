@@ -1760,3 +1760,23 @@ outcome):
   encoder, `neumeFigure` or `classifyContour`. All ten match the CN-3b
   values, and none was regenerated.
 - Layout hashes, the wire inventory and the 99 reader rows are unchanged.
+
+### CN-3d verification
+
+At `6b5651c` with its docs commit:
+
+- **Checks.** `format:check`, `lint`, `build` and `git diff --check` pass.
+- **Vitest.** 137 files and 3,088 tests pass. Retirements and new tests are
+  accounted for above.
+- **Pins.** Every command-family, supplemental, deletion, layout and byte
+  pin is unchanged, and so are the 99 reader error rows. The ten decoded
+  hashes match through the projection. The encoder changes are listed above.
+- **Full Playwright (Chromium and Firefox).** 1,212 passed and 6 skipped
+  (the Chromium-only cases under Firefox, as at the base). Exit 0.
+- **Geometry baseline.** Against `36f629c` (tree-identical to master
+  `e98d3c0`): 295,090 cases on each side, identical key sets, 0
+  baseline-only, 0 candidate-only, 0 changed. Result: IDENTICAL.
+- **Documentation.** Every relative link and anchor in the 175 Markdown
+  files resolves. The audit's SHA-256 is unchanged
+  (`fb9791b2…a32d16f`).
+- **Hosted CI.** Recorded in the PR.
