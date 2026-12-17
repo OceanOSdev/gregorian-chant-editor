@@ -1,7 +1,11 @@
 import type {
   EntryKey,
-  NoteEntryPreview,
+  NoteEntry,
 } from '../interaction/incremental-note-entry';
+import {
+  NoteEntryPresentation,
+  type NoteEntryPresentationHandle,
+} from './NoteEntryPresentation';
 import { rangeSelectionBounds } from './range-selection-bounds';
 import { useVerticalEpisemaRasterization } from './use-vertical-episema-rasterization';
 import {
@@ -13,7 +17,7 @@ import type { ClefPlacementPreview } from '../interaction/resolve-graphical-clef
 import type { ClefGeometry } from '../layout/clef-geometry';
 import type { ClefKeyboardCommand } from '../state/editor-session';
 import { ClefControl } from './ClefControl';
-import type { Clef } from '../domain/chant-document';
+import type { ChantDocument, Clef } from '../domain/chant-document';
 import { DivisionControl } from './DivisionControl';
 import { DivisionInk } from './DivisionInk';
 import type { DivisionLayout } from '../layout/division-geometry';
@@ -95,9 +99,10 @@ interface ScoreSvgProps {
   onMoveDestination: (neumeId: string) => void;
   placementPreview: GraphicalPlacementPreviewLayout | null;
   noteEntry?: {
-    activeGroupId: string | null;
-    preview: NoteEntryPreview;
-    onPoint: (point: SvgPoint | null, next: boolean) => void;
+    state: NoteEntry;
+    document: ChantDocument;
+    controlsHost: HTMLDivElement | null;
+    onNextGroup: () => void;
     onPlace: (next: boolean, point?: SvgPoint) => void;
     onStep: (key: EntryKey) => void;
   };
@@ -281,6 +286,7 @@ export function ScoreSvg({
   });
   const placementActive = isPlacementTool(activeTool);
   const entryCursor = useRef<SVGGElement>(null);
+  const entryPresentation = useRef<NoteEntryPresentationHandle>(null);
   useLayoutEffect(() => {
     if (
       !focusRequest ||
@@ -478,7 +484,7 @@ export function ScoreSvg({
     );
 
     if (noteEntry) {
-      noteEntry.onPoint(localPoint, event.shiftKey);
+      entryPresentation.current?.point(localPoint, event.shiftKey);
       return;
     }
     if (localPoint) {
@@ -535,7 +541,10 @@ export function ScoreSvg({
           const key = event.key;
           if (key === 'Enter') {
             event.preventDefault();
-            if (!event.repeat) noteEntry.onPlace(event.shiftKey);
+            if (!event.repeat) {
+              entryPresentation.current?.keyboard();
+              noteEntry.onPlace(event.shiftKey);
+            }
           } else if (
             !event.shiftKey &&
             (key === 'ArrowLeft' ||
@@ -544,6 +553,7 @@ export function ScoreSvg({
               key === 'ArrowDown')
           ) {
             event.preventDefault();
+            entryPresentation.current?.keyboard();
             noteEntry.onStep(key);
           } else if (!event.shiftKey && key.toLowerCase() === 'i') {
             event.preventDefault();
@@ -585,7 +595,9 @@ export function ScoreSvg({
       onClick={handleScoreClick}
       onPointerMove={handlePointerMove}
       onPointerLeave={() =>
-        noteEntry ? noteEntry.onPoint(null, false) : onPlacementPointerLeave()
+        noteEntry
+          ? entryPresentation.current?.point(null, false)
+          : onPlacementPointerLeave()
       }
     >
       {placementActive ? (
@@ -833,12 +845,7 @@ export function ScoreSvg({
                       inSelectedRange={rangeIds?.has(neume.neumeId) ?? false}
                       placementActive={placementActive}
                       incrementalTarget={
-                        noteEntry?.activeGroupId === neume.neumeId
-                      }
-                      incrementalPreview={
-                        noteEntry?.activeGroupId === neume.neumeId &&
-                        !!noteEntry.preview?.geometry &&
-                        noteEntry.preview.caret === undefined
+                        noteEntry?.state.groupId === neume.neumeId
                       }
                       transactionBlocked={transactionBlocked}
                       lyricMove={lyricMoveTargetFor(neume.neumeId)}
@@ -948,49 +955,17 @@ export function ScoreSvg({
           </g>
         </g>
       ) : null}
-      {noteEntry?.preview
-        ? (() => {
-            const { systemIndex, geometry, caret, pitchY } = noteEntry.preview;
-            const system = layout.systems[systemIndex];
-            if (!system) return null;
-            const x =
-              caret ??
-              system.neumes.find(
-                (group) => group.neumeId === noteEntry.activeGroupId,
-              )?.bounds.x ??
-              system.x;
-            return (
-              <g
-                ref={entryCursor}
-                className="score__placement-preview score__entry-preview"
-                aria-hidden="true"
-                pointerEvents="none"
-                data-system-index={systemIndex}
-              >
-                {caret !== undefined ? (
-                  <path
-                    className="score__placement-caret"
-                    d={`M ${caret} ${Math.min(...system.staffLines.map((line) => line.y)) - 8} V ${system.bottomStaffY + 8} m -4 0 h 8`}
-                    fill="none"
-                  />
-                ) : null}
-                <path
-                  className="score__entry-pitch"
-                  d={`M ${x - 9} ${pitchY} h 6`}
-                />
-                {geometry ? (
-                  <g className="score__placement-ghost">
-                    <NeumeInk
-                      ink={geometry.ink}
-                      ledgers={geometry.ledgers}
-                      band={bandFor(system)}
-                    />
-                  </g>
-                ) : null}
-              </g>
-            );
-          })()
-        : null}
+      {noteEntry ? (
+        <NoteEntryPresentation
+          ref={entryPresentation}
+          cursorRef={entryCursor}
+          controlsHost={noteEntry.controlsHost}
+          document={noteEntry.document}
+          layout={layout}
+          entry={noteEntry.state}
+          onNextGroup={noteEntry.onNextGroup}
+        />
+      ) : null}
       {placementPreview && placementSystem ? (
         <g
           className="score__placement-preview"

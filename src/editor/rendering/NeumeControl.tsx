@@ -79,7 +79,6 @@ interface NeumeControlProps {
   inSelectedRange: boolean;
   placementActive: boolean;
   incrementalTarget?: boolean;
-  incrementalPreview?: boolean;
   transactionBlocked: boolean;
   lyricMove: LyricMoveTarget | null;
   accidentalPlacement: AccidentalPlacementTargets | null;
@@ -123,7 +122,6 @@ export function NeumeControl({
   inSelectedRange,
   placementActive,
   incrementalTarget,
-  incrementalPreview,
   transactionBlocked,
   lyricMove,
   accidentalPlacement,
@@ -165,7 +163,6 @@ export function NeumeControl({
     <g
       data-neume-id={neume.neumeId}
       data-entry-target={incrementalTarget || undefined}
-      data-entry-preview={incrementalPreview || undefined}
       data-neume-kind={neume.kind}
       data-liquescent-figure={neume.liquescentFigure}
     >

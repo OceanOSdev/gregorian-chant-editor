@@ -304,3 +304,49 @@ test('the full right-edge append ghost stays inside the staff before the group w
   await expect(target(page)).toHaveAttribute('data-neume-kind', 'clivis');
   await expect(preview(page)).toHaveAttribute('data-system-index', '1');
 });
+
+test('Porrectus entry keeps the staff still at the rejected-to-valid pitch boundary', async ({
+  page,
+}) => {
+  await openWithCache(page, fixture(0));
+  await noteEntry(page).click();
+  const controls = page.locator('.note-entry-controls');
+  const bottom = page.locator('.score__staff-line').first();
+  const point = async (pitch: number, dx = 0) => {
+    const first = await bottom.boundingBox();
+    const second = await page
+      .locator('.score__staff-line')
+      .nth(1)
+      .boundingBox();
+    if (!first || !second) throw new Error('Expected staff lines');
+    return {
+      x: first.x + first.width / 2 + dx,
+      y: first.y - (pitch * (first.y - second.y)) / 2,
+    };
+  };
+  const originalTop = await bottom.evaluate(
+    (line) => line.getBoundingClientRect().top + scrollY,
+  );
+  const first = await point(4);
+  await page.mouse.click(first.x, first.y);
+  await expect(target(page)).toHaveAttribute('data-neume-kind', 'punctum');
+  const second = await point(2);
+  await page.mouse.click(second.x, second.y);
+  const groupId = await target(page).getAttribute('data-neume-id');
+  await expect(target(page)).toHaveAttribute('data-neume-kind', 'clivis');
+  await expect(controls.locator('.note-entry-feedback')).toContainText(
+    'cannot extend',
+  );
+  const third = await point(3, 3);
+  await page.mouse.move(third.x, third.y);
+  await expect(preview(page).locator('.score__placement-ghost')).toBeVisible();
+  await expect(controls.locator('.note-entry-feedback')).toBeEmpty();
+  await expect
+    .poll(() =>
+      bottom.evaluate((line) => line.getBoundingClientRect().top + scrollY),
+    )
+    .toBeCloseTo(originalTop, 0);
+  await page.mouse.click(third.x, third.y);
+  await expect(target(page)).toHaveAttribute('data-neume-kind', 'porrectus');
+  await expect(target(page)).toHaveAttribute('data-neume-id', groupId ?? '');
+});

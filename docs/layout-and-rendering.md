@@ -344,7 +344,15 @@ horizontally by the amount needed to fit while the group outline and semantic
 caret retain their positions. Pitch, scale, and committed geometry are
 unchanged. Accepted edits use normal whole-neume composition, so the committed location
 can change as a group grows. A queued pointer point must still resolve to the
-authorized staff and pitch before it can commit.
+authorized staff and pitch before it can commit. The resolver can reuse the
+displayed layout when it belongs to the current document snapshot.
+
+Pointer moves that resolve to the same system, target, slot and snapped pitch
+reuse the current preview. A change updates only the Note entry overlay and
+guidance, with space reserved for rejection feedback so it does not push the
+staff away from the pointer. The preview remains scoped to its displayed
+layout and tool activation. Commits resolve the new event against the
+authorized document independently of the cached preview.
 
 ### Layout pipeline ownership
 

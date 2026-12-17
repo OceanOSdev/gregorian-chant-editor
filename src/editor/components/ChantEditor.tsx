@@ -1,6 +1,5 @@
 import {
   entryLocation,
-  previewNoteEntry,
   resolveEntryTarget,
   type EntryPoint,
 } from '../interaction/incremental-note-entry';
@@ -521,65 +520,10 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     [dispatch],
   );
   const noteEntry = session.noteEntry;
-  const [entryShift, setEntryShift] = useState(false);
-  const [entryHover, setEntryHover] = useState<{
-    authority: object;
-    document: typeof history.present;
-    point: EntryPoint;
-  } | null>(null);
-  const hover =
-    entryHover?.authority === noteEntry?.authority &&
-    entryHover?.document === history.present
-      ? entryHover
-      : null;
-  const noteEntryActive = !!noteEntry;
-  useEffect(() => {
-    if (!noteEntryActive) {
-      setEntryShift(false);
-      setEntryHover(null);
-      return;
-    }
-    function setShift(event: KeyboardEvent) {
-      if (event.key === 'Shift') setEntryShift(event.shiftKey);
-    }
-    function clearInput() {
-      setEntryShift(false);
-      setEntryHover(null);
-    }
-    window.addEventListener('keydown', setShift);
-    window.addEventListener('keyup', setShift);
-    window.addEventListener('blur', clearInput);
-    return () => {
-      window.removeEventListener('keydown', setShift);
-      window.removeEventListener('keyup', setShift);
-      window.removeEventListener('blur', clearInput);
-    };
-  }, [noteEntryActive]);
-  const entryPreview = noteEntry
-    ? previewNoteEntry(
-        history.present,
-        layout,
-        noteEntry,
-        entryShift,
-        hover?.point,
-      )
-    : null;
-  const visibleEntryLocation =
-    noteEntry &&
-    (entryPreview?.location ??
-      (hover
-        ? 'Pointer outside the entry target'
-        : entryLocation(history.present, noteEntry)));
-  const appending = noteEntry?.groupId && !noteEntry.nextGroup && !entryShift;
-  const entryInstructions = appending
-    ? 'Click to append. Shift+click or Shift+Enter starts the next group. Up/Down changes pitch and Enter uses the keyboard cursor.'
-    : noteEntry?.groupId && !noteEntry.nextGroup
-      ? 'Shift+click or Shift+Enter starts the next group here. Release Shift to append. Use New group to choose another slot.'
-      : 'Click to start a group. Left/Right chooses a slot, Up/Down changes pitch, and Enter uses the keyboard cursor.';
+  const [entryControlsHost, setEntryControlsHost] =
+    useState<HTMLDivElement | null>(null);
   function placeEntryPitch(next: boolean, point?: EntryPoint) {
     if (!noteEntry) return;
-    if (!point) setEntryHover(null);
-    setEntryShift(next);
     const target = resolveEntryTarget(
       history.present,
       layout,
@@ -590,6 +534,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     dispatch({
       type: 'entry-place',
       shown: noteEntry,
+      displayed: { document: history.present, layout },
       next,
       target,
       point,
@@ -1177,40 +1122,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             </button>
           </div>
         ) : null}
-        {noteEntry ? (
-          <div className="note-entry-controls">
-            <div>
-              <span>{hover ? 'Pointer' : 'Keyboard'} preview</span>
-              {' · '}
-              <strong>{visibleEntryLocation}</strong>
-              {entryPreview ? ' · Staff position ' + entryPreview.pitch : ''}
-              {entryPreview ? ' · Staff ' + (entryPreview.systemIndex + 1) : ''}
-              <div>
-                {entryInstructions} Escape returns to Select for named
-                insertion.
-              </div>
-              {noteEntry.feedback || entryPreview?.message ? (
-                <div className="note-entry-feedback">
-                  {noteEntry.feedback ?? entryPreview?.message}
-                </div>
-              ) : null}
-            </div>
-            {noteEntry.groupId ? (
-              <button
-                type="button"
-                aria-pressed={noteEntry.nextGroup}
-                onClick={() =>
-                  dispatch({
-                    type: 'entry-next',
-                    authority: noteEntry.authority,
-                  })
-                }
-              >
-                New group
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+        {noteEntry ? <div ref={setEntryControlsHost} /> : null}
         <div className="score-workspace" ref={scoreWorkspace}>
           <div
             className="score-viewport"
@@ -1291,35 +1203,27 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               placementDescription={
                 noteEntry
                   ? entryLocation(history.present, noteEntry) +
-                    `. ${entryInstructions} Escape returns to Select.`
+                    '. Place with a click or Enter. Shift starts a new group. Escape returns to Select.'
                   : placementDescription
               }
               noteEntry={
                 noteEntry
                   ? {
-                      activeGroupId: noteEntry.groupId,
-                      preview: entryPreview,
-                      onPoint: (point, next) => {
-                        if (point) setEntryShift(next);
-                        setEntryHover(
-                          point
-                            ? {
-                                authority: noteEntry.authority,
-                                document: history.present,
-                                point,
-                              }
-                            : null,
-                        );
-                      },
+                      state: noteEntry,
+                      document: history.present,
+                      controlsHost: entryControlsHost,
                       onPlace: placeEntryPitch,
-                      onStep: (key) => {
-                        setEntryHover(null);
+                      onStep: (key) =>
                         dispatch({
                           type: 'entry-key',
                           authority: noteEntry.authority,
                           key,
-                        });
-                      },
+                        }),
+                      onNextGroup: () =>
+                        dispatch({
+                          type: 'entry-next',
+                          authority: noteEntry.authority,
+                        }),
                     }
                   : undefined
               }

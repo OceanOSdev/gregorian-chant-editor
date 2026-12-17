@@ -1134,7 +1134,9 @@ function reduceNoteEntry(
   }
   const target = resolveEntryActivation(
     document,
-    layoutChant(document, action.measureLyrics),
+    action.displayed?.document === document
+      ? action.displayed.layout
+      : layoutChant(document, action.measureLyrics),
     entry,
     action,
   );

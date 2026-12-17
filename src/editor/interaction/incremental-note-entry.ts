@@ -46,6 +46,7 @@ export type EntryAction =
       next: boolean;
       target: EntryTarget | null;
       point?: EntryPoint;
+      displayed?: { document: ChantDocument; layout: ChantLayout };
       ids: { groupId: string; noteId: string };
     };
 export interface EntryPoint {
@@ -166,13 +167,20 @@ function slotAt(
   return null;
 }
 
-export function resolveEntryTarget(
+interface EntryPlacement {
+  target: EntryTarget;
+  system: ChantSystemLayout;
+  caret: number | undefined;
+  existing: ChantSystemLayout['neumes'][number] | undefined;
+}
+
+export function resolveEntryPlacement(
   document: ChantDocument,
   layout: ChantLayout,
   entry: NoteEntry,
   next: boolean,
   point?: EntryPoint,
-): EntryTarget | null {
+): EntryPlacement | null {
   const groupSystem = entry.groupId
     ? entrySystem(layout, entry.groupId)
     : undefined;
@@ -187,19 +195,63 @@ export function resolveEntryTarget(
       ? boundaryAfter(document, entry.groupId)
       : entry.boundary);
   const start = !entry.groupId || next || entry.nextGroup;
-  const slot = start ? slotAt(layout, boundary, groupSystem) : null;
-  if (start && !slot) return null;
+  const slot =
+    start && !freePoint ? slotAt(layout, boundary, groupSystem) : null;
   const system = freePoint
     ? layout.systems[freePoint.systemIndex]
     : (slot?.system ?? groupSystem);
-  const snapped =
-    point && system ? getSystemNeumePlacement(point, 'punctum', system) : null;
+  if (!system || (start && !freePoint && !slot)) return null;
+  const snapped = point
+    ? getSystemNeumePlacement(point, 'punctum', system)
+    : null;
   if (point && (!snapped || (!entry.groupId && !entry.nextGroup && !freePoint)))
     return null;
   const pitch = snapped?.firstStaffPosition ?? entry.pitch;
-  return start || !entry.groupId
-    ? { kind: 'start', boundary, pitch }
-    : { kind: 'append', groupId: entry.groupId, pitch };
+  const target: EntryTarget =
+    start || !entry.groupId
+      ? { kind: 'start', boundary, pitch }
+      : { kind: 'append', groupId: entry.groupId, pitch };
+  return {
+    target,
+    system,
+    caret: (freePoint?.slot ?? slot?.slot)?.x,
+    existing:
+      target.kind === 'append'
+        ? system.neumes.find((item) => item.neumeId === target.groupId)
+        : undefined,
+  };
+}
+
+export function resolveEntryTarget(
+  document: ChantDocument,
+  layout: ChantLayout,
+  entry: NoteEntry,
+  next: boolean,
+  point?: EntryPoint,
+): EntryTarget | null {
+  return (
+    resolveEntryPlacement(document, layout, entry, next, point)?.target ?? null
+  );
+}
+
+export function sameEntryPlacement(
+  a: EntryPlacement | null,
+  b: EntryPlacement | null,
+): boolean {
+  if (!a || !b) return a === b;
+  if (
+    a.system !== b.system ||
+    a.caret !== b.caret ||
+    a.target.pitch !== b.target.pitch
+  )
+    return false;
+  if (a.target.kind === 'append') {
+    return b.target.kind === 'append' && a.target.groupId === b.target.groupId;
+  }
+  return (
+    b.target.kind === 'start' &&
+    followingId(a.target.boundary) === followingId(b.target.boundary)
+  );
 }
 
 export function resolveEntryActivation(
@@ -303,27 +355,15 @@ export function previewNoteEntry(
   next: boolean,
   point?: EntryPoint,
 ) {
-  const target = resolveEntryTarget(document, layout, entry, next, point);
-  if (!target) return null;
-  const activeSystem = entry.groupId
-    ? entrySystem(layout, entry.groupId)
-    : undefined;
-  const slot =
-    target.kind === 'start'
-      ? slotAt(
-          layout,
-          target.boundary,
-          point && !entry.groupId
-            ? layout.systems[resolveScoreSlot(layout, point)?.systemIndex ?? -1]
-            : activeSystem,
-        )
-      : null;
-  const system = slot?.system ?? activeSystem;
-  if (!system) return null;
-  const existing =
-    target.kind === 'append'
-      ? system.neumes.find((neume) => neume.neumeId === target.groupId)
-      : undefined;
+  const placement = resolveEntryPlacement(document, layout, entry, next, point);
+  return placement && renderNoteEntryPreview(document, entry, placement);
+}
+
+export function renderNoteEntryPreview(
+  document: ChantDocument,
+  entry: NoteEntry,
+  { target, system, caret, existing }: EntryPlacement,
+) {
   const ids = new Set([
     ...semanticIds(document),
     ...document.divisions.map((division) => division.id),
@@ -336,7 +376,6 @@ export function previewNoteEntry(
     groupId: scratchId('entry-preview-group'),
     noteId: scratchId('entry-preview-note'),
   });
-  const caret = slot?.slot.x;
   const staff = system.staffLines[0];
   const left = (staff?.x1 ?? staffStartX) + 3;
   const right = (staff?.x2 ?? staffEndX) - 3;
@@ -382,8 +421,6 @@ export function previewNoteEntry(
     ),
   };
 }
-
-export type NoteEntryPreview = ReturnType<typeof previewNoteEntry>;
 
 export function entryLocation(document: ChantDocument, entry: NoteEntry) {
   const order = deriveScoreOrder(document) ?? [];

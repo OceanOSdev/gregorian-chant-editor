@@ -9,6 +9,8 @@ import {
   previewNoteEntry,
   resolveEntryActivation,
   resolveEntryTarget,
+  resolveEntryPlacement,
+  sameEntryPlacement,
   type EntryAction,
   type NoteEntry,
 } from '../interaction/incremental-note-entry';
@@ -294,6 +296,67 @@ describe('review regressions', () => {
     ).toBeNull();
   });
 
+  it('coalesces equivalent pointer positions while distinguishing pitch and boundary', () => {
+    const active = accept(accept(arm(), 4, 'high'), 2, 'low');
+    const document = active.history.present;
+    const layout = layoutChant(document);
+    const system = layout.systems[0];
+    const point = {
+      x: system.staffLines[0].x1 + 2,
+      y: staffPositionY(staffPosition(3), system.bottomStaffY),
+    };
+    const resolve = (x: number, y: number, next = false) =>
+      resolveEntryPlacement(document, layout, entry(active), next, { x, y });
+    const porrectus = resolve(point.x, point.y);
+    expect(porrectus?.target.kind).toBe('append');
+    expect(
+      sameEntryPlacement(porrectus, resolve(point.x + 4, point.y + 1)),
+    ).toBe(true);
+    expect(sameEntryPlacement(porrectus, resolve(point.x, point.y - 10))).toBe(
+      false,
+    );
+    expect(sameEntryPlacement(porrectus, resolve(point.x, point.y, true))).toBe(
+      false,
+    );
+
+    const fixture = documentOf([
+      {
+        id: 'one',
+        notes: [{ id: 'one-note', staffPosition: staffPosition(2) }],
+      },
+      {
+        id: 'two',
+        notes: [{ id: 'two-note', staffPosition: staffPosition(2) }],
+      },
+    ]);
+    const ready = arm(createEditorSession(fixture));
+    const readyLayout = layoutChant(fixture);
+    const [first, second] = readyLayout.systems[0].neumes;
+    const firstSlot = resolveEntryPlacement(
+      fixture,
+      readyLayout,
+      entry(ready),
+      false,
+      {
+        x: first.bounds.x,
+        y: point.y,
+      },
+    );
+    const secondSlot = resolveEntryPlacement(
+      fixture,
+      readyLayout,
+      entry(ready),
+      false,
+      {
+        x: second.bounds.x,
+        y: point.y,
+      },
+    );
+    expect(firstSlot?.target.kind).toBe('start');
+    expect(secondSlot?.target.kind).toBe('start');
+    expect(sameEntryPlacement(firstSlot, secondSlot)).toBe(false);
+  });
+
   it('contains the complete append ghost and agrees with committed geometry after wrapping', () => {
     const before = edgeEntry();
     const layout = layoutChant(before.history.present);
@@ -350,6 +413,7 @@ describe('review regressions', () => {
     };
     const queued = {
       ...place(active, 7, 'queued'),
+      displayed: { document, layout },
       point,
       target: resolveEntryTarget(document, layout, entry(active), false, point),
     };
