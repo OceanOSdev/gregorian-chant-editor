@@ -19,6 +19,7 @@ export const paletteTools = [
   'porrectus-menu',
   'c-clef',
   'f-clef',
+  'note-entry',
   'minima',
   'division-menu',
 ] as const;

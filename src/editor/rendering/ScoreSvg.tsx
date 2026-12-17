@@ -1,3 +1,11 @@
+import type {
+  EntryKey,
+  NoteEntry,
+} from '../interaction/incremental-note-entry';
+import {
+  NoteEntryPresentation,
+  type NoteEntryPresentationHandle,
+} from './NoteEntryPresentation';
 import { rangeSelectionBounds } from './range-selection-bounds';
 import { useVerticalEpisemaRasterization } from './use-vertical-episema-rasterization';
 import {
@@ -9,7 +17,7 @@ import type { ClefPlacementPreview } from '../interaction/resolve-graphical-clef
 import type { ClefGeometry } from '../layout/clef-geometry';
 import type { ClefKeyboardCommand } from '../state/editor-session';
 import { ClefControl } from './ClefControl';
-import type { Clef } from '../domain/chant-document';
+import type { ChantDocument, Clef } from '../domain/chant-document';
 import { DivisionControl } from './DivisionControl';
 import { DivisionInk } from './DivisionInk';
 import type { DivisionLayout } from '../layout/division-geometry';
@@ -90,6 +98,14 @@ interface ScoreSvgProps {
   } | null;
   onMoveDestination: (neumeId: string) => void;
   placementPreview: GraphicalPlacementPreviewLayout | null;
+  noteEntry?: {
+    state: NoteEntry;
+    document: ChantDocument;
+    controlsHost: HTMLDivElement | null;
+    onNextGroup: () => void;
+    onPlace: (next: boolean, point?: SvgPoint) => void;
+    onStep: (key: EntryKey) => void;
+  };
   selection: EditorSelection;
   rangeIds?: ReadonlySet<string>;
   onExtendSelection?: (noteId: string, direction: -1 | 1) => void;
@@ -145,6 +161,7 @@ export function ScoreSvg({
   lyricMove,
   onMoveDestination,
   placementPreview,
+  noteEntry,
   selection,
   rangeIds,
   onExtendSelection,
@@ -268,6 +285,8 @@ export function ScoreSvg({
     if (element) focusAndReveal(element);
   });
   const placementActive = isPlacementTool(activeTool);
+  const entryCursor = useRef<SVGGElement>(null);
+  const entryPresentation = useRef<NoteEntryPresentationHandle>(null);
   useLayoutEffect(() => {
     if (
       !focusRequest ||
@@ -275,6 +294,14 @@ export function ScoreSvg({
       focusRequest.kind === 'lyrics'
     )
       return;
+    if (focusRequest.kind === 'note-entry') {
+      if (scoreElement.current) {
+        const cursor = entryCursor.current ?? undefined;
+        focusAndReveal(scoreElement.current, cursor, cursor);
+      }
+      onFocusHandled(focusRequest);
+      return;
+    }
     if (focusRequest.kind === 'clef-placement') {
       const target = focusRequest.clefChangeId
         ? clefChangeElements.current.get(focusRequest.clefChangeId)
@@ -425,6 +452,10 @@ export function ScoreSvg({
     }
 
     if (transactionBlocked) return;
+    if (noteEntry) {
+      noteEntry.onPlace(event.shiftKey, localPoint);
+      return;
+    }
     if (activeTool.kind === 'place-clef') {
       if (event.detail > 1) return;
       onPlaceClef(localPoint);
@@ -452,6 +483,10 @@ export function ScoreSvg({
       event.clientY,
     );
 
+    if (noteEntry) {
+      entryPresentation.current?.point(localPoint, event.shiftKey);
+      return;
+    }
     if (localPoint) {
       onPlacementPointerMove(localPoint);
     } else {
@@ -468,12 +503,12 @@ export function ScoreSvg({
       ref={scoreElement}
       tabIndex={
         placementActive
-          ? activeTool.kind === 'place-clef'
+          ? activeTool.kind === 'place-clef' || noteEntry
             ? 0
             : -1
           : undefined
       }
-      className={`score${placementActive ? ' score--placing' : ''}`}
+      className={`score${placementActive ? ' score--placing' : ''}${noteEntry ? ' score--note-entry' : ''}`}
       viewBox={`${layout.x} ${layout.y} ${layout.width} ${layout.height}`}
       style={
         layout.width > 720
@@ -481,12 +516,50 @@ export function ScoreSvg({
           : undefined
       }
       role="group"
-      aria-label={placementActive ? 'Score placement' : undefined}
+      aria-label={
+        noteEntry
+          ? 'Note entry score'
+          : placementActive
+            ? 'Score placement'
+            : undefined
+      }
       aria-labelledby={
         placementActive ? undefined : 'score-title score-description'
       }
       aria-describedby={placementActive ? 'placement-description' : undefined}
       onKeyDown={(event) => {
+        if (noteEntry && event.target === event.currentTarget) {
+          if (
+            transactionBlocked ||
+            event.defaultPrevented ||
+            event.nativeEvent.isComposing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey
+          )
+            return;
+          const key = event.key;
+          if (key === 'Enter') {
+            event.preventDefault();
+            if (!event.repeat) {
+              entryPresentation.current?.keyboard();
+              noteEntry.onPlace(event.shiftKey);
+            }
+          } else if (
+            !event.shiftKey &&
+            (key === 'ArrowLeft' ||
+              key === 'ArrowRight' ||
+              key === 'ArrowUp' ||
+              key === 'ArrowDown')
+          ) {
+            event.preventDefault();
+            entryPresentation.current?.keyboard();
+            noteEntry.onStep(key);
+          } else if (!event.shiftKey && key.toLowerCase() === 'i') {
+            event.preventDefault();
+          }
+          return;
+        }
         if (
           activeTool.kind !== 'place-clef' ||
           transactionBlocked ||
@@ -521,7 +594,11 @@ export function ScoreSvg({
       }}
       onClick={handleScoreClick}
       onPointerMove={handlePointerMove}
-      onPointerLeave={() => onPlacementPointerLeave()}
+      onPointerLeave={() =>
+        noteEntry
+          ? entryPresentation.current?.point(null, false)
+          : onPlacementPointerLeave()
+      }
     >
       {placementActive ? (
         <desc id="placement-description">{placementDescription}</desc>
@@ -767,6 +844,9 @@ export function ScoreSvg({
                       selection={selection}
                       inSelectedRange={rangeIds?.has(neume.neumeId) ?? false}
                       placementActive={placementActive}
+                      incrementalTarget={
+                        noteEntry?.state.groupId === neume.neumeId
+                      }
                       transactionBlocked={transactionBlocked}
                       lyricMove={lyricMoveTargetFor(neume.neumeId)}
                       accidentalPlacement={accidentalPlacement}
@@ -874,6 +954,17 @@ export function ScoreSvg({
             <DivisionInk division={divisionPreview.division} />
           </g>
         </g>
+      ) : null}
+      {noteEntry ? (
+        <NoteEntryPresentation
+          ref={entryPresentation}
+          cursorRef={entryCursor}
+          controlsHost={noteEntry.controlsHost}
+          document={noteEntry.document}
+          layout={layout}
+          entry={noteEntry.state}
+          onNextGroup={noteEntry.onNextGroup}
+        />
       ) : null}
       {placementPreview && placementSystem ? (
         <g

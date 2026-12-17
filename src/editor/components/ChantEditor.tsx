@@ -1,3 +1,8 @@
+import {
+  entryLocation,
+  resolveEntryTarget,
+  type EntryPoint,
+} from '../interaction/incremental-note-entry';
 import { EditorActionBar } from './EditorActionBar';
 import { EditorStickyToolbar } from './EditorStickyToolbar';
 import { PlaybackControls } from './PlaybackControls';
@@ -244,7 +249,10 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     '-',
     ...history.present.syllables.map((s) => s.text),
   ]);
-  const layout = layoutChant(history.present, measureLyrics);
+  const layout = useMemo(
+    () => layoutChant(history.present, measureLyrics),
+    [history.present, measureLyrics],
+  );
   const selectedSyllable =
     selection.kind === 'syllable'
       ? history.present.syllables.find((s) => s.id === selection.syllableId)
@@ -511,6 +519,33 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
       dispatch({ type: 'focus-handled', request }),
     [dispatch],
   );
+  const noteEntry = session.noteEntry;
+  const [entryControlsHost, setEntryControlsHost] =
+    useState<HTMLDivElement | null>(null);
+  function placeEntryPitch(next: boolean, point?: EntryPoint) {
+    if (!noteEntry) return;
+    const target = resolveEntryTarget(
+      history.present,
+      layout,
+      noteEntry,
+      next,
+      point,
+    );
+    dispatch({
+      type: 'entry-place',
+      shown: noteEntry,
+      displayed: { document: history.present, layout },
+      next,
+      target,
+      point,
+      measureLyrics,
+      ids: {
+        noteId: crypto.randomUUID(),
+        groupId: target?.kind === 'start' ? crypto.randomUUID() : '',
+      },
+    });
+  }
+
   const placementName = placementKind
     ? entryName(placementKind, toolNoteForm(activeTool))
     : '';
@@ -1005,7 +1040,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             passageNeumeCount={range ? range.neumes.length : null}
             lyricsActive={Boolean(session.lyrics)}
             canStartLyrics={canTargetEntry}
-            canInsert={canTargetEntry}
+            canInsert={canTargetEntry && !noteEntry}
             insertName={rememberedName}
             canCopy={canCopy}
             canPaste={canPaste}
@@ -1087,6 +1122,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             </button>
           </div>
         ) : null}
+        {noteEntry ? <div ref={setEntryControlsHost} /> : null}
         <div className="score-workspace" ref={scoreWorkspace}>
           <div
             className="score-viewport"
@@ -1164,7 +1200,33 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               placementPreview={placementPreview}
               selection={selection}
               activeTool={activeTool}
-              placementDescription={placementDescription}
+              placementDescription={
+                noteEntry
+                  ? entryLocation(history.present, noteEntry) +
+                    '. Place with a click or Enter. Shift starts a new group. Escape returns to Select.'
+                  : placementDescription
+              }
+              noteEntry={
+                noteEntry
+                  ? {
+                      state: noteEntry,
+                      document: history.present,
+                      controlsHost: entryControlsHost,
+                      onPlace: placeEntryPitch,
+                      onStep: (key) =>
+                        dispatch({
+                          type: 'entry-key',
+                          authority: noteEntry.authority,
+                          key,
+                        }),
+                      onNextGroup: () =>
+                        dispatch({
+                          type: 'entry-next',
+                          authority: noteEntry.authority,
+                        }),
+                    }
+                  : undefined
+              }
               focusRequest={session.focusRequest}
               onFocusHandled={(request) => {
                 syncNotationFocus();

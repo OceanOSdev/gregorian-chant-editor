@@ -680,3 +680,57 @@ kbd {
 .editor-sticky-toolbar[data-too-tall='true'] {
   position: static;
 }
+
+.note-entry-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 3px solid #275ea2;
+}
+
+.note-entry-location {
+  grid-column: 1 / -1;
+  min-block-size: 2lh;
+}
+
+.note-entry-controls button[aria-pressed='true'] {
+  outline: 2px solid #275ea2;
+}
+
+.note-entry-feedback {
+  grid-column: 1 / -1;
+  block-size: 2lh;
+  overflow: auto;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .note-entry-feedback {
+    block-size: 3lh;
+  }
+}
+
+.score__entry-target {
+  fill: none;
+  stroke: #275ea2;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.score__entry-pitch {
+  fill: none;
+  stroke: #275ea2;
+  stroke-width: 2;
+}
+
+.score:has([data-append-ghost])
+  [data-entry-target]
+  :is(.score__ink, .score__ledgers) {
+  opacity: 0.22;
+}
+
+.score--note-entry {
+  touch-action: manipulation;
+}
