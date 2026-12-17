@@ -101,6 +101,44 @@ describe('updateNeumeLiquescence (CN-3a.3)', () => {
       );
     },
   );
+
+  // CN-3d review, point 4 (recorded disposition): a group whose contour is
+  // supported but whose appearance its figure cannot carry has no current
+  // figure, so the command returns the document unchanged for every value.
+  // Through CN-3c the stored kind was the intent, and setting a value
+  // replaced the malformed appearance (clearing it on a Clivis, for one).
+  // Rejection is the accepted disposition; no repair path is added.
+  it.each([
+    {
+      name: 'a Clivis with an augmentative-descending appearance',
+      group: () =>
+        uncheckedGroup(
+          'g',
+          [note('a', 3), note('b', 1)],
+          'augmentative-descending',
+        ),
+    },
+    {
+      name: 'a Podatus with an unknown appearance',
+      group: () =>
+        uncheckedGroup('g', [note('a', 1), note('b', 3)], 'bogus' as never),
+    },
+    {
+      name: 'a Podatus with an own liquescence: undefined',
+      group: () =>
+        Object.assign(uncheckedGroup('g', [note('a', 1), note('b', 3)]), {
+          liquescence: undefined,
+        }),
+    },
+  ])('leaves $name unchanged for every value (no repair)', ({ group }) => {
+    const document = deepFreeze(documentOf([group()]));
+    for (const value of [
+      undefined,
+      'diminutive',
+      'augmentative-descending',
+    ] as const)
+      expect(updateNeumeLiquescence(document, 'g', value)).toBe(document);
+  });
 });
 
 describe('insertEditorNeume (CN-3a.3)', () => {

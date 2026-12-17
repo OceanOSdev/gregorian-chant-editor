@@ -161,3 +161,115 @@ describe('encode rejects any own kind on an in-memory group', () => {
     );
   });
 });
+
+describe('encode checks every own key of an in-memory group (CN-3d review)', () => {
+  // The in-memory boundary is strict over `Reflect.ownKeys`, so a key that
+  // `Object.keys` misses (non-enumerable or symbol-keyed) is still an
+  // unexpected neume field. The historical wire reader is unchanged.
+  const p = staffPosition;
+  const fields = 'Expected fields: id, kind, notes.';
+  const contour = 'Invalid neume contour, note form or rhythmic pattern.';
+  const pair = (): ChantNote[] => [
+    { id: 'a', staffPosition: p(2) },
+    { id: 'b', staffPosition: p(3) },
+  ];
+  /** A valid Podatus group with one extra own property, as described. */
+  const withHidden = (
+    key: PropertyKey,
+    value: unknown,
+    enumerable: boolean,
+  ): ChantDocument => {
+    const group = uncheckedGroup('g', pair());
+    Object.defineProperty(group, key, { value, enumerable });
+    return documentOf([group]);
+  };
+  it.each([
+    { name: 'a non-enumerable own kind', key: 'kind', value: 'podatus' },
+    {
+      name: 'a non-enumerable own kind: undefined',
+      key: 'kind',
+      value: undefined,
+    },
+    { name: 'a non-enumerable ordinary property', key: 'extra', value: 1 },
+  ])('$name: no bytes', ({ key, value }) => {
+    const document = withHidden(key, value, false);
+    expect(Object.keys(document.neumes[0])).toEqual(['id', 'notes']);
+    expect(() => encodeDocument(document)).toThrow(new Error(fields));
+  });
+
+  it('a symbol-keyed property: no bytes', () => {
+    const document = withHidden(Symbol('extra'), 1, true);
+    expect(() => encodeDocument(document)).toThrow(new Error(fields));
+  });
+
+  it('keeps the document-level precedence of the field rejection', () => {
+    const hidden = withHidden('kind', 'podatus', false);
+    // The clef is read before the neumes (test-only widening: the clef
+    // type cannot hold line 5).
+    const clefFirst = {
+      ...hidden,
+      clef: { type: 'c', staffLine: 5 },
+    } as unknown as ChantDocument;
+    expect(() => encodeDocument(clefFirst)).toThrow(
+      new Error('Clefs require C/F and staff line 1–4.'),
+    );
+    // Duplicate IDs are checked after every neume.
+    const duplicateAfter = documentOf([
+      hidden.neumes[0],
+      fixtureNeume('punctum', 'g', [{ id: 'c', staffPosition: p(1) }]),
+    ]);
+    expect(() => encodeDocument(duplicateAfter)).toThrow(new Error(fields));
+  });
+
+  it('passes on an allowed field that is present but not enumerable', () => {
+    const plain = documentOf([uncheckedGroup('g', pair(), 'diminutive')]);
+    const hidden = withHidden('liquescence', 'diminutive', false);
+    const bytes = encodeDocument(hidden);
+    expect(JSON.parse(bytes).document.neumes[0].liquescence).toBe('diminutive');
+    expect(bytes).toBe(encodeDocument(plain));
+  });
+
+  describe('a group with no figure keeps the reader order: notes, ID, contour', () => {
+    const unsupported = (): ChantNote[] => [
+      { id: 'a', staffPosition: p(1) },
+      { id: 'b', staffPosition: p(2) },
+      { id: 'c', staffPosition: p(2) },
+    ];
+    /** One kind-less group with the given ID (test-only widening for a non-string). */
+    const withId = (id: unknown, notes: unknown[]): ChantDocument =>
+      documentOf([
+        { ...uncheckedGroup('g', unsupported()), id, notes },
+      ] as unknown as ChantDocument['neumes']);
+    it.each([
+      ['unsupported contour and blank ID', ' ', 'IDs must be nonblank.'],
+      ['unsupported contour and a non-text ID', 7, 'Expected text.'],
+      ['unsupported contour alone', 'g', contour],
+    ] as const)('%s: exact message', (_name, groupId, message) => {
+      const input = withId(groupId, unsupported());
+      expect(() => encodeDocument(input)).toThrow(new Error(message));
+    });
+    it('malformed note and blank ID: the note first', () => {
+      const input = withId(' ', [{ id: 'a' }, ...unsupported().slice(1)]);
+      expect(() => encodeDocument(input)).toThrow(
+        new Error('Expected fields: id, staffPosition.'),
+      );
+    });
+    it('malformed appearance and unsupported contour: the contour (reported)', () => {
+      // Through CN-3c the reader's appearance pre-check ran first, keyed by
+      // the stored kind. A group has no kind, so the appearance cannot be
+      // judged before the contour; this difference is recorded, not
+      // repaired by inventing a kind.
+      for (const liquescence of ['diminutive', 'bogus', undefined]) {
+        const input = documentOf([
+          uncheckedGroup('g', unsupported(), liquescence as never),
+        ]);
+        if (liquescence === undefined)
+          Object.defineProperty(input.neumes[0], 'liquescence', {
+            value: undefined,
+            enumerable: true,
+          });
+        expect(() => encodeDocument(input)).toThrow(new Error(contour));
+      }
+    });
+  });
+});

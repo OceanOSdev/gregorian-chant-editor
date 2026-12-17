@@ -441,21 +441,27 @@ function classifiedPosition(value: unknown) {
 
 /**
  * The wire entry of one in-memory group, for the encoder (CN-3 plan, 5.2).
- * The shape is strict: any own key other than `id`, `notes` and
+ * The shape is strict over every own key (`Reflect.ownKeys`: non-enumerable
+ * and symbol keys included): any key other than `id`, `notes` and
  * `liquescence`, a stray `kind` included (an own `undefined` too), fails
  * with the wire reader's message for an unexpected neume field. The kind is
  * then derived by classification alone, inside the neume position of the
  * document reader, so error precedence is unchanged; every other check is
- * the verbatim wire reader applied to the derived entry. Notes with no
- * current figure report a note-level fault first, as the reader reads notes
- * before their contour, and otherwise the reader's contour message.
+ * the verbatim wire reader applied to the derived entry. The entry is built
+ * explicitly from the allowed keys, so an own `liquescence` is passed on
+ * even when it is not enumerable. Notes with no current figure follow the
+ * reader's order: note-level faults, then the group ID, then the contour.
+ * Without a kind, the reader's kind-dependent appearance pre-check cannot
+ * run for them (see the CN-3d record).
  */
 function storedEntry(entry: unknown): unknown {
   const group = record(entry);
   if (
     !Object.hasOwn(group, 'id') ||
     !Object.hasOwn(group, 'notes') ||
-    Object.keys(group).some((key) => !storedGroupFields.includes(key))
+    Reflect.ownKeys(group).some(
+      (key) => typeof key !== 'string' || !storedGroupFields.includes(key),
+    )
   )
     fail('Expected fields: id, kind, notes.');
   const notes = array(group.notes);
@@ -463,9 +469,14 @@ function storedEntry(entry: unknown): unknown {
   const positions = notes.flatMap((value) => classifiedPosition(value) ?? []);
   const kind =
     positions.length === notes.length ? classifyContour(positions) : null;
-  if (kind) return { ...group, kind };
-  // As the reader's `map`, holes are skipped.
+  if (kind)
+    return Object.hasOwn(group, 'liquescence')
+      ? { id: group.id, kind, notes, liquescence: group.liquescence }
+      : { id: group.id, kind, notes };
+  // As the reader: notes (holes skipped, as by its `map`), then the ID, then
+  // the contour.
   notes.forEach((value) => note(value, currentSchemaVersion));
+  id(group.id);
   return fail('Invalid neume contour, note form or rhythmic pattern.');
 }
 

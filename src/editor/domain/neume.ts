@@ -450,15 +450,15 @@ export function normalizeNeumeAfterNoteDeletion(
   noteId: string,
 ): NoteGroup | null {
   if (!neume.notes.some((note) => note.id === noteId)) return neume;
+  // A group with no recognised contour is outside the valid domain and is
+  // returned unchanged (CN-3 plan, 4.1), before any survivor is considered:
+  // even a deletion that leaves no survivor (duplicate IDs) never removes it.
+  const before = classifyContour(neume.notes);
+  if (!before) return neume;
   const survivors = neume.notes.filter((note) => note.id !== noteId);
   if (!survivors.length) return null;
-  const before = classifyContour(neume.notes);
   const kind = classifyContour(survivors);
-  if (
-    !before ||
-    !kind ||
-    (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(before))
-  )
+  if (!kind || (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(before)))
     return neume;
   const notes = groupNotes(survivors);
   const group: NoteGroup | null = notes && { id: neume.id, notes };

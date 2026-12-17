@@ -1144,11 +1144,15 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
       for (const noteId of deletionIds(neume)) {
         compared++;
         const { why, expected, actual } = run(neume, group, noteId);
-        // The subject does not throw and never constructs an unclassifiable
-        // group; it may return the invalid input unchanged.
+        // The subject does not throw, and any new replacement group passes
+        // `validateGroup` (a recognised figure alone is not enough); it may
+        // return the invalid input unchanged.
         expect(actual, name).not.toBe(threw);
-        if (actual !== threw)
+        if (actual !== threw) {
           expect(actual.outcome, name).not.toBe('unclassifiable');
+          if (actual.outcome === 'normalized')
+            expect(validateGroup(actual.group).figure, name).not.toBeNull();
+        }
         if (why)
           report.push(
             `${name}, delete ${noteId}: ${outcomeOf(neume, expected)} -> ${subjectOutcomeOf(actual)}`,
@@ -1157,6 +1161,26 @@ describe('CN-1b deletion normalization: production versus frozen reference', () 
     }
     expect(compared).toBe(39);
     expect(report).toEqual(expectedMalformedDifferences);
+  });
+
+  it('returns an unsupported contour with duplicate IDs unchanged, even when no note would survive', () => {
+    // CN-3d review, point 1 (plan 4.1): the contour guard runs before the
+    // empty-survivor return. A four-note unison has no recognised contour;
+    // with one ID on every note, deleting it would leave no survivor.
+    const notes = notesAt([2, 2, 2, 2]).map((note) => ({ ...note, id: 'd' }));
+    const group = deepFreeze(uncheckedGroup('u', notes));
+    expect(classifyContour(group.notes)).toBeNull();
+    expect(normalizeNeumeAfterNoteDeletion(group, 'd')).toBe(group);
+    expect(normalizeNeumeAfterNoteDeletion(group, 'absent')).toBe(group);
+    // A recognised contour with one ID on every note keeps the existing
+    // policy: no survivor removes it (the recorded N rows).
+    const bistropha = deepFreeze(
+      uncheckedGroup(
+        'b',
+        notesAt([2, 2]).map((note) => ({ ...note, id: 'd' })),
+      ),
+    );
+    expect(normalizeNeumeAfterNoteDeletion(bistropha, 'd')).toBeNull();
   });
 
   it('keeps K2 and authored-notation groups robust (48 deletions, reviewed outcomes)', () => {
