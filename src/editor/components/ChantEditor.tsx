@@ -563,6 +563,9 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
         hover?.point,
       )
     : null;
+  const visibleEntryLocation =
+    noteEntry &&
+    (entryPreview?.location ?? entryLocation(history.present, noteEntry));
   const entryInstructions =
     noteEntry?.groupId && !noteEntry.nextGroup && !hover?.next
       ? 'Click or press Enter to append. Up/Down changes pitch. Shift+click or Shift+Enter starts the next group.'
@@ -1084,7 +1087,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             passageNeumeCount={range ? range.neumes.length : null}
             lyricsActive={Boolean(session.lyrics)}
             canStartLyrics={canTargetEntry}
-            canInsert={canTargetEntry}
+            canInsert={canTargetEntry && !noteEntry}
             insertName={rememberedName}
             canCopy={canCopy}
             canPaste={canPaste}
@@ -1169,15 +1172,13 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
         {noteEntry ? (
           <div className="note-entry-controls">
             <div>
-              <strong>
-                {entryLocation(history.present, {
-                  ...noteEntry,
-                  nextGroup: noteEntry.nextGroup || !!hover?.next,
-                })}
-              </strong>
+              <strong>{visibleEntryLocation}</strong>
               {' · '}Staff position {entryPreview?.pitch ?? noteEntry.pitch}
               {entryPreview ? ' · Staff ' + (entryPreview.systemIndex + 1) : ''}
-              <div>{entryInstructions} Escape returns to Select.</div>
+              <div>
+                {entryInstructions} Escape returns to Select for named
+                insertion.
+              </div>
               {noteEntry.feedback || entryPreview?.message ? (
                 <div className="note-entry-feedback">
                   {noteEntry.feedback ?? entryPreview?.message}

@@ -356,6 +356,12 @@ export function previewNoteEntry(
     pitch: target.pitch,
     geometry,
     message: result.ok ? null : result.message,
+    location: entryLocation(
+      document,
+      target.kind === 'start'
+        ? { ...entry, nextGroup: true, boundary: target.boundary }
+        : entry,
+    ),
   };
 }
 
