@@ -343,29 +343,40 @@ edit, import or replacement saves v10 in the same key. Export writes v10. The
 cache key, legacy draft-v2 recovery, original-source protection and cross-tab
 guard are unchanged. Older builds cannot read v10 files.
 
-## Reader and writer stages (CN-3b)
+## Reader and writer stages (CN-3)
 
 The [CN-3 plan](plans/cn-3-kind-less-representation.md) (section 5) separates
-the reader into a wire stage and a mapping stage. The native format,
-`version: 10`, the bytes written for a valid document (key order and
-formatting included) and every message are unchanged.
+the reader into a wire stage and a mapping stage (CN-3b). Since CN-3d the
+in-memory document stores kind-less note groups
+([domain model](domain-model.md#note-groups-cn-3)), while the native format
+still writes the kind. `version: 10`, the bytes written for a valid document
+(key order and formatting included) and every reader message are unchanged.
 
 - **Wire stage.** The neume reader keeps every version gate, the strict
   shapes, the liquescence pre-check, the per-kind tuple construction and
   `isValidNeume`, with every message. It reads the stored `kind`.
-- **Mapping stage.** Each accepted stored neume is mapped by
-  `groupFromStored` at its position in the document reader, so error
-  precedence is unchanged (accidentals, title and clef before neumes;
-  syllables, divisions, clef changes and the document-level checks after).
-  A stored kind that is not the figure of its notes is rejected, never
-  reinterpreted as the figure the notes form. Until the CN-3d representation
-  switch the mapped value is the stored figure itself.
+- **Mapping stage.** Each accepted wire figure is mapped by `groupFromStored`
+  at its position in the document reader, so error precedence is unchanged
+  (accidentals, title and clef before neumes; syllables, divisions, clef
+  changes and the document-level checks after). A stored kind that is not the
+  figure of its notes is rejected with the contour message, never
+  reinterpreted as the figure the notes form. Since CN-3d the mapped value is
+  the kind-less group (`groupOfFigure`): the kind is dropped only after it has
+  been checked.
 - **Writer.** Export and autosave write the wire document of the same reader.
-  While documents store kind-bearing figures, the wire reader runs on each
-  in-memory figure first, so a kind that disagrees with its notes is refused
-  with the reader's message, and the classified kind must then equal the
-  stored one; the writer never replaces a stored kind. From CN-3d the kind
-  is derived on write.
+  Since CN-3d each in-memory group passes a strict shape first: its own keys
+  must be `id`, `notes` and optionally `liquescence`. Any other own key,
+  including an own `kind`, `kind: undefined` included, fails with the
+  reader's unknown-field message (`Expected fields: id, kind, notes.`). The
+  kind is then derived by classification alone, and the derived entry passes
+  the verbatim wire reader, so an appearance or a mark that does not fit
+  fails with the reader's own message. A group that forms no figure (an
+  unsupported contour, or a note list that is empty, sparse or longer than
+  five) fails with the contour message, after any note-level fault. The
+  writer therefore never stores a kind it was given, and never repairs one.
+  Through CN-3c the writer checked an in-memory stored kind instead; the
+  changed encoder messages are listed in the
+  [CN-3d record](verification/compositional-neume-architecture/README.md#cn-3d-representation-switch).
 - The draft-v2 check, the autosave key, recovery sources, the size limit and
   the bundled files are unchanged.
 
@@ -373,5 +384,11 @@ The baseline evidence (bundled bytes and layouts, one fixture per version,
 the wire inventory and the reader and writer error matrices) is pinned in
 `persistence/persistence-baseline-pins.test.ts`; see the
 [CN-3b record](verification/compositional-neume-architecture/README.md#cn-3b-persistence-boundary).
+Since CN-3d the decoded-JSON hashes of that pin, and the tests that compare
+a decoded document with its kind-bearing wire value, go through an explicit
+compatibility projection (`persistence/figure-projection-test-support.ts`).
+It writes each decoded group in the CN-3b figure shape
+(`{ id, kind, notes, liquescence? }`), with the kind from the test oracle, not
+from the encoder. No pinned value was regenerated.
 The development fixture page validates each fixture with this reader and
 mounts the validated document ([testing](testing.md)).

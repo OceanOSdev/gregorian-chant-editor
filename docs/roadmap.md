@@ -490,12 +490,14 @@ testing milestone is planned or authorized: making hosted smoke required,
 running the full suite in hosted CI, WebKit and visual snapshots are
 optional future decisions.
 
-## Compositional neume architecture (CN, proposed)
+## Compositional neume architecture (CN)
 
 Product development resumes with a compositional neume model, followed by a
-transcription UX built on it. [Proposed ADR 0029](adrs/0029-derive-neume-figures-from-open-note-groups.md)
-and the [CN plan](plans/compositional-neume-architecture.md) record the
-direction the owner approved in principle on 2026-12-09 and the provisional
+transcription UX built on it. [ADR 0029](adrs/0029-derive-neume-figures-from-open-note-groups.md)
+(Accepted on 2026-12-16 for the direction only, with the CN-3 plan's
+qualifications) and the [CN plan](plans/compositional-neume-architecture.md)
+record the direction the owner approved in principle on 2026-12-09 and the
+provisional
 milestones CN-0 to CN-6. CN-0 and CN-1 (the contour classifier, PR #164, and
 deletion normalization through it, PR #165) are merged. CN-2 structural
 commands ([plan](plans/cn-2-structural-neume-commands.md)) are merged as pure
@@ -507,5 +509,11 @@ figures explicitly through that seam, CN-3a.3 (PR #171) checks
 intent-bearing construction through it, CN-3a.4 (PR #172) regroups deletion
 and the CN-2 commands through it and removes the old helpers, and CN-3b
 separates the native reader into wire and mapping stages and validates
-browser fixtures through it. No new representation is stored. The
-validation rules, engraving and native v10 format are unchanged.
+browser fixtures through it. CN-3c (PRs #175–#177) moves test inputs to
+fixture constructors. CN-3d switches the stored representation: a document
+holds kind-less note groups, and every figure is derived. The one-to-five
+bound, the 14 kinds, the validation rules, engraving and the native v10
+format are unchanged. No open-ended group, contour, construction, grouping
+relationship or persistence version is introduced. CN-3e (retiring the
+frozen deletion reference) waits for the owner's acceptance of the CN-3d
+evidence.

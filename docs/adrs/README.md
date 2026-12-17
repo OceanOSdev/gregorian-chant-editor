@@ -220,12 +220,18 @@ acceptance is pending. See the
 [Stage 11B plan](../plans/stage-11b-dynamic-vertical-layout.md) and
 [verification record](../verification/dynamic-vertical-layout/README.md).
 
-[Proposed ADR 0029: Derive neume figures from open-ended stable note groups](0029-derive-neume-figures-from-open-note-groups.md)
-records the compositional neume direction the owner approved in principle on
-2026-12-09: a neume stays a stable-ID group, its named figure is derived from
-its notes, and classification, engraving resolution and geometry are separate
-layers. It is **Proposed**, pending independent review, and nothing is
-implemented. ADRs 0004 and 0023–0025 remain Accepted and in force until it is
-accepted and implemented. See the
+[ADR 0029: Derive neume figures from open-ended stable note groups](0029-derive-neume-figures-from-open-note-groups.md)
+records the compositional neume direction: a neume stays a stable-ID group,
+its named figure is derived from its notes, and classification, engraving
+resolution and geometry are separate layers. The owner accepted it on
+2026-12-16 (decision O10 of the
+[CN-3 plan](../plans/cn-3-kind-less-representation.md)). The acceptance
+covers the direction only. It authorizes no open-ended groups, new contours,
+new engraving constructions, authored grouping relationships, vocabulary
+expansion or new persistence version. CN-3d implements the stored
+representation: documents hold kind-less groups, and the figure is derived.
+It supersedes only the stored-representation requirements of ADRs 0004 and
+0023–0025. Those remain Accepted and in force for everything else, each with
+a "Subsequent evolution" note. See the
 [plan](../plans/compositional-neume-architecture.md) and the
 [audit record](../verification/compositional-neume-architecture/README.md).

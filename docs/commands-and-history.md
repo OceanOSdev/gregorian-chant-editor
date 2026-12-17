@@ -163,7 +163,13 @@ history: each accepted edit is one action and undo/redo restores the exact
 music, lyric and division snapshot together.
 
 All seven neume insertion entrypoints delegate to `insertNeume`, accepting
-an explicit score boundary or a legacy number. Numeric boundaries containing
+an explicit score boundary or a legacy number. Since CN-3d (the
+[CN-3 plan](plans/cn-3-kind-less-representation.md)) `insertNeume` takes a
+kind-less note group and stores it when `validateGroup` accepts it. The
+typed wrappers keep their figure parameters and their intended kind through
+`insertFigure`, which accepts a figure only when its notes form that kind
+(`figureAs`) and stores the group, so a mistyped figure is still rejected.
+No command performs native persistence validation. Numeric boundaries containing
 divisions or clefs reject ambiguity. Explicit insertion reanchors the preceding subset
 of divisions to the new neume, preserving every division's derived order.
 Whole-neume and final-note deletion reanchor punctuation before the next
@@ -405,7 +411,8 @@ duplicate IDs.
 `move-note`, `move-neume` (`transposeNeume`), `update-note-form` and
 `update-note-modifiers` (including `updateMoraScope`) rebuild tuples through
 the shared domain helper `mapGroupNotes` (CN-3a.2; formerly
-`mapNeumeNotes`), checked with `figureAs`. This replaces kind switches whose
+`mapNeumeNotes`), checked with `validateGroup` since CN-3d (with `figureAs`
+over the stored kind through CN-3c). This replaces kind switches whose
 fallback branches assumed three notes. The helper never truncates or widens
 the bounded tuples, so a four- or five-note group keeps every note through
 every edit. A single-note move is accepted only when the strict contour
@@ -440,7 +447,8 @@ own gestures and explicit single-target transitions.
 
 `commands/musical-passage-clipboard.ts` is pure. `copyMusicalPassage` reads a
 whole-neume or range selection and returns a detached `MusicalClipboard` (or a
-rejection) holding typed neume templates with blank IDs, captured effective
+rejection) holding kind-less group templates (since CN-3d) with blank IDs,
+whose figure the template's positions carry, captured effective
 degree/alteration per note, internal division kinds, and copied signs by local
 note reference. `pasteMusicalPassage` receives the latest document, selection,
 clipboard and a flat list of fresh IDs allocated once at the interaction
@@ -466,7 +474,9 @@ encoding, autosave or exports.
 
 `updateNeumeLiquescence(document, neumeId, value | undefined)` changes only a
 Podatus/Clivis neume-level appearance ([ADR 0027](adrs/0027-neume-level-liquescence.md)).
-Undefined restores the ordinary figure by removing the field. It returns the
+Undefined restores the ordinary figure by removing the field. It reads the
+stored group's derived figure, checks the value for that figure, and stores
+the group with the property set or omitted (CN-3d). It returns the
 same document for unknown targets, unchanged values and invalid results, so
 history and autosave skip them; IDs, pitches, marks, lyric anchors and
 accidentals are untouched. The editor dispatches it as an `engraving-edit`

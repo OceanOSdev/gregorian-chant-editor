@@ -138,3 +138,16 @@ compose existing elements, except for two new porrectus joins.
   resupinus would cross families.
 - **Separate adjacent neumes on one syllable.** Rejected: there is no
   intra-syllable grouping model, and it loses the single named figure.
+
+## Subsequent evolution
+
+**CN-3d (2026-12-16).** The Accepted [ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) supersedes one requirement of
+this decision: the stored representation. Under the [CN-3 plan](../plans/cn-3-kind-less-representation.md), a document now
+stores a kind-less group (`NoteGroup`: a stable ID, a one-to-five note tuple
+and an own liquescence where allowed), and the figure is derived from the
+notes (`neumeFigure`). Native v10 still writes the kind, derived on encode.
+Only the rule that the four compound kinds are stored with a kind and a
+four-note tuple is superseded. Still in force: the four contours with
+adjacent strictness; `FourNotes` for the figure; the engraving profiles; the
+deletion matrix; no stored count, variant, grouping or fusion field; and v9
+gating.

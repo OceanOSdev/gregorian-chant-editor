@@ -1496,3 +1496,267 @@ reaches `interpretProofreadingPlayback`.
   kind locally (was about 0.56 s); no timeout changed.
 - No production file changes, and the production bundle is byte-identical
   to a master build, so no geometry comparison is required.
+
+## CN-3d: representation switch
+
+The owner accepted
+[ADR 0029](../../adrs/0029-derive-neume-figures-from-open-note-groups.md) on
+2026-12-16 under decision O10, with the qualifications of the
+[CN-3 plan](../../plans/cn-3-kind-less-representation.md). The acceptance
+covers the direction only. It authorizes no open-ended groups, new contours,
+new engraving constructions, authored grouping relationships, vocabulary
+expansion or new persistence version. CN-3d is the representation switch of
+plan sections 3–9. Base: `36f629c` (CN-3c.3). CN-3e is not begun, and the
+frozen reference is kept.
+
+### What changed
+
+- `ChantDocument.neumes` is `NoteGroup[]`. The readonly 1–5 tuple and
+  `kind?: never` are kept, and `Neume` is the derived figure union. No
+  compiler setting changed. Production adds no `any`, non-null assertion or
+  unchecked cast.
+- Every producer builds a group explicitly. `mapGroupNotes` now builds
+  `{ id, notes, liquescence? }` instead of spreading, so no other key is
+  carried (O13).
+- Commands map groups with `mapGroupNotes` and validate them with
+  `validateGroup`. `insertNeume` takes a group. The eight typed wrappers keep
+  their figure parameters and their intended kind through `insertFigure`
+  (`figureAs`, then the group is stored). Palette entry checks its tool's
+  kind with `figureAs`. Deletion takes and returns groups (plan 4.1).
+- CN-2 commands return groups. Their liquescence precondition reads the
+  regrouped group's liquescence only for a Podatus or Clivis contour
+  (`regroupedLiquescence`), as `neumeLiquescence` read the figure.
+- Layout derives figures once per pass (`figureOrThrow`). A group with no
+  figure throws `Neume <id> at index <i> has no current figure (notes:
+<ids>).` The UI, the session and playback derive at their boundary.
+- Clipboard templates are groups.
+- The reader keeps the wire stage, every version gate and every message.
+  It rejects a kind that disagrees with the notes, then maps to the group.
+  The writer derives the kind on encode, after a strict own-key shape.
+
+### O14: cardinality guards, one by one
+
+| Path                                                                                     | Guard                                       | Why                                                                                                                       |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Move note, move neume (`transposeNeume`), form, modifiers, mora scope, `allowsNotePatch` | Removed                                     | Group input. `mapGroupNotes` classifies before mapping (null for no figure), and `validateGroup` rejects any other length |
+| Copy, paste                                                                              | Removed                                     | The same, over the source group and the template                                                                          |
+| `updateNeumeLiquescence`                                                                 | Removed                                     | `neumeFigure` of the stored group is null outside one to five slots                                                       |
+| `insertFigure` (the eight typed wrappers)                                                | Kept                                        | Figure input: `groupOfFigure` would throw a `RangeError`                                                                  |
+| Palette entry                                                                            | Kept (entry count; `groupNotes` null check) | The tool's pitch count is its own contract (CN-3a.3)                                                                      |
+
+`group-cardinality.test.ts` covers every path with kind-less groups of no
+notes and six notes. Its insertion test also covers `insertFigure` with the
+out-of-range figures.
+
+### Malformed-input dispositions outside the valid domain
+
+These were planned. None is a new disposition.
+
+- **Encoder messages.** Any own `kind` (including `kind: undefined`) fails
+  with `Expected fields: id, kind, notes.`. A group with no figure fails
+  with the contour message, after any note-level fault. The changed rows
+  are listed below.
+- **Deletion of an unclassifiable group** returns it unchanged (plan 4.1).
+  Through CN-3c the stored kind took part in the policy, and 15 of the 34
+  K2 deletions normalized: 13 as the reference did, plus the 2 recorded
+  `pes-subpunctis contour 0,3,4,2,1` differences. All 34 are now pinned as
+  `unchanged`.
+- **UI and session.** A selected group with no figure is treated as no
+  selection, so no toolbar and no figure-derived text are shown.
+- **Playback.** A group with no figure, or one whose appearance its figure
+  cannot carry, is an `invalid-score`.
+- **`AccidentalPropertiesControls`.** The anchor label reads the derived
+  figure's kind. Without that change it would have read the absent stored
+  kind.
+
+### Encoder error matrix (`persistence-baseline-pins.test.ts`)
+
+Each row's input is unchanged except where noted. Expected messages follow
+plan 5.2.
+
+| Row                                                     | CN-3b message                                             | CN-3d message                                         |
+| ------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| own kind undefined                                      | Unsupported neume kind.                                   | Expected fields: id, kind, notes.                     |
+| unknown kind                                            | Unsupported neume kind.                                   | Expected fields: id, kind, notes.                     |
+| mismatch: podatus stored as clivis                      | Invalid neume contour, note form or rhythmic pattern.     | Expected fields: id, kind, notes.                     |
+| mismatch: unison stored as podatus                      | Invalid neume contour, note form or rhythmic pattern.     | Expected fields: id, kind, notes.                     |
+| mismatch: torculus notes stored as porrectus            | Invalid neume contour, note form or rhythmic pattern.     | Expected fields: id, kind, notes.                     |
+| mismatch: three notes stored as podatus                 | Two-note neume requires two notes.                        | Expected fields: id, kind, notes.                     |
+| six-note scandicus (input loses its kind)               | Scandicus and Climacus require three, four or five notes. | Invalid neume contour, note form or rhythmic pattern. |
+| empty punctum (input loses its kind)                    | Punctum requires one note.                                | Invalid neume contour, note form or rhythmic pattern. |
+| clef error and mismatch                                 | Clefs require C/F and staff line 1–4.                     | unchanged                                             |
+| mismatch and syllable error                             | Invalid neume contour, note form or rhythmic pattern.     | Expected fields: id, kind, notes.                     |
+| mismatch and duplicate IDs                              | Invalid neume contour, note form or rhythmic pattern.     | Expected fields: id, kind, notes.                     |
+| clef error and unsupported contour (new, kind-less)     | —                                                         | Clefs require C/F and staff line 1–4.                 |
+| unsupported contour and syllable error (new, kind-less) | —                                                         | Invalid neume contour, note form or rhythmic pattern. |
+| unsupported contour and duplicate IDs (new, kind-less)  | —                                                         | Invalid neume contour, note form or rhythmic pattern. |
+
+The other nine rows are unchanged. "unsupported contour stored as torculus"
+keeps its name, and its input is now kind-less. The three new rows keep the
+precedence that the combined mismatch rows pinned, beside a neume fault that
+a group can express. The 99 reader rows are unchanged.
+
+`stored-kind-boundary.test.ts`: the three CN-3b encoder mismatch rows now
+expect the own-`kind` rejection. They keep their names, under the new
+describe "encode rejects any own kind on an in-memory group". Two rows are
+added: an own agreeing kind and an own `kind: undefined`. Through CN-3c
+these rows failed with the contour message, and "three notes" with
+`Two-note neume requires two notes.`.
+
+### Class-M dispositions (34 uses)
+
+All 34 take the disposition recorded in CN-3c.1 and CN-3c.2. None was
+changed.
+
+| Use                                                                                  | Outcome                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `repeated-notes.test.ts`: insertion of the unequal-pitch, pop and push mutations (3) | Insertion assertion retired for unequal pitch, pop, and push on a Bistropha; push on a Tristropha (four equal notes) kept as class X. The wire decode of every row stays |
+| `stored-kind-boundary.test.ts`: the three encoder mismatches (3)                     | Replaced by the own-`kind` rejection, as above                                                                                                                           |
+| `persistence-baseline-pins.test.ts`: nine kind-stating encoder rows (9)              | Mapped to the own-`kind` rejection; three kind-less precedence rows added                                                                                                |
+| `persistence-baseline-pins.test.ts`: six-note Scandicus, empty Punctum (2)           | Kind-less unchecked inputs (class X); message as above                                                                                                                   |
+| `update-clef.test.ts`: wrongContour (1)                                              | Retired (document and assertion)                                                                                                                                         |
+| `update-clef.test.ts`: missing (1)                                                   | Kind-less empty group (X)                                                                                                                                                |
+| `move-neume.test.ts`: "does not translate or repair an invalid $kind" (1)            | Retired (2 parameterized tests)                                                                                                                                          |
+| `move-note.test.ts`: equal-pitch Clivis, reversed Clivis (2)                         | Retired (4 parameterized tests)                                                                                                                                          |
+| `move-note.test.ts`: reversedLowerMove (1)                                           | Document and assertion retired; the test keeps its nearPodatus assertions                                                                                                |
+| `move-note.test.ts`: "rejects, no longer repairs" (1)                                | Podatus row retired; Torculus row's document input is a kind-less group (X), its figure-level characterization unchanged (F)                                             |
+| `musical-passage-clipboard.test.ts`: descendingPodatus template, mismatched copy (2) | Both tests retired                                                                                                                                                       |
+| `intent-constructors.test.ts`: `insertNeume` out-of-range (1)                        | Kind-less groups (X)                                                                                                                                                     |
+| `intent-constructors.test.ts`: sparse candidates (1)                                 | 57 kind-less sparse groups (X), one per mask: 1 + 3 + 7 + 15 + 31, re-derived from the masks (was 798 = 14 × 57)                                                         |
+| `intent-constructors.test.ts`: "keeps the stored kind as the intent" (1)             | Retired                                                                                                                                                                  |
+| `intent-constructors.test.ts`: liquescence out-of-range (1)                          | Kind-less groups (X)                                                                                                                                                     |
+| `group-cardinality.test.ts`: `malformed()`, paste template (2)                       | Kind-less groups and template (X); assertions unchanged; `insertFigure` added for the figures (F)                                                                        |
+| `command-supplemental-pins.test.ts`: two `insertNeume` mismatch rows (2)             | Moved to `insertClivis` and `insertTorculus` (F); pinned lines unchanged                                                                                                 |
+
+### Tests
+
+137 files and 3,088 tests at the head, against 3,093 at the base. By name,
+17 tests are gone and 12 are new. Five of each are the same test renamed
+under a rewritten describe or name: one in the clipboard suite and four in
+`stored-kind-boundary.test.ts`. The rest are:
+
+- **Retired (12):** move-neume "does not translate or repair an invalid"
+  (2); move-note equal-pitch Clivis (2), reversed Clivis (2) and the
+  repair test's Podatus row (1); clipboard "rejects a template whose notes
+  form another figure, as before" and "copying a mismatched stored figure is
+  rejected at copy" (2); intent-constructors "keeps the stored kind as the
+  intent" (1); deletion-normalization "reports the malformed-input
+  differences" (1), split into the three tests below; and the constructor
+  self-test "throws for notes with no classified contour (decided per test
+  until CN-3d)" (1), replaced below.
+- **New (7):** deletion-normalization "classifies the malformed sample as
+  recorded", "reports the N malformed-input differences (39 comparisons)"
+  and "keeps K2 and authored-notation groups robust (48 deletions, reviewed
+  outcomes)"; the constructor self-test "expresses an empty, six-note or
+  sparse list as given"; two own-`kind` encoder rows; and the layout
+  invariant "derives every figure once and names a group with no figure".
+- **Added assertions in existing tests:** wireDocument's by-reference
+  fields; `insertFigure` with out-of-range figures in
+  `group-cardinality.test.ts`.
+
+**Changed assertions** (not retirements):
+
+- Expected results that stated a stored kind now read the derived figure.
+  For toEqual/toMatchObject literals that is `figureOf(group)` or
+  `kindOf(group)`. For own-key lists it is `['id', 'notes']` instead of
+  `['id', 'kind', 'notes']`.
+- `toBe(figure)` after a typed insertion became
+  `storedFormMismatch(group, figure)` (16 sites). It checks the ID, the own
+  keys, the same note objects and the intended kind; redo identity stays
+  asserted as `toBe(inserted.present)`.
+- The command-family and supplemental result checks replace stored-kind
+  agreement with "valid by `validateGroup` and no own `kind`".
+- The deletion postconditions do the same, with own keys exactly
+  `id,notes`.
+- Class-W comparisons of decoded documents with wire values go through
+  `figureShapedDocument`. Tests that serialized an in-memory document
+  (repeated-note, Pes subpunctis and mora-scope mora matrices, the bundled
+  split/merge sweep) serialize `wireDocument` output, mutated as wire data
+  where invalid, built before the exception assertion.
+- Fixture construction was moved out of the broad `toThrow()` callbacks in
+  `native-document.test.ts` (2) and `persistence/liquescence.test.ts` (1).
+
+### Frozen reference (plan 7)
+
+- The adapter of 7.1 (`runSubject`, `SubjectOutcome`) classifies the
+  subject's outcome at group level. Each inventory case builds
+  `groupOfFigure(neume)` once. A reference rejection must be the input group
+  itself. A normalized result must match the reference's kind, ID, own keys
+  without `kind`, values, note objects and survivor order, and is never
+  unclassifiable.
+- The valid inventory is unchanged: 143,909 deletions, every one agreeing,
+  with the same transition and absent-ID sets. The digest is certified case
+  by case by the reference, with every per-variant SHA-256 and the total
+  unchanged.
+- The 134 malformed comparisons are split (7.2, O11). The 34 inputs are
+  classified by name, not by the subject. An asserted test pins the counts:
+  K1 16 inputs and 61 comparisons, K2 6 and 34, N 12 and 39 (4
+  authored-notation inputs with 14, 8 duplicate-ID inputs with 25).
+  - N (39) stays a reference comparison, with the subject on a kind-less
+    group of the same ID, notes and appearance. Exactly the 8 duplicate-ID
+    differences remain.
+  - K1 and K2 (95) are retired as reference comparisons.
+  - K2 and the authored-notation inputs have 48 group-level robustness
+    cases. The subject never throws, and every outcome is pinned as a
+    reviewed list. The authored outcomes equal the reference's.
+- Source revision of the reference: `85eb637`. The last commit that ran all
+  134 comparisons is `36f629c3ed524b7d46fd2de0e8b876c12ec8c6be`, where the
+  test source stays.
+
+The 34 inputs and their classes:
+
+- K1 (16): the wrong-contour inputs `podatus 3,1`, `podatus 2,2`,
+  `clivis 1,3`, `bistropha 1,2`, `tristropha 1,2,3`, `scandicus 0,2,1`,
+  `climacus 3,1,2`, `torculus 0,0,0`, `torculus 2,1,0`, `porrectus 0,1,2`,
+  `porrectus-flexus 0,1,2,3`, `scandicus-flexus 3,2,1,0` and
+  `climacus-resupinus 0,1,0,1`; and "punctum with two notes", "podatus with
+  three notes" and "climacus with two notes".
+- K2 (6): `scandicus 0,1,1,2`, `climacus 4,3,2,2,1`,
+  `pes-subpunctis 0,0,0,0`, `pes-subpunctis 0,3,4,2,1`,
+  `torculus-resupinus 0,0,0,0`; and "scandicus with six notes".
+- N, authored notation (4): "clivis with a quilisma", "torculus with a
+  first-note mora", "torculus with liquescence" and "epiphonus with an
+  episema on the second note".
+- N, duplicate IDs (8): Bistropha, Podatus, Scandicus (first, outer),
+  Torculus (outer), Climacus, Pes subpunctis and Torculus resupinus with
+  duplicate IDs.
+
+The 21 CN-1b difference rows, verbatim (reference outcome → subject
+outcome):
+
+| Row                                                                            | Class | CN-3d   |
+| ------------------------------------------------------------------------------ | ----- | ------- |
+| `tristropha contour 1,2,3, delete n0: unchanged -> podatus/2`                  | K1    | retired |
+| `tristropha contour 1,2,3, delete n1: unchanged -> podatus/2`                  | K1    | retired |
+| `tristropha contour 1,2,3, delete n2: unchanged -> podatus/2`                  | K1    | retired |
+| `scandicus contour 0,2,1, delete n0: podatus/2 -> clivis/2`                    | K1    | retired |
+| `pes-subpunctis contour 0,3,4,2,1, delete n3: unchanged -> scandicus-flexus/4` | K2    | retired |
+| `pes-subpunctis contour 0,3,4,2,1, delete n4: unchanged -> scandicus-flexus/4` | K2    | retired |
+| `punctum with two notes, delete n0: removed -> punctum/1`                      | K1    | retired |
+| `punctum with two notes, delete n1: removed -> punctum/1`                      | K1    | retired |
+| `podatus with three notes, delete n0: punctum/1 -> podatus/2`                  | K1    | retired |
+| `podatus with three notes, delete n1: punctum/1 -> podatus/2`                  | K1    | retired |
+| `podatus with three notes, delete n2: punctum/1 -> podatus/2`                  | K1    | retired |
+| `climacus with two notes, delete n0: throws -> punctum/1`                      | K1    | retired |
+| `climacus with two notes, delete n1: throws -> punctum/1`                      | K1    | retired |
+| `bistropha with duplicate IDs, delete d: unchanged -> removed`                 | N     | kept    |
+| `podatus with duplicate IDs, delete d: punctum/1 -> removed`                   | N     | kept    |
+| `scandicus with duplicate first IDs, delete d: podatus/2 -> punctum/1`         | N     | kept    |
+| `scandicus with duplicate outer IDs, delete d: podatus/2 -> punctum/1`         | N     | kept    |
+| `torculus with duplicate outer IDs, delete d: clivis/2 -> punctum/1`           | N     | kept    |
+| `climacus with duplicate IDs, delete e: unchanged -> clivis/2`                 | N     | kept    |
+| `pes subpunctis with duplicate IDs, delete d: unchanged -> clivis/2`           | N     | kept    |
+| `torculus resupinus with duplicate IDs, delete d: unchanged -> podatus/2`      | N     | kept    |
+
+### Persistence pins
+
+- Bytes: every bundled byte hash and every v10 encoding hash of the
+  one-fixture-per-version pin is unchanged and compared directly.
+- Decoded JSON: the ten decoded hashes are compared through
+  `figureShapedDocument` (`persistence/figure-projection-test-support.ts`).
+  It writes each decoded group as `{ id, kind, notes, liquescence? }`, in
+  the CN-3b reader's key order, with the kind from `oracleKind`, which tries
+  every kind through the figure-level `isValidNeume`. It does not use the
+  encoder, `neumeFigure` or `classifyContour`. All ten match the CN-3b
+  values, and none was regenerated.
+- Layout hashes, the wire inventory and the 99 reader rows are unchanged.

@@ -8,8 +8,9 @@ are recorded in section 13; none is open. CN-3a.1 is merged (PR #169,
 `3accee3`), CN-3a.2 with the approved refinement O12 (PR #170,
 `df0961c`), and CN-3a.3 with its corrective CN-3a.2 commit and the
 graphical-entry cardinality guard (PR #171, `33cf55e`, O13 and O14), and
-CN-3a.4 (PR #172, `dd07acb`, O15), and CN-3b (PR #174, `57af200`); CN-3c is
-authorized. Evidence is in the
+CN-3a.4 (PR #172, `dd07acb`, O15), CN-3b (PR #174, `57af200`) and CN-3c
+(PRs #175–#177). CN-3d is implemented on `feat/cn-3d-kind-less-representation`
+and is pending independent review; CN-3e is not authorized. Evidence is in the
 [CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
 the
 [CN-3a.2 record](../verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping)
@@ -19,13 +20,18 @@ the
 [CN-3a.4 record](../verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal)
 the
 [CN-3b record](../verification/compositional-neume-architecture/README.md#cn-3b-persistence-boundary)
+the
+[CN-3c record](../verification/compositional-neume-architecture/README.md#cn-3c-fixtures-and-test-inputs)
 and the
-[CN-3c record](../verification/compositional-neume-architecture/README.md#cn-3c-fixtures-and-test-inputs).
+[CN-3d record](../verification/compositional-neume-architecture/README.md#cn-3d-representation-switch).
 Each later checkpoint needs its own authorization.
 
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md).
-Decision record: [Proposed ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
-which stays Proposed. Every accepted ADR stays in force, in particular
+Decision record: [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
+Accepted on 2026-12-16 under O10 with this plan's qualifications (the
+direction only). Every accepted ADR stays in force, except for the
+stored-representation requirements of ADRs 0004 and 0023–0025 that ADR 0029
+supersedes. That includes, in particular,
 [ADR 0002](../adrs/0002-separate-semantic-and-derived-state.md) (semantic
 versus derived state),
 [ADR 0003](../adrs/0003-use-stable-semantic-identities.md) (stable IDs),
@@ -1593,6 +1599,25 @@ lists every remaining site that stores a figure.
 **Gate:** all of section 9: every pin from a.1 and CN-3b unchanged, the
 frozen reference green through the adapter, the full Playwright run, and
 the geometry baseline against CN-3c with equal key sets.
+
+**As implemented (CN-3d).** Recorded in the
+[CN-3d record](../verification/compositional-neume-architecture/README.md#cn-3d-representation-switch):
+
+- O14, per guard: the cardinality guard is removed from every group path
+  (move note, move neume and `transposeNeume`, form, modifiers, mora scope,
+  `allowsNotePatch`, copy, paste and liquescence), because `mapGroupNotes`
+  and `validateGroup` classify first and reject any other length. It is
+  kept in `insertFigure`, the typed wrappers' figure input, where
+  `groupOfFigure` would throw. Palette entry keeps its entry-count guard and
+  its `groupNotes` null check.
+- The encoder's strict shape uses the reader's unknown-field message
+  (`Expected fields: id, kind, notes.`) for any own key other than `id`,
+  `notes` and `liquescence`, an own `kind` included.
+- The CN-2 liquescence precondition reads the regrouped group's liquescence
+  only for a Podatus or Clivis contour (`regroupedLiquescence`), exactly as
+  `neumeLiquescence` read the figure, so malformed inputs are unchanged.
+- The decoded-JSON pins and the class-W comparisons use
+  `figureShapedDocument`, which takes the kind from `oracleKind`.
 
 ### CN-3e: Retirement and closeout
 
