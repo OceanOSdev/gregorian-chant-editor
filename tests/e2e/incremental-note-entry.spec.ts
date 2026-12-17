@@ -120,7 +120,9 @@ test('pointer over another group stays on the active group, with explicit next-g
   const activeId = await target(page).getAttribute('data-neume-id');
   const neighbor = page.locator('[data-neume-id="n1"]');
   await revealCentered(neighbor);
-  const point = await centre(neighbor.locator('.score__ink rect').first());
+  const point = await centre(
+    neighbor.locator('.score__ink > :first-child').first(),
+  );
   await page.mouse.move(point.x, point.y);
   await expect(page.getByText(/Appending to group 2/)).toBeVisible();
   await expect(preview(page).locator('.score__placement-ghost')).toBeVisible();
@@ -190,7 +192,10 @@ test.describe('touch controls', () => {
   }) => {
     await openWithCache(page, fixture(1));
     await noteEntry(page).tap();
-    const original = groups(page).first().locator('.score__ink rect').first();
+    const original = groups(page)
+      .first()
+      .locator('.score__ink > :first-child')
+      .first();
     await revealCentered(original);
     const pitch = await centre(original);
     await page.touchscreen.tap(pitch.x + 20, pitch.y);

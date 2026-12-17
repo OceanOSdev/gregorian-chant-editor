@@ -12,6 +12,7 @@ import {
   type NoteEntry,
 } from '../interaction/incremental-note-entry';
 import { layoutChant } from '../layout/layout-chant';
+import { deriveScoreOrder } from '../domain/divisions';
 import { staffPosition } from '../domain/chant-document';
 import {
   createEditorSession,
@@ -179,6 +180,48 @@ describe('incremental note entry', () => {
         stale,
       ).history,
     ).toBe(created.history);
+  });
+
+  it('starts at the explicit continuation before a clef and division', () => {
+    const document = blankDocument();
+    document.neumes = [
+      {
+        id: 'following',
+        notes: [{ id: 'following-note', staffPosition: staffPosition(2) }],
+      },
+    ];
+    document.divisions = [
+      { id: 'division', kind: 'minima', beforeNeumeId: 'following' },
+    ];
+    document.clefChanges = [
+      {
+        id: 'clef',
+        clef: { type: 'f', staffLine: 3 },
+        beforeNeumeId: 'following',
+        beforeDivisionId: 'division',
+      },
+    ];
+    const state = arm(createEditorSession(document));
+    const beforeClef = reduceEditorSession(state, {
+      type: 'entry-key',
+      authority: entry(state).authority,
+      key: 'ArrowLeft',
+    });
+    const beforeDivision = reduceEditorSession(beforeClef, {
+      type: 'entry-key',
+      authority: entry(beforeClef).authority,
+      key: 'ArrowLeft',
+    });
+    const atStart = reduceEditorSession(beforeDivision, {
+      type: 'entry-key',
+      authority: entry(beforeDivision).authority,
+      key: 'ArrowLeft',
+    });
+    const first = accept(atStart, 2, 'first');
+    const second = accept(first, 3, 'second', true);
+    expect(
+      deriveScoreOrder(second.history.present)?.map((item) => item.entity.id),
+    ).toEqual(['group-first', 'group-second', 'clef', 'division', 'following']);
   });
 
   it('refuses the sixth pitch and starts another group only on explicit placement', () => {
