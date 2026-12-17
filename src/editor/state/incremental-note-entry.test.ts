@@ -28,6 +28,7 @@ import {
   createEditorSession,
   reduceEditorSession,
   type EditorSession,
+  type EditorAction,
 } from './editor-session';
 
 function arm(state = createEditorSession(blankDocument())) {
@@ -66,6 +67,218 @@ function place(
 function accept(state: EditorSession, pitch: number, id: string, next = false) {
   return reduceEditorSession(state, place(state, pitch, id, next));
 }
+
+const editLyric = (
+  state: EditorSession,
+  action: Extract<EditorAction, { type: 'lyrics' }>['action'],
+) => reduceEditorSession(state, { type: 'lyrics', action, newId: 'syllable' });
+
+const openEntryLyrics = (state: EditorSession, command: 'active' | 'choose') =>
+  reduceEditorSession(state, {
+    type: 'entry-lyrics',
+    command,
+    authority: entry(state).authority,
+    groupId: entry(state).groupId,
+    newId: 'syllable',
+  });
+
+const chooseAnchor = (state: EditorSession, neumeId: string) =>
+  reduceEditorSession(state, {
+    type: 'entry-lyrics',
+    command: 'confirm',
+    neumeId,
+    authority: entry(state).authority,
+    newId: 'syllable',
+  });
+
+const returnToMusic = (state: EditorSession) =>
+  reduceEditorSession(state, {
+    type: 'return-to-note-entry',
+    newId: 'syllable',
+  });
+
+describe('Note entry lyric handoff', () => {
+  it('keeps a queued Lyrics action bound to the group that was shown', () => {
+    const previous = accept(arm(), 2, 'first');
+    const current = accept(previous, 3, 'second', true);
+    const rejected = reduceEditorSession(current, {
+      type: 'entry-lyrics',
+      command: 'active',
+      authority: entry(previous).authority,
+      groupId: entry(previous).groupId,
+      newId: 'syllable',
+    });
+    expect(rejected.lyrics).toBeNull();
+    expect(rejected.history).toBe(current.history);
+    expect(rejected.announcement.text).toMatch(/active group changed/);
+  });
+
+  it('pins the return before a following division, even when anchoring lyrics earlier', () => {
+    const document = blankDocument();
+    document.divisions = [
+      { id: 'final', kind: 'finalis', beforeNeumeId: null },
+    ];
+    const ready = arm(createEditorSession(document));
+    const beforeDivision = reduceEditorSession(ready, {
+      type: 'entry-key',
+      authority: entry(ready).authority,
+      key: 'ArrowLeft',
+    });
+    const first = accept(beforeDivision, 2, 'first');
+    const music = accept(accept(first, 4, 'higher'), 3, 'last', true);
+    const opened = chooseAnchor(
+      openEntryLyrics(music, 'choose'),
+      'group-first',
+    );
+    expect(opened.history).toBe(music.history);
+    expect(opened.lyrics).toMatchObject({
+      kind: 'draft',
+      neumeId: 'group-first',
+    });
+    expect(opened.noteEntryLyricReturn).toEqual({
+      groupId: 'group-last',
+      pitch: 3,
+    });
+    const returned = returnToMusic(
+      editLyric(opened, { type: 'text', text: 'Ky' }),
+    );
+    expect(returned.history.past.at(-1)).toBe(music.history.present);
+    expect(returned.history.present.neumes).toBe(music.history.present.neumes);
+    expect(returned.history.present.syllables).toMatchObject([
+      { text: 'Ky', startsAtNeumeId: 'group-first', boundaryBefore: 'word' },
+    ]);
+    expect(entry(returned)).toMatchObject({
+      groupId: null,
+      nextGroup: false,
+      pitch: 3,
+      boundary: { beforeDivisionId: 'final' },
+    });
+    expect(returned.noteEntryLyricReturn).toBeUndefined();
+    expect(
+      deriveScoreOrder(accept(returned, 3, 'resumed').history.present)?.map(
+        (item) => item.entity.id,
+      ),
+    ).toEqual(['group-first', 'group-last', 'group-resumed', 'final']);
+  });
+
+  it('freezes placement while choosing and restores an armed cursor on cancellation', () => {
+    const active = accept(accept(arm(), 2, 'first'), 3, 'second', true);
+    const armed = reduceEditorSession(active, {
+      type: 'entry-next',
+      authority: entry(active).authority,
+    });
+    const queuedPlace = place(armed, 4, 'queued');
+    const choosing = openEntryLyrics(armed, 'choose');
+    expect(reduceEditorSession(choosing, queuedPlace)).toBe(choosing);
+    const browsed = reduceEditorSession(choosing, {
+      type: 'entry-lyrics',
+      command: 'browse',
+      direction: -1,
+      authority: entry(choosing).authority,
+    });
+    expect(browsed.noteEntryLyricChoice?.candidateId).toBe('group-first');
+    const stale = chooseAnchor(browsed, 'gone');
+    expect(stale.noteEntryLyricChoice).toBe(browsed.noteEntryLyricChoice);
+    expect(stale.history).toBe(armed.history);
+    const canceled = reduceEditorSession(stale, {
+      type: 'entry-lyrics',
+      command: 'cancel',
+      authority: entry(stale).authority,
+    });
+    expect(entry(canceled)).toMatchObject({
+      groupId: 'group-second',
+      nextGroup: true,
+      pitch: 3,
+    });
+    expect(canceled.history).toBe(armed.history);
+    expect(reduceEditorSession(canceled, queuedPlace)).toBe(canceled);
+  });
+
+  it('uses the last committed pitch and resolves invalid, empty and already-saved drafts', () => {
+    const music = accept(arm(), 3, 'active');
+    const movedCursor = reduceEditorSession(music, {
+      type: 'entry-key',
+      key: 'ArrowUp',
+      authority: entry(music).authority,
+    });
+    const opened = openEntryLyrics(movedCursor, 'active');
+    const invalid = editLyric(opened, { type: 'text', text: 'Ky ri' });
+    const blocked = returnToMusic(invalid);
+    expect(blocked.lyrics).toEqual(invalid.lyrics);
+    expect(blocked.history).toBe(invalid.history);
+    expect(blocked.noteEntryLyricReturn).toBe(opened.noteEntryLyricReturn);
+    const empty = returnToMusic(opened);
+    expect(empty.history).toBe(opened.history);
+    expect(entry(empty).pitch).toBe(3);
+    const saved = editLyric(editLyric(opened, { type: 'text', text: 'Ky' }), {
+      type: 'save',
+    });
+    expect(saved.lyrics?.kind).toBe('selected');
+    expect(returnToMusic(saved).history).toBe(saved.history);
+    const cancel = editLyric(opened, { type: 'cancel' });
+    expect(cancel.noteEntryLyricReturn).toBeUndefined();
+  });
+
+  it('keeps occupied lyrics paused and discards the bookmark on accepted history', () => {
+    const document = blankDocument();
+    const oldMusic = accept(arm(createEditorSession(document)), 3, 'old');
+    const saved = returnToMusic(
+      editLyric(openEntryLyrics(oldMusic, 'active'), {
+        type: 'text',
+        text: 'Ky',
+      }),
+    );
+    const later = accept(saved, 4, 'second');
+    const occupied = chooseAnchor(
+      openEntryLyrics(later, 'choose'),
+      'group-old',
+    );
+    expect(occupied.lyrics).toEqual({
+      kind: 'occupied',
+      syllableId: 'syllable',
+    });
+    expect(returnToMusic(occupied).history).toBe(later.history);
+    const undone = reduceEditorSession(occupied, {
+      type: 'history',
+      direction: 'undo',
+      focusedNoteId: null,
+    });
+    expect(undone.noteEntryLyricReturn).toBeUndefined();
+    expect(undone.history.present).toBe(saved.history.present);
+    expect(returnToMusic(undone)).toBe(undone);
+  });
+
+  it('uses normal ready-state Lyrics and reports a missing music return group', () => {
+    const empty = arm();
+    const noLyrics = openEntryLyrics(empty, 'active');
+    expect(noLyrics.lyrics).toBeNull();
+    expect(noLyrics.history).toBe(empty.history);
+    expect(entry(noLyrics).feedback).toMatch(/Add music/);
+
+    const first = accept(empty, 2, 'anchor');
+    const second = accept(first, 4, 'bookmark', true);
+    const opened = chooseAnchor(
+      openEntryLyrics(second, 'choose'),
+      'group-anchor',
+    );
+    const withoutReturnGroup = reduceEditorSession(opened, {
+      type: 'engraving-edit',
+      edit: (document) => ({
+        ...document,
+        neumes: document.neumes.slice(0, 1),
+      }),
+    });
+    expect(withoutReturnGroup.noteEntryLyricReturn).toBeNull();
+    expect(withoutReturnGroup.announcement.text).toMatch(
+      /return group is gone/,
+    );
+    const returned = returnToMusic(withoutReturnGroup);
+    expect(entry(returned)).toMatchObject({
+      pitch: 2,
+      feedback: expect.stringContaining('return group is gone'),
+    });
+  });
+});
 
 describe('incremental note entry', () => {
   const supported = [

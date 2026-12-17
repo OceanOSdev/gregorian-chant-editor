@@ -333,6 +333,13 @@ resolution remains in the interaction layer.
 
 ### Incremental note preview
 
+During the Note entry lyric chooser, the score draws a dedicated candidate
+outline using the current neume bounds and a separate caret from the score
+slot immediately after the last entered group. Click and tap use clipped
+neume hit targets. Keyboard browsing reveals the candidate's current system.
+While choosing, the pitch ghost is hidden. After a lyric save, the regular
+measured layout re-resolves the bookmarked slot and the score reveals it.
+
 Note entry resolves an explicit slot or a stable active-group ID in the
 committed layout. Preview evaluates the same command as placement using
 temporary IDs and draws the complete approved figure through

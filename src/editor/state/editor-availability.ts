@@ -29,7 +29,10 @@ import { isDirtyLyricEntry } from './lyric-entry';
  */
 export function exclusiveModeActive(session: EditorSession): boolean {
   return Boolean(
-    session.lyricMove || session.pendingHistory || session.clefTransaction,
+    session.lyricMove ||
+    session.noteEntryLyricChoice ||
+    session.pendingHistory ||
+    session.clefTransaction,
   );
 }
 
@@ -50,7 +53,9 @@ export function entryTargetingAvailable(session: EditorSession): boolean {
  * not disable it; the reducer's clef phase ignores the edit instead.
  */
 export function lyricLanguageBlocked(session: EditorSession): boolean {
-  return Boolean(session.lyricMove || session.pendingHistory);
+  return Boolean(
+    session.lyricMove || session.noteEntryLyricChoice || session.pendingHistory,
+  );
 }
 
 /**
@@ -65,6 +70,7 @@ export function documentControlsBlocked(session: EditorSession): boolean {
     isDirtyLyricEntry(session.lyrics) ||
     session.clefTransaction ||
     session.lyricMove ||
+    session.noteEntryLyricChoice ||
     session.pendingHistory ||
     session.accidentalTargetId,
   );

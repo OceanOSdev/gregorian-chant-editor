@@ -79,6 +79,7 @@ interface NeumeControlProps {
   inSelectedRange: boolean;
   placementActive: boolean;
   incrementalTarget?: boolean;
+  lyricAnchorChoice?: { previewed: boolean; onChoose: () => void };
   transactionBlocked: boolean;
   lyricMove: LyricMoveTarget | null;
   accidentalPlacement: AccidentalPlacementTargets | null;
@@ -122,6 +123,7 @@ export function NeumeControl({
   inSelectedRange,
   placementActive,
   incrementalTarget,
+  lyricAnchorChoice,
   transactionBlocked,
   lyricMove,
   accidentalPlacement,
@@ -163,6 +165,7 @@ export function NeumeControl({
     <g
       data-neume-id={neume.neumeId}
       data-entry-target={incrementalTarget || undefined}
+      data-lyric-anchor-candidate={lyricAnchorChoice?.previewed || undefined}
       data-neume-kind={neume.kind}
       data-liquescent-figure={neume.liquescentFigure}
     >
@@ -207,7 +210,7 @@ export function NeumeControl({
           aria-hidden="true"
         />
       ) : null}
-      {showsPlacementContext && !incrementalTarget ? (
+      {showsPlacementContext && !incrementalTarget && !lyricAnchorChoice ? (
         <rect
           className="score__placement-context"
           clipPath={ownershipClip}
@@ -237,6 +240,15 @@ export function NeumeControl({
                 : 'Legal'}
           </text>
         </g>
+      ) : null}
+      {lyricAnchorChoice?.previewed ? (
+        <rect
+          className="score__lyric-anchor-candidate"
+          {...clampToBand(neumeSelectionBounds(neume), band)}
+          rx="4"
+          pointerEvents="none"
+          aria-hidden="true"
+        />
       ) : null}
       <NeumeInk
         ink={neume.bodyInk ?? neume.ink}
@@ -302,20 +314,24 @@ export function NeumeControl({
           />
         ) : null,
       )}
-      {lyricMove ? (
+      {lyricMove || lyricAnchorChoice ? (
         <rect
-          className="score__move-hit-target"
+          className={
+            lyricMove
+              ? 'score__move-hit-target'
+              : 'score__lyric-anchor-hit-target'
+          }
           {...moveBounds}
           rx="3"
           fill="transparent"
           stroke="transparent"
-          strokeWidth={lyricMove.previewed ? 3 : 2}
+          strokeWidth={lyricMove?.previewed ? 3 : 2}
           pointerEvents="all"
           clipPath={ownershipClip}
           aria-hidden="true"
           onClick={(event) => {
             event.stopPropagation();
-            lyricMove.onChoose();
+            (lyricMove ?? lyricAnchorChoice)?.onChoose();
           }}
         />
       ) : null}

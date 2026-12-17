@@ -107,6 +107,7 @@ excludes:
 
 - note or whole-neume selection;
 - lyric mode, target, draft, pending boundary, and history-resolution prompt;
+- Note entry lyric anchor choice and music return bookmark;
 - active tool;
 - hover point;
 - preview geometry;
@@ -136,6 +137,12 @@ clicks and cancellation add no history. Activation resolves a valid dirty draft
 first as its own existing text transaction; Undo after moving restores the anchor
 before undoing that earlier text edit. Reassignment preview and the saved Lyrics
 context live only in the session reducer, outside `DocumentHistory`.
+
+The Note entry handoff opens existing targeted Lyrics and resolves its draft
+through the usual tool-switch transition. A lyric save is a separate history
+step after the individual pitch edits. Choosing or canceling an anchor and
+returning from an empty, occupied or already-saved entry add no history step.
+Undo/Redo discards the return bookmark once navigation actually changes history.
 
 ## Lyric engraving edits
 

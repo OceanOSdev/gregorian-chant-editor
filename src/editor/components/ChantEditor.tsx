@@ -116,6 +116,7 @@ import {
   clipboardBlocked,
   entryName,
   lyricMoveTargets,
+  lyricAnchorLocation,
   type EditorFocusRequest,
 } from '../state/editor-session';
 import {
@@ -520,6 +521,15 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     [dispatch],
   );
   const noteEntry = session.noteEntry;
+  const lyricChoice = session.noteEntryLyricChoice;
+  const candidateId = lyricChoice?.candidateId;
+  const candidateNoteId = candidateId
+    ? history.present.neumes.find((group) => group.id === candidateId)?.notes[0]
+        .id
+    : undefined;
+  const candidateLabel = candidateId
+    ? lyricAnchorLocation(history.present, candidateId)
+    : '';
   const [entryControlsHost, setEntryControlsHost] =
     useState<HTMLDivElement | null>(null);
   function placeEntryPitch(next: boolean, point?: EntryPoint) {
@@ -1039,7 +1049,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             clipboardFeedback={session.clipboardFeedback}
             passageNeumeCount={range ? range.neumes.length : null}
             lyricsActive={Boolean(session.lyrics)}
-            canStartLyrics={canTargetEntry}
+            canStartLyrics={canTargetEntry && !noteEntry}
             canInsert={canTargetEntry && !noteEntry}
             insertName={rememberedName}
             canCopy={canCopy}
@@ -1201,10 +1211,14 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               selection={selection}
               activeTool={activeTool}
               placementDescription={
-                noteEntry
-                  ? entryLocation(history.present, noteEntry) +
-                    '. Place with a click or Enter. Shift starts a new group. Escape returns to Select.'
-                  : placementDescription
+                lyricChoice
+                  ? 'Choose lyric anchor. ' +
+                    candidateLabel +
+                    '. Use Left or Right to browse, Enter to confirm, or Escape to cancel.'
+                  : noteEntry
+                    ? entryLocation(history.present, noteEntry) +
+                      '. Use arrows to move the cursor and Enter to place. Shift plus Enter starts a group. L opens Lyrics. Shift plus L chooses an anchor. Escape returns to Select.'
+                    : placementDescription
               }
               noteEntry={
                 noteEntry
@@ -1212,6 +1226,40 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                       state: noteEntry,
                       document: history.present,
                       controlsHost: entryControlsHost,
+                      onLyrics: (choose) =>
+                        dispatch({
+                          type: 'entry-lyrics',
+                          command: choose ? 'choose' : 'active',
+                          authority: noteEntry.authority,
+                          groupId: noteEntry.groupId,
+                          newId: crypto.randomUUID(),
+                        }),
+                      lyricChoice: lyricChoice && {
+                        candidateId: lyricChoice.candidateId,
+                        candidateNoteId,
+                        label: candidateLabel,
+                        onBrowse: (direction) =>
+                          dispatch({
+                            type: 'entry-lyrics',
+                            command: 'browse',
+                            authority: noteEntry.authority,
+                            direction,
+                          }),
+                        onConfirm: (neumeId) =>
+                          dispatch({
+                            type: 'entry-lyrics',
+                            command: 'confirm',
+                            authority: noteEntry.authority,
+                            neumeId,
+                            newId: crypto.randomUUID(),
+                          }),
+                        onCancel: () =>
+                          dispatch({
+                            type: 'entry-lyrics',
+                            command: 'cancel',
+                            authority: noteEntry.authority,
+                          }),
+                      },
                       onPlace: placeEntryPitch,
                       onStep: (key) =>
                         dispatch({
@@ -1373,6 +1421,18 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             document={history.present}
             layout={layout}
             entry={session.lyrics}
+            noteEntryReturn={
+              session.noteEntryLyricReturn === undefined
+                ? undefined
+                : {
+                    lost: session.noteEntryLyricReturn === null,
+                    onSave: () =>
+                      dispatch({
+                        type: 'return-to-note-entry',
+                        newId: crypto.randomUUID(),
+                      }),
+                  }
+            }
             lyricMove={session.lyricMove}
             onMove={(action) => dispatch({ type: 'lyric-move', action })}
             selectedSyllableId={
@@ -1383,7 +1443,9 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
             pointerHold={pointerHold}
             focusRequest={session.focusRequest}
             pendingHistory={Boolean(session.pendingHistory)}
-            interactionBlocked={Boolean(session.accidentalTargetId)}
+            interactionBlocked={Boolean(
+              session.accidentalTargetId || lyricChoice,
+            )}
             onAction={lyricAction}
             onHistoryChoice={(choice) =>
               dispatch({

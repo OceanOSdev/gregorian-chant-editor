@@ -32,6 +32,144 @@ const entryScore = (page: Page) =>
 const groups = (page: Page) => page.locator('[data-neume-id]');
 const target = (page: Page) => page.locator('[data-entry-target="true"]');
 const preview = (page: Page) => page.locator('.score__entry-preview');
+const lyricInput = (page: Page) => page.locator('#lyric-input');
+const saveAndReturn = (page: Page) =>
+  page.getByRole('button', { name: 'Save and return to Note entry' });
+
+test('keyboard handoff anchors an earlier group and returns after the last entered group', async ({
+  page,
+}) => {
+  await openWithCache(page, fixture(1));
+  await noteEntry(page).click();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+Enter');
+  const first = groups(page).nth(0);
+  const last = groups(page).nth(1);
+  await expect(first).toHaveAttribute('data-neume-kind', 'podatus');
+  const firstId = (await first.getAttribute('data-neume-id')) ?? '';
+  const lastId = (await last.getAttribute('data-neume-id')) ?? '';
+  await page.keyboard.press('Shift+l');
+  await expect(entryScore(page)).toHaveAccessibleDescription(
+    /Choose lyric anchor.*Group 2/,
+  );
+  await expect(page.locator('.score__lyric-return-caret')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  );
+  await expect(preview(page)).toHaveCount(0);
+  await page.keyboard.press('ArrowLeft');
+  await expect(first).toHaveAttribute('data-lyric-anchor-candidate', 'true');
+  await page.keyboard.press('Enter');
+  await expect(lyricInput(page)).toBeFocused();
+  await expect(lyricInput(page)).toHaveAttribute(
+    'data-target-neume-id',
+    firstId,
+  );
+  await expect(saveAndReturn(page)).toHaveAccessibleDescription(
+    /Ctrl\/Cmd\+Enter/,
+  );
+  await lyricInput(page).fill('Ky ri');
+  await page.keyboard.press('Control+Enter');
+  await expect(lyricInput(page)).toBeFocused();
+  await expect(page.locator('.editor-announcement')).toContainText(
+    /Enter one syllable/,
+  );
+  await lyricInput(page).fill('Ky');
+  await lyricInput(page).evaluate((input) =>
+    input.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true }),
+    ),
+  );
+  await page.keyboard.press('Control+Enter');
+  await expect(lyricInput(page)).toBeFocused();
+  await lyricInput(page).evaluate((input) =>
+    input.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true }),
+    ),
+  );
+  await page.keyboard.press('Control+Enter');
+  await expect(entryScore(page)).toBeFocused();
+  await expect(target(page)).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(groups(page)).toHaveCount(4);
+  await expect(groups(page).nth(1)).toHaveAttribute('data-neume-id', lastId);
+  await expect(groups(page).last()).toHaveAttribute('data-neume-id', 'n0');
+  const resumedId = await target(page).getAttribute('data-neume-id');
+  await page.keyboard.press('l');
+  await expect(lyricInput(page)).toBeFocused();
+  await page
+    .getByRole('combobox', { name: 'Word boundary' })
+    .selectOption('continuation');
+  await lyricInput(page).fill('ri');
+  await saveAndReturn(page).click();
+  await expect(entryScore(page)).toBeFocused();
+  const expectedSyllables = [
+    { text: 'Ky', boundaryBefore: 'word', startsAtNeumeId: firstId },
+    { text: 'ri', boundaryBefore: 'continuation', startsAtNeumeId: resumedId },
+  ];
+  await expect
+    .poll(() => cached(page))
+    .toMatchObject({ version: 10, document: { syllables: expectedSyllables } });
+  await undo(page).click();
+  await expect(groups(page)).toHaveCount(4);
+  await expect
+    .poll(() => cached(page))
+    .toMatchObject({ document: { syllables: expectedSyllables.slice(0, 1) } });
+  await redo(page).click();
+  await page.reload();
+  await expect(noteEntry(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect
+    .poll(() => cached(page))
+    .toMatchObject({ version: 10, document: { syllables: expectedSyllables } });
+  await expect(saveAndReturn(page)).toHaveCount(0);
+});
+
+test('pointer chooser cancels cleanly and opens occupied lyrics without overwriting', async ({
+  page,
+}) => {
+  await openWithCache(page, fixture(0));
+  await noteEntry(page).click();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Lyrics for active group' }).click();
+  await lyricInput(page).fill('Ky');
+  await page.keyboard.press('Enter');
+  await expect(saveAndReturn(page)).toBeVisible();
+  await saveAndReturn(page).click();
+  await page.keyboard.press('Enter');
+  const activeId = (await target(page).getAttribute('data-neume-id')) ?? '';
+  const choose = page.getByRole('button', { name: 'Choose lyric anchor' });
+  await choose.click();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  await expect(groups(page).first()).toHaveAttribute(
+    'data-lyric-anchor-candidate',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await expect(entryScore(page)).toBeFocused();
+  await expect(target(page)).toHaveAttribute('data-neume-id', activeId);
+  await choose.click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(target(page)).toHaveAttribute('data-neume-id', activeId);
+  await choose.click();
+  const first = groups(page).first();
+  const occupied = first.locator('.score__lyric-anchor-hit-target');
+  await occupied.click();
+  await expect(
+    page.getByRole('button', { name: 'Edit syllable', exact: true }),
+  ).toBeFocused();
+  await expect(lyricInput(page)).toHaveCount(0);
+  await expect(saveAndReturn(page)).toBeVisible();
+  await saveAndReturn(page).click();
+  await expect(entryScore(page)).toBeFocused();
+  await expect(target(page)).toHaveCount(0);
+  await expect
+    .poll(() => cached(page))
+    .toMatchObject({ document: { syllables: [{ text: 'Ky' }] } });
+});
 
 test('keyboard pitch entry, explicit boundaries, rejection, history and v10 reload', async ({
   page,
@@ -188,6 +326,55 @@ test('continues in score order through wrapping at a narrow viewport', async ({
 
 test.describe('touch controls', () => {
   test.use({ hasTouch: true, viewport: { width: 420, height: 760 } });
+
+  test('tap an earlier anchor, then return to the music slot on the later staff', async ({
+    page,
+  }) => {
+    await openWithCache(page, fixture(70));
+    await noteEntry(page).tap();
+    const finalInk = groups(page)
+      .last()
+      .locator('.score__ink > :first-child')
+      .first();
+    await revealCentered(finalInk);
+    const pitch = await centre(finalInk);
+    await page.touchscreen.tap(pitch.x + 12, pitch.y);
+    await expect(groups(page)).toHaveCount(71);
+    const finalStaff = await preview(page).getAttribute('data-system-index');
+    const active = await target(page).getAttribute('data-neume-id');
+    expect(Number(finalStaff)).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Choose lyric anchor' }).tap();
+    const first = groups(page).first();
+    await first.locator('.score__lyric-anchor-hit-target').tap();
+    await expect(lyricInput(page)).toBeFocused();
+    await expect(lyricInput(page)).toHaveAttribute(
+      'data-target-neume-id',
+      'n0',
+    );
+    await lyricInput(page).fill('Ky');
+    await saveAndReturn(page).tap();
+    await expect(entryScore(page)).toBeFocused();
+    const returnedStaff = await groups(page)
+      .last()
+      .evaluate((group) =>
+        group.closest('[data-system-index]')?.getAttribute('data-system-index'),
+      );
+    expect(Number(returnedStaff)).toBeGreaterThan(0);
+    await expect(preview(page)).toHaveAttribute(
+      'data-system-index',
+      returnedStaff ?? '',
+    );
+    await expect(preview(page)).toBeInViewport();
+    await expect(groups(page).last()).toHaveAttribute(
+      'data-neume-id',
+      active ?? '',
+    );
+    await expect
+      .poll(() => cached(page))
+      .toMatchObject({
+        document: { syllables: [{ startsAtNeumeId: 'n0', text: 'Ky' }] },
+      });
+  });
 
   test('taps can start and extend a group, then explicitly start another', async ({
     page,
