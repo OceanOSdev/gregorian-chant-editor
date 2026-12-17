@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { updateAccidental } from '../commands/update-accidental';
-import {
-  staffPosition,
-  type ChantDocument,
-  type Neume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { blankDocument } from '../persistence/native-document';
 import { projectSelectedNoteAccidental } from './selected-note-accidental';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function note(id: string, position: number) {
   return { id, staffPosition: staffPosition(position) };
 }
-function punctum(id: string, position: number): Neume {
-  return { id, kind: 'punctum', notes: [note(id + 'n', position)] };
+function punctum(id: string, position: number) {
+  return fixtureNeume('punctum', id, [note(id + 'n', position)]);
 }
 /** C clef on line 4: position 5 is B, position 2 is F. One word. */
 function specimen(): ChantDocument {
@@ -23,7 +20,7 @@ function specimen(): ChantDocument {
       punctum('f', 2),
       punctum('b', 5),
       punctum('next', 5),
-      { id: 'pair', kind: 'bistropha', notes: [note('b1', 5), note('b2', 5)] },
+      fixtureNeume('bistropha', 'pair', [note('b1', 5), note('b2', 5)]),
     ],
     syllables: [
       { id: 'word', text: 'o', startsAtNeumeId: 'f', boundaryBefore: 'word' },

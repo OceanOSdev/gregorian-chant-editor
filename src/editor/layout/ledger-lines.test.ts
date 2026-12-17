@@ -44,6 +44,7 @@ import {
   type GeometryKind,
   type NeumeGeometry,
 } from './neume-geometry';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const bottom = 124;
 const positions = (pitches: readonly number[]) => pitches.map(staffPosition);
@@ -537,11 +538,11 @@ function punctaDocument(pitch: number, count: number): ChantDocument {
     title: 'Ledgers',
     clef: { type: 'c', staffLine: 3 },
     syllables: [],
-    neumes: Array.from({ length: count }, (_, i): Neume => ({
-      id: `n${i}`,
-      kind: 'punctum',
-      notes: [{ id: `p${i}`, staffPosition: staffPosition(pitch) }],
-    })),
+    neumes: Array.from({ length: count }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `p${i}`, staffPosition: staffPosition(pitch) },
+      ]),
+    ),
   };
 }
 
@@ -555,24 +556,16 @@ function etJesum(): ChantDocument {
     title: 'Et Jesum ledger acceptance',
     clef: { type: 'c', staffLine: 4 },
     neumes: [
-      {
-        id: 'et',
-        kind: 'punctum',
-        notes: [{ id: 'et-d', staffPosition: staffPosition(0) }],
-      },
-      {
-        id: 'je',
-        kind: 'punctum',
-        notes: [{ id: 'je-a', staffPosition: staffPosition(-3) }],
-      },
-      {
-        id: 'sum',
-        kind: 'podatus',
-        notes: [
-          { id: 'sum-c', staffPosition: staffPosition(-1) },
-          { id: 'sum-d', staffPosition: staffPosition(0) },
-        ],
-      },
+      fixtureNeume('punctum', 'et', [
+        { id: 'et-d', staffPosition: staffPosition(0) },
+      ]),
+      fixtureNeume('punctum', 'je', [
+        { id: 'je-a', staffPosition: staffPosition(-3) },
+      ]),
+      fixtureNeume('podatus', 'sum', [
+        { id: 'sum-c', staffPosition: staffPosition(-1) },
+        { id: 'sum-d', staffPosition: staffPosition(0) },
+      ]),
     ],
     syllables: [
       { id: 's-et', text: 'Et', startsAtNeumeId: 'et', boundaryBefore: 'word' },
@@ -605,11 +598,10 @@ function extremeVariants(pitch: number) {
       ];
     return document;
   };
-  const punctum = (appearance: NoteAppearance = {}): Neume => ({
-    id: 'far',
-    kind: 'punctum',
-    notes: [{ id: 'far-0', staffPosition: at, ...appearance }],
-  });
+  const punctum = (appearance: NoteAppearance = {}) =>
+    fixtureNeume('punctum', 'far', [
+      { id: 'far-0', staffPosition: at, ...appearance },
+    ]);
   // The far note starts the second system, so the first ends in its custos.
   const custos = punctaDocument(3, 60);
   custos.neumes.push(punctum());
@@ -632,42 +624,38 @@ function extremeVariants(pitch: number) {
     { name: 'inclinatum', document: with_(punctum({ form: 'inclinatum' })) },
     {
       name: 'quilisma pes',
-      document: with_({
-        id: 'far',
-        kind: 'podatus',
-        notes: [
+      document: with_(
+        fixtureNeume('podatus', 'far', [
           { id: 'far-0', staffPosition: at, form: 'quilisma', mora: 1 },
           {
             id: 'far-1',
             staffPosition: staffPosition(pitch + 2),
             verticalEpisema: true,
           },
-        ],
-      }),
+        ]),
+      ),
     },
     {
       name: 'epiphonus',
-      document: with_({
-        id: 'far',
-        kind: 'podatus',
-        liquescence: 'diminutive',
-        notes: [
-          { id: 'far-0', staffPosition: at, episema: true },
-          { id: 'far-1', staffPosition: staffPosition(pitch + 1) },
-        ],
-      }),
+      document: with_(
+        fixtureNeume(
+          'podatus',
+          'far',
+          [
+            { id: 'far-0', staffPosition: at, episema: true },
+            { id: 'far-1', staffPosition: staffPosition(pitch + 1) },
+          ],
+          'diminutive',
+        ),
+      ),
     },
     {
       // A written flat needs a B (C3: position ≡ 3 mod 7) with a safe degree.
       name: 'flat',
       document: with_(
-        {
-          id: 'far',
-          kind: 'punctum',
-          notes: [
-            { id: 'far-0', staffPosition: staffPosition(nearestB(pitch)) },
-          ],
-        },
+        fixtureNeume('punctum', 'far', [
+          { id: 'far-0', staffPosition: staffPosition(nearestB(pitch)) },
+        ]),
         true,
       ),
     },
@@ -684,15 +672,11 @@ function extremeVariants(pitch: number) {
 function wordAcrossSystems(ribbon: boolean, first = 'Do'): ChantDocument {
   const document = punctaDocument(3, 34);
   if (ribbon)
-    document.neumes[0] = {
-      id: 'n0',
-      kind: 'porrectus',
-      notes: [
-        { id: 'far-0', staffPosition: staffPosition(Number.MAX_SAFE_INTEGER) },
-        { id: 'far-1', staffPosition: staffPosition(2) },
-        { id: 'far-2', staffPosition: staffPosition(3) },
-      ],
-    };
+    document.neumes[0] = fixtureNeume('porrectus', 'n0', [
+      { id: 'far-0', staffPosition: staffPosition(Number.MAX_SAFE_INTEGER) },
+      { id: 'far-1', staffPosition: staffPosition(2) },
+      { id: 'far-2', staffPosition: staffPosition(3) },
+    ]);
   document.syllables = [
     { id: 's-do', text: first, startsAtNeumeId: 'n0', boundaryBefore: 'word' },
     {
@@ -839,15 +823,11 @@ describe('ledgers in layout', () => {
     // so one reaching a safe-integer pitch is ~10^17 units wide. Its custos,
     // clef or division may also extend the staff that far.
     const max = Number.MAX_SAFE_INTEGER;
-    const ribbon: Neume = {
-      id: 'far',
-      kind: 'porrectus',
-      notes: [
-        { id: 'far-0', staffPosition: staffPosition(max) },
-        { id: 'far-1', staffPosition: staffPosition(3) },
-        { id: 'far-2', staffPosition: staffPosition(4) },
-      ],
-    };
+    const ribbon = fixtureNeume('porrectus', 'far', [
+      { id: 'far-0', staffPosition: staffPosition(max) },
+      { id: 'far-1', staffPosition: staffPosition(3) },
+      { id: 'far-2', staffPosition: staffPosition(4) },
+    ]);
     const followed = punctaDocument(3, 2);
     followed.neumes.splice(1, 0, ribbon);
     const alone = punctaDocument(3, 0);

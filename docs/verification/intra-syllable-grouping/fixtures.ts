@@ -2,10 +2,10 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
   type NoteAppearance,
 } from '../../../src/editor/domain/chant-document';
 import { etLuxCorpus } from '../word-composition/et-lux';
+import { fixtureNeume } from '../../../src/editor/domain/neume-test-support';
 
 const note = (
   id: string,
@@ -16,11 +16,8 @@ const note = (
   staffPosition: staffPosition(p),
   ...marks,
 });
-const punctum = (id: string, p = 3, marks: NoteAppearance = {}): Neume => ({
-  id,
-  kind: 'punctum',
-  notes: [note(id + '-note', p, marks)],
-});
+const punctum = (id: string, p = 3, marks: NoteAppearance = {}) =>
+  fixtureNeume('punctum', id, [note(id + '-note', p, marks)]);
 const base = (title: string): ChantDocument => ({
   title,
   clef: { type: 'c', staffLine: 4 },
@@ -31,23 +28,17 @@ const base = (title: string): ChantDocument => ({
   clefChanges: [],
   accidentals: [],
 });
-const pes = (
-  id: string,
-  p: [number, number, number, number, number],
-): Neume => ({
-  id,
-  kind: 'pes-subpunctis',
-  notes: [
+const pes = (id: string, p: [number, number, number, number, number]) =>
+  fixtureNeume('pes-subpunctis', id, [
     note(id + '0', p[0]),
     note(id + '1', p[1]),
     note(id + '2', p[2]),
     note(id + '3', p[3], { verticalEpisema: true }),
     note(id + '4', p[4]),
-  ],
-});
+  ]);
 const christe = base('Kyrie XI — Christe (LU 1961 p. 46)');
 christe.neumes = [
-  { id: 'chri', kind: 'clivis', notes: [note('h', 4), note('g', 3)] },
+  fixtureNeume('clivis', 'chri', [note('h', 4), note('g', 3)]),
   punctum('start', 7, { form: 'virga', mora: 1 }),
   pes('pes', [6, 7, 6, 4, 3]),
   punctum('end', 4, { mora: 1 }),
@@ -68,12 +59,8 @@ christe.syllables = [
 ];
 const last = base('Kyrie XI — final Kyrie (LU 1961 p. 46)');
 last.neumes = [
-  {
-    id: 'ky',
-    kind: 'torculus',
-    notes: [note('d0', 0), note('f', 2), note('d1', 0)],
-  },
-  { id: 'ri', kind: 'podatus', notes: [note('c', -1), note('d2', 0)] },
+  fixtureNeume('torculus', 'ky', [note('d0', 0), note('f', 2), note('d1', 0)]),
+  fixtureNeume('podatus', 'ri', [note('c', -1), note('d2', 0)]),
   punctum('start', 0, { mora: 1 }),
   punctum('virga', 3, { form: 'virga', mora: 1 }),
   pes('pes', [2, 3, 2, 0, -1]),
@@ -96,21 +83,21 @@ last.syllables = [
 ];
 const eleison = base('Kyrie XI — nine-note eleison (LU 1961 p. 46)');
 eleison.neumes = [
-  {
-    id: 'rising',
-    kind: 'scandicus',
-    notes: [note('f', 2), note('g', 3), note('h', 4)],
-  },
-  {
-    id: 'upper-tail',
-    kind: 'climacus',
-    notes: [note('i', 5), note('h2', 4), note('g2', 3)],
-  },
-  {
-    id: 'lower-tail',
-    kind: 'climacus',
-    notes: [note('f2', 2), note('e', 1), note('d', 0)],
-  },
+  fixtureNeume('scandicus', 'rising', [
+    note('f', 2),
+    note('g', 3),
+    note('h', 4),
+  ]),
+  fixtureNeume('climacus', 'upper-tail', [
+    note('i', 5),
+    note('h2', 4),
+    note('g2', 3),
+  ]),
+  fixtureNeume('climacus', 'lower-tail', [
+    note('f2', 2),
+    note('e', 1),
+    note('d', 0),
+  ]),
   punctum('le', -1, { verticalEpisema: true }),
   punctum('i-neume', 0),
   punctum('son', 0, { mora: 1 }),
@@ -183,40 +170,39 @@ let serial = 0;
 const q = (p: number) => note('q' + serial++, p);
 allKinds.neumes = [
   punctum('punctum', 3, { mora: 1, episema: true, verticalEpisema: true }),
-  { id: 'bistropha', kind: 'bistropha', notes: [q(3), q(3)] },
-  { id: 'tristropha', kind: 'tristropha', notes: [q(3), q(3), q(3)] },
-  { id: 'podatus', kind: 'podatus', notes: [q(2), q(3)] },
-  { id: 'clivis', kind: 'clivis', notes: [q(3), q(2)] },
-  { id: 'scandicus', kind: 'scandicus', notes: [q(1), q(2), q(3)] },
-  { id: 'torculus', kind: 'torculus', notes: [q(2), q(4), q(3)] },
-  { id: 'climacus', kind: 'climacus', notes: [q(4), q(3), q(2)] },
-  { id: 'porrectus', kind: 'porrectus', notes: [q(4), q(2), q(3)] },
+  fixtureNeume('bistropha', 'bistropha', [q(3), q(3)]),
+  fixtureNeume('tristropha', 'tristropha', [q(3), q(3), q(3)]),
+  fixtureNeume('podatus', 'podatus', [q(2), q(3)]),
+  fixtureNeume('clivis', 'clivis', [q(3), q(2)]),
+  fixtureNeume('scandicus', 'scandicus', [q(1), q(2), q(3)]),
+  fixtureNeume('torculus', 'torculus', [q(2), q(4), q(3)]),
+  fixtureNeume('climacus', 'climacus', [q(4), q(3), q(2)]),
+  fixtureNeume('porrectus', 'porrectus', [q(4), q(2), q(3)]),
   pes('pes-subpunctis', [2, 4, 3, 2, 1]),
-  {
-    id: 'torculus-resupinus',
-    kind: 'torculus-resupinus',
-    notes: [q(2), q(4), q(1), q(3)],
-  },
-  {
-    id: 'porrectus-flexus',
-    kind: 'porrectus-flexus',
-    notes: [q(4), q(2), q(3), q(1)],
-  },
-  {
-    id: 'scandicus-flexus',
-    kind: 'scandicus-flexus',
-    notes: [
-      note('sf0', 0, { episema: true }),
-      note('sf1', 1, { episema: true, verticalEpisema: true }),
-      note('sf2', 2, { episema: true }),
-      note('sf3', 1, { episema: true }),
-    ],
-  },
-  {
-    id: 'climacus-resupinus',
-    kind: 'climacus-resupinus',
-    notes: [q(4), q(3), q(1), q(2)],
-  },
+  fixtureNeume('torculus-resupinus', 'torculus-resupinus', [
+    q(2),
+    q(4),
+    q(1),
+    q(3),
+  ]),
+  fixtureNeume('porrectus-flexus', 'porrectus-flexus', [
+    q(4),
+    q(2),
+    q(3),
+    q(1),
+  ]),
+  fixtureNeume('scandicus-flexus', 'scandicus-flexus', [
+    note('sf0', 0, { episema: true }),
+    note('sf1', 1, { episema: true, verticalEpisema: true }),
+    note('sf2', 2, { episema: true }),
+    note('sf3', 1, { episema: true }),
+  ]),
+  fixtureNeume('climacus-resupinus', 'climacus-resupinus', [
+    q(4),
+    q(3),
+    q(1),
+    q(2),
+  ]),
 ];
 allKinds.syllables = [
   {

@@ -33,6 +33,7 @@ import {
   placeAccidental,
   updateAccidental,
 } from '../commands/update-accidental';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 20,
@@ -66,11 +67,9 @@ it('clears a low natural beside its own lyric vertically, keeping its music-only
   d.clef = { type: 'c', staffLine: 4 };
   d.lyricLanguage = 'und';
   d.neumes = [
-    {
-      id: 'b',
-      kind: 'punctum',
-      notes: [{ id: 'note', staffPosition: staffPosition(-2) }],
-    },
+    fixtureNeume('punctum', 'b', [
+      { id: 'note', staffPosition: staffPosition(-2) },
+    ]),
   ];
   d.syllables = [
     {
@@ -113,16 +112,12 @@ it.each(['Sanctus', 'Benedictus', 'Sanctissimus'])(
     d.clef = { type: 'c', staffLine: 4 };
     d.lyricLanguage = 'und';
     d.neumes = [
-      {
-        id: 'a',
-        kind: 'punctum',
-        notes: [{ id: 'a-note', staffPosition: staffPosition(4) }],
-      },
-      {
-        id: 'b',
-        kind: 'punctum',
-        notes: [{ id: 'b-note', staffPosition: staffPosition(-2) }],
-      },
+      fixtureNeume('punctum', 'a', [
+        { id: 'a-note', staffPosition: staffPosition(4) },
+      ]),
+      fixtureNeume('punctum', 'b', [
+        { id: 'b-note', staffPosition: staffPosition(-2) },
+      ]),
     ];
     d.syllables = [
       { id: 'text', text, startsAtNeumeId: 'a', boundaryBefore: 'word' },
@@ -205,14 +200,10 @@ it('keeps two-register prefix order independent of collection order', () => {
   const d = blankDocument();
   d.clef = { type: 'c', staffLine: 4 };
   d.neumes = [
-    {
-      id: 'wide',
-      kind: 'podatus',
-      notes: [
-        { id: 'lo', staffPosition: staffPosition(-2) },
-        { id: 'hi', staffPosition: staffPosition(5) },
-      ],
-    },
+    fixtureNeume('podatus', 'wide', [
+      { id: 'lo', staffPosition: staffPosition(-2) },
+      { id: 'hi', staffPosition: staffPosition(5) },
+    ]),
   ];
   const signed = updateAccidental(
     updateAccidental(d, 'hi', 'natural', 'hi-sign'),
@@ -239,26 +230,16 @@ it('places the Beata gens flat over F under its written clef, without changing F
   const d = blankDocument();
   d.clef = { type: 'c', staffLine: 4 };
   d.neumes = [
-    {
-      id: 'f',
-      kind: 'punctum',
-      notes: [
-        { id: 'f-note', staffPosition: staffPosition(2), form: 'inclinatum' },
-      ],
-    },
-    {
-      id: 'ga',
-      kind: 'podatus',
-      notes: [
-        { id: 'g', staffPosition: staffPosition(3), form: 'quilisma' },
-        { id: 'a', staffPosition: staffPosition(4) },
-      ],
-    },
-    {
-      id: 'b',
-      kind: 'punctum',
-      notes: [{ id: 'b-note', staffPosition: staffPosition(5) }],
-    },
+    fixtureNeume('punctum', 'f', [
+      { id: 'f-note', staffPosition: staffPosition(2), form: 'inclinatum' },
+    ]),
+    fixtureNeume('podatus', 'ga', [
+      { id: 'g', staffPosition: staffPosition(3), form: 'quilisma' },
+      { id: 'a', staffPosition: staffPosition(4) },
+    ]),
+    fixtureNeume('punctum', 'b', [
+      { id: 'b-note', staffPosition: staffPosition(5) },
+    ]),
   ];
   const signed = placeAccidental(
     updateAccidental(d, 'b-note', 'flat', 'sign'),
@@ -304,15 +285,13 @@ it('places the Beata gens flat over F under its written clef, without changing F
 it('bounds signed oversized groups and retains every group once after wrapping', () => {
   const d = blankDocument();
   d.clef = { type: 'c', staffLine: 4 };
-  d.neumes = Array.from({ length: 25 }, (_, i) => ({
-    id: 'n' + i,
-    kind: 'porrectus',
-    notes: [
+  d.neumes = Array.from({ length: 25 }, (_, i) =>
+    fixtureNeume('porrectus', 'n' + i, [
       { id: 'a' + i, staffPosition: staffPosition(5) },
       { id: 'b' + i, staffPosition: staffPosition(-30) },
       { id: 'c' + i, staffPosition: staffPosition(5) },
-    ],
-  }));
+    ]),
+  );
   let signed = d;
   for (const n of d.neumes)
     signed = updateAccidental(signed, n.notes[0].id, 'flat', 'sign' + n.id);
@@ -335,16 +314,12 @@ it.each(['flat', 'natural'] as const)(
       const d = blankDocument();
       d.clef = { type: 'f', staffLine: 4 };
       d.neumes = [
-        {
-          id: 'anchor',
-          kind: 'punctum',
-          notes: [{ id: 'a', staffPosition: staffPosition(8) }],
-        },
-        {
-          id: 'owner',
-          kind: 'punctum',
-          notes: [{ id: 'b', staffPosition: staffPosition(9) }],
-        },
+        fixtureNeume('punctum', 'anchor', [
+          { id: 'a', staffPosition: staffPosition(8) },
+        ]),
+        fixtureNeume('punctum', 'owner', [
+          { id: 'b', staffPosition: staffPosition(9) },
+        ]),
       ];
       let signed = updateAccidental(d, 'b', kind, 'sign');
       if (explicit) signed = placeAccidental(signed, 'sign', 'a');
@@ -383,23 +358,17 @@ it.each([
     d.clef = { type: 'c', staffLine: 4 };
     d.lyricLanguage = 'und';
     d.neumes = [
-      ...Array.from({ length: fillers }, (_, i) => ({
-        id: `fill${i}`,
-        kind: 'punctum' as const,
-        notes: [{ id: `f${i}`, staffPosition: staffPosition(4) }] as [
-          ChantNote,
-        ],
-      })),
-      {
-        id: 'low',
-        kind: 'punctum',
-        notes: [{ id: 'b', staffPosition: staffPosition(-2) }],
-      },
-      {
-        id: 'text',
-        kind: 'punctum',
-        notes: [{ id: 't', staffPosition: staffPosition(4) }],
-      },
+      ...Array.from({ length: fillers }, (_, i) =>
+        fixtureNeume('punctum', `fill${i}`, [
+          { id: `f${i}`, staffPosition: staffPosition(4) },
+        ] as [ChantNote]),
+      ),
+      fixtureNeume('punctum', 'low', [
+        { id: 'b', staffPosition: staffPosition(-2) },
+      ]),
+      fixtureNeume('punctum', 'text', [
+        { id: 't', staffPosition: staffPosition(4) },
+      ]),
     ];
     d.syllables = [
       {
@@ -441,11 +410,11 @@ it('keeps text positions and the join unchanged by an intervening low natural be
   const d = blankDocument();
   d.clef = { type: 'c', staffLine: 4 };
   d.lyricLanguage = 'und';
-  d.neumes = [4, -2, 4].map((p, i) => ({
-    id: `g${i}`,
-    kind: 'punctum',
-    notes: [{ id: `n${i}`, staffPosition: staffPosition(p) }],
-  }));
+  d.neumes = [4, -2, 4].map((p, i) =>
+    fixtureNeume('punctum', `g${i}`, [
+      { id: `n${i}`, staffPosition: staffPosition(p) },
+    ]),
+  );
   d.syllables = [
     { id: 'first', text: 'A', startsAtNeumeId: 'g0', boundaryBefore: 'word' },
     {
@@ -487,11 +456,11 @@ it.each([
     const d = blankDocument();
     d.clef = { type: 'c', staffLine: 3 };
     d.lyricLanguage = 'und';
-    d.neumes = [-4, 4].map((p, i) => ({
-      id: `g${i}`,
-      kind: 'punctum',
-      notes: [{ id: `n${i}`, staffPosition: staffPosition(p) }],
-    }));
+    d.neumes = [-4, 4].map((p, i) =>
+      fixtureNeume('punctum', `g${i}`, [
+        { id: `n${i}`, staffPosition: staffPosition(p) },
+      ]),
+    );
     d.syllables = [
       { id: 'a', text: first, startsAtNeumeId: 'g0', boundaryBefore: 'word' },
       {
@@ -538,11 +507,11 @@ it.each(['earlier-anchor', 'default-prefix'] as const)(
     const d = blankDocument();
     d.clef = { type: 'c', staffLine: 3 };
     d.lyricLanguage = 'und';
-    d.neumes = [4, 4, -4].map((p, i) => ({
-      id: `g${i}`,
-      kind: 'punctum',
-      notes: [{ id: `n${i}`, staffPosition: staffPosition(p) }],
-    }));
+    d.neumes = [4, 4, -4].map((p, i) =>
+      fixtureNeume('punctum', `g${i}`, [
+        { id: `n${i}`, staffPosition: staffPosition(p) },
+      ]),
+    );
     d.syllables = [
       { id: 'a', text: 'A', startsAtNeumeId: 'g0', boundaryBefore: 'word' },
       {
@@ -623,20 +592,16 @@ it.each([
     d.clef = { type: 'c', staffLine: 3 };
     d.lyricLanguage = 'und';
     d.neumes = [
-      ...Array.from({ length: fillers }, (_, i) => ({
-        id: `fill${i}`,
-        kind: 'punctum' as const,
-        notes: [{ id: `f${i}`, staffPosition: staffPosition(4) }] as [
-          ChantNote,
-        ],
-      })),
-      ...[4, -4, 4, -4].map((p, i) => ({
-        id: `g${i}`,
-        kind: 'punctum' as const,
-        notes: [{ id: `n${i}`, staffPosition: staffPosition(p) }] as [
-          ChantNote,
-        ],
-      })),
+      ...Array.from({ length: fillers }, (_, i) =>
+        fixtureNeume('punctum', `fill${i}`, [
+          { id: `f${i}`, staffPosition: staffPosition(4) },
+        ] as [ChantNote]),
+      ),
+      ...[4, -4, 4, -4].map((p, i) =>
+        fixtureNeume('punctum', `g${i}`, [
+          { id: `n${i}`, staffPosition: staffPosition(p) },
+        ] as [ChantNote]),
+      ),
     ];
     d.syllables = [
       { id: 'a', text: 'A', startsAtNeumeId: 'g0', boundaryBefore: 'word' },

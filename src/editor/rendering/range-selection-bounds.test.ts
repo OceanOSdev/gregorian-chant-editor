@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  staffPosition,
-  type ChantDocument,
-  type Neume,
-} from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { layoutChant, type NeumeLayout } from '../layout/layout-chant';
 import type { MeasureLyricText } from '../layout/lyric-text-metrics';
 import { resolveNeumeRange } from '../state/selection';
 import { rangeSelectionBounds } from './range-selection-bounds';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 10,
@@ -20,21 +17,15 @@ const measure: MeasureLyricText = (text) => ({
  * pitches approach the lyric row.
  */
 function denseLyricDocument(): ChantDocument {
-  const neumes: Neume[] = Array.from({ length: 60 }, (_, i) =>
+  const neumes = Array.from({ length: 60 }, (_, i) =>
     i % 3 === 1
-      ? {
-          id: `n${i}`,
-          kind: 'podatus',
-          notes: [
-            { id: `n${i}-a`, staffPosition: staffPosition(-4) },
-            { id: `n${i}-b`, staffPosition: staffPosition(1) },
-          ],
-        }
-      : {
-          id: `n${i}`,
-          kind: 'punctum',
-          notes: [{ id: `n${i}-a`, staffPosition: staffPosition((i * 3) % 9) }],
-        },
+      ? fixtureNeume('podatus', `n${i}`, [
+          { id: `n${i}-a`, staffPosition: staffPosition(-4) },
+          { id: `n${i}-b`, staffPosition: staffPosition(1) },
+        ])
+      : fixtureNeume('punctum', `n${i}`, [
+          { id: `n${i}-a`, staffPosition: staffPosition((i * 3) % 9) },
+        ]),
   );
   return {
     title: 'Dense overlay',

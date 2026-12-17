@@ -8,6 +8,7 @@ import {
   layoutGraphicalPlacementPreview,
   type GraphicalNeumeKind,
 } from './layout-chant';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function documentWith(count = 0): ChantDocument {
   return {
@@ -18,11 +19,11 @@ function documentWith(count = 0): ChantDocument {
     title: 'Intent',
     clef: { type: 'c', staffLine: 3 },
     syllables: [],
-    neumes: Array.from({ length: count }, (_, i) => ({
-      id: `n${i}`,
-      kind: 'punctum',
-      notes: [{ id: `a${i}`, staffPosition: staffPosition(2) }],
-    })),
+    neumes: Array.from({ length: count }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `a${i}`, staffPosition: staffPosition(2) },
+      ]),
+    ),
   };
 }
 const contours = [

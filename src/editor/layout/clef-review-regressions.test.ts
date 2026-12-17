@@ -8,6 +8,7 @@ import { deriveScoreOrder, scoreBoundaryAt } from '../domain/divisions';
 import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { divisionGap } from './division-geometry';
 import { getScoreAccessibleDescription } from '../rendering/score-accessible-description';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 describe('PR 60 clef layout regressions', () => {
   it.each(['mid-staff', 'trailing', 'system-leading'] as const)(
@@ -131,14 +132,10 @@ describe('PR 60 clef layout regressions', () => {
       ...fixture(),
       neumes: [
         ...Array.from({ length: 10 }, (_, i) => punctum(`p${i}`)),
-        {
-          id: 'B',
-          kind: 'clivis',
-          notes: [
-            { id: 'b1', staffPosition: staffPosition(4) },
-            { id: 'b2', staffPosition: staffPosition(2) },
-          ],
-        },
+        fixtureNeume('clivis', 'B', [
+          { id: 'b1', staffPosition: staffPosition(4) },
+          { id: 'b2', staffPosition: staffPosition(2) },
+        ]),
       ],
       clefChanges: [change('C')],
     };

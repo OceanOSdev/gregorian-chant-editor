@@ -28,6 +28,7 @@ import {
   moraNoteLengths,
 } from './proofreading-performance';
 import { playbackMidiNote, type Performance } from './performance';
+import { fixtureNeume, uncheckedGroup } from '../domain/neume-test-support';
 
 function note(id: string, position: number): ChantNote {
   return { id, staffPosition: staffPosition(position) };
@@ -36,8 +37,24 @@ function punctum(id: string, position: number): Neume {
   return { id, kind: 'punctum', notes: [note(`${id}n`, position)] };
 }
 /** C clef on the bottom line: staff position equals relative degree. */
+/**
+ * A figure entering a document is checked there (class G, CN-3c), over the
+ * same note objects; the builders above stay figure builders.
+ */
+const stored = (figure: Neume) =>
+  fixtureNeume(
+    figure.kind,
+    figure.id,
+    figure.notes,
+    'liquescence' in figure ? figure.liquescence : undefined,
+  );
+
 function score(neumes: Neume[]): ChantDocument {
-  return { ...blankDocument(), clef: { type: 'c', staffLine: 1 }, neumes };
+  return {
+    ...blankDocument(),
+    clef: { type: 'c', staffLine: 1 },
+    neumes: neumes.map(stored),
+  };
 }
 function performance(document: ChantDocument): Performance {
   const result = interpretProofreadingPlayback(document);
@@ -497,47 +514,48 @@ describe('mora', () => {
   });
 
   it('ignores episemata, note forms and liquescence', () => {
-    const doc = score([
-      {
-        id: 'a',
-        kind: 'punctum',
-        notes: [{ ...note('an', 0), episema: true, verticalEpisema: true }],
-      },
-      {
-        id: 'b',
-        kind: 'punctum',
-        notes: [{ ...note('bn', 1), form: 'quilisma' }],
-      },
-      {
-        id: 'c',
-        kind: 'podatus',
-        notes: [note('c0', 0), note('c1', 2)],
-        liquescence: 'diminutive',
-      },
-    ]);
+    // Class X (CN-3c): a quilisma Punctum is not a valid figure, so 'b' is
+    // built unchecked and the document bypasses score()'s check.
+    const doc = {
+      ...score([]),
+      neumes: [
+        fixtureNeume('punctum', 'a', [
+          { ...note('an', 0), episema: true, verticalEpisema: true },
+        ]),
+        uncheckedGroup('b', [{ ...note('bn', 1), form: 'quilisma' }]),
+        fixtureNeume(
+          'podatus',
+          'c',
+          [note('c0', 0), note('c1', 2)],
+          'diminutive',
+        ),
+      ],
+    };
     expect(timeline(doc).map((e) => e[2])).toEqual([1, 1, 1, 1]);
   });
 
   it('rejects unsupported mora data instead of reinterpreting it', () => {
-    const counted = score([
-      {
-        id: 'a',
-        kind: 'punctum',
-        notes: [{ ...note('an', 0), mora: 2 } as unknown as ChantNote],
-      },
-    ]);
+    // Class X (CN-3c): unsupported mora data, built unchecked.
+    const counted = {
+      ...score([]),
+      neumes: [
+        uncheckedGroup('a', [
+          { ...note('an', 0), mora: 2 } as unknown as ChantNote,
+        ]),
+      ],
+    };
     expect(interpretProofreadingPlayback(counted)).toEqual({
       ok: false,
       reason: 'invalid-score',
     });
     // A Torculus first-note mora is outside the supported profile (ADR 0018).
-    const unsupported = score([
-      {
-        id: 't',
-        kind: 'torculus',
-        notes: [marked('t0', 0), note('t1', 2), note('t2', 1)],
-      },
-    ]);
+    // Class X (CN-3c): not a valid figure, so built unchecked.
+    const unsupported = {
+      ...score([]),
+      neumes: [
+        uncheckedGroup('t', [marked('t0', 0), note('t1', 2), note('t2', 1)]),
+      ],
+    };
     expect(interpretProofreadingPlayback(unsupported)).toEqual({
       ok: false,
       reason: 'invalid-score',

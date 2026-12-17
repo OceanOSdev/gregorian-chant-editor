@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   fourNotes,
   monotonicNotes,
-  type Neume,
   staffPosition,
   type ChantDocument,
   type CompoundDirectionalKind,
@@ -24,6 +23,7 @@ import { buildPodatusOrClivis } from './neumes/podatus-clivis';
 import { buildClimacus } from './neumes/climacus';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const kinds = [
   'torculus-resupinus',
@@ -291,7 +291,7 @@ describe.each(kinds)('%s in score layout', (kind) => {
           })),
         );
         if (!notes) throw Error('tuple');
-        return { id: `g${i}`, kind, notes };
+        return fixtureNeume(kind, `g${i}`, notes);
       }),
       syllables: Array.from({ length: count }, (_, i) => ({
         id: `s${i}`,
@@ -380,12 +380,10 @@ describe.each(['compound', 'five-note Scandicus'])(
       return {
         ...blankDocument(),
         neumes: [
-          {
-            id: 'p',
-            kind: 'punctum',
-            notes: [{ id: 'p0', staffPosition: staffPosition(3) }],
-          },
-          { id: 'sf', kind, notes } as Neume,
+          fixtureNeume('punctum', 'p', [
+            { id: 'p0', staffPosition: staffPosition(3) },
+          ]),
+          fixtureNeume(kind, 'sf', notes),
         ],
         syllables: [
           {
@@ -477,17 +475,17 @@ describe.each(['compound', 'five-note Scandicus'])(
 
     it('keeps complete fallback ink at a wrapped system boundary', () => {
       const doc = score(fallback, 'a', 'word');
-      const preceding: Neume[] = Array.from({ length: 30 }, (_, i) => ({
-        id: `prefix-${i}`,
-        kind: 'punctum',
-        notes: [{ id: `prefix-note-${i}`, staffPosition: staffPosition(3) }],
-      }));
+      const preceding = Array.from({ length: 30 }, (_, i) =>
+        fixtureNeume('punctum', `prefix-${i}`, [
+          { id: `prefix-note-${i}`, staffPosition: staffPosition(3) },
+        ]),
+      );
       const layout = layoutChant({
         ...doc,
         syllables: [],
         neumes: [
           ...preceding,
-          ...Array.from({ length: 20 }, (_, i): Neume => {
+          ...Array.from({ length: 20 }, (_, i) => {
             const values = doc.neumes[1].notes.map((n) => ({
               ...n,
               id: `${n.id}-${i}`,
@@ -495,11 +493,11 @@ describe.each(['compound', 'five-note Scandicus'])(
             if (kind === 'scandicus-flexus') {
               const notes = fourNotes(values);
               if (!notes) throw Error('four notes');
-              return { id: `fallback-${i}`, kind, notes };
+              return fixtureNeume(kind, `fallback-${i}`, notes);
             }
             const notes = monotonicNotes(values);
             if (!notes) throw Error('five notes');
-            return { id: `fallback-${i}`, kind, notes };
+            return fixtureNeume(kind, `fallback-${i}`, notes);
           }),
         ],
       });
@@ -539,17 +537,17 @@ describe('compound deletion never reaches the pre-existing sign exceptions', () 
     let normalized = 0;
     for (const pitches of contours(kind, 3))
       for (let v = 0; v < 16; v++) {
-        const neume = {
-          id: 'g',
+        const neume = fixtureNeume(
           kind,
-          notes: pitches.map((p, i) => ({
+          'g',
+          pitches.map((p, i) => ({
             id: `n${i}`,
             staffPosition: staffPosition(p),
             episema: true,
             ...(v & (1 << i) ? { verticalEpisema: true } : {}),
-            ...(i === 3 ? { mora: 1 } : {}),
+            ...(i === 3 ? { mora: 1 as const } : {}),
           })),
-        } as Neume;
+        );
         for (let index = 0; index < 4; index++) {
           const result = normalizeNeumeAfterNoteDeletion(neume, `n${index}`);
           if (!result || result === neume) continue;

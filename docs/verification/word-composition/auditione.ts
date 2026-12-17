@@ -3,6 +3,7 @@ import {
   type ChantDocument,
 } from '../../../src/editor/domain/chant-document';
 import type { CompositionCase } from './corpus';
+import { fixtureNeume } from '../../../src/editor/domain/neume-test-support';
 
 /** GABC source: (c3) au(h)di(h)ti(h)ó(h)ne(hi). h is staff position 5, i is 6. */
 function specimen(
@@ -27,19 +28,13 @@ function specimen(
     })),
     neumes: words[0].map((_, i) =>
       i === 4 && podatus
-        ? {
-            id: `${id}-n${i}`,
-            kind: 'podatus',
-            notes: [
-              { id: `${id}-note${i}`, staffPosition: staffPosition(5) },
-              { id: `${id}-upper`, staffPosition: staffPosition(6) },
-            ],
-          }
-        : {
-            id: `${id}-n${i}`,
-            kind: 'punctum',
-            notes: [{ id: `${id}-note${i}`, staffPosition: staffPosition(5) }],
-          },
+        ? fixtureNeume('podatus', `${id}-n${i}`, [
+            { id: `${id}-note${i}`, staffPosition: staffPosition(5) },
+            { id: `${id}-upper`, staffPosition: staffPosition(6) },
+          ])
+        : fixtureNeume('punctum', `${id}-n${i}`, [
+            { id: `${id}-note${i}`, staffPosition: staffPosition(5) },
+          ]),
     ),
   };
   return { id, name: 'Auditione', arrangement: 'reference', words, document };

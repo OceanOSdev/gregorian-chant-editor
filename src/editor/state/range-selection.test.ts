@@ -18,6 +18,7 @@ import { type LyricAction } from './lyric-entry';
 import { resolveToolbarNeumeInsertion } from '../commands/resolve-toolbar-neume-insertion';
 import { resolveEditorToolbarInsertion } from '../interaction/insert-editor-neume';
 import { createLyricSyllable } from '../commands/create-lyric-syllable';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const document: ChantDocument = {
   title: 'Range',
@@ -27,14 +28,12 @@ const document: ChantDocument = {
   divisions: [],
   clefChanges: [],
   syllables: [],
-  neumes: Array.from({ length: 5 }, (_, i) => ({
-    id: `n${i}`,
-    kind: 'podatus',
-    notes: [
+  neumes: Array.from({ length: 5 }, (_, i) =>
+    fixtureNeume('podatus', `n${i}`, [
       { id: `a${i}`, staffPosition: staffPosition(2) },
       { id: `b${i}`, staffPosition: staffPosition(4) },
-    ],
-  })),
+    ]),
+  ),
 };
 const range: EditorSelection = {
   kind: 'neume-range',
@@ -217,7 +216,7 @@ describe('contiguous musical selection', () => {
     const normalized: ChantDocument = {
       ...document,
       neumes: document.neumes.map((n) =>
-        n.id === 'n1' ? { id: n.id, kind: 'punctum', notes: [n.notes[0]] } : n,
+        n.id === 'n1' ? fixtureNeume('punctum', n.id, [n.notes[0]]) : n,
       ),
     };
     expect(reconcileSelection(normalized, range)).toBe(range);
@@ -339,11 +338,9 @@ describe('contiguous musical selection', () => {
         ...d,
         neumes: [
           ...d.neumes.slice(0, 2),
-          {
-            id: 'inner',
-            kind: 'punctum',
-            notes: [{ id: 'i', staffPosition: staffPosition(2) }],
-          },
+          fixtureNeume('punctum', 'inner', [
+            { id: 'i', staffPosition: staffPosition(2) },
+          ]),
           ...d.neumes.slice(2),
         ],
       }),

@@ -15,6 +15,7 @@ import { layoutChant } from './layout-chant';
 import { extendedScandicusElements } from './neumes/scandicus-extended';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const positions = (pitches: readonly number[]) => pitches.map(staffPosition);
 
@@ -365,7 +366,7 @@ describe.each(['scandicus', 'climacus'] as const)(
             })),
           );
           if (!notes) throw Error('tuple');
-          return { id: `g${i}`, kind, notes };
+          return fixtureNeume(kind, `g${i}`, notes);
         }),
         syllables: Array.from({ length: count }, (_, i) => ({
           id: `s${i}`,

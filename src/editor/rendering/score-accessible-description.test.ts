@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { layoutChant } from '../layout/layout-chant';
 import { getScoreAccessibleDescription } from './score-accessible-description';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function documentWith(count: number): ChantDocument {
   return {
@@ -21,16 +22,14 @@ function documentWith(count: number): ChantDocument {
           },
         ]
       : [],
-    neumes: Array.from({ length: count }, (_, index) => ({
-      id: `neume-${index}`,
-      kind: 'punctum',
-      notes: [
+    neumes: Array.from({ length: count }, (_, index) =>
+      fixtureNeume('punctum', `neume-${index}`, [
         {
           id: `note-${index}`,
           staffPosition: staffPosition(2),
         },
-      ],
-    })),
+      ]),
+    ),
   };
 }
 
@@ -53,15 +52,11 @@ describe('getScoreAccessibleDescription', () => {
     const document: ChantDocument = {
       ...documentWith(0),
       neumes: [
-        {
-          id: 'neume-torculus',
-          kind: 'torculus',
-          notes: [
-            { id: 'note-1', staffPosition: staffPosition(2) },
-            { id: 'note-2', staffPosition: staffPosition(4) },
-            { id: 'note-3', staffPosition: staffPosition(3) },
-          ],
-        },
+        fixtureNeume('torculus', 'neume-torculus', [
+          { id: 'note-1', staffPosition: staffPosition(2) },
+          { id: 'note-2', staffPosition: staffPosition(4) },
+          { id: 'note-3', staffPosition: staffPosition(3) },
+        ]),
       ],
     };
 

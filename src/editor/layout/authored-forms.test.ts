@@ -4,6 +4,7 @@ import { buildNeumeGeometry } from './neume-geometry';
 import { buildClimacus } from './neumes/climacus';
 import { layoutChant } from './layout-chant';
 import { blankDocument } from '../persistence/native-document';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const positions = (values: number[]) => values.map(staffPosition);
 const overlap = (
@@ -98,15 +99,13 @@ describe('shared authored engraving', () => {
   );
   it('preserves form metadata and order across mixed-event wrapping', () => {
     const doc = blankDocument();
-    doc.neumes = Array.from({ length: 40 }, (_, i) => ({
-      id: 'n' + i,
-      kind: 'scandicus',
-      notes: [
+    doc.neumes = Array.from({ length: 40 }, (_, i) =>
+      fixtureNeume('scandicus', 'n' + i, [
         { id: `${i}a`, staffPosition: staffPosition(0) },
         { id: `${i}b`, staffPosition: staffPosition(2), form: 'quilisma' },
         { id: `${i}c`, staffPosition: staffPosition(5) },
-      ],
-    }));
+      ]),
+    );
     doc.divisions = [{ id: 'bar', kind: 'minor', beforeNeumeId: 'n8' }];
     doc.clefChanges = [
       {
@@ -153,18 +152,12 @@ describe('authored ink through actual lyric layout and wrapping', () => {
       const doc = blankDocument();
       doc.lyricLanguage = 'und';
       doc.neumes = [
-        {
-          id: 'first',
-          kind: 'punctum',
-          notes: [{ id: 'a', staffPosition: staffPosition(2) }],
-        },
-        {
-          id: 'inclined',
-          kind: 'punctum',
-          notes: [
-            { id: 'b', staffPosition: staffPosition(2), form: 'inclinatum' },
-          ],
-        },
+        fixtureNeume('punctum', 'first', [
+          { id: 'a', staffPosition: staffPosition(2) },
+        ]),
+        fixtureNeume('punctum', 'inclined', [
+          { id: 'b', staffPosition: staffPosition(2), form: 'inclinatum' },
+        ]),
       ];
       doc.syllables = [
         {
@@ -212,13 +205,11 @@ describe('authored ink through actual lyric layout and wrapping', () => {
   it('wraps at a different boundary when the authored diamond is measured instead of a square', () => {
     const doc = blankDocument();
     doc.lyricLanguage = 'und';
-    doc.neumes = Array.from({ length: 32 }, (_, i) => ({
-      id: 'n' + i,
-      kind: 'punctum',
-      notes: [
+    doc.neumes = Array.from({ length: 32 }, (_, i) =>
+      fixtureNeume('punctum', 'n' + i, [
         { id: 'note' + i, staffPosition: staffPosition(2), form: 'inclinatum' },
-      ],
-    }));
+      ]),
+    );
     doc.syllables = [
       {
         id: 'lyric',

@@ -3,7 +3,6 @@ import {
   staffPosition,
   type ChantDocument,
   type ChantNote,
-  type Neume,
   type NoteAppearance,
 } from '../domain/chant-document';
 import { findSyllableForNeume } from '../domain/lyrics';
@@ -26,6 +25,7 @@ import {
 import { buildNeumeGeometry, getInkBounds } from './neume-geometry';
 import type { MeasureLyricText } from './lyric-text-metrics';
 import kyrieXI from '../examples/Kyrie-XI.chant.json?raw';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const measure: MeasureLyricText = (text) => ({
   width: text.length * 10,
@@ -40,11 +40,8 @@ const note = (
   staffPosition: staffPosition(p),
   ...marks,
 });
-const punctum = (id: string, p = 3, marks: NoteAppearance = {}): Neume => ({
-  id,
-  kind: 'punctum',
-  notes: [note(`${id}-note`, p, marks)],
-});
+const punctum = (id: string, p = 3, marks: NoteAppearance = {}) =>
+  fixtureNeume('punctum', id, [note(`${id}-note`, p, marks)]);
 function fixture(count = 4, anchors = [0]): ChantDocument {
   return {
     title: 'Intra-syllable spacing',
@@ -251,16 +248,12 @@ it('measures complete signed/form ink and reuses independent midpoint hit clippi
 
 it('includes ADR 0025 left-edge modifier normalization in both incoming and outgoing gaps', () => {
   const d = fixture(3);
-  d.neumes[1] = {
-    id: 'n1',
-    kind: 'scandicus-flexus',
-    notes: [
-      note('q0', 0, { episema: true }),
-      note('q1', 1, { episema: true, verticalEpisema: true }),
-      note('q2', 2, { episema: true }),
-      note('q3', 1, { episema: true }),
-    ],
-  };
+  d.neumes[1] = fixtureNeume('scandicus-flexus', 'n1', [
+    note('q0', 0, { episema: true }),
+    note('q1', 1, { episema: true, verticalEpisema: true }),
+    note('q2', 2, { episema: true }),
+    note('q3', 1, { episema: true }),
+  ]);
   const s = layoutChant(d, measure).systems[0];
   const n = s.neumes[1];
   expect(n.bounds.x).toBeLessThan(n.notes[0].head.bounds.x);
@@ -346,39 +339,29 @@ it.each(['Christe', 'last Kyrie'] as const)(
   'renders supported %s fragments without changing internal contours, note IDs or kind-specific lyric anchors',
   (fragment) => {
     const d = fixture(0);
-    const pes = (
-      id: string,
-      p: [number, number, number, number, number],
-    ): Neume => ({
-      id,
-      kind: 'pes-subpunctis',
-      notes: [
+    const pes = (id: string, p: [number, number, number, number, number]) =>
+      fixtureNeume('pes-subpunctis', id, [
         note(`${id}0`, p[0]),
         note(`${id}1`, p[1]),
         note(`${id}2`, p[2]),
         note(`${id}3`, p[3], { verticalEpisema: true }),
         note(`${id}4`, p[4]),
-      ],
-    });
+      ]);
     d.neumes =
       fragment === 'Christe'
         ? [
-            { id: 'chri', kind: 'clivis', notes: [note('h', 4), note('g', 3)] },
+            fixtureNeume('clivis', 'chri', [note('h', 4), note('g', 3)]),
             punctum('start', 7, { form: 'virga', mora: 1 }),
             pes('pes', [6, 7, 6, 4, 3]),
             punctum('end', 4, { mora: 1 }),
           ]
         : [
-            {
-              id: 'ky',
-              kind: 'torculus',
-              notes: [note('d0', 0), note('f', 2), note('d1', 0)],
-            },
-            {
-              id: 'ri',
-              kind: 'podatus',
-              notes: [note('c', -1), note('d2', 0)],
-            },
+            fixtureNeume('torculus', 'ky', [
+              note('d0', 0),
+              note('f', 2),
+              note('d1', 0),
+            ]),
+            fixtureNeume('podatus', 'ri', [note('c', -1), note('d2', 0)]),
             punctum('start', 0, { mora: 1 }),
             punctum('virga', 3, { form: 'virga', mora: 1 }),
             pes('pes', [2, 3, 2, 0, -1]),
@@ -455,40 +438,40 @@ it('keeps all fourteen existing kinds independent with unchanged geometry and ly
   let nextId = 0;
   const q = (p: number) => note(`q${nextId++}`, p);
   d.neumes = [
-    { id: 'punctum', kind: 'punctum', notes: [q(3)] },
-    { id: 'bistropha', kind: 'bistropha', notes: [q(3), q(3)] },
-    { id: 'tristropha', kind: 'tristropha', notes: [q(3), q(3), q(3)] },
-    { id: 'podatus', kind: 'podatus', notes: [q(2), q(3)] },
-    { id: 'clivis', kind: 'clivis', notes: [q(3), q(2)] },
-    { id: 'scandicus', kind: 'scandicus', notes: [q(1), q(2), q(3)] },
-    { id: 'torculus', kind: 'torculus', notes: [q(2), q(4), q(3)] },
-    { id: 'climacus', kind: 'climacus', notes: [q(4), q(3), q(2)] },
-    { id: 'porrectus', kind: 'porrectus', notes: [q(4), q(2), q(3)] },
-    {
-      id: 'pes-subpunctis',
-      kind: 'pes-subpunctis',
-      notes: [q(2), q(4), q(3), q(2)],
-    },
-    {
-      id: 'torculus-resupinus',
-      kind: 'torculus-resupinus',
-      notes: [q(2), q(4), q(1), q(3)],
-    },
-    {
-      id: 'porrectus-flexus',
-      kind: 'porrectus-flexus',
-      notes: [q(4), q(2), q(3), q(1)],
-    },
-    {
-      id: 'scandicus-flexus',
-      kind: 'scandicus-flexus',
-      notes: [q(1), q(2), q(4), q(3)],
-    },
-    {
-      id: 'climacus-resupinus',
-      kind: 'climacus-resupinus',
-      notes: [q(4), q(3), q(1), q(2)],
-    },
+    fixtureNeume('punctum', 'punctum', [q(3)]),
+    fixtureNeume('bistropha', 'bistropha', [q(3), q(3)]),
+    fixtureNeume('tristropha', 'tristropha', [q(3), q(3), q(3)]),
+    fixtureNeume('podatus', 'podatus', [q(2), q(3)]),
+    fixtureNeume('clivis', 'clivis', [q(3), q(2)]),
+    fixtureNeume('scandicus', 'scandicus', [q(1), q(2), q(3)]),
+    fixtureNeume('torculus', 'torculus', [q(2), q(4), q(3)]),
+    fixtureNeume('climacus', 'climacus', [q(4), q(3), q(2)]),
+    fixtureNeume('porrectus', 'porrectus', [q(4), q(2), q(3)]),
+    fixtureNeume('pes-subpunctis', 'pes-subpunctis', [q(2), q(4), q(3), q(2)]),
+    fixtureNeume('torculus-resupinus', 'torculus-resupinus', [
+      q(2),
+      q(4),
+      q(1),
+      q(3),
+    ]),
+    fixtureNeume('porrectus-flexus', 'porrectus-flexus', [
+      q(4),
+      q(2),
+      q(3),
+      q(1),
+    ]),
+    fixtureNeume('scandicus-flexus', 'scandicus-flexus', [
+      q(1),
+      q(2),
+      q(4),
+      q(3),
+    ]),
+    fixtureNeume('climacus-resupinus', 'climacus-resupinus', [
+      q(4),
+      q(3),
+      q(1),
+      q(2),
+    ]),
   ];
   expect(d.neumes.every(isValidNeume)).toBe(true);
   for (const [anchor, neume] of d.neumes.entries()) {
@@ -539,21 +522,21 @@ it('keeps the Kyrie XI nine-note eleison in existing kinds and places its flat a
   const d = fixture(0);
   // GABC ix fgh ! ivHG fvED, C4: a=-3; flat B is i=5.
   d.neumes = [
-    {
-      id: 'rising',
-      kind: 'scandicus',
-      notes: [note('f', 2), note('g', 3), note('h', 4)],
-    },
-    {
-      id: 'upper-tail',
-      kind: 'climacus',
-      notes: [note('i', 5), note('h2', 4), note('g2', 3)],
-    },
-    {
-      id: 'lower-tail',
-      kind: 'climacus',
-      notes: [note('f2', 2), note('e', 1), note('d', 0)],
-    },
+    fixtureNeume('scandicus', 'rising', [
+      note('f', 2),
+      note('g', 3),
+      note('h', 4),
+    ]),
+    fixtureNeume('climacus', 'upper-tail', [
+      note('i', 5),
+      note('h2', 4),
+      note('g2', 3),
+    ]),
+    fixtureNeume('climacus', 'lower-tail', [
+      note('f2', 2),
+      note('e', 1),
+      note('d', 0),
+    ]),
   ];
   d.syllables = [
     {

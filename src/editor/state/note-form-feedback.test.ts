@@ -11,20 +11,17 @@ import { deleteNote } from '../commands/delete-note';
 import { moveNoteVertically } from '../commands/move-note';
 import { updateNoteForm } from '../commands/update-note-form';
 import { updateDocumentTitle } from '../commands/update-document-title';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function fixture(): ChantDocument {
   return {
     ...blankDocument(),
     divisions: [{ id: 'bar', kind: 'minor', beforeNeumeId: null }],
     neumes: [
-      {
-        id: 'pes',
-        kind: 'podatus',
-        notes: [
-          { id: 'lower', staffPosition: staffPosition(2), form: 'quilisma' },
-          { id: 'upper', staffPosition: staffPosition(3) },
-        ],
-      },
+      fixtureNeume('podatus', 'pes', [
+        { id: 'lower', staffPosition: staffPosition(2), form: 'quilisma' },
+        { id: 'upper', staffPosition: staffPosition(3) },
+      ]),
     ],
   };
 }

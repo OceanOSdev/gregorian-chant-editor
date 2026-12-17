@@ -10,6 +10,7 @@ import {
   type LyricMoveAction,
 } from './editor-session';
 import type { LyricAction } from './lyric-entry';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function fixture(): ChantDocument {
   return {
@@ -19,11 +20,11 @@ function fixture(): ChantDocument {
     lyricLanguage: 'la',
     title: 'Move',
     clef: { type: 'c', staffLine: 3 },
-    neumes: Array.from({ length: 9 }, (_, i) => ({
-      id: `n${i}`,
-      kind: 'punctum',
-      notes: [{ id: `note${i}`, staffPosition: staffPosition(2) }],
-    })),
+    neumes: Array.from({ length: 9 }, (_, i) =>
+      fixtureNeume('punctum', `n${i}`, [
+        { id: `note${i}`, staffPosition: staffPosition(2) },
+      ]),
+    ),
     syllables: [1, 4, 7].map((n, i) => ({
       id: `s${i}`,
       text: ['Ky', 'ri', 'e'][i],

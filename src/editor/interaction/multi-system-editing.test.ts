@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { getSurvivingFocusNoteId } from './multi-system-editing';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const document: ChantDocument = {
   accidentals: [],
@@ -18,11 +19,9 @@ const document: ChantDocument = {
     },
   ],
   neumes: [
-    {
-      id: 'neume-1',
-      kind: 'punctum',
-      notes: [{ id: 'note-1', staffPosition: staffPosition(2) }],
-    },
+    fixtureNeume('punctum', 'neume-1', [
+      { id: 'note-1', staffPosition: staffPosition(2) },
+    ]),
   ],
 };
 

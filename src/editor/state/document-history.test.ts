@@ -8,6 +8,7 @@ import {
   redoDocumentEdit,
   undoDocumentEdit,
 } from './document-history';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 function createDocument(): ChantDocument {
   return {
@@ -26,11 +27,9 @@ function createDocument(): ChantDocument {
       },
     ],
     neumes: [
-      {
-        id: 'neume-1',
-        kind: 'punctum',
-        notes: [{ id: 'note-1', staffPosition: staffPosition(3) }],
-      },
+      fixtureNeume('punctum', 'neume-1', [
+        { id: 'note-1', staffPosition: staffPosition(3) },
+      ]),
     ],
   };
 }

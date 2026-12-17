@@ -4,6 +4,7 @@ import { entryPitchCases } from '../neume-entry-pitches.test-cases';
 import { layoutChant, staffPositionY } from '../layout/layout-chant';
 import { resolveGraphicalNeumePlacement } from './resolve-graphical-neume-placement';
 import { resolveEditorToolbarInsertion } from './insert-editor-neume';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const empty: ChantDocument = {
   accidentals: [],
@@ -19,19 +20,13 @@ const empty: ChantDocument = {
 const document: ChantDocument = {
   ...empty,
   neumes: [
-    {
-      id: 'selected',
-      kind: 'podatus',
-      notes: [
-        { id: 'lower', staffPosition: staffPosition(-1) },
-        { id: 'upper', staffPosition: staffPosition(2) },
-      ],
-    },
-    {
-      id: 'end',
-      kind: 'punctum',
-      notes: [{ id: 'last', staffPosition: staffPosition(7) }],
-    },
+    fixtureNeume('podatus', 'selected', [
+      { id: 'lower', staffPosition: staffPosition(-1) },
+      { id: 'upper', staffPosition: staffPosition(2) },
+    ]),
+    fixtureNeume('punctum', 'end', [
+      { id: 'last', staffPosition: staffPosition(7) },
+    ]),
   ],
 };
 
