@@ -519,6 +519,10 @@ frozen deletion reference after the owner's acceptance of the CN-3d
 evidence. The per-case digest it certified stays as the permanent
 regression pin. CN-3 changes no notation capability.
 
+The next product milestone is [TX-1 Incremental Note Entry](plans/tx-1-incremental-note-entry.md).
+Its proposed interaction plan is under independent review. TX-1 uses the current
+bounded vocabulary and engraving. CN-4 is deferred through TX-1 acceptance.
+
 Remaining limitations after CN-3 (each needs its own decision):
 
 - A group still holds one to five notes, and only the 14 current figures
