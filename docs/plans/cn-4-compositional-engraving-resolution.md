@@ -14,7 +14,9 @@ review** on `docs/cn-4e-closeout`. Evidence for each is in the
 CN-5A needs its own plan and authorization.
 
 Decision records: [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md)
-(layer 3, "Engraving resolution") and the proposed ADR 0030 (CN-4a).
+(layer 3, "Engraving resolution") and
+[ADR 0030](../adrs/0030-resolve-neume-engraving-as-explicit-constructions.md),
+proposed in CN-4a, accepted on 2026-12-19 and amended at the closeout.
 Parent plan: [compositional neume architecture](compositional-neume-architecture.md),
 milestone CN-4. Contracts: [ADR 0007](../adrs/0007-share-derived-neume-engraving-geometry.md),
 the [layout and rendering guide](../layout-and-rendering.md#neume-geometry)
@@ -498,6 +500,9 @@ executed does.
 - Every element and recipe module keeps its path and exports (section 2.4).
   Composite builders that no longer have callers after CN-4c are removed.
 - Callers that pass a kind (C9) are not migrated in CN-4.
+- Closeout note: ADR 0030 decision 7, as amended, keeps only the public
+  façade's signatures and path. The internal helper changes the owner
+  accepted during CN-4 are listed there.
 
 ## 6. Milestones
 
@@ -592,9 +597,11 @@ to the parts and junctions that own it, keeping every rectangle.
   deviations and the final cumulative verification are in the
   [CN-4e record](../verification/compositional-neume-architecture/README.md#cn-4e-closeout).
   The CN-4d obstacle differential is preserved as reproducible milestone
-  evidence. It is not a routine gate. ADR 0030's decisions are unchanged.
-  One recorded detail, decision 7's export compatibility, is listed there
-  for the owner.
+  evidence. It is not a routine gate. The owner amended ADR 0030
+  decision 7 to distinguish the public geometry façade from internal
+  exported helpers, and accepted the export and signature deviations
+  recorded there. The owner also accepted the residual cumulative
+  performance uncertainty and waived it as a stop condition.
 
 ## 7. Verification
 
