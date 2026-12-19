@@ -2638,8 +2638,8 @@ and the plan merge `7599739`. Production at `docs/cn-4e-closeout` equals
 `e49c7d0`, apart from comments.
 
 - **Geometry baseline**, `cc3fa01` and `7599739` against `e49c7d0`, and
-  `cc3fa01` against this branch's comment commit `da0414b`: 295,090 cases
-  on each side, identical key sets, 0 changed, 0
+  `cc3fa01` against this branch at `da0414b`, with the comment edits:
+  295,090 cases on each side, identical key sets, 0 changed, 0
   baseline-only, 0 candidate-only and 0 exceptions. Result: IDENTICAL,
   exit 0.
 - **Supplemental pins:** 37/37. They were captured in CN-4a against
