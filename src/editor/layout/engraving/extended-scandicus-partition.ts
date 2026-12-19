@@ -7,9 +7,8 @@
  * interval-independent: the reference shows one construction per count.
  *
  * Construction partitioning belongs to resolution (ADR 0030): the resolver
- * builds the staircase parts from this, and geometry draws those parts.
- * Rhythmic-sign placement still reads it by note count until it reads
- * construction facts (CN-4d).
+ * builds the staircase parts from this; geometry and sign placement read
+ * those parts.
  */
 export function extendedScandicusElements(
   noteCount: number,

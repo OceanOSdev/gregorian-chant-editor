@@ -102,4 +102,7 @@ pitches and built geometry). They are not interchangeable.
   when geometry is built from the resolved construction and the geometry
   baseline and supplemental pins stay unchanged.
 - Sign placement still re-derives some construction facts per kind until
-  CN-4d, which proceeds only if exact equivalence holds.
+  CN-4d, which proceeds only if exact equivalence holds. CN-4d established
+  that equivalence: vertical-episema obstacles now come from the parts and
+  junctions. Mora rows, the Clivis first-note rule and the left-of-ink
+  fallback remain notation rules keyed by kind.

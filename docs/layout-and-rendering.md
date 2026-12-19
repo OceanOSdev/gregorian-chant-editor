@@ -1082,7 +1082,19 @@ cannot cross a fellow constituent in the same vertical column. All tick ink
 enters the existing measured bounds, advance, per-note modifier bounds, canvas
 and wrapping pipeline; rendering adds no positioning policy. Head silhouettes,
 hit targets and musical/lyric anchors remain unchanged. The builder's left-edge
-contract still holds. [Metrics](engraving-metrics.md#vertical-episema-stage-8c)
+contract still holds.
+
+The collision partitions come from the resolved construction
+(`layout/engraving/construction-obstacles.ts`, ADR 0030). They are every head,
+then the shafts of each part in part order, with a later part's junction before
+its part. A part owns its own joins. A left stem that begins the neume runs to
+the bottom of the neume's ink. A later part's left stem belongs to its
+junction: `flexus-column` gives the Clivis stem at its stem length, and
+`resupinus-stem` gives the Porrectus stem down to the Punctum.
+`scandicus-adjacent-pes` keeps a Punctum-to-Podatus join. The other junctions
+join nothing. The partitions are conservative stand-ins, not painted ink.
+Mora rows, the Clivis first-note rule and the left-of-ink fallback stay keyed
+by kind. [Metrics](engraving-metrics.md#vertical-episema-stage-8c)
 own the recipe, and [comparisons](verification/vertical-episemata/README.md)
 distinguish Gregorio/Solesmes reference observations from project choices.
 New-neume ghosts remain unmarked and share the same appearance-aware builder.
