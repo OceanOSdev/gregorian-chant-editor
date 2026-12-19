@@ -11,7 +11,11 @@
  * to regenerate.
  */
 import { describe, expect, it } from 'vitest';
-import { staffPosition, type NoteForm } from '../domain/chant-document';
+import {
+  staffPosition,
+  type Neume,
+  type NoteForm,
+} from '../domain/chant-document';
 import {
   createNeumeEntryPitches,
   entryGeometryKind,
@@ -22,8 +26,10 @@ import type { AccidentalSpec } from './accidental-geometry';
 import {
   exactLine,
   figureCases,
+  moraMasks,
   sha256,
   type FigureCase,
+  type MarkMasks,
 } from './geometry-cases-test-support';
 import {
   buildNeumeBodyGeometry,
@@ -211,40 +217,89 @@ describe('supplemental geometry pins (CN-4a)', () => {
     expect(await pinOf(lines)).toEqual(PINS.origins);
   });
 
-  // Four-note figures: every mora, episema and vertical-episema subset,
-  // crossed. Five-note figures: every subset of each mark, crossed pairwise
-  // (mora with episema, mora with vertical episema, episema with vertical
-  // episema), to stay within the test time budget. Both on an all-step and
-  // an all-skip contour from first position 1. The baseline keeps only none,
-  // all, each single note and the final two.
+  // Mark subsets, on an all-step and an all-skip contour from first position
+  // 1; the baseline keeps only none, all, each single note and the final
+  // two. Candidates use only the mora masks the profile offers (none or the
+  // final note, for every four- and five-note family); `figureAs` still
+  // decides validity.
+  //
+  // - Four-note figures (`crossed`): those masks crossed with every episema
+  //   and vertical-episema subset.
+  // - Five-note figures: two pins that together cover the same full crossing
+  //   (asserted below). `pairwise`, captured first, crosses the subsets of
+  //   each pair of marks with the third absent; it reaches 65 combinations
+  //   twice per test, and those duplicate lines stay so its digest stays as
+  //   captured. `supplement` pins the rest: a final-note mora with both a
+  //   horizontal and a vertical episema (961 combinations).
+  //
+  // Each generator keeps the order in which it was first captured.
   const subsets = (n: number) => Array.from({ length: 1 << n }, (_, i) => i);
-  const crossed = (n: number) =>
-    subsets(n).flatMap((a) =>
-      subsets(n).flatMap((b) =>
-        subsets(n).map((c): readonly [number, number, number] => [a, b, c]),
-      ),
+  const crossed = (n: number, kind: Neume['kind']) =>
+    moraMasks(kind, n).flatMap((mora) =>
+      subsets(n).flatMap((h) => subsets(n).map((v): MarkMasks => [mora, h, v])),
     );
-  const pairwise = (n: number) =>
-    subsets(n).flatMap((a) =>
-      subsets(n).flatMap((b): (readonly [number, number, number])[] => [
-        [a, b, 0],
-        [a, 0, b],
+  const pairwise = (n: number, kind: Neume['kind']) => {
+    const legal = new Set(moraMasks(kind, n));
+    return subsets(n).flatMap((a) =>
+      subsets(n).flatMap((b): MarkMasks[] => [
+        ...(legal.has(a)
+          ? ([
+              [a, b, 0],
+              [a, 0, b],
+            ] satisfies MarkMasks[])
+          : []),
         [0, a, b],
       ]),
     );
+  };
+  const supplement = (n: number, kind: Neume['kind']) => {
+    const seen = new Set(pairwise(n, kind).map((masks) => masks.join()));
+    return crossed(n, kind).filter((masks) => !seen.has(masks.join()));
+  };
+  const markCases = (
+    kind: Neume['kind'],
+    length: number,
+    step: number,
+    marks: (n: number, kind: Neume['kind']) => readonly MarkMasks[],
+  ) =>
+    figureCases({
+      starts: [1],
+      steps: [-step, step],
+      marks,
+      kinds: (k, n) => k === kind && n === length,
+    });
   for (const [kind, length] of MARKED)
-    for (const step of [1, 2] as const)
+    for (const step of [1, 2] as const) {
+      const pin = `${kind}/${length}/${step}`;
       it(`mark subsets: ${kind} (${length}), steps of ${step}`, async () => {
-        const lines = figureCases({
-          starts: [1],
-          steps: [-step, step],
-          marks: length === 4 ? crossed : pairwise,
-          kinds: (k, n) => k === kind && n === length,
-        }).map((item) => geometryLine(item));
-        expect(await pinOf(lines)).toEqual(
-          PINS.marks[`${kind}/${length}/${step}`],
-        );
+        const lines = markCases(
+          kind,
+          length,
+          step,
+          length === 4 ? crossed : pairwise,
+        ).map((item) => geometryLine(item));
+        expect(await pinOf(lines)).toEqual(PINS.marks[pin]);
       });
+      if (length !== 5) continue;
+      it(`mark subsets: ${kind} (5), steps of ${step}, supplement`, async () => {
+        const lines = markCases(kind, 5, step, supplement).map((item) =>
+          geometryLine(item),
+        );
+        expect(await pinOf(lines)).toEqual(PINS.marks[`${pin}/supplement`]);
+      });
+      it(`mark subsets: ${kind} (5), steps of ${step}, covered exactly`, () => {
+        const keys = (marks: typeof crossed) =>
+          markCases(kind, 5, step, marks).map((item) => item.key);
+        const paired = keys(pairwise);
+        const pairedSet = new Set(paired);
+        const added = keys(supplement);
+        const all = keys(crossed);
+        expect(paired.length - pairedSet.size).toBe(65);
+        expect(added.filter((key) => pairedSet.has(key))).toEqual([]);
+        expect(new Set([...paired, ...added])).toEqual(new Set(all));
+        expect(all.length).toBe(2048);
+      });
+    }
 
   it('larger intervals, beyond the widest bundled interval (4)', async () => {
     const lines = figureCases({
@@ -316,11 +371,23 @@ const PINS: Record<
       digest:
         'ae06849ee8fa1fa2d717399719f05e7e669e8ff7ca9bbcc1333f9da0f0042802',
     },
+    'scandicus/5/1/supplement': {
+      cases: 961,
+      throws: 0,
+      digest:
+        '5197621d98e74bef12d82b91e229273e91482fd852c87bc41802e3f2a510d196',
+    },
     'scandicus/5/2': {
       cases: 1152,
       throws: 0,
       digest:
         'ee5c6c82f312216382baf24aaddc474d73b7fbb3c72ef3ef895ccde54f92a66a',
+    },
+    'scandicus/5/2/supplement': {
+      cases: 961,
+      throws: 0,
+      digest:
+        '55c30c7544133a54c78d055fd811b5336ea44528742a33e8beed0f2298e7f645',
     },
     'climacus/4/1': {
       cases: 512,
@@ -340,11 +407,23 @@ const PINS: Record<
       digest:
         '3d163b44a6319aa6c468d78f0895fbdb20323a50e72bce6e508e3f61d3730ea5',
     },
+    'climacus/5/1/supplement': {
+      cases: 961,
+      throws: 0,
+      digest:
+        'adb4fcd501e666889682d9ac723abadf95f802291a692f76180ca167e2fff4da',
+    },
     'climacus/5/2': {
       cases: 1152,
       throws: 0,
       digest:
         'd95579f052e352f4a5a3b9dd7676d884b6e0949896ffb3b71a00446bbcc58964',
+    },
+    'climacus/5/2/supplement': {
+      cases: 961,
+      throws: 0,
+      digest:
+        '61ee8fa731ea0e3198145b01db20e659b5bbe033202e1ba9b6668957bd85eece',
     },
     'pes-subpunctis/4/1': {
       cases: 512,
@@ -364,11 +443,23 @@ const PINS: Record<
       digest:
         '875ed6141f84179f10a19a16e44130316dfdeb53282ea834df7c4ad84d6db834',
     },
+    'pes-subpunctis/5/1/supplement': {
+      cases: 961,
+      throws: 0,
+      digest:
+        '029cebec88cab2615ed6f435796e0f04316594ac80c20f6e6d24642b44fcedff',
+    },
     'pes-subpunctis/5/2': {
       cases: 1152,
       throws: 0,
       digest:
         '7a59b81b410b3520579c6443edc2110c837a68bbd3949700eb3c657b6b27643f',
+    },
+    'pes-subpunctis/5/2/supplement': {
+      cases: 961,
+      throws: 0,
+      digest:
+        '24fff99f3b49f77fead228dc62b6d43f6f4878f76685a696ece880c85ee3fe0e',
     },
     'torculus-resupinus/4/1': {
       cases: 512,

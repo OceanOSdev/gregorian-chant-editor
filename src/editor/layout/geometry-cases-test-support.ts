@@ -8,7 +8,9 @@
  * (scripts/verification/geometry-baseline/enumeration.ts): every kind at
  * every length it accepts, each liquescent appearance, contours built from
  * adjacent steps, and each note form on each single note. A candidate is
- * kept only if `figureAs` accepts it, so every case is a valid figure.
+ * kept only if `figureAs` accepts it, so every case is a valid figure. Form
+ * sets `figureAs` rejects unmarked are not crossed with marks: form validity
+ * depends only on the kind, the note's index and the note count.
  */
 import {
   groupNotes,
@@ -19,6 +21,7 @@ import {
   type NoteGroup,
   type StaffPosition,
 } from '../domain/chant-document';
+import { moraChoices, moraIndexes } from '../domain/mora';
 import { figureAs } from '../domain/neume';
 
 /** Every kind and each tuple length it accepts (as in the baseline). */
@@ -88,14 +91,28 @@ export interface FigureCase {
   readonly positions: readonly StaffPosition[];
 }
 
+/** Mora, episema and vertical-episema note masks (bit i: note i). */
+export type MarkMasks = readonly [number, number, number];
+
 export interface FigureCaseOptions {
   readonly starts: readonly number[];
   readonly steps: readonly number[];
-  /** Mora, episema and vertical-episema note masks; default: unmarked. */
+  /** The mark masks to cross with each case; default: unmarked. */
   readonly marks?: (
     length: number,
-  ) => readonly (readonly [number, number, number])[];
+    kind: Neume['kind'],
+  ) => readonly MarkMasks[];
   readonly kinds?: (kind: Neume['kind'], length: number) => boolean;
+}
+
+/**
+ * The mora masks the notation profile offers for a kind and length (none
+ * first), to generate candidates only; `figureAs` still decides validity.
+ */
+export function moraMasks(kind: Neume['kind'], length: number): number[] {
+  return moraChoices(kind, length).map(({ value }) =>
+    moraIndexes(value, length).reduce((mask, index) => mask | (1 << index), 0),
+  );
 }
 
 function noteCode(note: ChantNote): string {
@@ -142,8 +159,8 @@ export function figureCases(options: FigureCaseOptions): FigureCase[] {
                   plain.map((note, j) => (i === j ? { ...note, form } : note)),
                 ),
               ),
-            ];
-            const marks = options.marks?.(length) ?? [[0, 0, 0]];
+            ].filter((forms) => validFigure(kind, forms, liquescence));
+            const marks = options.marks?.(length, kind) ?? [[0, 0, 0]];
             for (const forms of formSets)
               for (const [mora, h, v] of marks) {
                 const notes = withMask(
