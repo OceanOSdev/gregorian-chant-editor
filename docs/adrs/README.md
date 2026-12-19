@@ -238,12 +238,12 @@ a "Subsequent evolution" note. See the
 [plan](../plans/compositional-neume-architecture.md) and the
 [audit record](../verification/compositional-neume-architecture/README.md).
 
-[Proposed ADR 0030: Resolve neume engraving as explicit constructions](0030-resolve-neume-engraving-as-explicit-constructions.md)
+[Accepted ADR 0030: Resolve neume engraving as explicit constructions](0030-resolve-neume-engraving-as-explicit-constructions.md)
 realizes ADR 0029's layer 3 for the existing figures. A pure resolver maps a
 figure to an explicit construction: parts that are approved elements or
 specialized constructions, joined by junctions that each keep one existing
 placement and pointer-ownership rule. Profiles are derived identifiers,
-never persisted. It changes no other ADR. CN-4a adds the resolver with
-production unchanged; CN-4b, which routes geometry through it, waits for
-the owner's acceptance. See the
+never persisted. It changes no other ADR. The owner accepted it on
+2026-12-19, after CN-4a (PR #186) added the resolver with production
+unchanged; CN-4b routes production geometry through it. See the
 [CN-4 plan](../plans/cn-4-compositional-engraving-resolution.md).
