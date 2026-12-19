@@ -1,4 +1,3 @@
-import { buildAuthoredGeometry } from './neumes/authored-forms';
 import {
   addAccidentalGeometry,
   accidentalPrefixAdvance,
@@ -6,26 +5,10 @@ import {
 } from './accidental-geometry';
 import { addNoteModifiers } from './note-modifiers';
 import { addLedgerLines } from './ledger-lines';
-import type {
-  NoteAppearance,
-  Neume,
-  StaffPosition,
-} from '../domain/chant-document';
-import {
-  semanticGeometryKind,
-  type GeometryKind,
-  type NeumeGeometry,
-} from './neumes/shared';
-import { buildLiquescent } from './neumes/liquescent';
-import { buildRepeatedNotes } from './neumes/repeated-notes';
-import { buildPunctum } from './neumes/punctum';
-import { buildPodatusOrClivis } from './neumes/podatus-clivis';
-import { buildScandicusOrTorculus } from './neumes/scandicus-torculus';
-import { buildClimacus } from './neumes/climacus';
-import { buildExtendedScandicus } from './neumes/scandicus-extended';
-import { buildPorrectus } from './neumes/porrectus';
-import { buildCompoundDirectional } from './neumes/compound-directional';
-import { buildPesSubpunctis } from './neumes/pes-subpunctis';
+import type { NoteAppearance, StaffPosition } from '../domain/chant-document';
+import type { GeometryKind, NeumeGeometry } from './neumes/shared';
+import { buildConstructionBody } from './engraving/build-construction-body';
+import { resolveEngraving } from './engraving/resolve-engraving';
 
 export {
   engravingStaffStep,
@@ -55,6 +38,8 @@ export interface NeumeGeometryOptions {
  * Approved project contours; see docs/engraving-metrics.md. Intended joins
  * share a filled outer contour; conventional disconnected components stay apart.
  * Positions are valid semantic input, in musical order; coordinates are absolute.
+ * The construction is resolved once (ADR 0030), then drawn at each origin the
+ * ledger-overhang and left-translation rebuilds need.
  */
 export function buildNeumeGeometry(
   kind: GeometryKind,
@@ -65,26 +50,20 @@ export function buildNeumeGeometry(
   accidentals: readonly AccidentalSpec[] = [],
   options: NeumeGeometryOptions = {},
 ): NeumeGeometry {
+  // Precedence (liquescence, then an authored form, then the contour) and
+  // the authored-form guards belong to resolution.
+  const construction = resolveEngraving({
+    figure: kind,
+    positions,
+    appearance: modifiers,
+  });
+  const buildBody = (x: number) =>
+    buildConstructionBody(construction, positions, x, bottomStaffY);
   const buildAt = (groupX: number) => {
     const shiftedX =
       groupX +
       accidentals.filter((a) => a.noteIndex === null).length *
         accidentalPrefixAdvance;
-    const semantic = semanticGeometryKind(kind);
-    // Liquescent figures exclude authored forms (ADR 0027 D8), so they never
-    // reach the authored recipes.
-    const buildBody = (x: number) =>
-      kind === 'epiphonus' ||
-      kind === 'cephalicus' ||
-      kind === 'augmentative-pes'
-        ? buildLiquescent(kind, positions, x, bottomStaffY)
-        : (buildAuthoredGeometry(
-            semantic,
-            positions,
-            x,
-            bottomStaffY,
-            modifiers,
-          ) ?? buildUnmodifiedGeometry(semantic, positions, x, bottomStaffY));
     const body = buildBody(shiftedX);
     // Derived ledger runs join the body before signs resolve, so marks and
     // accidentals clear them (Stage 11A). Staffless icons omit them. A left
@@ -136,41 +115,4 @@ export function buildNeumeBodyGeometry(
     [],
     { staffless: true },
   );
-}
-
-function buildUnmodifiedGeometry(
-  kind: Neume['kind'],
-  positions: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-): NeumeGeometry {
-  switch (kind) {
-    case 'torculus-resupinus':
-    case 'porrectus-flexus':
-    case 'scandicus-flexus':
-    case 'climacus-resupinus':
-      return buildCompoundDirectional(kind, positions, leftX, bottomStaffY);
-    case 'pes-subpunctis':
-      return buildPesSubpunctis(positions, leftX, bottomStaffY);
-    case 'bistropha':
-    case 'tristropha':
-      return buildRepeatedNotes(positions, leftX, bottomStaffY);
-    case 'punctum':
-      return buildPunctum(positions, leftX, bottomStaffY);
-    case 'podatus':
-    case 'clivis':
-      return buildPodatusOrClivis(kind, positions, leftX, bottomStaffY);
-    case 'scandicus':
-      // The approved three-note recipe is untouched; longer groups use the
-      // sourced staircase (ADR 0024).
-      return positions.length > 3
-        ? buildExtendedScandicus(positions, leftX, bottomStaffY)
-        : buildScandicusOrTorculus(kind, positions, leftX, bottomStaffY);
-    case 'torculus':
-      return buildScandicusOrTorculus(kind, positions, leftX, bottomStaffY);
-    case 'climacus':
-      return buildClimacus(positions, leftX, bottomStaffY);
-    case 'porrectus':
-      return buildPorrectus(positions, leftX, bottomStaffY);
-  }
 }
