@@ -356,6 +356,12 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
     Boolean(selectedWholeNeume) && wholeNeumeToolbarAllowed(session);
   const noteToolbarAvailable =
     Boolean(selectedNote) && noteToolbarAllowed(session);
+  // Opening Lyrics closes note properties once; they stay closed on return
+  // until the note is activated again. Layout timing avoids a painted frame.
+  const lyricsOpen = Boolean(session.lyrics);
+  useLayoutEffect(() => {
+    if (lyricsOpen) noteToolbar.current?.dismiss();
+  }, [lyricsOpen]);
   function changeWrittenAccidental(kind: 'flat' | 'natural' | undefined) {
     if (!selectedNote) return;
     const id = crypto.randomUUID();

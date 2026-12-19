@@ -935,7 +935,9 @@ describes the separate owner transcription and interaction acceptance.
 Handoff cases in the same unit and Playwright specs exercise an earlier
 anchor with a later music return slot, chooser cancellation and stale targets,
 occupied and invalid drafts, explicit word boundaries, scoped save shortcuts,
-separate lyric history and v10 reload. Review spoken focus, pitch, rejection
+separate lyric history and v10 reload. The unit spec also drops stale lyric
+move actions while choosing. The Playwright spec checks that Lyrics activation
+closes note properties and that they stay closed on exit. Review spoken focus, pitch, rejection
 and return feedback with an actual screen reader during manual acceptance.
 
 ## Contiguous selection

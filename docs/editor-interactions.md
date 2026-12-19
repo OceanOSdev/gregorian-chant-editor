@@ -1186,7 +1186,10 @@ reopens the first enabled field: Form when authorable, otherwise Mora scope.
 Tab continues through the remaining enabled fields and Close; Shift+Tab from
 the first field returns to the note. Tab from Close continues to the next score
 control when present. Escape/Close preserves committed edits and returns focus
-to the same note. Reselecting also reopens it. Keyboard reopening reveals an
+to the same note. Reselecting also reopens it. Successful Lyrics activation,
+from a selection or the Note entry handoff, closes the panel without moving
+focus from the lyric control or changing the selection. Leaving Lyrics does not
+reopen it; activating the note again or Tab does. Keyboard reopening reveals an
 offscreen focused note before focusing properties, so removing the inspector
 adds no dependency on scrolling to a distant fallback form.
 

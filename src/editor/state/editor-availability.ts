@@ -121,7 +121,8 @@ export function historyButtonAvailable(
 /**
  * The note properties toolbar, given a selected note. It requires the Select
  * tool and is hidden by a history prompt, a lyric move or a clef transaction.
- * Unlike the whole-neume and accidental toolbars, lyric entry does not hide it.
+ * Unlike the whole-neume and accidental toolbars, lyric entry does not hide it;
+ * the editor shell closes it once when Lyrics opens.
  */
 export function noteToolbarAllowed(session: EditorSession): boolean {
   return Boolean(

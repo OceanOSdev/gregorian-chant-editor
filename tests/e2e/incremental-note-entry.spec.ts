@@ -537,3 +537,75 @@ test('Porrectus entry keeps the staff still at the rejected-to-valid pitch bound
   await expect(target(page)).toHaveAttribute('data-neume-kind', 'porrectus');
   await expect(target(page)).toHaveAttribute('data-neume-id', groupId ?? '');
 });
+
+test.describe('Lyrics activation closes note properties', () => {
+  const properties = (page: Page) =>
+    page.getByRole('group', { name: 'Selected note properties' });
+  const selectedNote = (page: Page, id: string) =>
+    page.locator(`[data-note-id="${id}"]`);
+
+  test('from an ordinary note selection, without reopening on exit', async ({
+    page,
+  }) => {
+    await openWithCache(page, fixture(2));
+    await page
+      .locator('[data-note-id="note0"] .score__note-hit-target')
+      .click();
+    await expect(properties(page)).toBeVisible();
+    await page.keyboard.press('l');
+    await expect(lyricInput(page)).toBeFocused();
+    await expect(properties(page)).toBeHidden();
+    await expect(selectedNote(page, 'note0')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.keyboard.press('Escape');
+    await expect(lyricInput(page)).toHaveCount(0);
+    await expect(selectedNote(page, 'note0')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(properties(page)).toBeHidden();
+    // Activating the note again shows its properties as before.
+    await page
+      .locator('[data-note-id="note0"] .score__note-hit-target')
+      .click();
+    await expect(properties(page)).toBeVisible();
+    await page.getByRole('button', { name: /^Lyrics/ }).click();
+    await expect(lyricInput(page)).toBeFocused();
+    await expect(properties(page)).toBeHidden();
+    await lyricInput(page).fill('Ky');
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => cached(page))
+      .toMatchObject({
+        document: { syllables: [{ text: 'Ky', startsAtNeumeId: 'n0' }] },
+      });
+    await expect(properties(page)).toBeHidden();
+  });
+
+  test('from the Note entry handoff, without reopening on return', async ({
+    page,
+  }) => {
+    await openWithCache(page, fixture(1));
+    await page
+      .locator('[data-note-id="note0"] .score__note-hit-target')
+      .click();
+    await expect(properties(page)).toBeVisible();
+    await noteEntry(page).click();
+    await page.keyboard.press('Enter');
+    const activeId = (await target(page).getAttribute('data-neume-id')) ?? '';
+    await page.keyboard.press('l');
+    await expect(lyricInput(page)).toBeFocused();
+    await expect(properties(page)).toBeHidden();
+    await lyricInput(page).fill('Ky');
+    await saveAndReturn(page).click();
+    await expect(entryScore(page)).toBeFocused();
+    await expect(properties(page)).toBeHidden();
+    await expect
+      .poll(() => cached(page))
+      .toMatchObject({
+        document: { syllables: [{ text: 'Ky', startsAtNeumeId: activeId }] },
+      });
+  });
+});
