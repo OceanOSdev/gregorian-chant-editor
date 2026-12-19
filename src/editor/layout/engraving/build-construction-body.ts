@@ -1,5 +1,4 @@
 import type { StaffPosition } from '../../domain/chant-document';
-import { buildCompoundDirectional } from '../neumes/compound-directional';
 import { finishGeometry, type NeumeGeometry } from '../neumes/shared';
 import { drawPart, partPositions } from './draw-part';
 import type { EngravingConstruction } from './engraving-construction';
@@ -22,13 +21,6 @@ export function buildConstructionBody(
   leftX: number,
   bottomStaffY: number,
 ): NeumeGeometry {
-  const transitional = buildTransitionally(
-    construction,
-    positions,
-    leftX,
-    bottomStaffY,
-  );
-  if (transitional) return transitional;
   const [first, ...rest] = construction.parts;
   if (rest.length === 0) return drawPart(first, positions, leftX, bottomStaffY);
   const frame: NeumeFrame = { positions, leftX, bottomStaffY };
@@ -59,22 +51,4 @@ export function buildConstructionBody(
       ? centreOfHeads(leftX, positions.length)
       : head.lyricAnchorX,
   );
-}
-
-/**
- * Transitional execution of the composites not yet drawn part by part
- * (CN-4b), by their current recipes; null for every other construction.
- */
-function buildTransitionally(
-  { profile }: EngravingConstruction,
-  positions: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-): NeumeGeometry | null {
-  switch (profile) {
-    case 'climacus-resupinus':
-      return buildCompoundDirectional(profile, positions, leftX, bottomStaffY);
-    default:
-      return null;
-  }
 }

@@ -1,10 +1,5 @@
-import type {
-  CompoundDirectionalKind,
-  StaffPosition,
-} from '../../domain/chant-document';
-import { buildClimacus } from './climacus';
+import type { StaffPosition } from '../../domain/chant-document';
 import { buildPorrectus } from './porrectus';
-import { buildPunctum } from './punctum';
 import {
   engravingStaffStep,
   finishGeometry,
@@ -19,8 +14,6 @@ import {
 
 /** Width of one square head; elements in successive columns abut. */
 const headWidth = 12;
-/** Optical gap before the detached Climacus resupinus Punctum (Liber p. 361). */
-const resupinusGap = 6;
 
 /** The four pitches of a compound directional neume, or throws. */
 export function fourPitches(
@@ -55,41 +48,19 @@ export function clipTarget(
 }
 
 /**
- * Deterministic Roman/Solesmes profiles approved at Gate A (ADR 0025). The
- * three-note recipes are reused unchanged; only the two porrectus joins are
- * new derived geometry.
+ * Porrectus whose terminal becomes the head of a Clivis: a right-side stem
+ * descends to the fourth note, placed as the approved Clivis second head
+ * (abutting for a step, overlapping the stem for a skip). A specialized
+ * construction (ADR 0030): its join is figure-specific geometry, derived at
+ * Gate A (ADR 0025). The other compound directional neumes are composites
+ * drawn part by part (`layout/engraving/junctions.ts`).
  */
-export function buildCompoundDirectional(
-  kind: Exclude<
-    CompoundDirectionalKind,
-    'scandicus-flexus' | 'torculus-resupinus'
-  >,
+export function buildPorrectusFlexus(
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
 ): NeumeGeometry {
-  switch (kind) {
-    case 'porrectus-flexus':
-      return buildPorrectusFlexus(fourPitches(positions), leftX, bottomStaffY);
-    case 'climacus-resupinus':
-      return buildClimacusResupinus(
-        fourPitches(positions),
-        leftX,
-        bottomStaffY,
-      );
-  }
-}
-
-/**
- * Porrectus whose terminal becomes the head of a Clivis: a right-side stem
- * descends to the fourth note, placed as the approved Clivis second head
- * (abutting for a step, overlapping the stem for a skip).
- */
-function buildPorrectusFlexus(
-  [first, second, third, fourth]: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-): NeumeGeometry {
+  const [first, second, third, fourth] = fourPitches(positions);
   const porrectus = buildPorrectus([first, second, third], leftX, bottomStaffY);
   const terminal = porrectus.notes[2];
   if (!terminal) throw new Error('A Porrectus has three constituents');
@@ -130,30 +101,5 @@ function buildPorrectusFlexus(
     notes,
     [...porrectus.ink, join, head],
     porrectus.lyricAnchorX,
-  );
-}
-
-/**
- * The ordinary Climacus (virga and detached diamonds) followed by a detached
- * Punctum at its own pitch, with no connector (Liber pp. xxj, 361).
- */
-function buildClimacusResupinus(
-  [first, second, third, fourth]: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-): NeumeGeometry {
-  const climacus = buildClimacus([first, second, third], leftX, bottomStaffY);
-  const last = climacus.notes[2];
-  if (!last) throw new Error('A Climacus has three constituents');
-  // Diamond ink spans its centre ±7; its padded hit polygon reaches +11.
-  const punctumX = last.anchorX + 7 + resupinusGap;
-  const punctum = buildPunctum([fourth], punctumX, bottomStaffY);
-  return finishGeometry(
-    [
-      ...climacus.notes,
-      clipTarget(punctum.notes[0], last.anchorX + 11, Infinity),
-    ],
-    [...climacus.ink, ...punctum.ink],
-    climacus.lyricAnchorX,
   );
 }

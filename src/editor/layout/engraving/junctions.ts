@@ -62,7 +62,7 @@ export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
     case 'resupinus-stem':
       return joinResupinusStem(joining);
     case 'resupinus-gap':
-      throw new Error(`Junction not yet executed part by part: ${junction}`);
+      return joinResupinusGap(joining);
   }
 }
 
@@ -314,6 +314,35 @@ function joinResupinusStem(joining: Joining): NeumeGeometry {
     ...porrectus,
     notes: porrectus.notes.map((geometry, note) =>
       note === 0 ? clipTarget(geometry, strokeX, Infinity) : geometry,
+    ),
+  };
+}
+
+/** Optical gap before the detached Climacus resupinus Punctum (Liber p. 361). */
+const resupinusGap = 6;
+
+/**
+ * Climacus resupinus (ADR 0025, Liber pp. xxj, 361): a detached Punctum
+ * after the Climacus's last diamond, at its centre plus the diamond's ink
+ * half-width (7) and the optical gap. Its target is clamped on the left at
+ * the diamond's padded polygon (centre + 11). The Climacus targets are
+ * untouched.
+ */
+function joinResupinusGap(joining: Joining): NeumeGeometry {
+  const { part, frame } = joining;
+  fourPitches(frame.positions);
+  const last = preceding(joining).notes.at(-1);
+  if (!last) throw new Error('A Climacus has three constituents');
+  const punctum = drawPart(
+    part,
+    partPositions(part, frame.positions),
+    last.anchorX + 7 + resupinusGap,
+    frame.bottomStaffY,
+  );
+  return {
+    ...punctum,
+    notes: punctum.notes.map((geometry) =>
+      clipTarget(geometry, last.anchorX + 11, Infinity),
     ),
   };
 }

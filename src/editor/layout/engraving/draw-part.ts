@@ -5,7 +5,7 @@ import {
   buildVirga,
 } from '../neumes/authored-forms';
 import { buildClimacus } from '../neumes/climacus';
-import { buildCompoundDirectional } from '../neumes/compound-directional';
+import { buildPorrectusFlexus } from '../neumes/compound-directional';
 import { buildLiquescent } from '../neumes/liquescent';
 import { buildPodatusOrClivis } from '../neumes/podatus-clivis';
 import { buildPorrectus } from '../neumes/porrectus';
@@ -67,12 +67,7 @@ export function drawPart(
         bottomStaffY,
       );
     case 'porrectus-flexus':
-      return buildCompoundDirectional(
-        'porrectus-flexus',
-        positions,
-        leftX,
-        bottomStaffY,
-      );
+      return buildPorrectusFlexus(positions, leftX, bottomStaffY);
     case 'quilismatic-podatus':
       return buildQuilismaticFigure('podatus', positions, leftX, bottomStaffY);
     case 'quilismatic-scandicus':
