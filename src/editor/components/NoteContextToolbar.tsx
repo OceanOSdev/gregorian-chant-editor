@@ -41,6 +41,8 @@ import './NoteContextToolbar.css';
 
 export interface NoteContextToolbarHandle {
   show: () => void;
+  /** Close without moving focus, for a mode that has already placed it. */
+  dismiss: () => void;
   focus: () => boolean;
 }
 
@@ -129,6 +131,10 @@ export function NoteContextToolbar({
   useImperativeHandle(ref, () => ({
     show() {
       setOpen(true);
+    },
+    dismiss() {
+      setOpen(false);
+      focusRequested.current = false;
     },
     focus() {
       const element = getNoteElement();

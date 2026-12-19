@@ -1,8 +1,8 @@
 # Plan — TX-1 Incremental Note Entry
 
-Status — core music-entry model accepted after independent review. This
-revision is for final planning review. Implementation requires a separate
-owner handoff.
+Status — TX-1a/b accepted by the owner and merged in PR #181. TX-1c is the
+separate lyric integration and remains subject to independent review and
+owner manual acceptance. Unsupported contours remain deferred to CN-4/CN-5.
 
 Planning branch — `docs/tx-1-incremental-note-entry`. Target — `master`.
 Source baseline — CN-3 closeout at `f916f254d7e86a7c19e603ef0bb0f7ea07732240`.

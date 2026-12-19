@@ -36,6 +36,7 @@ interface SyllableControlsProps {
   onMove: (action: LyricMoveAction) => void;
   layout: ChantLayout;
   entry: LyricEntry | null;
+  noteEntryReturn?: { lost: boolean; onSave: () => void };
   selectedSyllableId: string | null;
   focusedSyllableId: string | null;
   /** Press-given focus is not revealed while its click is pending (#121). */
@@ -62,6 +63,7 @@ export function SyllableControls({
   onMove,
   layout,
   entry,
+  noteEntryReturn,
   selectedSyllableId,
   focusedSyllableId,
   pointerHold,
@@ -303,6 +305,14 @@ export function SyllableControls({
         Enter saves; Escape cancels and exits. Tab moves focus. Changing text
         resets manual alignment to automatic; undo restores it.
       </p>
+      {noteEntryReturn ? (
+        <p id="note-entry-return-help">
+          Ctrl/Cmd+Enter in the lyric input saves and returns to Note entry.
+          {noteEntryReturn.lost
+            ? ' The music return group is gone. Note entry will use the current selection.'
+            : ''}
+        </p>
+      ) : null}
       {pendingHistory ? (
         <div
           role="dialog"
@@ -357,7 +367,11 @@ export function SyllableControls({
             data-entry-intent={draft.original ? 'edit' : 'insert'}
             ref={input}
             value={draft.text}
-            aria-describedby="lyric-entry-help"
+            aria-describedby={
+              noteEntryReturn
+                ? 'lyric-entry-help note-entry-return-help'
+                : 'lyric-entry-help'
+            }
             disabled={pendingHistory}
             onChange={(event) =>
               onAction({ type: 'text', text: event.currentTarget.value })
@@ -380,6 +394,7 @@ export function SyllableControls({
               }
             }}
             onKeyDown={(event) => {
+              if (event.defaultPrevented) return;
               if (event.nativeEvent.isComposing || composing.current) {
                 if (event.key === 'Enter') event.preventDefault();
                 return;
@@ -387,7 +402,20 @@ export function SyllableControls({
               if (event.key === 'Enter') {
                 event.preventDefault();
                 event.stopPropagation();
-                if (!event.repeat) onAction({ type: 'save' });
+                if (event.repeat) return;
+                if (
+                  noteEntryReturn &&
+                  (event.ctrlKey || event.metaKey) &&
+                  !(event.ctrlKey && event.metaKey) &&
+                  !event.altKey &&
+                  !event.shiftKey
+                )
+                  noteEntryReturn.onSave();
+                else if (
+                  !noteEntryReturn ||
+                  (!event.ctrlKey && !event.metaKey && !event.altKey)
+                )
+                  onAction({ type: 'save' });
                 return;
               }
               if (event.key === 'Escape') {
@@ -416,6 +444,18 @@ export function SyllableControls({
       ) : null}
       {entry ? (
         <div className="lyric-actions">
+          {noteEntryReturn ? (
+            <button
+              type="button"
+              aria-describedby="note-entry-return-help"
+              disabled={pendingHistory}
+              onClick={() => {
+                if (!composing.current) noteEntryReturn.onSave();
+              }}
+            >
+              Save and return to Note entry
+            </button>
+          ) : null}
           {entry.kind === 'occupied' ? (
             <>
               <p>

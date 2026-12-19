@@ -111,6 +111,7 @@ import {
   selectNote,
   selectNeume,
   selectSyllable,
+  selectionNeumeId,
   type EditorSelection,
   extendSelection,
   stepSelection,
@@ -151,6 +152,9 @@ export interface ClefTransaction {
 
 export interface EditorSession {
   noteEntry?: NoteEntry;
+  noteEntryLyricChoice?: { candidateId: string };
+  /** Null means the handoff remains open after its music group disappeared. */
+  noteEntryLyricReturn?: { groupId: string; pitch: NoteEntry['pitch'] } | null;
   accidentalTargetId: string | null;
   /** Transient app-session music snapshot; never in history or persistence. */
   clipboard: MusicalClipboard | null;
@@ -229,6 +233,13 @@ export type ClefKeyboardCommand =
 
 export type EditorAction =
   | (EntryAction & { measureLyrics?: MeasureLyricText })
+  | ({ type: 'entry-lyrics'; authority: object } & (
+      | { command: 'active' | 'choose'; groupId: string | null; newId: string }
+      | { command: 'confirm'; neumeId: string; newId: string }
+      | { command: 'browse'; direction: -1 | 1 }
+      | { command: 'cancel' }
+    ))
+  | { type: 'return-to-note-entry'; newId: string }
   | { type: 'copy-passage' }
   | { type: 'paste-passage'; ids: readonly string[] }
   | { type: 'delete-accidental'; id: string }
@@ -356,7 +367,12 @@ type ClefActionType =
   | 'confirm-clef-change';
 /** Phases 5–7: lyric move, pending-history resolution and lyric entry. */
 type LyricPhaseActionType =
-  'lyric-move' | 'resolve-history' | 'start-lyrics-at-focus' | 'lyrics';
+  | 'lyric-move'
+  | 'resolve-history'
+  | 'start-lyrics-at-focus'
+  | 'lyrics'
+  | 'entry-lyrics'
+  | 'return-to-note-entry';
 /** What reaches phase 4 once phases 1–3 have declined an action. */
 type ModeAction = Exclude<
   EditorAction,
@@ -1002,7 +1018,8 @@ function applyLyrics(
  * 5. Lyric move: anchor correction; an active move swallows every action
  *    except `focus-handled`.
  * 6. Pending history: only `resolve-history` and `focus-handled` answer.
- * 7. Lyric entry: `start-lyrics-at-focus` and `lyrics`; a dirty draft turns
+ * 7. Lyric entry and the Note entry handoff: the temporary chooser owns
+ *    target confirmation and holds placement. A dirty draft turns
  *    Undo/Redo into the pending prompt, and arming a non-clef tool or
  *    inserting (except from an end-of-score entry) saves the draft first.
  * 8. Ordinary actions: `reduceOrdinaryAction` (tools, selection, insertion,
@@ -1033,8 +1050,34 @@ export function reduceEditorSession(
   return clearStaleClipboardFeedback(
     state,
     action,
-    reconcileNoteEntry(state, next, action),
+    reconcileNoteEntry(
+      state,
+      reconcileNoteEntryLyricReturn(state, next, action),
+      action,
+    ),
   );
+}
+
+function reconcileNoteEntryLyricReturn(
+  previous: EditorSession,
+  next: EditorSession,
+  action: EditorAction,
+): EditorSession {
+  const bookmark = next.noteEntryLyricReturn;
+  if (bookmark === undefined) return next;
+  const historyChanged =
+    (action.type === 'history' || action.type === 'resolve-history') &&
+    next.history !== previous.history;
+  if (!next.lyrics || next.activeTool.kind !== 'select' || historyChanged) {
+    return { ...next, noteEntryLyricReturn: undefined };
+  }
+  if (bookmark && !findNeume(next.history.present, bookmark.groupId)) {
+    return announce(
+      { ...next, noteEntryLyricReturn: null },
+      'The music return group is gone. Note entry will use the current selection.',
+    );
+  }
+  return next;
 }
 
 function reconcileNoteEntry(
@@ -1043,7 +1086,9 @@ function reconcileNoteEntry(
   action: EditorAction,
 ): EditorSession {
   if (next.activeTool.kind !== 'note-entry') {
-    return next.noteEntry ? { ...next, noteEntry: undefined } : next;
+    return next.noteEntry
+      ? { ...next, noteEntry: undefined, noteEntryLyricChoice: undefined }
+      : next;
   }
   if (!next.noteEntry) {
     return {
@@ -1054,7 +1099,8 @@ function reconcileNoteEntry(
   }
   if (
     next.history.present === previous.history.present ||
-    action.type === 'entry-place'
+    action.type === 'entry-place' ||
+    action.type === 'return-to-note-entry'
   )
     return next;
   const document = next.history.present;
@@ -1088,7 +1134,163 @@ function reconcileNoteEntry(
   ) {
     cursor.boundary = previousEntry.boundary;
   }
-  return { ...next, noteEntry: cursor, focusRequest: { kind: 'note-entry' } };
+  return {
+    ...next,
+    noteEntry: cursor,
+    noteEntryLyricChoice: undefined,
+    focusRequest: { kind: 'note-entry' },
+  };
+}
+
+export function lyricAnchorLocation(document: ChantDocument, id: string) {
+  const index = document.neumes.findIndex((group) => group.id === id);
+  const group = document.neumes[index];
+  const figure = group && neumeFigure(group);
+  return figure
+    ? `Group ${index + 1}, ${neumeDisplayName(figure.kind, figure.notes.length)}`
+    : 'No lyric anchor selected';
+}
+
+function reduceEntryLyrics(
+  state: EditorSession,
+  action: ActionOf<'entry-lyrics'>,
+): EditorSession {
+  const entry = state.noteEntry;
+  if (!entry || entry.authority !== action.authority) return state;
+  const document = state.history.present;
+  const choice = state.noteEntryLyricChoice;
+  const focusRequest = { kind: 'note-entry' } as const;
+  if (choice) {
+    if (action.command === 'cancel') {
+      return announce(
+        {
+          ...state,
+          noteEntryLyricChoice: undefined,
+          noteEntry: { ...entry, authority: {} },
+          focusRequest,
+        },
+        'Lyric anchor choice canceled. ' + entryLocation(document, entry) + '.',
+      );
+    }
+    if (action.command === 'browse') {
+      const index = document.neumes.findIndex(
+        (group) => group.id === choice.candidateId,
+      );
+      const nextIndex =
+        index < 0
+          ? action.direction > 0
+            ? 0
+            : document.neumes.length - 1
+          : index + action.direction;
+      const candidate = document.neumes[nextIndex];
+      if (!candidate) return state;
+      return announce(
+        {
+          ...state,
+          noteEntryLyricChoice: { candidateId: candidate.id },
+          focusRequest,
+        },
+        'Lyric anchor. ' + lyricAnchorLocation(document, candidate.id) + '.',
+      );
+    }
+    if (action.command !== 'confirm') return state;
+  } else if (action.command !== 'active' && action.command !== 'choose') {
+    return state;
+  } else if (action.groupId !== entry.groupId) {
+    return announce(
+      state,
+      'The active group changed. Try the Lyrics action again.',
+    );
+  }
+  if (action.command === 'choose') {
+    if (!entry.groupId || !findNeume(document, entry.groupId)) return state;
+    return announce(
+      {
+        ...state,
+        noteEntry: { ...entry, authority: {} },
+        noteEntryLyricChoice: { candidateId: entry.groupId },
+        focusRequest,
+      },
+      'Choose lyric anchor. ' +
+        lyricAnchorLocation(document, entry.groupId) +
+        '. Use Left or Right to browse and Enter to confirm.',
+    );
+  }
+  const selection = state.selection;
+  const neumeId =
+    action.command === 'confirm'
+      ? action.neumeId
+      : (entry.groupId ??
+        (selection.kind === 'syllable'
+          ? (document.syllables.find(
+              (syllable) => syllable.id === selection.syllableId,
+            )?.startsAtNeumeId ?? null)
+          : selectionNeumeId(document, selection)));
+  if (action.command === 'confirm' && !findNeume(document, neumeId ?? '')) {
+    return announce(
+      state,
+      'That group no longer exists. Choose another lyric anchor.',
+    );
+  }
+  const musicGroup = entry.groupId && findNeume(document, entry.groupId)?.neume;
+  const pitch = musicGroup ? musicGroup.notes.at(-1)?.staffPosition : undefined;
+  const next = applyLyrics(state, { type: 'start', neumeId }, action.newId);
+  if (!next.lyrics) {
+    return announce(
+      { ...state, noteEntry: { ...entry, feedback: next.announcement.text } },
+      next.announcement.text,
+    );
+  }
+  return {
+    ...next,
+    noteEntryLyricReturn:
+      musicGroup && pitch !== undefined
+        ? { groupId: musicGroup.id, pitch }
+        : choice
+          ? null
+          : undefined,
+  };
+}
+
+function returnToNoteEntry(state: EditorSession, newId: string): EditorSession {
+  const bookmark = state.noteEntryLyricReturn;
+  if (bookmark === undefined || !state.lyrics) return state;
+  const resolved = applyLyrics(state, { type: 'done' }, newId);
+  if (resolved.lyrics) return resolved;
+  const document = resolved.history.present;
+  const noteEntry = createNoteEntry(document, resolved.selection);
+  const group = bookmark && findNeume(document, bookmark.groupId);
+  const lastNote = group ? group.neume.notes.at(-1) : undefined;
+  if (group && bookmark) {
+    noteEntry.boundary = boundaryAfter(document, bookmark.groupId);
+    noteEntry.pitch = bookmark.pitch;
+  } else {
+    noteEntry.feedback =
+      'The music return group is gone. Using the current selection.';
+  }
+  const lyricMessage =
+    document !== state.history.present
+      ? 'Syllable saved. '
+      : resolved.announcement.text.startsWith('Empty edit')
+        ? resolved.announcement.text + ' '
+        : '';
+  return announce(
+    {
+      ...resolved,
+      noteEntry,
+      noteEntryLyricReturn: undefined,
+      activeTool: { kind: 'note-entry' },
+      selection: lastNote ? selectNote(lastNote.id) : resolved.selection,
+      focusRequest: { kind: 'note-entry' },
+    },
+    lyricMessage +
+      (noteEntry.feedback ? noteEntry.feedback + ' ' : '') +
+      'Note entry. ' +
+      entryLocation(document, noteEntry) +
+      '. Staff position ' +
+      noteEntry.pitch +
+      '.',
+  );
 }
 
 function reduceNoteEntry(
@@ -1218,7 +1420,9 @@ function reduceOwnedAction(
     action.type === 'cancel-accidental-placement' ||
     action.type === 'commit-accidental-placement'
   )
-    return reduceAccidentalAction(state, action);
+    return state.noteEntryLyricChoice
+      ? state
+      : reduceAccidentalAction(state, action);
   if (state.accidentalTargetId && action.type !== 'focus-handled') return state;
   // 4–8
   return applyDocumentChangeEffects(state, reduceModeAction(state, action));
@@ -1601,9 +1805,11 @@ function reduceModeAction(
   if (action.type === 'clef-keyboard')
     return moveKeyboardClefCursor(state, action);
   if (action.type === 'place-clef') return placeClef(state, action);
-  // 5. Lyric move
+  // 5. Lyric move (the anchor chooser, phase 7, also drops stale move actions)
   if (action.type === 'lyric-move')
-    return reduceLyricMove(state, action.action);
+    return state.noteEntryLyricChoice
+      ? state
+      : reduceLyricMove(state, action.action);
   // Temporary reassignment owns editing until explicit commit or cancellation.
   if (state.lyricMove && action.type !== 'focus-handled') return state;
   // 6. Pending history: the Save / Discard / Cancel prompt owns editing.
@@ -1615,6 +1821,20 @@ function reduceModeAction(
       : state;
   }
   // 7. Lyric entry
+  if (action.type === 'entry-lyrics') return reduceEntryLyrics(state, action);
+  if (state.noteEntryLyricChoice) {
+    if (action.type === 'select-tool' && state.noteEntry) {
+      return reduceEntryLyrics(state, {
+        type: 'entry-lyrics',
+        command: 'cancel',
+        authority: state.noteEntry.authority,
+      });
+    }
+    if (action.type !== 'focus-handled' && action.type !== 'history')
+      return state;
+  }
+  if (action.type === 'return-to-note-entry')
+    return returnToNoteEntry(state, action.newId);
   if (action.type === 'start-lyrics-at-focus')
     return startLyricsAtFocus(state, action);
   if (action.type === 'lyrics')

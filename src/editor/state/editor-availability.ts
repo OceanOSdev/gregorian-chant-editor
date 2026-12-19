@@ -29,7 +29,10 @@ import { isDirtyLyricEntry } from './lyric-entry';
  */
 export function exclusiveModeActive(session: EditorSession): boolean {
   return Boolean(
-    session.lyricMove || session.pendingHistory || session.clefTransaction,
+    session.lyricMove ||
+    session.noteEntryLyricChoice ||
+    session.pendingHistory ||
+    session.clefTransaction,
   );
 }
 
@@ -50,7 +53,9 @@ export function entryTargetingAvailable(session: EditorSession): boolean {
  * not disable it; the reducer's clef phase ignores the edit instead.
  */
 export function lyricLanguageBlocked(session: EditorSession): boolean {
-  return Boolean(session.lyricMove || session.pendingHistory);
+  return Boolean(
+    session.lyricMove || session.noteEntryLyricChoice || session.pendingHistory,
+  );
 }
 
 /**
@@ -65,6 +70,7 @@ export function documentControlsBlocked(session: EditorSession): boolean {
     isDirtyLyricEntry(session.lyrics) ||
     session.clefTransaction ||
     session.lyricMove ||
+    session.noteEntryLyricChoice ||
     session.pendingHistory ||
     session.accidentalTargetId,
   );
@@ -115,7 +121,8 @@ export function historyButtonAvailable(
 /**
  * The note properties toolbar, given a selected note. It requires the Select
  * tool and is hidden by a history prompt, a lyric move or a clef transaction.
- * Unlike the whole-neume and accidental toolbars, lyric entry does not hide it.
+ * Unlike the whole-neume and accidental toolbars, lyric entry does not hide it;
+ * the editor shell closes it once when Lyrics opens.
  */
 export function noteToolbarAllowed(session: EditorSession): boolean {
   return Boolean(

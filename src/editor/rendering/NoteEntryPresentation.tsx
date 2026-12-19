@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { ChantDocument } from '../domain/chant-document';
 import {
   entryLocation,
+  boundaryAfter,
   renderNoteEntryPreview,
   resolveEntryPlacement,
   sameEntryPlacement,
@@ -26,6 +27,8 @@ interface Props {
   layout: ChantLayout;
   entry: NoteEntry;
   onNextGroup: () => void;
+  onLyrics: (choose: boolean) => void;
+  lyricChoice?: { label: string; onCancel: () => void };
 }
 
 /** Pointer and modifier changes update the overlay and its controls, not the score. */
@@ -37,6 +40,8 @@ export function NoteEntryPresentation({
   layout,
   entry,
   onNextGroup,
+  onLyrics,
+  lyricChoice,
 }: Props) {
   const [shift, setShift] = useState(false);
   const [hover, setHover] = useState<{
@@ -107,12 +112,22 @@ export function NoteEntryPresentation({
     };
   }, []);
 
-  const placement =
-    pointer && pointer.shift === shift
+  const returnEntry = lyricChoice
+    ? {
+        ...entry,
+        nextGroup: true,
+        boundary: boundaryAfter(document, entry.groupId),
+      }
+    : null;
+  const placement = returnEntry
+    ? resolveEntryPlacement(document, layout, returnEntry, true)
+    : pointer && pointer.shift === shift
       ? pointer.placement
       : resolveEntryPlacement(document, layout, entry, shift, pointer?.point);
   const preview =
-    placement && renderNoteEntryPreview(document, entry, placement);
+    !lyricChoice && placement
+      ? renderNoteEntryPreview(document, entry, placement)
+      : null;
   const location =
     preview?.location ??
     (pointer
@@ -123,45 +138,86 @@ export function NoteEntryPresentation({
     controlsHost &&
     createPortal(
       <div className="note-entry-controls">
-        <div className="note-entry-location">
-          <span>{pointer ? 'Pointer' : 'Keyboard'} preview</span>
-          {' · '}
-          <strong>{location}</strong>
-          {preview
-            ? ' · Staff position ' +
-              preview.pitch +
-              ' · Staff ' +
-              (preview.systemIndex + 1)
-            : ''}
-        </div>
-        <div>
-          Click or press Enter to place. Up/Down changes pitch. Shift+click or
-          Shift+Enter starts the next group. Left/Right chooses a slot. Escape
-          returns to Select.
-        </div>
-        <button
-          type="button"
-          aria-pressed={entry.nextGroup}
-          disabled={!entry.groupId}
-          onClick={onNextGroup}
-        >
-          New group
-        </button>
-        <div className="note-entry-feedback">{feedback}</div>
+        {lyricChoice && returnEntry ? (
+          <>
+            <div className="note-entry-location">
+              <strong>Lyric anchor: {lyricChoice.label}</strong>
+              {' · Music return: ' + entryLocation(document, returnEntry)}
+            </div>
+            <div>
+              Click a group or use Left/Right and Enter. Escape cancels.
+            </div>
+            <button type="button" onClick={lyricChoice.onCancel}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="note-entry-location">
+              <span>{pointer ? 'Pointer' : 'Keyboard'} preview</span>
+              {' · '}
+              <strong>{location}</strong>
+              {preview
+                ? ' · Staff position ' +
+                  preview.pitch +
+                  ' · Staff ' +
+                  (preview.systemIndex + 1)
+                : ''}
+            </div>
+            <div>
+              Click or press Enter to place. Up/Down changes pitch. Shift+click
+              or Shift+Enter starts the next group. Left/Right chooses a slot.
+              Escape returns to Select. Use Select for contextual insertion with
+              I.
+            </div>
+            <button
+              type="button"
+              aria-pressed={entry.nextGroup}
+              disabled={!entry.groupId}
+              onClick={onNextGroup}
+            >
+              New group
+            </button>
+            <div className="note-entry-lyric-actions">
+              <button
+                type="button"
+                disabled={!entry.groupId}
+                onClick={() => onLyrics(false)}
+              >
+                Lyrics for active group
+              </button>{' '}
+              <kbd>L</kbd>{' '}
+              <button
+                type="button"
+                disabled={!entry.groupId}
+                onClick={() => onLyrics(true)}
+              >
+                Choose lyric anchor
+              </button>{' '}
+              <kbd>Shift+L</kbd>
+            </div>
+            <div className="note-entry-feedback">{feedback}</div>
+          </>
+        )}
       </div>,
       controlsHost,
     );
 
-  if (!preview || !placement) return controls;
+  if (!placement || (!preview && !lyricChoice)) return controls;
   const { system, existing } = placement;
-  const { geometry, caret, pitchY } = preview;
+  const caret = preview ? preview.caret : placement.caret;
+  const geometry = preview && preview.geometry;
   const x = caret ?? existing?.bounds.x ?? system.x;
   return (
     <>
       {controls}
       <g
         ref={cursorRef}
-        className="score__placement-preview score__entry-preview"
+        className={
+          lyricChoice
+            ? 'score__placement-preview score__lyric-return-caret'
+            : 'score__placement-preview score__entry-preview'
+        }
         data-append-ghost={geometry && caret === undefined ? true : undefined}
         aria-hidden="true"
         pointerEvents="none"
@@ -174,7 +230,12 @@ export function NoteEntryPresentation({
             fill="none"
           />
         ) : null}
-        <path className="score__entry-pitch" d={`M ${x - 9} ${pitchY} h 6`} />
+        {preview ? (
+          <path
+            className="score__entry-pitch"
+            d={`M ${x - 9} ${preview.pitchY} h 6`}
+          />
+        ) : null}
         {geometry ? (
           <g className="score__placement-ghost">
             <NeumeInk

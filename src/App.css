@@ -719,6 +719,29 @@ kbd {
   stroke-dasharray: 3 2;
 }
 
+.score__lyric-anchor-candidate {
+  fill: none;
+  stroke: #7e49a3;
+  stroke-width: 2;
+}
+
+.score__lyric-anchor-hit-target {
+  cursor: pointer;
+}
+
+.note-entry-lyric-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.score.score--note-entry:focus-visible {
+  outline: 2px solid #275ea2;
+  outline-offset: -2px;
+}
+
 .score__entry-pitch {
   fill: none;
   stroke: #275ea2;
