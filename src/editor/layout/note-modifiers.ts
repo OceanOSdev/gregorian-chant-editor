@@ -11,7 +11,7 @@ import {
   type LayoutBounds,
   type NeumeGeometry,
 } from './neumes/shared';
-import { extendedScandicusElements } from './neumes/scandicus-extended';
+import { extendedScandicusElements } from './engraving/extended-scandicus-partition';
 import { clivisStemLength } from './neumes/podatus-clivis';
 import { geometryBounds, ledgerStrokesNear } from './ledger-lines';
 

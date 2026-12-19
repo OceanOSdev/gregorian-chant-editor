@@ -12,7 +12,7 @@ import {
   type InkShape,
 } from './neume-geometry';
 import { layoutChant } from './layout-chant';
-import { extendedScandicusElements } from './neumes/scandicus-extended';
+import { extendedScandicusElements } from './engraving/extended-scandicus-partition';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
 import { fixtureNeume, kindOf } from '../domain/neume-test-support';

@@ -11,7 +11,53 @@ import {
   type NeumeGeometry,
 } from './shared';
 import { buildPunctum } from './punctum';
-import { buildPodatusOrClivis } from './podatus-clivis';
+
+/**
+ * Scandicus ownership, steps 1 and 2 (CN-4 plan, section 2.5), shared by the
+ * (1,1) Punctum + Pes and the fitted Scandicus with a step first interval:
+ * the first target's right edge and each upper target's left edge are set to
+ * the upper column's left edge. Assignment, not clamping; in place.
+ */
+export function assignScandicusColumns(
+  notes: readonly NoteGeometry[],
+  columnX: number,
+): void {
+  const [firstNote, ...upper] = notes;
+  if (!firstNote) throw new Error('A Scandicus has a first note');
+  const firstTarget = firstNote.hitBounds;
+  firstTarget.width = columnX - firstTarget.x;
+  for (const n of upper) {
+    const target = n.hitBounds;
+    const right = target.x + target.width;
+    target.x = columnX;
+    target.width = right - target.x;
+  }
+}
+
+/**
+ * Scandicus ownership, step 3: the upper pair split vertically at `split`,
+ * the middle target's top raised to it and the upper target's bottom
+ * lowered to it. In place.
+ */
+export function splitScandicusUpperPair(
+  notes: readonly NoteGeometry[],
+  split: number,
+): void {
+  const [, middle, upper] = notes;
+  if (!middle || !upper) throw new Error('A Scandicus has three notes');
+  const middleTarget = middle.hitBounds;
+  const bottom = middleTarget.y + middleTarget.height;
+  middleTarget.y = Math.max(middleTarget.y, split);
+  middleTarget.height = bottom - middleTarget.y;
+  const upperTarget = upper.hitBounds;
+  upperTarget.height =
+    Math.min(upperTarget.y + upperTarget.height, split) - upperTarget.y;
+}
+
+/**
+ * The fitted three-note Scandicus and the Torculus. The (1,1) Scandicus is
+ * not drawn here: it resolves to Punctum + Pes (ADR 0030).
+ */
 
 export function buildScandicusOrTorculus(
   kind: 'scandicus' | 'torculus',
@@ -39,93 +85,66 @@ export function buildScandicusOrTorculus(
   const { crown, underside } = headContours(move, y);
 
   if (kind === 'scandicus') {
+    if (a === 1 && b === 1)
+      throw new Error('The (1,1) Scandicus is drawn as Punctum + Pes');
     const firstGeometry = buildPunctum([first], x, bottomStaffY);
-    if (a === 1 && b === 1) {
-      // Conventional Punctum + Pes: the two ink regions intentionally do NOT
-      // touch. Semantic unity does not imply geometric connectivity.
-      const pes = buildPodatusOrClivis(
-        'podatus',
-        [second, third],
-        x + h,
-        bottomStaffY,
-      );
-      notes = [firstGeometry.notes[0], ...pes.notes];
-      ink = [...firstGeometry.ink, ...pes.ink];
-    } else {
-      const top = v - (b === 1 ? 8 : 6);
-      const upperCrown = crown(h, top);
-      const upperReturn = `V${y + v + 6} Q${move(h + 8, v + 4)} ${move(h, v + 4)}`;
-      const upper = shape(
-        `${upperCrown} V${y + v + 6} H${x + h + 10.5} Q${move(h + 8, v + 4)} ${move(h, v + 4)} Z`,
-        h,
-        top,
-        12,
-        v + 6 - top,
-      );
-      const middleTop =
-        a === 1
-          ? `M${move(h, u - 6)} H${x + h + 12}`
-          : `M${move(h, u - 3)} C${move(h + 3, u - 4)} ${move(h + 8, u - 6)} ${move(h + 10.5, u - 6)} H${x + h + 12}`;
-      const hook = `V${y + u + 6} C${move(h + 8, u + 4)} ${move(h + 3, u + 6)} ${move(h + 1.5, u + 9)}`;
-      const middleBottom = a === 1 ? underside(h, u) : `${hook} H${x + h}`;
-      const middle = shape(
-        `${middleTop} ${middleBottom} Z`,
-        h,
-        u - 6,
-        12,
-        a === 1 ? 12 : 15,
-      );
-      notes = [
-        firstGeometry.notes[0],
-        note(middle, x + h + 6, y + u),
-        note(upper, x + h + 6, y + v),
+    const top = v - (b === 1 ? 8 : 6);
+    const upperCrown = crown(h, top);
+    const upperReturn = `V${y + v + 6} Q${move(h + 8, v + 4)} ${move(h, v + 4)}`;
+    const upper = shape(
+      `${upperCrown} V${y + v + 6} H${x + h + 10.5} Q${move(h + 8, v + 4)} ${move(h, v + 4)} Z`,
+      h,
+      top,
+      12,
+      v + 6 - top,
+    );
+    const middleTop =
+      a === 1
+        ? `M${move(h, u - 6)} H${x + h + 12}`
+        : `M${move(h, u - 3)} C${move(h + 3, u - 4)} ${move(h + 8, u - 6)} ${move(h + 10.5, u - 6)} H${x + h + 12}`;
+    const hook = `V${y + u + 6} C${move(h + 8, u + 4)} ${move(h + 3, u + 6)} ${move(h + 1.5, u + 9)}`;
+    const middleBottom = a === 1 ? underside(h, u) : `${hook} H${x + h}`;
+    const middle = shape(
+      `${middleTop} ${middleBottom} Z`,
+      h,
+      u - 6,
+      12,
+      a === 1 ? 12 : 15,
+    );
+    notes = [
+      firstGeometry.notes[0],
+      note(middle, x + h + 6, y + u),
+      note(upper, x + h + 6, y + v),
+    ];
+    if (a === 1) {
+      // No invented ascending stroke: the reference begins with an
+      // unmodified Punctum. The upper pair alone has a continuous join.
+      ink = [
+        firstGeometry.ink[0],
+        shape(
+          `${upperCrown} ${middleBottom} V${y + u - 6} H${x + h + 10.5} ${upperReturn} Z`,
+          h,
+          top,
+          12,
+          u + 6 - top,
+        ),
       ];
-      if (a === 1) {
-        // No invented ascending stroke: the reference begins with an
-        // unmodified Punctum. The upper pair alone has a continuous join.
-        ink = [
-          firstGeometry.ink[0],
-          shape(
-            `${upperCrown} ${middleBottom} V${y + u - 6} H${x + h + 10.5} ${upperReturn} Z`,
-            h,
-            top,
-            12,
-            u + 6 - top,
-          ),
-        ];
-      } else {
-        const firstTop = `M${move(0, -4)} C${move(0, -5.4)} ${move(3, -6)} ${move(6, -6)} H${x + 12}`;
-        notes[0] = note(
-          shape(`${firstTop} ${underside(0, 0)} Z`, 0, -6, 12, 12),
-          x + 6,
-          y,
-        );
-        // Trace the joined outer boundary once, including the middle hook
-        // and the upper indentation. No independently composited join pieces.
-        const d = `M${move(0, -4)} C${move(0, -5.4)} ${move(3, -6)} ${move(6, -6)} H${x + h} V${y + u - 3} C${move(h + 3, u - 4)} ${move(h + 8, u - 6)} ${move(h + 10.5, u - 6)} ${upperReturn} ${upperCrown.replace('M', 'L')} ${hook} ${underside(0, 0)} Z`;
-        ink = [shape(d, 0, top, h + 12, 6 - top)];
-      }
+    } else {
+      const firstTop = `M${move(0, -4)} C${move(0, -5.4)} ${move(3, -6)} ${move(6, -6)} H${x + 12}`;
+      notes[0] = note(
+        shape(`${firstTop} ${underside(0, 0)} Z`, 0, -6, 12, 12),
+        x + 6,
+        y,
+      );
+      // Trace the joined outer boundary once, including the middle hook
+      // and the upper indentation. No independently composited join pieces.
+      const d = `M${move(0, -4)} C${move(0, -5.4)} ${move(3, -6)} ${move(6, -6)} H${x + h} V${y + u - 3} C${move(h + 3, u - 4)} ${move(h + 8, u - 6)} ${move(h + 10.5, u - 6)} ${upperReturn} ${upperCrown.replace('M', 'L')} ${hook} ${underside(0, 0)} Z`;
+      ink = [shape(d, 0, top, h + 12, 6 - top)];
     }
     // First versus upper column: horizontal ownership. Within that column,
     // split padded controls vertically at nominal pitches, not optical boxes.
-    const firstTarget = notes[0].hitBounds;
-    if (a === 1) firstTarget.width = x + h - firstTarget.x;
-    if (a === 1) {
-      for (const n of notes.slice(1)) {
-        const target = n.hitBounds;
-        const right = target.x + target.width;
-        target.x = x + h;
-        target.width = right - target.x;
-      }
-    }
-    const split = y + (u + v) / 2;
-    const middleTarget = notes[1].hitBounds;
-    const bottom = middleTarget.y + middleTarget.height;
-    middleTarget.y = Math.max(middleTarget.y, split);
-    middleTarget.height = bottom - middleTarget.y;
-    const upperTarget = notes[2].hitBounds;
-    upperTarget.height =
-      Math.min(upperTarget.y + upperTarget.height, split) - upperTarget.y;
+    if (a === 1) assignScandicusColumns(notes, x + h);
+    splitScandicusUpperPair(notes, y + (u + v) / 2);
   } else {
     const z = h + (b === 1 ? 12 : 10.5);
     const firstTop = `M${move(0, -4)} C${move(0, -5.4)} ${move(3, -6)} ${move(6, -6)}`;

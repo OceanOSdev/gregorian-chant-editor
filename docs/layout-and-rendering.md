@@ -93,11 +93,19 @@ precedence (liquescence, then an authored form, then the contour) and the
 authored-form guards. `layout/engraving/build-construction-body.ts` then
 draws the body at each origin the ledger-overhang and left-translation
 rebuilds need. A one-part construction uses its approved builder or recipe
-unchanged. A composite (repeated heads, the (1,1) Scandicus, the extended
-Scandicus, Pes subpunctis, Scandicus flexus, Torculus resupinus and
-Climacus resupinus) is still drawn by its current recipe, chosen by its
-profile; executing its parts and junctions one by one is CN-4c. Ledgers,
-rhythmic signs and accidentals follow the body as before.
+unchanged (`layout/engraving/draw-part.ts`). A composite (repeated heads,
+the (1,1) Scandicus, the extended Scandicus, Pes subpunctis, Scandicus
+flexus, Torculus resupinus and Climacus resupinus) is drawn part by part
+from its construction: the first part with its builder at the neume's left
+edge, then each later part by its junction (`layout/engraving/junctions.ts`).
+A junction places its part against the geometry already built, in the
+neume's frame, and applies its own pointer-ownership rule, which may also
+rule the parts before it; the seven rules are kept separate. Notes and ink
+follow part order, and the lyric anchor is the first part's, or the centre
+of all heads for repeated heads. There is no composite recipe. The fitted
+and authored constructions, the liquescent figures and Porrectus flexus
+stay whole, drawn by their approved recipes. Ledgers, rhythmic signs and
+accidentals follow the body as before.
 
 The focused recipes live in
 `layout/neumes/`: Punctum, the shared Podatus/Clivis construction,
@@ -1118,8 +1126,10 @@ add room above the staff in their own system.
 ## Repeated square heads (Stage 9A)
 
 Bistropha and Tristropha use the original 12-unit Punctum heads at 18-unit
-horizontal origins (6-unit clear gaps), without connectors. `repeated-notes.ts`
-derives the whole group's geometry; horizontal/vertical episemata and B signs
+horizontal origins (6-unit clear gaps), without connectors. Each head is a
+Punctum part joined by the `repeated-head` junction, which assigns every head,
+the first included, its 18-unit pointer band (ADR 0030); horizontal/vertical
+episemata and B signs
 use the existing measured passes. The lyric anchor is the group's horizontal
 center. Adjacent note hit columns meet without overlap, preserving separate
 constituent ownership. Complete neumes stay together during wrapping. Palette
@@ -1129,8 +1139,8 @@ metrics and intra-syllable spacing policies are unchanged. See the
 
 ## Pes subpunctis (Stage 9B-1)
 
-`neumes/pes-subpunctis.ts` draws the approved Podatus (unchanged) followed by
-detached descending diamonds. There is no apex virga stem, duplicated apex or
+The construction is the approved Podatus (unchanged) followed by detached
+descending diamonds, joined by the `subpunctis-tail` junction (ADR 0030). There is no apex virga stem, duplicated apex or
 connector to the diamonds. The diamond tail is shared with Climacus through
 `neumes/diamonds.ts`: the diamond outline, the apex-to-first-diamond spacing
 plateau (18/24/30 by interval 1/2/≥3) and diamond-to-diamond plateau
@@ -1162,9 +1172,10 @@ scope and every horizontal × vertical episema mask.
   interval-sensitive plateaus and oblique pointer partitions. No connector,
   duplicate virga or new spacing rule is added.
 - **Scandicus (four/five notes), owner-approved initial profile:**
-  `neumes/scandicus-extended.ts` draws the staircase of Mocquereau p. 152,
-  Fig. 34. Four notes are Pes + Pes; five are Pes + Punctum + Pes
-  (`extendedScandicusElements`). Each element is the unchanged approved
+  the staircase of Mocquereau p. 152, Fig. 34, drawn part by part with the
+  `staircase-column` junction (ADR 0030). Four notes are Pes + Pes; five are
+  Pes + Punctum + Pes (`extendedScandicusElements`, owned by resolution in
+  `layout/engraving/extended-scandicus-partition.ts`). Each element is the unchanged approved
   Podatus or Punctum in a successive 12-unit column. Elements are not joined
   to each other, and the same grouping is applied to every interval
   combination. This is the chosen initial deterministic profile, not a claim
@@ -1190,9 +1201,13 @@ See the [verification record](verification/extended-scandicus-climacus/README.md
 
 ## Compound directional neumes (Stage 9B-3)
 
-`neumes/compound-directional.ts` draws the owner-approved Roman/Solesmes
-profiles ([ADR 0025](adrs/0025-compound-directional-four-note-neumes.md)).
-Each kind uses one deterministic construction for every interval:
+These are the owner-approved Roman/Solesmes profiles
+([ADR 0025](adrs/0025-compound-directional-four-note-neumes.md)). Torculus
+resupinus, Scandicus flexus and Climacus resupinus are composites drawn part
+by part with the `resupinus-stem`, `flexus-column` and `resupinus-gap`
+junctions; Porrectus flexus is a specialized construction drawn by
+`neumes/compound-directional.ts` (ADR 0030). Each kind uses one deterministic
+construction for every interval:
 
 - **Torculus resupinus:** the approved Punctum, then the Porrectus in the
   next 12-unit column. The Porrectus left stem starts at the Punctum's right
