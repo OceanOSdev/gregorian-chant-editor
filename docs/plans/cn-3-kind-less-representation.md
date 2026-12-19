@@ -11,8 +11,8 @@ graphical-entry cardinality guard (PR #171, `33cf55e`, O13 and O14), and
 CN-3a.4 (PR #172, `dd07acb`, O15), CN-3b (PR #174, `57af200`), CN-3c
 (PRs #175–#177, `e98d3c0`) and CN-3d (PR #178, `2bed56c`, with its review
 refinements). The owner accepted the CN-3d evidence for O4 and 7.4 step 4,
-and CN-3e (retirement and closeout) is implemented and pending independent
-review. Evidence is in the
+and CN-3e (retirement and closeout) is merged (PR #179, `f916f25`), which
+closes CN-3. Evidence is in the
 [CN-3a.1 record](../verification/compositional-neume-architecture/README.md#cn-3a1-domain-seam-and-baseline-evidence)
 the
 [CN-3a.2 record](../verification/compositional-neume-architecture/README.md#cn-3a2-explicit-figure-preserving-mapping)

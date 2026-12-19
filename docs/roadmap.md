@@ -523,7 +523,10 @@ regression pin. CN-3 changes no notation capability.
 complete: music entry merged in PR #181 and the lyric handoff in PR #182, both
 after owner acceptance. It uses the current bounded vocabulary and engraving.
 Its remaining accessibility limitations are listed in the plan. CN-4/CN-5 are
-next and still need their own planning and authorization.
+next. The [CN-4 plan](plans/cn-4-compositional-engraving-resolution.md)
+(compositional engraving resolution, an equivalence milestone) is proposed
+and pending review; CN-5 still needs its own planning, and neither is
+authorized for implementation.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
