@@ -1,5 +1,13 @@
 import type { StaffPosition } from '../../domain/chant-document';
-import type { NeumeGeometry } from '../neumes/shared';
+import {
+  assignScandicusColumns,
+  splitScandicusUpperPair,
+} from '../neumes/scandicus-torculus';
+import {
+  engravingStaffStep,
+  geometryContext,
+  type NeumeGeometry,
+} from '../neumes/shared';
 import { drawPart, partPositions } from './draw-part';
 import type { EngravingPart, Junction } from './engraving-construction';
 
@@ -27,7 +35,8 @@ export interface Joining {
   readonly last: boolean;
   /**
    * The parts built so far, in order. A junction that rules a preceding
-   * part's pointer ownership replaces that part's entry.
+   * part's pointer ownership replaces that part's entry or, where its rule
+   * assigns targets in place, edits them.
    */
   readonly built: NeumeGeometry[];
   readonly frame: NeumeFrame;
@@ -39,6 +48,7 @@ export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
     case 'repeated-head':
       return joinRepeatedHead(joining);
     case 'scandicus-adjacent-pes':
+      return joinScandicusAdjacentPes(joining);
     case 'staircase-column':
     case 'flexus-column':
     case 'subpunctis-tail':
@@ -91,4 +101,38 @@ function withRepeatedHeadBands(geometry: NeumeGeometry): NeumeGeometry {
       hitBounds: { ...note.hitBounds, x: note.x - 3, width: 18 },
     })),
   };
+}
+
+/** The (1,1) Scandicus upper column: one head on, the first interval a step. */
+const scandicusStepColumn = 12;
+
+/**
+ * The (1,1) Scandicus: the approved Podatus one column after the Punctum,
+ * unjoined. The Scandicus ownership steps 1 and 2 (shared with the fitted
+ * Scandicus) set the column edge on both sides, then step 3 applies the
+ * Scandicus vertical split to the upper pair again. In place, in order.
+ */
+function joinScandicusAdjacentPes(joining: Joining): NeumeGeometry {
+  const { part, frame } = joining;
+  const { x, y } = geometryContext(
+    frame.positions,
+    frame.leftX,
+    frame.bottomStaffY,
+  );
+  const [first, second, third] = frame.positions;
+  if (first === undefined || second === undefined || third === undefined)
+    throw new Error('A three-note neume must have exactly three pitches');
+  const columnX = x + scandicusStepColumn;
+  const pes = drawPart(
+    part,
+    partPositions(part, frame.positions),
+    columnX,
+    frame.bottomStaffY,
+  );
+  const notes = [...preceding(joining).notes, ...pes.notes];
+  assignScandicusColumns(notes, columnX);
+  const u = (first - second) * engravingStaffStep;
+  const v = (first - third) * engravingStaffStep;
+  splitScandicusUpperPair(notes, y + (u + v) / 2);
+  return pes;
 }
