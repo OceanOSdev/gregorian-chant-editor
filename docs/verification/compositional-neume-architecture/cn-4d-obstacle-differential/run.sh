@@ -7,7 +7,9 @@
 # old: the per-kind verticalObstacles(geometry, kind) of the CN-4c merge.
 # new: the construction-derived verticalObstacles(construction, geometry).
 # The commit is checked out in a disposable worktree that shares this
-# checkout's node_modules; the working tree is never modified. Any failure
+# checkout's node_modules; the working tree is never modified. The geometry
+# baseline enumeration is read from that revision. Only the dump and this
+# runner come from the current checkout. Any failure
 # (worktree, probe insertion, Vitest, an empty or short dump) exits non-zero.
 set -euo pipefail
 
@@ -39,8 +41,11 @@ trap cleanup EXIT
 git -C "$repo" worktree add --detach --quiet "$tree" "$sha"
 ln -s "$repo/node_modules" "$tree/node_modules"
 cp "$here/dump-obstacles.ts" "$tree/src/__obstacles__.test.ts"
-cp "$repo/scripts/verification/geometry-baseline/enumeration.ts" \
-  "$tree/src/__geometry-baseline-enumeration__.ts"
+# The enumeration comes from the pinned revision itself, not this checkout.
+enumeration=$tree/scripts/verification/geometry-baseline/enumeration.ts
+[[ -f $enumeration ]] ||
+  { echo "No geometry-baseline enumeration at $sha" >&2; exit 1; }
+cp "$enumeration" "$tree/src/__geometry-baseline-enumeration__.ts"
 
 # The probe: one line right after addNoteModifiers's signature, before its
 # early return, on the same input sign placement passes to verticalObstacles.

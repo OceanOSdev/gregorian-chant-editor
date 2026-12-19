@@ -26,7 +26,10 @@ on the same input sign placement uses:
 `{ ...geometry, bounds: getInkBounds(geometry.ink) }`. Only the call differs
 between the two sides (see `run.sh`).
 
-`dump-obstacles.ts` enumerates the cases and writes one line per case:
+`dump-obstacles.ts` enumerates the cases. It reads the geometry baseline's
+`enumeration.ts` from the pinned revision's own worktree, never from the
+current checkout; only the dump and the runner come from this folder. It
+writes one line per case:
 
 - the key;
 - `ok` or `throw`;
@@ -78,12 +81,15 @@ A usage error exits 2. The worktree is removed on exit. `compare.py` exits
 as it stood at the CN-4c merge. Its module glob excludes `./editor/domain/*.test.ts`,
 because the baseline dump's `'!./**/*.test.ts'` exclusion does not take effect:
 the baseline dump also imports and runs the domain test files (317 tests at
-these revisions). Those tests do not affect its hashes.
+these revisions). Those tests do not affect its hashes (issue #192).
 
 ## Result
 
 Rerun in CN-4e with these files, against both `767392e` and the merge
-`e49c7d0`:
+`e49c7d0`. After the review of PR #191 it was rerun again, with the
+enumeration read from each pinned revision: the digest, counts and bytes
+were unchanged. The baseline tool's files are identical at `3819925`,
+`767392e` and the closeout.
 
 |                                      | Old (`3819925`)                                                    | New (`767392e`, and `e49c7d0`) |
 | ------------------------------------ | ------------------------------------------------------------------ | ------------------------------ |
