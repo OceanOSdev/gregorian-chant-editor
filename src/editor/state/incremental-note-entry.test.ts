@@ -194,6 +194,30 @@ describe('Note entry lyric handoff', () => {
     expect(reduceEditorSession(canceled, queuedPlace)).toBe(canceled);
   });
 
+  it('keeps the anchor chooser exclusive against stale Lyric move actions', () => {
+    const opened = openEntryLyrics(accept(arm(), 2, 'first'), 'active');
+    const lyric = returnToMusic(
+      editLyric(opened, { type: 'text', text: 'Ky' }),
+    );
+    expect(lyric.history.present.syllables).toMatchObject([
+      { id: 'syllable', startsAtNeumeId: 'group-first' },
+    ]);
+    const choosing = openEntryLyrics(
+      accept(lyric, 3, 'second', true),
+      'choose',
+    );
+    expect(choosing.noteEntryLyricChoice).toBeDefined();
+    for (const action of [
+      { type: 'start', syllableId: 'syllable', newId: 'syllable-next' },
+      { type: 'browse', direction: 1 },
+      { type: 'commit', neumeId: 'group-second' },
+      { type: 'cancel' },
+    ] as const)
+      expect(
+        reduceEditorSession(choosing, { type: 'lyric-move', action }),
+      ).toBe(choosing);
+  });
+
   it('uses the last committed pitch and resolves invalid, empty and already-saved drafts', () => {
     const music = accept(arm(), 3, 'active');
     const movedCursor = reduceEditorSession(music, {

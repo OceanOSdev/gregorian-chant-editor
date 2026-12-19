@@ -1805,9 +1805,11 @@ function reduceModeAction(
   if (action.type === 'clef-keyboard')
     return moveKeyboardClefCursor(state, action);
   if (action.type === 'place-clef') return placeClef(state, action);
-  // 5. Lyric move
+  // 5. Lyric move (the anchor chooser, phase 7, also drops stale move actions)
   if (action.type === 'lyric-move')
-    return reduceLyricMove(state, action.action);
+    return state.noteEntryLyricChoice
+      ? state
+      : reduceLyricMove(state, action.action);
   // Temporary reassignment owns editing until explicit commit or cancellation.
   if (state.lyricMove && action.type !== 'focus-handled') return state;
   // 6. Pending history: the Save / Discard / Cancel prompt owns editing.
