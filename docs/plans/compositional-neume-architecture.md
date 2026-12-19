@@ -2,17 +2,15 @@
 
 Branch: `docs/compositional-neume-cn0` (this plan and its ADR only)
 Target: `master` (baseline `f167bfaf2ba4a4c639fadb3b12afe95745af5a0a`)
-Status: **CN-0 to CN-2 merged** (CN-2 as PR #167, `ce09695`). The
-[CN-3 plan](cn-3-kind-less-representation.md) is merged (PR #168); its
-CN-3a.1 checkpoint (additive domain seam and baseline evidence) is merged
-(PR #169), CN-3a.2 (explicit figure-preserving mapping) is merged (PR #170),
-CN-3a.3 (intent-bearing constructors) is merged (PR #171), CN-3a.4
-(reclassifying commands and helper removal) is merged (PR #172), CN-3b
-(persistence boundary, PR #174), CN-3c (fixtures and test inputs, PRs
-#175–#177) and CN-3d (the kind-less representation, PR #178) are merged,
-and CN-3e (retiring the frozen deletion reference and closing out CN-3) is
-pending independent review. CN-4 is not authorized. Each later milestone
-needs its own authorization.
+Status: **CN-0 to CN-3 complete.** CN-2 merged as PR #167 (`ce09695`). The
+[CN-3 plan](cn-3-kind-less-representation.md) merged as PR #168, and CN-3 is
+closed: CN-3a.1 to CN-3a.4 (PRs #169–#172), CN-3b (PR #174), CN-3c
+(PRs #175–#177), CN-3d (the kind-less representation, PR #178, `2bed56c`)
+and CN-3e (retiring the frozen deletion reference and closing out CN-3,
+PR #179, `f916f25`) are merged. TX-1 (incremental note entry) followed and is
+complete. The [CN-4 plan](cn-4-compositional-engraving-resolution.md) is
+proposed and pending review; CN-4 implementation is not authorized. Each
+later milestone needs its own authorization.
 
 Decision record:
 [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
@@ -97,17 +95,17 @@ These hold at every milestone unless a later approved decision changes one.
 
 Boundaries are provisional. Each later milestone needs its own reviewed plan.
 
-| Milestone | Content                                                                                                  | Native format        |
-| --------- | -------------------------------------------------------------------------------------------------------- | -------------------- |
-| CN-0      | Proposed ADR 0029 and this plan                                                                          | unchanged            |
-| CN-1      | Derived classifier and equivalence proof; deletion refactor only with established equivalence            | v10                  |
-| CN-2      | `insertNoteInNeume`, `splitNeume`, `mergeNeumes` as document-level transactions, current vocabulary only | v10                  |
-| CN-3      | Kind-less internal representation; readers map in; writer still emits v10                                | v10, bytes unchanged |
-| CN-4      | Compositional engraving resolution for existing figures, with equivalent approved geometry               | v10                  |
-| CN-5A     | Open-vocabulary design: segmentation, modifiers, accidentals, wrapping                                   | design only          |
-| CN-5B     | Implementation of approved open-ended composite groups                                                   | to be decided        |
-| CN-6      | Approved authored relationship and appearance overrides                                                  | to be decided        |
-| TX        | Transcription UX (separate initiative)                                                                   | not applicable       |
+| Milestone | Content                                                                                                                                         | Native format        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| CN-0      | Proposed ADR 0029 and this plan                                                                                                                 | unchanged            |
+| CN-1      | Derived classifier and equivalence proof; deletion refactor only with established equivalence                                                   | v10                  |
+| CN-2      | `insertNoteInNeume`, `splitNeume`, `mergeNeumes` as document-level transactions, current vocabulary only                                        | v10                  |
+| CN-3      | Kind-less internal representation; readers map in; writer still emits v10                                                                       | v10, bytes unchanged |
+| CN-4      | Compositional engraving resolution for existing figures, with equivalent approved geometry ([plan](cn-4-compositional-engraving-resolution.md)) | v10                  |
+| CN-5A     | Open-vocabulary design: segmentation, modifiers, accidentals, wrapping                                                                          | design only          |
+| CN-5B     | Implementation of approved open-ended composite groups                                                                                          | to be decided        |
+| CN-6      | Approved authored relationship and appearance overrides                                                                                         | to be decided        |
+| TX        | Transcription UX (separate initiative)                                                                                                          | not applicable       |
 
 Notes on later milestones, to be developed in their own plans:
 
