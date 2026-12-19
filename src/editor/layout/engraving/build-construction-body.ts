@@ -1,7 +1,6 @@
 import type { StaffPosition } from '../../domain/chant-document';
 import { buildCompoundDirectional } from '../neumes/compound-directional';
 import { buildPesSubpunctis } from '../neumes/pes-subpunctis';
-import { buildExtendedScandicus } from '../neumes/scandicus-extended';
 import { finishGeometry, type NeumeGeometry } from '../neumes/shared';
 import { drawPart, partPositions } from './draw-part';
 import type { EngravingConstruction } from './engraving-construction';
@@ -74,9 +73,6 @@ function buildTransitionally(
   bottomStaffY: number,
 ): NeumeGeometry | null {
   switch (profile) {
-    case 'extended-scandicus/pes+pes':
-    case 'extended-scandicus/pes+punctum+pes':
-      return buildExtendedScandicus(positions, leftX, bottomStaffY);
     case 'pes-subpunctis':
       return buildPesSubpunctis(positions, leftX, bottomStaffY);
     case 'scandicus-flexus':

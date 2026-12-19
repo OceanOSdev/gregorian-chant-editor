@@ -5,7 +5,6 @@ import type {
   StaffPosition,
 } from '../../domain/chant-document';
 import { allowedNoteForms, isNoteForm } from '../../domain/note-forms';
-import { extendedScandicusElements } from '../neumes/scandicus-extended';
 import {
   geometryKindFor,
   semanticGeometryKind,
@@ -19,6 +18,7 @@ import type {
   Junction,
   SpecializedConstruction,
 } from './engraving-construction';
+import { extendedScandicusElements } from './extended-scandicus-partition';
 
 /**
  * What the geometry dispatcher reads today: the figure key (liquescence
@@ -212,11 +212,7 @@ function scandicus(positions: readonly StaffPosition[]): EngravingConstruction {
     : whole('scandicus/fitted', 'scandicus-fitted', 3);
 }
 
-/**
- * The ADR 0024 staircase: Pes + Pes, or Pes + Punctum + Pes. The partition
- * comes from the geometry module for now; CN-4c reassesses that so the
- * partition belongs to resolution (CN-4 plan, CN-4c).
- */
+/** The ADR 0024 staircase: Pes + Pes, or Pes + Punctum + Pes. */
 function extendedScandicus(count: number): EngravingConstruction {
   const [first, ...rest] = extendedScandicusElements(count).map(
     (indexes, column) =>

@@ -50,6 +50,7 @@ export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
     case 'scandicus-adjacent-pes':
       return joinScandicusAdjacentPes(joining);
     case 'staircase-column':
+      return joinStaircaseColumn(joining);
     case 'flexus-column':
     case 'subpunctis-tail':
     case 'resupinus-stem':
@@ -135,4 +136,59 @@ function joinScandicusAdjacentPes(joining: Joining): NeumeGeometry {
   const v = (first - third) * engravingStaffStep;
   splitScandicusUpperPair(notes, y + (u + v) / 2);
   return pes;
+}
+
+/** Horizontal advance from one staircase column to the next. */
+const columnAdvance = 12;
+
+/**
+ * The extended Scandicus staircase (ADR 0024): part `i` in column `i`, at
+ * `leftX + 12 i`. Every part's targets are clamped to its column band, the
+ * first band open on the left and the last open on the right, once each:
+ * the first junction also clamps the first part, which has no junction of
+ * its own. Each Podatus keeps its internal vertical split.
+ */
+function joinStaircaseColumn(joining: Joining): NeumeGeometry {
+  const { part, index, last, built, frame } = joining;
+  const columnX = (column: number) => frame.leftX + column * columnAdvance;
+  const element = drawPart(
+    part,
+    partPositions(part, frame.positions),
+    columnX(index),
+    frame.bottomStaffY,
+  );
+  if (index === 1)
+    built[0] = clampToColumn(
+      preceding(joining),
+      -Infinity,
+      columnX(0) + columnAdvance,
+    );
+  return clampToColumn(
+    element,
+    columnX(index),
+    last ? Infinity : columnX(index) + columnAdvance,
+  );
+}
+
+function clampToColumn(
+  element: NeumeGeometry,
+  left: number,
+  right: number,
+): NeumeGeometry {
+  return {
+    ...element,
+    notes: element.notes.map((geometry) => {
+      const target = geometry.hitBounds;
+      const targetLeft = Math.max(target.x, left);
+      const targetRight = Math.min(target.x + target.width, right);
+      return {
+        ...geometry,
+        hitBounds: {
+          ...target,
+          x: targetLeft,
+          width: targetRight - targetLeft,
+        },
+      };
+    }),
+  };
 }
