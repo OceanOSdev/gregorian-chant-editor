@@ -12,9 +12,10 @@ complete. The [CN-4 plan](cn-4-compositional-engraving-resolution.md) was
 approved and merged in PR #185. CN-4a (the resolver and the supplemental
 geometry pins, production unchanged) is merged (PR #186), and the owner
 accepted ADR 0030. CN-4b (production geometry routed through resolution) is
-merged (PR #187). CN-4c, which draws every composite part by part from its
-construction, is in review. Each later milestone needs its own
-authorization.
+merged (PR #187), and so is CN-4c (PR #189), which draws every composite
+part by part from its construction. CN-4d, which derives vertical-episema
+obstacles from construction facts, is in review. Each later milestone needs
+its own authorization.
 
 Decision record:
 [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),

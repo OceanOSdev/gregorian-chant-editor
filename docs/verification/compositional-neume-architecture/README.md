@@ -2395,3 +2395,128 @@ All local, one machine, measured the same way as for CN-4b.
     change.
 - **Documentation.** Every relative link and anchor resolves.
 - **Hosted CI.** Recorded in the PR.
+
+## CN-4d: vertical-episema obstacles from construction facts
+
+2026-12-19. Against the CN-4c merge `3819925` (PR #189), on
+`feat/cn-4d-obstacles-from-construction-facts`.
+
+### Inventory before the change
+
+Before production changed, the current `verticalObstacles` was audited and
+its output recorded (below). The list is every note's head region, then
+shafts (1.5 units wide), by kind:
+
+| Construction (profile)                                    | Shafts, in order                                                                                     |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Punctum, authored inclinatum, epiphonus, augmentative pes | none                                                                                                 |
+| Authored virga                                            | right queue, head to ink bottom                                                                      |
+| Cephalicus                                                | left stem, head to ink bottom                                                                        |
+| Podatus, quilismatic Podatus                              | the join                                                                                             |
+| Clivis                                                    | left stem at the ink's left edge, head to ink bottom; the join                                       |
+| Porrectus                                                 | left stem as for Clivis; the final ascent (the ribbon is covered by its heads)                       |
+| Porrectus flexus                                          | left stem; the final ascent; the final descent                                                       |
+| Torculus, fitted Scandicus, quilismatic Scandicus         | each adjacent join                                                                                   |
+| (1,1) Scandicus (Punctum + Pes)                           | Punctum-to-Podatus join; the Podatus join (no join is painted between them; the partition keeps one) |
+| Climacus, Climacus resupinus                              | the first note's right queue, 27 units; the detached Punctum adds nothing                            |
+| Extended Scandicus                                        | each staircase Podatus join; none between parts                                                      |
+| Pes subpunctis                                            | the Podatus join; the diamonds add nothing                                                           |
+| Scandicus flexus                                          | the Podatus join; the Clivis left stem at `clivisStemLength`; the Clivis join                        |
+| Torculus resupinus                                        | the Porrectus stem from its first head's left edge down to the Punctum; the final ascent             |
+| Bistropha, Tristropha                                     | none (equal pitches give zero-length joins)                                                          |
+
+A join is the shaft between adjacent notes. An ascent sits on the lower
+note's right edge, and a descent on the lower note's left edge. It runs
+between their anchors.
+
+### Change
+
+- `layout/engraving/construction-obstacles.ts` derives the same list from
+  the resolved construction: every head, then each part's shafts in part
+  order, a later part's junction before the part.
+  - **Parts** own their joins: Podatus, Clivis and Porrectus (final ascent)
+    elements; the Climacus queue; the chained joins of the fitted, torculus
+    and quilismatic constructions; the Porrectus flexus; the virga queue and
+    the cephalicus stem.
+  - **A left stem that begins the neume** (Clivis, Porrectus, Porrectus
+    flexus) runs from the first note to the bottom of the neume's ink, as
+    before.
+  - **A later part's left stem belongs to its junction.** `flexus-column`
+    gives the Clivis stem at its stem length, and `resupinus-stem` gives the
+    Porrectus stem down to the Punctum.
+  - **`scandicus-adjacent-pes`** keeps the conservative Punctum-to-Podatus
+    join.
+  - **No shaft:** `staircase-column`, `subpunctis-tail`, `resupinus-gap` and
+    `repeated-head`.
+- `addNoteModifiers` receives the construction that geometry already
+  resolved. `verticalObstacles` and its kind branches are removed from
+  `note-modifiers.ts`, together with its imports of
+  `extendedScandicusElements` and `clivisStemLength`. The partition is now
+  read only by resolution.
+- **Unchanged:** mora rows, the Clivis first-note rule, the left-of-ink
+  fallback, every placement candidate and clearance, and the rest of the
+  sign-placement policy. No junction was consolidated, and no notation
+  vocabulary was added.
+- Both switches end in an exhaustiveness guard, so a new construction or
+  junction must state its obstacles.
+
+### Obstacle differential
+
+A test-only harness, run during the milestone and not committed:
+
+- each revision is checked out in a disposable worktree;
+- a probe line at the start of `addNoteModifiers` records the obstacle list
+  of every call: the old `verticalObstacles(geometry, kind)` on master, the
+  new `verticalObstacles(construction, geometry)` on the candidate, both on
+  `{ ...geometry, bounds: getInkBounds(geometry.ink) }`, the same input
+  that sign placement uses;
+- each case's list is serialized with `JSON.stringify` and the two dumps
+  are compared.
+
+The cases:
+
+- **Baseline enumeration.** The geometry baseline's whole enumeration
+  (295,090 cases). It covers every kind and length, liquescence, each
+  authored form on each note, and the mora, horizontal and vertical episema
+  masks, which reach the left-translation rebuild.
+- **Supplementary cases** (118,041):
+  - each kind, length and liquescence, unmarked and with each valid
+    authored form;
+  - adjacent intervals −6 to +6;
+  - first positions −6, −2, 0, 1, 3, 6 and 10 (ledgers above and below);
+  - three origins: (50, 140), (0, 0) and (13.37, 211.5).
+
+The results:
+
+- **Master `3819925` against the CN-4d commit:** 413,131 records each, the
+  same keys in the same order, and 0 differences. The dumps are
+  byte-identical (both SHA-256 `dd36f4f2012eff63…`); 20,009 cases record
+  two calls (a rebuild), and none throws.
+- **Negative control.** Emitting each part's shafts before its junction's
+  changed 36,513 records: Torculus resupinus 17,766, Scandicus flexus
+  17,766 and the (1,1) Scandicus 981. Those are exactly the three families
+  whose junctions own shafts.
+
+### Verification
+
+- **Geometry baseline**, against `7599739` and `3819925`: 295,090 cases each,
+  identical key sets, 0 changed, 0 baseline-only, 0 candidate-only and 0
+  exceptions. Result: IDENTICAL, exit 0.
+- **Supplemental pins:** 37/37. No existing pin was regenerated.
+- **Vitest:** 142 files, 3,222 tests pass.
+- **Persistence:** no file under `src/editor/persistence/` changed (native
+  v10).
+- **Standard checks:** `format:check`, `lint`, `build` and `git diff --check`
+  pass. Every relative link and anchor resolves.
+- **Full Playwright (Chromium and Firefox)** at `767392e`: 1,238 passed,
+  6 skipped, exit 0. Issue #188 did not recur in this run, and it is not
+  addressed here.
+- **Performance**, local, measured as for CN-4c:
+  - Dies Irae layout, old `3819925` against new `767392e`, 8 alternating
+    worktree rounds: median of medians 15.46 ms old (13.85–16.92) and
+    14.96 ms new (13.54–18.43). No measurable difference.
+  - Layout suites, two alternating sessions of 7 runs, old → new medians:
+    `layout-chant` 34 → 34 and 35 → 36 ms, `multi-system-layout` 29 → 30
+    and 32 → 29 ms, `word-corpus` 165 → 152 and 160 → 157 ms. Within
+    noise.
+- **Hosted CI:** recorded in the PR.
