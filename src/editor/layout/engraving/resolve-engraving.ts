@@ -68,9 +68,15 @@ function whole(
 
 /**
  * The approved construction of a valid figure (ADR 0030). Pure and
- * transposition-invariant; it assumes a valid figure and, like the recipes,
- * throws on input outside that contract. Precedence follows the geometry
- * dispatcher: liquescence, then an authored form, then the contour.
+ * transposition-invariant. Precedence follows the geometry dispatcher:
+ * liquescence, then an authored form, then the contour.
+ *
+ * The request is assumed to come from a valid figure; validation belongs to
+ * `isValidNeume` and `validateGroup`. The resolver keeps the dispatcher's own
+ * guards (authored forms, three-note pitch count) and their messages, but it
+ * does not validate malformed requests comprehensively: a request outside
+ * the contract may throw or may resolve to a construction that does not fit
+ * it.
  */
 export function resolveEngraving({
   figure,
@@ -206,7 +212,11 @@ function scandicus(positions: readonly StaffPosition[]): EngravingConstruction {
     : whole('scandicus/fitted', 'scandicus-fitted', 3);
 }
 
-/** The ADR 0024 staircase: Pes + Pes, or Pes + Punctum + Pes. */
+/**
+ * The ADR 0024 staircase: Pes + Pes, or Pes + Punctum + Pes. The partition
+ * comes from the geometry module for now; CN-4c reassesses that so the
+ * partition belongs to resolution (CN-4 plan, CN-4c).
+ */
 function extendedScandicus(count: number): EngravingConstruction {
   const [first, ...rest] = extendedScandicusElements(count).map(
     (indexes, column) =>

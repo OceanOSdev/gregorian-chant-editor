@@ -73,7 +73,9 @@ pitches and built geometry). They are not interchangeable.
    not by construction tests.
 7. **Compatibility.** `buildNeumeGeometry` and every current export keep
    their signatures and module paths through CN-4. Validation stays with
-   `isValidNeume` and `validateGroup`.
+   `isValidNeume` and `validateGroup`: the resolver assumes a valid figure.
+   It keeps the dispatcher's own guards but does not validate malformed
+   requests comprehensively, which is appropriate for this layer.
 
 ## Consequences
 

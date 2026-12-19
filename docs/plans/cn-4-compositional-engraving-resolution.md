@@ -544,6 +544,12 @@ verification in section 7 before the next begins.
 - Junctions are not consolidated in CN-4 (decision O4).
 - Composite builders left without callers are removed; the element
   builders stay.
+- Reassess the resolver's dependency on `extendedScandicusElements`
+  (`layout/neumes/scandicus-extended.ts`), recorded at the owner's
+  direction during CN-4a review. CN-4a reuses it so that the staircase
+  partition has one source. The goal is that construction partitioning
+  belongs to resolution, with geometry and sign placement (C8) reading the
+  resolved parts rather than the resolver reading a geometry module.
 
 ### CN-4d: Sign placement from construction facts (conditional)
 
