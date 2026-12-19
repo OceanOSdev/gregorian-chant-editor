@@ -1,10 +1,12 @@
 import type { StaffPosition } from '../../domain/chant-document';
+import { buildDiamondTail, descendingDiamondCenters } from '../neumes/diamonds';
 import {
   assignScandicusColumns,
   splitScandicusUpperPair,
 } from '../neumes/scandicus-torculus';
 import {
   engravingStaffStep,
+  finishGeometry,
   geometryContext,
   type NeumeGeometry,
 } from '../neumes/shared';
@@ -51,8 +53,9 @@ export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
       return joinScandicusAdjacentPes(joining);
     case 'staircase-column':
       return joinStaircaseColumn(joining);
-    case 'flexus-column':
     case 'subpunctis-tail':
+      return joinSubpunctisTail(joining);
+    case 'flexus-column':
     case 'resupinus-stem':
     case 'resupinus-gap':
       throw new Error(`Junction not yet executed part by part: ${junction}`);
@@ -191,4 +194,46 @@ function clampToColumn(
       };
     }),
   };
+}
+
+/**
+ * Pes subpunctis (ADR 0023): detached descending diamonds after the
+ * Podatus, in the neume's frame (its first pitch and `leftX`). The first gap
+ * follows the interval from the apex, the preceding part's last pitch. The
+ * cut lies halfway between the Podatus column's right edge (12) and the
+ * first diamond's left point. It clamps the Podatus targets on the right and
+ * the diamonds' pointer regions on the left.
+ */
+function joinSubpunctisTail(joining: Joining): NeumeGeometry {
+  const { part, index, built, frame } = joining;
+  const tail = partPositions(part, frame.positions);
+  const apex = frame.positions[part.notes.start - 1];
+  if (apex === undefined || tail.length < 2)
+    throw new Error('A Pes subpunctis needs a Podatus and at least two tails');
+  const { first, x, y, move, shape } = geometryContext(
+    frame.positions,
+    frame.leftX,
+    frame.bottomStaffY,
+  );
+  const centers = descendingDiamondCenters(first, apex, tail);
+  const cut = (12 + centers[0][0] - 7) / 2;
+  const pes = preceding(joining);
+  built[index - 1] = {
+    ...pes,
+    notes: pes.notes.map((note) => ({
+      ...note,
+      hitBounds: {
+        ...note.hitBounds,
+        width:
+          Math.min(note.hitBounds.x + note.hitBounds.width, x + cut) -
+          note.hitBounds.x,
+      },
+    })),
+  };
+  const diamonds = buildDiamondTail(centers, cut, x, y, move, shape);
+  return finishGeometry(
+    diamonds,
+    diamonds.map((note) => note.head),
+    diamonds[0].anchorX,
+  );
 }
