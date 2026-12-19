@@ -46,7 +46,10 @@ export interface Joining {
   readonly frame: NeumeFrame;
 }
 
-/** The joined part's geometry; preceding parts it rules are replaced. */
+/**
+ * The joined part's geometry. Preceding parts the junction rules are
+ * replaced in, or edited in place within, `joining.built`.
+ */
 export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
   switch (junction) {
     case 'repeated-head':

@@ -9,7 +9,9 @@
 import { describe, expect, it } from 'vitest';
 import { staffPosition } from '../../domain/chant-document';
 import { figureCases } from '../geometry-cases-test-support';
-import { buildNeumeGeometry } from '../neume-geometry';
+import { buildNeumeGeometry, type GeometryKind } from '../neume-geometry';
+import { buildConstructionBody } from './build-construction-body';
+import { drawPart, partPositions } from './draw-part';
 import type {
   EngravingConstruction,
   EngravingPart,
@@ -76,6 +78,45 @@ describe('resolution inventory', () => {
         ).toContainEqual([previous && name(previous), name(part)]);
       });
     expect([...seen].sort()).toEqual(Object.keys(JUNCTIONS).sort());
+  });
+
+  it('rules the preceding part exactly where the junction table says (CN-4c)', () => {
+    const cases: readonly (readonly [
+      Junction,
+      GeometryKind,
+      readonly number[],
+    ])[] = [
+      ['repeated-head', 'bistropha', [1, 1]],
+      ['scandicus-adjacent-pes', 'scandicus', [1, 2, 3]],
+      ['staircase-column', 'scandicus', [1, 2, 3, 4]],
+      ['subpunctis-tail', 'pes-subpunctis', [1, 3, 2, 1]],
+      ['flexus-column', 'scandicus-flexus', [1, 2, 4, 3]],
+      ['resupinus-stem', 'torculus-resupinus', [1, 3, 2, 3]],
+      ['resupinus-gap', 'climacus-resupinus', [4, 3, 2, 3]],
+    ];
+    expect(cases.map(([junction]) => junction).sort()).toEqual(
+      Object.keys(JUNCTIONS).sort(),
+    );
+    for (const [junction, figure, pitches] of cases) {
+      const positions = pitches.map(staffPosition);
+      const construction = resolveEngraving({
+        figure,
+        positions,
+        appearance: positions.map(() => ({})),
+      });
+      const [first, second] = construction.parts;
+      expect(second?.junction, junction).toBe(junction);
+      const alone = drawPart(first, partPositions(first, positions), 50, 140);
+      const joined = buildConstructionBody(construction, positions, 50, 140);
+      const targets = (notes: typeof alone.notes) =>
+        notes.map((note) => note.hitBounds);
+      const ruled = JSON.stringify(
+        targets(joined.notes.slice(0, first.notes.count)),
+      );
+      expect(ruled !== JSON.stringify(targets(alone.notes)), junction).toBe(
+        JUNCTIONS[junction].rulesPreceding,
+      );
+    }
   });
 
   it('rules the first repeated head as well as later ones', () => {
