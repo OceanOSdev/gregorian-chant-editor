@@ -1,9 +1,4 @@
-import type {
-  Neume,
-  NoteAppearance,
-  StaffPosition,
-} from '../../domain/chant-document';
-import { allowedNoteForms, isNoteForm } from '../../domain/note-forms';
+import type { StaffPosition } from '../../domain/chant-document';
 import { buildPunctum } from './punctum';
 import {
   finishGeometry,
@@ -13,50 +8,14 @@ import {
   type NeumeGeometry,
 } from './shared';
 
-/** Original measured contours; ordinary recipes are deliberately untouched. */
-export function buildAuthoredGeometry(
-  kind: Neume['kind'],
-  positions: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-  appearance: readonly NoteAppearance[],
-): NeumeGeometry | null {
-  const authored = appearance.flatMap((n, index) =>
-    'form' in n ? [{ form: n.form, index }] : [],
-  );
-  if (!authored.length) return null;
-  if (
-    authored.some(
-      ({ form, index }) =>
-        !isNoteForm(form) ||
-        !allowedNoteForms(kind, index, positions.length).includes(form),
-    )
-  )
-    throw new Error('Unsupported authored note form');
-  if (authored.length !== 1)
-    throw new Error('Unsupported authored form combination');
-  const form = authored[0].form;
-  if (!isNoteForm(form)) throw new Error('Unsupported authored note form');
-  switch (form) {
-    case 'virga':
-      if (kind !== 'punctum') throw new Error('Virga requires a one-note unit');
-      return buildVirga(positions, leftX, bottomStaffY);
-    case 'inclinatum':
-      if (kind !== 'punctum')
-        throw new Error('Inclinatum requires a one-note unit');
-      return buildInclinatum(positions, leftX, bottomStaffY);
-    case 'quilisma':
-      if (kind !== 'podatus' && kind !== 'scandicus')
-        throw new Error('Quilisma requires an ascending figure');
-      return buildQuilismaticFigure(kind, positions, leftX, bottomStaffY);
-    default: {
-      const unhandled: never = form;
-      throw new Error(`Unsupported authored note form: ${unhandled}`);
-    }
-  }
-}
+/*
+ * Original measured contours for authored note forms; ordinary recipes are
+ * deliberately untouched. Which contour a figure takes, and the guards on
+ * authored forms, belong to engraving resolution (ADR 0030,
+ * `layout/engraving/resolve-engraving.ts`).
+ */
 
-function buildVirga(
+export function buildVirga(
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
@@ -75,7 +34,7 @@ function buildVirga(
   return finishGeometry([head], [virga], x + 6);
 }
 
-function buildInclinatum(
+export function buildInclinatum(
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
@@ -93,7 +52,7 @@ function buildInclinatum(
   return finishGeometry([note(diamond, x + 7, y)], [diamond], x + 7);
 }
 
-function buildQuilismaticFigure(
+export function buildQuilismaticFigure(
   kind: 'podatus' | 'scandicus',
   positions: readonly StaffPosition[],
   leftX: number,

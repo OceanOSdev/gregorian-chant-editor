@@ -743,7 +743,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   `engraving-inventory.test.ts` (invariants I1–I7 over the resolution
   inventory, with pinned profile, shape and junction tables) and
   `resolve-engraving.test.ts` (precedence, purity and a named construction
-  for every inventory row).
+  for every inventory row). CN-4b adds `build-construction-body.test.ts`:
+  the authored-form guards, liquescent precedence and the profile-chosen
+  recipe, through `buildNeumeGeometry`.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

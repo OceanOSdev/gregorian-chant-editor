@@ -4,8 +4,11 @@ Date: 2026-12-19
 
 ## Status
 
-Proposed (CN-4a). Production routing through constructions (CN-4b) needs
-the owner's explicit acceptance of this record first.
+Accepted on 2026-12-19 (owner, in the final review of PR #186 at
+`d78b4d1`, which merged CN-4a as `886831e`). The acceptance covers the
+architectural decision below and authorizes CN-4b to route production
+geometry through resolution. CN-4c, CN-4d and CN-4e still need their own
+authorization.
 
 ADRs [0007](0007-share-derived-neume-engraving-geometry.md) and
 [0029](0029-derive-neume-figures-from-open-note-groups.md) are unchanged.
