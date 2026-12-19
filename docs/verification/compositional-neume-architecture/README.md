@@ -2264,3 +2264,134 @@ layouts, then takes the median of 15 rounds of 10 layouts.
 - **Documentation.** Every relative link and anchor in the 178 Markdown
   files resolves.
 - **Hosted CI.** Recorded in the PR.
+
+## CN-4c: composites drawn part by part
+
+2026-12-19. Against the CN-4b merge `22c48c8` (PR #187), on
+`feat/cn-4c-execute-composites-part-by-part`: one commit per composite
+family, as planned, then a junction-table test and this record.
+
+### Change
+
+- `buildConstructionBody` now draws every composite from its resolved
+  construction. It draws the first part with its approved builder at the
+  neume's left edge (`engraving/draw-part.ts`), then each later part by its
+  junction (`engraving/junctions.ts`). It finishes with notes and ink in part
+  order and the construction's lyric anchor: the first part's, or the centre
+  of all heads. The CN-4b transitional dispatcher is gone, and no
+  profile-specific composite recipe remains. One-part constructions are
+  unchanged: the elements and the specialized constructions (the fitted
+  Scandicus, Torculus, Porrectus flexus, the quilismatic, authored and
+  liquescent figures) draw with their approved recipes.
+- **Junctions.** Seven separate functions, one per rule of plan section 2.5,
+  are moved from their recipes with the same expressions and order of
+  operations. Junctions are not consolidated. A junction receives the part,
+  its index, whether it is the last part, the parts built so far and the
+  neume's frame. It may rule earlier parts by replacing their entry, or,
+  for the (1,1) Scandicus's in-place assignments, by editing them.
+  - `repeated-head`: head `i` at `leftX + 18 i`. It assigns the 18-unit band
+    to both heads; assignment is idempotent, so the first head is covered.
+  - `scandicus-adjacent-pes`: the Podatus at `x + 12`. It applies the
+    Scandicus ownership steps 1 and 2, then step 3. Steps 1 and 2 are now one
+    named helper (`assignScandicusColumns`), and step 3 another
+    (`splitScandicusUpperPair`), shared with the fitted Scandicus as the plan
+    requires.
+  - `staircase-column`: part `i` at `leftX + 12 i`. Each part is clamped once
+    to its column band with the original single expression, and the first
+    junction also clamps the first part. Clamping twice, or deriving a band
+    edge from the next column's origin, would not be exact in floating
+    point (`(leftX + 12c) + 12` and `leftX + 12(c + 1)` can differ in the
+    last place), so the original expressions are kept.
+  - `subpunctis-tail`: the diamonds in the neume's frame, after the apex
+    (the preceding part's last pitch). The cut is measured from the Podatus
+    column edge and clamps the Podatus targets.
+  - `flexus-column`, `resupinus-stem`, `resupinus-gap`: through the recipe's
+    `clipTarget`, now exported from `compound-directional.ts`, with its
+    four-pitch guard.
+- **Partitioning.** `extendedScandicusElements` moved to
+  `engraving/extended-scandicus-partition.ts`, so construction partitioning
+  belongs to resolution. Rhythmic-sign placement (`note-modifiers.ts`) still
+  calls it by note count until CN-4d; no cycle results (the module imports
+  nothing).
+- **Removed recipes:** `buildRepeatedNotes` (`neumes/repeated-notes.ts`),
+  `buildExtendedScandicus` (`neumes/scandicus-extended.ts`),
+  `buildPesSubpunctis` (`neumes/pes-subpunctis.ts`), the (1,1) branch of
+  `buildScandicusOrTorculus` (which now rejects (1,1) input),
+  `buildTorculusResupinus`, `buildScandicusFlexus`,
+  `buildClimacusResupinus` and the `buildCompoundDirectional` dispatcher.
+  `compound-directional.ts` keeps the specialized Porrectus flexus, exported
+  as `buildPorrectusFlexus`.
+- **Kept guards:** the Pes subpunctis guard message (in its junction) and
+  the four-pitch guard of the compound directional neumes (in their
+  junctions). Input outside the contract that a recipe handled before may
+  now throw a different message, or draw only its resolved parts.
+- **One assertion restated.** The CN-4b test "keeps each figure on its
+  recipe outside the contract" pinned transitional dispatch for a malformed
+  one-position Bistropha, which kept the 18-unit band. Under part-wise
+  execution that request resolves to one Punctum part with no junction, so
+  it draws as that Punctum. The test now states this ("draws only the
+  resolved parts outside the contract"). It is the only assertion changed,
+  and it lies outside the valid domain.
+- **New test.** `engraving-inventory.test.ts` checks the pinned junction
+  table against execution. For one case per junction, the preceding part's
+  targets in the composite differ from that part drawn alone exactly where
+  `rulesPreceding` is true, that is, for every junction except
+  `resupinus-gap`.
+
+### Equivalence, per family commit
+
+After each family commit: the supplemental pins (37 tests), the full Vitest
+suite (142 files, 3,221 tests) and the unchanged geometry baseline against
+the CN-4 base `7599739` and the CN-4b merge `22c48c8`. Every baseline run
+compared 295,090 cases on each side, with identical key sets, 0 changed,
+0 baseline-only, 0 candidate-only and 0 exceptions. Result: IDENTICAL, exit 0.
+
+| Family             | Commit    | Pins  | Vitest       | Baseline vs `7599739` | Baseline vs `22c48c8` |
+| ------------------ | --------- | ----- | ------------ | --------------------- | --------------------- |
+| Repeated heads     | `34a2bf8` | 37/37 | 3,221 passed | IDENTICAL             | IDENTICAL             |
+| (1,1) Scandicus    | `d2814c1` | 37/37 | 3,221 passed | IDENTICAL             | IDENTICAL             |
+| Extended Scandicus | `bd5da80` | 37/37 | 3,221 passed | IDENTICAL             | IDENTICAL             |
+| Pes subpunctis     | `e583939` | 37/37 | 3,221 passed | IDENTICAL             | IDENTICAL             |
+| Scandicus flexus   | `97393e4` | 37/37 | 3,221 passed | IDENTICAL             | IDENTICAL             |
+| Torculus resupinus | `3d2c224` | 37/37 | 3,221 passed | IDENTICAL             | IDENTICAL             |
+| Climacus resupinus | `e02ff43` | 37/37 | 3,221 passed | IDENTICAL             | IDENTICAL             |
+
+No existing pin was regenerated. No file under `src/editor/persistence/`
+changed (native v10).
+
+### Performance
+
+All local, one machine, measured the same way as for CN-4b.
+
+- Dies Irae layout, old (`22c48c8`) and new (`bcc37be`), each from its own
+  worktree, 8 alternating rounds with the order swapped each round: median
+  of medians 15.23 ms old (range 13.55–15.86) and 15.38 ms new (range
+  13.34–16.27). No measurable difference.
+- Layout suites, from matching worktrees, two alternating sessions of 7
+  runs, old → new medians: `layout-chant` 40 → 41 and 42 → 42 ms,
+  `multi-system-layout` 30 → 31 and 30 → 31 ms, `word-corpus` 150 → 150 and
+  160 → 166 ms. Within run-to-run noise.
+- Geometry baseline dump, across the 14 per-family runs: 22.6–23.7 s for
+  the references and 22.6–24.1 s for the CN-4c commits. Against `7599739`,
+  the final family commit took 22.89 s and the base 22.91 s.
+- Hosted durations are recorded in the PR.
+
+### Verification
+
+- **Checks.** `format:check`, `lint`, `build` and `git diff --check` pass.
+- **Vitest.** 142 files and 3,222 tests pass (CN-4b merge: 142 files, 3,221;
+  the junction-table test is added, and one test is restated).
+- **Full Playwright (Chromium and Firefox)** at `bcc37be`:
+  - First run: 1,237 passed, 6 skipped and 1 failed. The failure was a 30 s
+    test timeout in `dynamic-vertical-layout.spec.ts:1114` (Chromium,
+    1440px, "adjacent extreme systems"), stalled on clicking "Close note
+    properties". The same test passed at 320px in Chromium and at both
+    widths in Firefox in that run.
+  - Isolated, `--repeat-each=10`: 20/20 on CN-4c and 20/20 on the CN-4b
+    merge `22c48c8`.
+  - Second full run: 1,238 passed and 6 skipped, exit 0.
+  - Filed as issue #188, root cause unconfirmed, with a narrowly scoped
+    exception recorded in the PR. No skip, `test.fail()`, retry or timeout
+    change.
+- **Documentation.** Every relative link and anchor resolves.
+- **Hosted CI.** Recorded in the PR.

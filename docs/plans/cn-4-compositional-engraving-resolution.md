@@ -7,10 +7,10 @@ TX-1 closeout, PR #184)
 Status: **approved** at `4264450` (PR #185, merged as `7599739`), including
 decisions O1–O7 and refinements R1–R7 (section 9). **CN-4a is merged**
 (PR #186, `886831e`), and the owner accepted ADR 0030 on 2026-12-19.
-**CN-4b is in review** on `feat/cn-4b-route-geometry-through-resolution`.
-Evidence for both is in the
+**CN-4b is merged** (PR #187, `22c48c8`). **CN-4c is in review** on
+`feat/cn-4c-execute-composites-part-by-part`. Evidence for each is in the
 [verification record](../verification/compositional-neume-architecture/README.md#cn-4a-resolver-supplemental-pins-and-adr-0030).
-CN-4c and later milestones each need their own authorization.
+CN-4d and CN-4e each need their own authorization.
 
 Decision records: [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md)
 (layer 3, "Engraving resolution") and the proposed ADR 0030 (CN-4a).
@@ -551,6 +551,10 @@ verification in section 7 before the next begins.
   partition has one source. The goal is that construction partitioning
   belongs to resolution, with geometry and sign placement (C8) reading the
   resolved parts rather than the resolver reading a geometry module.
+  Done in CN-4c: the partition lives in
+  `layout/engraving/extended-scandicus-partition.ts`, the resolver builds
+  the staircase parts from it and geometry draws those parts. Sign placement
+  still calls it by note count until CN-4d, with no dependency cycle.
 
 ### CN-4d: Sign placement from construction facts (conditional)
 

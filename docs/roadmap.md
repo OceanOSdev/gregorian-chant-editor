@@ -527,9 +527,9 @@ next. The [CN-4 plan](plans/cn-4-compositional-engraving-resolution.md)
 (compositional engraving resolution, an equivalence milestone) is approved.
 CN-4a (the resolver and the supplemental geometry pins) is merged, and
 [ADR 0030](adrs/0030-resolve-neume-engraving-as-explicit-constructions.md)
-is accepted. CN-4b (production geometry routed through resolution) is in
-review; CN-4c and later milestones need their own authorization, and CN-5
-still needs its own planning.
+is accepted. CN-4b (production geometry routed through resolution) is
+merged. CN-4c (composites drawn part by part) is in review; CN-4d and CN-4e
+need their own authorization, and CN-5 still needs its own planning.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
