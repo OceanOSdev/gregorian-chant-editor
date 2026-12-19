@@ -107,6 +107,21 @@ and authored constructions, the liquescent figures and Porrectus flexus
 stay whole, drawn by their approved recipes. Ledgers, rhythmic signs and
 accidentals follow the body as before.
 
+The engraving layer keeps three responsibilities apart:
+
+- **Resolution** (`resolve-engraving.ts`, `engraving-construction.ts`,
+  `extended-scandicus-partition.ts`) is pure and draws nothing. It imports
+  only the domain and the kind mapping in `neumes/shared.ts`.
+- **Execution** (`build-construction-body.ts`, `draw-part.ts`,
+  `junctions.ts`) imports the element builders and recipes in
+  `layout/neumes/`.
+- **Obstacle derivation** (`construction-obstacles.ts`) reads a construction
+  and its built geometry, for sign placement.
+
+Nothing in `layout/engraving/` imports sign placement or this façade.
+Construction profiles stay inside `layout/engraving/` and its tests: they
+are never persisted, rendered or exposed in the DOM.
+
 The focused recipes live in
 `layout/neumes/`: Punctum, the shared Podatus/Clivis construction,
 Scandicus/Torculus with their fitted compound edges, Climacus, and Porrectus.

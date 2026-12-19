@@ -2462,7 +2462,9 @@ between their anchors.
 
 ### Obstacle differential
 
-A test-only harness, run during the milestone and not committed:
+A test-only harness, run during the milestone. CN-4e committed it, with
+exact revisions, invocation and results, as
+[`cn-4d-obstacle-differential/`](cn-4d-obstacle-differential/README.md):
 
 - each revision is checked out in a disposable worktree;
 - a probe line at the start of `addNoteModifiers` records the obstacle list
@@ -2488,10 +2490,14 @@ The cases:
 
 The results:
 
-- **Master `3819925` against the CN-4d commit:** 413,131 records each, the
-  same keys in the same order, and 0 differences. The dumps are
-  byte-identical (both SHA-256 `dd36f4f2012eff63…`); 20,009 cases record
-  two calls (a rebuild), and none throws.
+- **Master `3819925` against the CN-4d commit:** 413,131 comparison
+  records each, one per case, with the same keys in the same order and 0
+  differences. They hold 433,140 obstacle lists: 393,122 records with one
+  list and 20,009 with two (a rebuild). None throws. The dumps are
+  byte-identical, both SHA-256
+  `dd36f4f2012eff63fa8f26984610d3c88a8cff81516deed0b202fc381fd9d296`.
+  (PR #190 and the first version of this record called the 413,131
+  records "obstacle lists"; CN-4e corrected the count.)
 - **Negative control.** Emitting each part's shafts before its junction's
   changed 36,513 records: Torculus resupinus 17,766, Scandicus flexus
   17,766 and the (1,1) Scandicus 981. Those are exactly the three families
@@ -2520,3 +2526,179 @@ The results:
     and 32 → 29 ms, `word-corpus` 165 → 152 and 160 → 157 ms. Within
     noise.
 - **Hosted CI:** recorded in the PR.
+
+## CN-4e: closeout
+
+2026-12-19. Against the CN-4d merge `e49c7d0` (PR #190), on
+`docs/cn-4e-closeout`. This is documentation and evidence only. Production
+behavior is unchanged; the only source edit refreshes stale comments in
+`resolve-engraving.ts`.
+
+### Audit against ADR 0030
+
+| ADR 0030 decision                                                                                                  | Finding                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. A pure, typed resolution layer that alone chooses the construction                                              | `resolveEngraving` is pure (I9 tests). No recipe chooses a construction any more. The (1,1) interval test exists only in resolution, and `buildScandicusOrTorculus` rejects (1,1) input. Precedence and authored-form guards are in resolution (CN-4b).                                                         |
+| 2. Parts are approved elements or specialized constructions                                                        | Six elements and the specialized constructions. Fitted, authored, liquescent and Porrectus-flexus constructions stay whole.                                                                                                                                                                                     |
+| 3. One junction per existing rule, not merged; may rule earlier parts                                              | Seven junction functions, each moved unchanged. The CN-4c test checks the pinned `rulesPreceding` table against execution. Repeated heads band every head, the first included.                                                                                                                                  |
+| 4. Profiles are derived identifiers, never persisted or rendered                                                   | `profile` is read only in `layout/engraving/` and its tests. No persistence, rendering, component or DOM code mentions it. Native v10 is unchanged (no file under `src/editor/persistence/` changed since `cc3fa01`).                                                                                           |
+| 5. The resolver describes the final construction; execution may be transitional                                    | The transitional dispatcher (CN-4b) is gone since CN-4c. No composite recipe remains, and no profile-keyed dispatch replaced it.                                                                                                                                                                                |
+| 6. Invariants are tested; execution equivalence by the baseline and pins                                           | I1–I9 each have a named test (`engraving-inventory.test.ts`, `resolve-engraving.test.ts`). I10 rests on the geometry baseline and the supplemental pins (below).                                                                                                                                                |
+| 7. The public geometry façade keeps its signatures and path; internal helpers may evolve (amended at the closeout) | The façade `neume-geometry.ts` is unchanged since `cc3fa01`: `buildNeumeGeometry`, `buildNeumeBodyGeometry`, `NeumeGeometryOptions` and its re-exports. The internal helper changes the owner accepted are listed in decision 7 and under Deviations. Validation stays with `isValidNeume` and `validateGroup`. |
+
+**Dependency boundaries.** A runtime import graph of `src/` (type-only
+imports excluded) has no cycle.
+
+- Resolution imports only the domain (`chant-document`, `note-forms`,
+  `liquescence`), the partition, and the kind mapping in `neumes/shared.ts`.
+- Execution imports the builders and recipes in `layout/neumes/`.
+- `construction-obstacles.ts` imports the construction types, `shared.ts`
+  and `clivisStemLength`.
+- Nothing in `layout/engraving/` imports `note-modifiers.ts` or
+  `neume-geometry.ts`. Those two are its only importers outside tests.
+
+**Exports, `cc3fa01` to `e49c7d0`,** for every non-test module in
+`src/editor/layout/`:
+
+- **Removed:**
+  - `buildAuthoredGeometry`;
+  - the composite builders `buildCompoundDirectional`,
+    `buildPesSubpunctis`, `buildRepeatedNotes` and `buildExtendedScandicus`,
+    with their modules (except `compound-directional.ts`);
+  - `extendedScandicusElements` at its old path. It moved to
+    `layout/engraving/extended-scandicus-partition.ts`.
+- **Added**, as helpers for resolution and execution:
+  - `buildVirga`, `buildInclinatum` and `buildQuilismaticFigure`;
+  - `buildPorrectusFlexus`, `fourPitches` and `clipTarget`;
+  - `assignScandicusColumns` and `splitScandicusUpperPair`;
+  - the `layout/engraving/` modules.
+- **Signature changed:** only `addNoteModifiers`, which gained a fifth
+  parameter, `construction` (CN-4d). Its only caller is `buildNeumeGeometry`.
+
+### CN-4 acceptance criteria (plan section 11)
+
+| Criterion                                                                | Met | Evidence                                                                                                     |
+| ------------------------------------------------------------------------ | --- | ------------------------------------------------------------------------------------------------------------ |
+| The construction layer exists, is pure, and alone chooses a construction | Yes | ADR audit, decisions 1 and 5                                                                                 |
+| Every section 5.4 invariant is tested                                    | Yes | I1–I9 named tests; I10 by the baseline and pins                                                              |
+| Section 7 passes at each milestone, with evidence recorded               | Yes | the CN-4a to CN-4d sections above and the final run below                                                    |
+| ADR 0030 accepted; ADRs 0007 and 0029 unchanged                          | Yes | accepted 2026-12-19; `git diff cc3fa01..e49c7d0` is empty for ADRs 0007 and 0029                             |
+| Issues #163 and #183 untouched                                           | Yes | both open, not referenced by any CN-4 change; #188 (filed in CN-4c) is also open and untouched               |
+| Guides and ADRs updated in the same PRs as their contracts               | Yes | ADR 0030 in CN-4a, at acceptance (CN-4b) and in CN-4d; layout guide in CN-4b, CN-4c, CN-4d and this closeout |
+
+### Deviations
+
+The owner accepted these deviations:
+
+1. **CN-4b:** `buildAuthoredGeometry` was removed, a narrow deviation from
+   decision 7 and plan section 5.5. Construction selection and authored-form
+   guards belong to resolution.
+2. **CN-4c:** the malformed one-position Bistropha draws only its resolved
+   Punctum. The CN-4b assertion was restated, and no special case preserves
+   invalid-input engraving. Other malformed requests stay outside the
+   valid-input contract, and their error messages may differ.
+3. **CN-4c:** issue #188 (an intermittent Chromium timeout in an existing
+   Playwright test) is a narrowly scoped exception. The root cause is
+   unconfirmed, and master was not tested under equivalent full-suite load.
+4. **CN-4c:**
+   - the composite recipes and their modules were removed;
+   - `extendedScandicusElements` moved to resolution;
+   - `buildScandicusOrTorculus` rejects (1,1) input.
+5. **CN-4d:** `addNoteModifiers` gained a `construction` parameter. Its
+   only caller is the façade. PR #190 did not call this out; the CN-4e audit
+   found it, and the owner accepted it in the review of PR #191.
+6. **CN-4e:** the cumulative performance uncertainty (below) is waived as a
+   CN-4 stop condition, without a profiling investigation.
+
+In the review of PR #191, the owner amended ADR 0030 decision 7. The public
+geometry façade keeps its signatures and module path; internal exported
+helpers may evolve as responsibilities change. Deviations 1, 4 and 5 are
+recorded in that decision. No obsolete function is restored, and there are
+no compatibility wrappers.
+
+### Limitations
+
+- The CN-4d obstacle differential is milestone evidence pinned to two
+  historical revisions
+  ([`cn-4d-obstacle-differential/`](cn-4d-obstacle-differential/README.md)),
+  not a routine gate. Routine coverage is the geometry baseline, the
+  supplemental pins and the placement tests.
+- The maintained geometry-baseline dump's `'!./**/*.test.ts'` glob exclusion
+  does not take effect, so each dump also runs the 317 domain tests. Hashes
+  are unaffected. The CN-4d harness excludes them; the maintained tool is
+  left unchanged in this closeout and tracked in issue #192.
+- **Out of scope for CN-4, as planned:**
+  - the façade callers that pass a kind (C9);
+  - the per-kind constants (C10);
+  - liquescence folded into the geometry kind (C4);
+  - the rule tables keyed by kind and note count.
+
+  The parent plan lists them as
+  [constraints carried from CN-4](../../plans/compositional-neume-architecture.md#constraints-carried-from-cn-4)
+  for CN-5A.
+
+### Final cumulative verification
+
+These run against the original CN-4 baseline `cc3fa01` (the TX-1 closeout)
+and the plan merge `7599739`. Production at `docs/cn-4e-closeout` equals
+`e49c7d0`, apart from comments.
+
+- **Geometry baseline**, `cc3fa01` and `7599739` against `e49c7d0`, and
+  `cc3fa01` against this branch at `da0414b`, with the comment edits:
+  295,090 cases on each side, identical key sets, 0 changed, 0
+  baseline-only, 0 candidate-only and 0 exceptions. Result: IDENTICAL,
+  exit 0.
+- **Supplemental pins:** 37/37. They were captured in CN-4a against
+  unchanged production, so they are cumulative. No existing pin was
+  regenerated.
+- **Obstacle differential:** rerun with the committed harness. Old
+  `3819925` against `767392e` and against `e49c7d0` are byte-identical
+  (SHA-256 `dd36f4f2…d296`, in full above). The comparison script exits 1
+  on the negative-control dump.
+- **Pre-CN-4 tests:** the only change since `cc3fa01` is one import path
+  (`extended-scandicus-climacus-geometry.test.ts`). No pre-CN-4 assertion
+  changed. The one restated assertion is in a CN-4b test (deviation 2).
+- **Standard checks:** `format:check`, `lint`, `build` and
+  `git diff --check` pass. `npm test`: 142 files, 3,222 tests. Every
+  relative link and anchor resolves.
+- **Full Playwright (Chromium and Firefox):** 1,238 passed, 6 skipped,
+  exit 0.
+- **Persistence:** nothing under `src/editor/persistence/` changed since
+  `cc3fa01` (native v10).
+
+**Performance, cumulative** (local, one machine). Dies Irae layout,
+`cc3fa01` against `e49c7d0`, from separate worktrees, in alternating rounds
+(each run reports the median and minimum of 15 timed samples):
+
+| Session | Rounds | Median of run medians, old → new | Median of run minima, old → new |
+| ------- | ------ | -------------------------------- | ------------------------------- |
+| 1       | 8      | 14.68 → 15.16 ms                 | 12.95 → 12.95 ms                |
+| 2       | 8      | 14.69 → 15.59 ms                 | 13.14 → 13.02 ms                |
+| 3       | 16     | 14.61 → 15.16 ms                 | 13.09 → 13.07 ms                |
+
+- **Medians:** consistently 3–6% higher in every session, an absolute
+  difference of 0.48–0.90 ms.
+- **Minimums:** unchanged.
+- **Paired evidence:** inconclusive. The new revision is slower in 18 of
+  32 rounds (one-sided sign test p ≈ 0.30), and each session's ranges
+  overlap.
+- **Per milestone:** the comparisons found no difference: CN-4b none,
+  CN-4c +1%, CN-4d −3%.
+
+So the difference is neither established as noise nor shown to be
+performance equivalence. No practical interaction regression has been
+established. The owner accepted this residual uncertainty and waived it
+as a CN-4 stop condition, with no profiling investigation now (review of
+PR #191).
+
+The layout suites, local, two alternating sessions of 7 runs, old → new
+medians: `layout-chant` 41 → 39 and 36 → 37 ms, `multi-system-layout`
+32 → 31 and 39 → 32 ms, `word-corpus` 159 → 164 and 164 → 159 ms.
+
+The hosted runs are dominated by runner variance:
+
+| Hosted run                             | `layout-chant` | `multi-system-layout` | `word-corpus` |
+| -------------------------------------- | -------------- | --------------------- | ------------- |
+| CN-4a, production unchanged: `d78b4d1` | 66 ms          | 34 ms                 | 315 ms        |
+| CN-4a, production unchanged: `886831e` | 59 ms          | 45 ms                 | 272 ms        |
+| Master at `e49c7d0`                    | 36 ms          | 32 ms                 | 221 ms        |

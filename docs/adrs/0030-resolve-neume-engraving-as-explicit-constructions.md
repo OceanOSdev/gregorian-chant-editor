@@ -10,6 +10,13 @@ architectural decision below and authorizes CN-4b to route production
 geometry through resolution. CN-4c, CN-4d and CN-4e still need their own
 authorization.
 
+Amended on 2026-12-19 (owner, in the review of PR #191, the CN-4
+closeout). Decision 7 now distinguishes the preserved public geometry
+façade from internal exported helpers, and records the export and
+signature deviations the owner accepted during CN-4. CN-4b to CN-4e
+implemented this decision; see the
+[CN-4e record](../verification/compositional-neume-architecture/README.md#cn-4e-closeout).
+
 ADRs [0007](0007-share-derived-neume-engraving-geometry.md) and
 [0029](0029-derive-neume-figures-from-open-note-groups.md) are unchanged.
 This record realizes ADR 0029's layer 3, "Engraving resolution", within
@@ -74,11 +81,41 @@ pitches and built geometry). They are not interchangeable.
    (liquescence, authored form, contour). Execution equivalence is
    established by the geometry baseline and the supplemental geometry pins,
    not by construction tests.
-7. **Compatibility.** `buildNeumeGeometry` and every current export keep
-   their signatures and module paths through CN-4. Validation stays with
-   `isValidNeume` and `validateGroup`: the resolver assumes a valid figure.
-   It keeps the dispatcher's own guards but does not validate malformed
-   requests comprehensively, which is appropriate for this layer.
+7. **Compatibility.** The public geometry façade,
+   `layout/neume-geometry.ts`, keeps its signatures and module path. This
+   covers:
+   - `buildNeumeGeometry`, `buildNeumeBodyGeometry` and
+     `NeumeGeometryOptions`;
+   - its re-exports: `engravingStaffStep`, `interNeumeInkGap`,
+     `getInkBounds`, `firstHeadHalfWidth`, `geometryKindFor`,
+     `semanticGeometryKind` and the geometry types.
+
+   The other exports of the layout modules (element builders, recipes,
+   sign placement) are internal helpers. They may evolve as
+   responsibilities move between resolution, execution and sign placement,
+   with no compatibility wrappers and no obsolete functions kept. During
+   CN-4 the owner accepted these changes to them:
+   - **CN-4b:** `buildAuthoredGeometry` (`neumes/authored-forms.ts`) was
+     removed. Construction selection and authored-form guards belong to
+     resolution, and drawing belongs to `buildVirga`, `buildInclinatum`
+     and `buildQuilismaticFigure`.
+   - **CN-4c:**
+     - The composite recipes `buildRepeatedNotes`,
+       `buildExtendedScandicus`, `buildPesSubpunctis` and
+       `buildCompoundDirectional` were removed, with
+       `neumes/repeated-notes.ts`, `neumes/scandicus-extended.ts` and
+       `neumes/pes-subpunctis.ts`.
+     - `extendedScandicusElements` moved to
+       `layout/engraving/extended-scandicus-partition.ts`.
+     - `buildScandicusOrTorculus` rejects (1,1) Scandicus input, which
+       resolution draws as Punctum + Pes.
+   - **CN-4d:** `addNoteModifiers` (`note-modifiers.ts`) gained a fifth
+     parameter, `construction`. Its only caller is the façade.
+
+   Validation stays with `isValidNeume` and `validateGroup`: the resolver
+   assumes a valid figure. It keeps the dispatcher's own guards but does
+   not validate malformed requests comprehensively, which is appropriate
+   for this layer.
 
 ## Consequences
 
