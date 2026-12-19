@@ -2637,8 +2637,9 @@ These run against the original CN-4 baseline `cc3fa01` (the TX-1 closeout)
 and the plan merge `7599739`. Production at `docs/cn-4e-closeout` equals
 `e49c7d0`, apart from comments.
 
-- **Geometry baseline**, `cc3fa01` and `7599739` against `e49c7d0`:
-  295,090 cases on each side, identical key sets, 0 changed, 0
+- **Geometry baseline**, `cc3fa01` and `7599739` against `e49c7d0`, and
+  `cc3fa01` against this branch's comment commit `da0414b`: 295,090 cases
+  on each side, identical key sets, 0 changed, 0
   baseline-only, 0 candidate-only and 0 exceptions. Result: IDENTICAL,
   exit 0.
 - **Supplemental pins:** 37/37. They were captured in CN-4a against
