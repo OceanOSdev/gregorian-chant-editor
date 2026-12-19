@@ -2033,3 +2033,138 @@ Against the merged CN-3d `2bed56c`, at the CN-3e test commit `a859d58`
 - **Documentation.** Every relative link and anchor in the 175 Markdown
   files resolves. The audit's SHA-256 is unchanged (`fb9791b2…a32d16f`).
 - **Hosted CI.** Recorded in the PR.
+
+## CN-4a: resolver, supplemental pins and ADR 0030
+
+2026-12-19. Against the CN-4 base `7599739` (PR #185), on
+`feat/cn-4a-engraving-resolver`:
+
+- `736f092` (tests only): the supplemental geometry pins, captured before
+  any other CN-4 change;
+- `2543b26`: the construction types, `resolveEngraving` and
+  `engravingRequestFor` under `src/editor/layout/engraving/`, with their
+  tests;
+- this record, the proposed
+  [ADR 0030](../../adrs/0030-resolve-neume-engraving-as-explicit-constructions.md)
+  and the status lines;
+- the owner's review refinement of PR #186 at `e3f9f3a`: exhaustive valid
+  five-note mark coverage, a qualified resolver contract and the CN-4c
+  partitioning note (see "Review refinement" below).
+
+### Supplemental geometry pins
+
+`src/editor/layout/supplemental-geometry-pins.test.ts`, through
+`geometryKindFor` and `buildNeumeGeometry` (the body only for staffless
+icons). Each case is one line: its key, then the exact `JSON.stringify`
+output, property order included, or `throw` with the message. Each group
+pins its case count, its throw count (0 in every group) and the SHA-256 of
+its lines in order. The values were captured from the unchanged production
+pipeline at the test commit, before the resolver existed; the six
+supplement pins added in the review refinement were captured the same way,
+with production source still identical to `7599739`.
+
+| Group             | Cases  | Contents                                                                                                                                                                                                                                    |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accidentals       | 312    | Prefix flat and natural, a note-attached flat on each note, and prefix plus last note; first positions −4 and 1, steps −1 to 1, so ledger overhang and translation rebuilds occur                                                           |
+| Ledgers           | 564    | First positions −6, −4, 8 and 10, steps −2 to 2                                                                                                                                                                                             |
+| Staffless icons   | 452    | Punctum icon inputs; every graphical palette and family-menu entry through its entry pitches and appearance, including the quilismatic forms; the Virga and Inclinatum icons; the body of every valid figure at first positions −3, 0 and 7 |
+| Alternate origins | 156    | `leftX` 0, 17.25, 333.5 × `bottomStaffY` 0, 257.5                                                                                                                                                                                           |
+| Mark subsets      | 19,846 | 26 pins: every four- and five-note family, steps of 1 and of 2, from first position 1; five-note figures in two pins each (pairwise and supplement)                                                                                         |
+| Larger intervals  | 498    | Steps ±4 to ±6 from first position 1; the widest bundled interval is 4                                                                                                                                                                      |
+
+Mark subsets cover every **valid** combination for these figures; the
+baseline itself keeps only none, all, each single note and the final two.
+Candidates use only the mora masks `moraChoices` offers (none or the final
+note, for every four- and five-note family), crossed with every horizontal
+and vertical episema subset; `figureAs` stays the validity authority.
+
+- Four-note figures: one pin per family and step, 512 valid cases each.
+- Five-note figures: 2,048 valid cases per family and step, in two pins.
+  `pairwise` (1,152 lines, captured first) crosses the subsets of each pair
+  of marks with the third absent, so it reaches 65 combinations twice; the
+  duplicate lines stay, so its digest stays as captured. `supplement` (961
+  lines) pins the rest: a final-note mora with both a horizontal and a
+  vertical episema. A coverage test per family and step asserts the
+  duplicate count, that the two pins share no case, and that together they
+  are exactly the full valid crossing.
+
+Each test runs in under 120 ms locally (37 tests). Temporary production
+edits, made and reverted, confirmed the pins detect change: swapping two
+property assignments in `shared.ts` (geometry values unchanged, property
+order changed) failed every pin (25, and later all 31), and widening the
+repeated-head band by 0.5 failed the 4 groups that contain repeated heads.
+
+#### Review refinement: five-note mark coverage
+
+The first version crossed all 32 mora masks for five-note figures, most of
+them invalid, and crossed marks with form candidates that were already
+invalid. Generating the full crossing that way took about 650 ms per test
+before any geometry was built, and a first full-crossing attempt with
+geometry timed out at 36 s, so five-note figures were reduced to pairwise
+crossing. Measured at `e3f9f3a`, per five-note family and step: 1 valid
+contour, 1,152 pairwise lines with 1,087 distinct, 2,048 valid
+combinations in all, 961 of them missing.
+
+The refinement:
+
+- generates only the legal mora masks (`moraMasks`, from `moraChoices` and
+  `moraIndexes`), 2,048 candidates per contour instead of 32,768;
+- crosses marks only with form sets `figureAs` accepts unmarked (form
+  validity depends only on kind, index and note count);
+- keeps every captured pin: each generator keeps its original order and
+  only skips candidates `figureAs` rejected, so all 25 earlier digests are
+  unchanged;
+- adds the six supplement pins and six coverage tests.
+
+### Resolver and invariants
+
+`resolveEngraving` mirrors the geometry dispatcher's precedence and guards:
+liquescence, then an authored form (with the same validation and error
+messages), then the contour. It describes the final constructions of plan
+section 5.1, composites included. No production module imports
+`layout/engraving/`.
+
+- **Inventory** (`engraving-inventory.test.ts`): the geometry baseline's
+  candidate space without rhythmic marks (first positions −2, 0, 1, 3, 6;
+  steps −3 to 3; liquescent appearances; each allowed single-note form),
+  2,500 valid cases. Resolution does not read marks, which only narrow
+  validity; a named test shows that.
+  - I1: every case resolves; the case count and the count per profile are
+    pinned (23 profiles).
+  - I2, I3: spans are non-empty, contiguous, in order and cover every note;
+    only the first part lacks a junction.
+  - I4: a pinned junction table gives each junction's allowed part pairs and
+    whether it also rules the preceding part's pointer ownership. Every
+    junction occurs, only between its pairs. `resupinus-gap` is the only
+    junction that leaves the preceding part's targets alone, as in
+    `buildClimacusResupinus`.
+  - I5: a pinned table gives each profile's shape per note count.
+  - I6: shifting every pitch by −5 or +7 changes no construction.
+  - I7: grouped by figure, contour signature and authored forms, cases
+    resolve identically, except the Scandicus (1,1) versus fitted choice,
+    which is checked against its interval rule.
+  - Repeated heads: a named test checks current geometry gives every head,
+    the first included, the 18-unit band of `repeated-head`.
+- **Named cases** (`resolve-engraving.test.ts`): a full expected
+  construction for every row of plan section 2.3 (25 cases), I8
+  precedence, the authored-form guards, I9 purity on frozen input, and
+  `engravingRequestFor`.
+- Each inventory test runs in under 180 ms locally.
+
+### Verification
+
+- **Production.** No production source changed. `npm run build` output (4
+  files) is byte-identical, by SHA-256, to the base's.
+- **Checks.** `format:check`, `lint`, `build` and `git diff --check` pass.
+- **Vitest.** 141 files and 3,218 tests pass (base: 138 files, 3,143 tests;
+  the 75 added are 31 pins, 6 mark-coverage tests and 38 resolver tests).
+  Rerun after the review refinement, with the build and bundle comparison
+  below.
+- **Pins.** Every existing pin passes with unchanged values; none was
+  regenerated. No file under `src/editor/persistence/` changed.
+- **Geometry baseline.** `7599739` against `2543b26`: 295,090 cases on each
+  side, identical key sets, 0 changed, 0 baseline-only, 0 candidate-only.
+  Result: IDENTICAL, exit 0.
+- **Playwright.** Not run for CN-4a. Plan section 7.4 requires the full
+  suite from CN-4b; the bundle is byte-identical.
+- **Hosted CI.** Recorded in the PR.
