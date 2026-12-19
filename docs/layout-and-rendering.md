@@ -84,7 +84,22 @@ there is no DOM measurement, notation font, glyph framework, or semantic format
 change. See [drawing metrics](engraving-metrics.md) for the exact project
 recipes, their reference basis, and large-interval extrapolations.
 
-The public `neume-geometry.ts` entry point dispatches to focused recipes in
+`buildNeumeGeometry` first resolves the figure's engraving construction
+([ADR 0030](adrs/0030-resolve-neume-engraving-as-explicit-constructions.md)),
+once per call: `layout/engraving/resolve-engraving.ts` maps the geometry
+kind, pitches and authored appearance to explicit parts (approved elements
+or specialized constructions) joined by named junctions. Resolution owns the
+precedence (liquescence, then an authored form, then the contour) and the
+authored-form guards. `layout/engraving/build-construction-body.ts` then
+draws the body at each origin the ledger-overhang and left-translation
+rebuilds need. A one-part construction uses its approved builder or recipe
+unchanged. A composite (repeated heads, the (1,1) Scandicus, the extended
+Scandicus, Pes subpunctis, Scandicus flexus, Torculus resupinus and
+Climacus resupinus) is still drawn by its current recipe, chosen by its
+profile; executing its parts and junctions one by one is CN-4c. Ledgers,
+rhythmic signs and accidentals follow the body as before.
+
+The focused recipes live in
 `layout/neumes/`: Punctum, the shared Podatus/Clivis construction,
 Scandicus/Torculus with their fitted compound edges, Climacus, and Porrectus.
 `neumes/shared.ts` owns geometry types, absolute-coordinate construction,
@@ -95,8 +110,9 @@ only the (1,1) construction also reuses Podatus for its upper pair. For wider
 first intervals, its recipe replaces the initial Punctum head with a fitted
 ascending attachment and traces the joined silhouette. Climacus reuses
 Punctum's selection head.
-Recipe modules do not depend on the public dispatcher. These boundaries
-implement ADR 0007 without changing its shared geometry contract.
+Recipe modules depend neither on the public entry point nor on resolution.
+These boundaries implement ADR 0007 without changing its shared geometry
+contract.
 
 Punctum, ordinary Podatus, Clivis, Scandicus, Torculus, Climacus, and Porrectus use the approved
 square-notation constructions. Intended joined components render as traced
@@ -1027,7 +1043,8 @@ vertical collision engine is added.
 
 `buildNeumeGeometry` accepts note appearance (optional form and rhythmic signs).
 `neumes/authored-forms.ts` derives original form ink before the existing modifier
-pass. Unmarked inputs still use the unchanged approved builders. The builder’s left
+pass; resolution chooses that ink and applies the authored-form guards
+(ADR 0030). Unmarked inputs still use the unchanged approved builders. The builder’s left
 input must equal its left ink edge: lyric-clearance and system-fit adjustments
 rebuild from measured `bounds.x`. The neutral diamond therefore uses a positive
 14-unit cell with its own 7-unit note/lyric centre, rather than a negative bearing. Previews and

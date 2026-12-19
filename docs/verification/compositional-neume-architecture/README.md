@@ -2168,3 +2168,99 @@ section 5.1, composites included. No production module imports
 - **Playwright.** Not run for CN-4a. Plan section 7.4 requires the full
   suite from CN-4b; the bundle is byte-identical.
 - **Hosted CI.** Recorded in the PR.
+
+## CN-4b: production geometry through resolution
+
+2026-12-19. Against the CN-4a merge `886831e` (PR #186), on
+`feat/cn-4b-route-geometry-through-resolution`:
+
+- `474506a`: ADR 0030 recorded as Accepted (owner, final review of PR #186),
+  before any production change;
+- `b297e03`: the routing change;
+- this record, the layout guide and the status lines.
+
+### Change
+
+- `buildNeumeGeometry` resolves the construction once per call, before the
+  ledger-overhang and left-translation rebuilds, and draws the body with
+  `buildConstructionBody` (`layout/engraving/build-construction-body.ts`) at
+  each origin those rebuilds need.
+- A one-part construction draws with its approved builder or recipe,
+  unchanged, given all the positions: the five elements, and the fitted
+  Scandicus, Torculus, Porrectus flexus, the quilismatic, authored and
+  liquescent constructions.
+- The eight composite profiles are executed transitionally by their current
+  recipes (repeated heads, the (1,1) Scandicus, both extended Scandicus
+  profiles, Pes subpunctis, Scandicus flexus, Torculus resupinus, Climacus
+  resupinus). No composite is executed part by part (CN-4c).
+- Execution dispatches on the profile, not on the number of parts, so input
+  outside the contract keeps its previous recipe too. For example, a
+  Bistropha with one position resolves to one part, but its profile still
+  selects the repeated-heads recipe and its 18-unit band.
+- Precedence and the authored-form guards now exist only in resolution, with
+  the same messages. `buildAuthoredGeometry`, whose only caller was the
+  dispatcher, is removed; `neumes/authored-forms.ts` keeps its path and
+  exports its three drawing functions (`buildVirga`, `buildInclinatum`,
+  `buildQuilismaticFigure`), whose own guards are unchanged.
+- The façade (`buildNeumeGeometry`, `buildNeumeBodyGeometry` and every
+  re-export of `neume-geometry.ts`) and every recipe module path are
+  unchanged. The resolver's types, profiles and junction tables are
+  unchanged; their tests pass without edits.
+- `build-construction-body.test.ts` (3 tests) pins, through the façade, the
+  authored-form guard messages and the recipe's quilisma guard, liquescent
+  precedence over a form, and the out-of-contract recipe choice. The same
+  file also passes against the pre-CN-4b production code (`474506a`), so it
+  pins existing behavior.
+
+### Equivalence
+
+- **Geometry baseline.** Unchanged dump and enumeration. `886831e` against
+  `b297e03`: 295,090 cases on each side, identical key sets, 0 changed,
+  0 baseline-only, 0 candidate-only, 0 exceptions; Result: IDENTICAL, exit 0. `7599739` (the CN-4 base) against `b297e03`: 295,090 cases, 0 changed;
+  Result: IDENTICAL.
+- **Supplemental pins.** All 37 tests of `supplemental-geometry-pins.test.ts`
+  pass with their CN-4a values (31 pins, 6 coverage tests). None was
+  regenerated.
+- **Existing pins and assertions.** None edited. The persistence baseline
+  (bundled bytes and layout hashes), command family, supplemental command,
+  deletion digest and stored-kind boundary suites pass unchanged. No file
+  under `src/editor/persistence/` changed (native v10).
+
+### Performance
+
+Local, on one machine, Dies Irae (457 neumes) laid out with the
+deterministic measurer of the persistence baseline; each run warms up 20
+layouts, then takes the median of 15 rounds of 10 layouts.
+
+- Direct cost: one layout resolves 1,193 times, at about 77 ns each, so
+  resolution adds about 0.09 ms per layout.
+- Old (`474506a`) and new (`b297e03`), each from its own worktree, 8
+  alternating rounds with the order swapped each round: median of medians
+  14.88 ms old (range 13.58–15.93) and 14.59 ms new (range 13.91–15.93). No
+  measurable difference.
+- A first comparison ran the old code from a worktree and the new code from
+  the main checkout: 14.55 ms against 15.26 ms. The identical-worktree runs
+  above show that gap came from the setup, not the code.
+- Layout suites, median of 7 runs of the three files, before → after:
+  `layout-chant` 45 → 40 ms, `multi-system-layout` 29 → 34 ms,
+  `word-corpus` 154 → 150 ms. These are within run-to-run noise (minimums
+  34/23, 26/29, 136/128 ms).
+- The geometry baseline dump took 22.56 s at `886831e` and 22.91 s at
+  `b297e03`.
+- Hosted durations are recorded in the PR.
+
+### Verification
+
+- **Checks.** `format:check`, `lint`, `build` and `git diff --check` pass.
+- **Vitest.** 142 files and 3,221 tests pass (CN-4a merge: 141 files, 3,218
+  tests; the 3 added are `build-construction-body.test.ts`).
+- **Full Playwright (Chromium and Firefox).** 1,238 passed and 6 skipped
+  (the Chromium-only cases under Firefox), no flaky or failed tests, exit 0.
+  This includes the TX-1 note-entry preview, family-menu icons, compound
+  directional, extended Scandicus and Climacus, Pes subpunctis, liquescent,
+  vertical-episema, ledger and pointer-ownership specs.
+- **Production bundle.** Changes, as expected: production now imports
+  resolution. Equivalence rests on the baseline and the pins above.
+- **Documentation.** Every relative link and anchor in the 178 Markdown
+  files resolves.
+- **Hosted CI.** Recorded in the PR.

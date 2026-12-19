@@ -5,11 +5,12 @@ corrections only)
 Target: `master`, baseline `cc3fa01f392ca26feae33dd3c1778966ffa19e4a` (the
 TX-1 closeout, PR #184)
 Status: **approved** at `4264450` (PR #185, merged as `7599739`), including
-decisions O1–O7 and refinements R1–R7 (section 9). **CN-4a is in review** on
-`feat/cn-4a-engraving-resolver`; its evidence is in the
+decisions O1–O7 and refinements R1–R7 (section 9). **CN-4a is merged**
+(PR #186, `886831e`), and the owner accepted ADR 0030 on 2026-12-19.
+**CN-4b is in review** on `feat/cn-4b-route-geometry-through-resolution`.
+Evidence for both is in the
 [verification record](../verification/compositional-neume-architecture/README.md#cn-4a-resolver-supplemental-pins-and-adr-0030).
-Each later milestone needs its own authorization, and CN-4b also needs ADR
-0030 to be accepted first.
+CN-4c and later milestones each need their own authorization.
 
 Decision records: [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md)
 (layer 3, "Engraving resolution") and the proposed ADR 0030 (CN-4a).
