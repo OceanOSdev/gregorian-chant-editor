@@ -519,11 +519,16 @@ frozen deletion reference after the owner's acceptance of the CN-3d
 evidence. The per-case digest it certified stays as the permanent
 regression pin. CN-3 changes no notation capability.
 
-The next product milestone is [TX-1 Incremental Note Entry](plans/tx-1-incremental-note-entry.md).
-The core music-entry interaction is accepted, and the revised plan is under
-final planning review. The owner will try the music-entry slice on actual chants
-before the lyric handoff is implemented. TX-1 uses the current bounded
-vocabulary and engraving. CN-4 is deferred through TX-1 acceptance.
+[TX-1 Incremental Note Entry](plans/tx-1-incremental-note-entry.md) is
+complete: music entry merged in PR #181 and the lyric handoff in PR #182, both
+after owner acceptance. It uses the current bounded vocabulary and engraving.
+Its remaining accessibility limitations are listed in the plan. CN-4/CN-5 are
+next and still need their own planning and authorization.
+
+Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
+contours beyond the current hardcoded neume vocabulary, keeping the existing
+engraving style. This is a requirement for that planning; nothing in TX-1
+implements it.
 
 Remaining limitations after CN-3 (each needs its own decision):
 

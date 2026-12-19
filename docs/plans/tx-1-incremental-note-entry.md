@@ -1,8 +1,27 @@
 # Plan — TX-1 Incremental Note Entry
 
-Status — TX-1a/b accepted by the owner and merged in PR #181. TX-1c is the
-separate lyric integration and remains subject to independent review and
-owner manual acceptance. Unsupported contours remain deferred to CN-4/CN-5.
+Status — **Complete.** TX-1a/b were accepted by the owner and merged in PR #181.
+TX-1c (lyric handoff) passed independent review and owner manual acceptance
+and was merged in PR #182 (head `5c64979`, merge `5373979`), with two review
+refinements: the anchor chooser drops stale lyric-move actions, and opening
+Lyrics closes the note-properties panel. Unsupported contours remain deferred
+to CN-4/CN-5.
+
+Verification evidence — the PR #182 description records the Kyrie XI excerpt
+transcription (mouse, keyboard and emulated touch in Chromium and Firefox), the
+Orca 49.4 check in Firefox, the Dies Irae cue check and the final local and hosted
+results. See also [the chooser screenshot](../verification/tx-1c-lyric-chooser.png).
+One hosted Test job at `5c64979` timed out in an unrelated pre-existing test and
+passed on rerun; that test is tracked in issue #183.
+
+Remaining limitations after TX-1:
+
+- Orca required Focus Mode on the score after returning from the lyric input.
+- The separate polite save confirmation was not presented in the captured
+  return checks.
+- Screen-reader output was verified with one pairing only (Orca with
+  Firefox). Other pairings and physical touch devices are not part of the
+  recorded evidence (touch was emulated).
 
 Planning branch — `docs/tx-1-incremental-note-entry`. Target — `master`.
 Source baseline — CN-3 closeout at `f916f254d7e86a7c19e603ef0bb0f7ea07732240`.
