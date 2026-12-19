@@ -1,4 +1,5 @@
 import type { StaffPosition } from '../../domain/chant-document';
+import { clipTarget, fourPitches } from '../neumes/compound-directional';
 import { buildDiamondTail, descendingDiamondCenters } from '../neumes/diamonds';
 import {
   assignScandicusColumns,
@@ -56,6 +57,7 @@ export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
     case 'subpunctis-tail':
       return joinSubpunctisTail(joining);
     case 'flexus-column':
+      return joinFlexusColumn(joining);
     case 'resupinus-stem':
     case 'resupinus-gap':
       throw new Error(`Junction not yet executed part by part: ${junction}`);
@@ -236,4 +238,37 @@ function joinSubpunctisTail(joining: Joining): NeumeGeometry {
     diamonds.map((note) => note.head),
     diamonds[0].anchorX,
   );
+}
+
+/** The Scandicus flexus Clivis: one head after the Podatus. */
+const flexusColumnOffset = 12;
+
+/**
+ * Scandicus flexus (ADR 0025): the approved Clivis one head after the
+ * Podatus. At that column edge the Podatus targets are clamped on the right
+ * and the Clivis targets on the left; the Clivis keeps its internal split.
+ */
+function joinFlexusColumn(joining: Joining): NeumeGeometry {
+  const { part, index, built, frame } = joining;
+  fourPitches(frame.positions);
+  const clivisX = frame.leftX + flexusColumnOffset;
+  const clivis = drawPart(
+    part,
+    partPositions(part, frame.positions),
+    clivisX,
+    frame.bottomStaffY,
+  );
+  const pes = preceding(joining);
+  built[index - 1] = {
+    ...pes,
+    notes: pes.notes.map((geometry) =>
+      clipTarget(geometry, -Infinity, clivisX),
+    ),
+  };
+  return {
+    ...clivis,
+    notes: clivis.notes.map((geometry) =>
+      clipTarget(geometry, clivisX, Infinity),
+    ),
+  };
 }

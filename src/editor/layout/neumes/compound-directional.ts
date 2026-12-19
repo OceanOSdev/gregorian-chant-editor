@@ -3,7 +3,6 @@ import type {
   StaffPosition,
 } from '../../domain/chant-document';
 import { buildClimacus } from './climacus';
-import { buildPodatusOrClivis } from './podatus-clivis';
 import { buildPorrectus } from './porrectus';
 import { buildPunctum } from './punctum';
 import {
@@ -23,7 +22,8 @@ const headWidth = 12;
 /** Optical gap before the detached Climacus resupinus Punctum (Liber p. 361). */
 const resupinusGap = 6;
 
-function pitches(
+/** The four pitches of a compound directional neume, or throws. */
+export function fourPitches(
   positions: readonly StaffPosition[],
 ): [StaffPosition, StaffPosition, StaffPosition, StaffPosition] {
   const [a, b, c, d] = positions;
@@ -39,7 +39,7 @@ function pitches(
 }
 
 /** Restricts a rectangular pointer target to one horizontal ownership band. */
-function clipTarget(
+export function clipTarget(
   geometry: NoteGeometry,
   left: number,
   right: number,
@@ -60,20 +60,26 @@ function clipTarget(
  * new derived geometry.
  */
 export function buildCompoundDirectional(
-  kind: CompoundDirectionalKind,
+  kind: Exclude<CompoundDirectionalKind, 'scandicus-flexus'>,
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
 ): NeumeGeometry {
   switch (kind) {
     case 'torculus-resupinus':
-      return buildTorculusResupinus(pitches(positions), leftX, bottomStaffY);
+      return buildTorculusResupinus(
+        fourPitches(positions),
+        leftX,
+        bottomStaffY,
+      );
     case 'porrectus-flexus':
-      return buildPorrectusFlexus(pitches(positions), leftX, bottomStaffY);
-    case 'scandicus-flexus':
-      return buildScandicusFlexus(pitches(positions), leftX, bottomStaffY);
+      return buildPorrectusFlexus(fourPitches(positions), leftX, bottomStaffY);
     case 'climacus-resupinus':
-      return buildClimacusResupinus(pitches(positions), leftX, bottomStaffY);
+      return buildClimacusResupinus(
+        fourPitches(positions),
+        leftX,
+        bottomStaffY,
+      );
   }
 }
 
@@ -160,37 +166,6 @@ function buildPorrectusFlexus(
     notes,
     [...porrectus.ink, join, head],
     porrectus.lyricAnchorX,
-  );
-}
-
-/** The approved Podatus followed by the approved Clivis in the next column. */
-function buildScandicusFlexus(
-  [first, second, third, fourth]: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-): NeumeGeometry {
-  const pes = buildPodatusOrClivis(
-    'podatus',
-    [first, second],
-    leftX,
-    bottomStaffY,
-  );
-  const clivisX = leftX + headWidth;
-  const clivis = buildPodatusOrClivis(
-    'clivis',
-    [third, fourth],
-    clivisX,
-    bottomStaffY,
-  );
-  return finishGeometry(
-    [
-      ...pes.notes.map((geometry) => clipTarget(geometry, -Infinity, clivisX)),
-      ...clivis.notes.map((geometry) =>
-        clipTarget(geometry, clivisX, Infinity),
-      ),
-    ],
-    [...pes.ink, ...clivis.ink],
-    pes.lyricAnchorX,
   );
 }
 

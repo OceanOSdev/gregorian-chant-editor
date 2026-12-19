@@ -72,7 +72,6 @@ function buildTransitionally(
   bottomStaffY: number,
 ): NeumeGeometry | null {
   switch (profile) {
-    case 'scandicus-flexus':
     case 'torculus-resupinus':
     case 'climacus-resupinus':
       return buildCompoundDirectional(profile, positions, leftX, bottomStaffY);
