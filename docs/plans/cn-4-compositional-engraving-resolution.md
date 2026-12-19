@@ -4,12 +4,12 @@ Branch: `docs/cn-4-compositional-engraving-plan` (this plan and status
 corrections only)
 Target: `master`, baseline `cc3fa01f392ca26feae33dd3c1778966ffa19e4a` (the
 TX-1 closeout, PR #184)
-Status: **revised for independent planning review.** The owner's review of
-`7841c6c` approved the hybrid architecture (section 3, option D) and
-decisions O1–O7, subject to refinements R1–R7 (section 9), which this
-revision applies. No production code is authorized. Each milestone below
-needs its own authorization, and CN-4b also needs ADR 0030 to be accepted
-first.
+Status: **approved** at `4264450` (PR #185, merged as `7599739`), including
+decisions O1–O7 and refinements R1–R7 (section 9). **CN-4a is in review** on
+`feat/cn-4a-engraving-resolver`; its evidence is in the
+[verification record](../verification/compositional-neume-architecture/README.md#cn-4a-resolver-supplemental-pins-and-adr-0030).
+Each later milestone needs its own authorization, and CN-4b also needs ADR
+0030 to be accepted first.
 
 Decision records: [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md)
 (layer 3, "Engraving resolution") and the proposed ADR 0030 (CN-4a).
@@ -612,11 +612,13 @@ accidentals and the left translation, not only the body. Pin groups:
   the test.
 - **Larger intervals:** up to the widest interval in any bundled example.
 
-The pins follow the CN-3 digest pattern (`outcome-digest-test-support.ts`):
-each case is written as a canonical line in a fixed field order, with own
-properties only, and each group pins a SHA-256 digest and its case count. The
-canonical lines do not depend on key order, so they complement the
-baseline, which does.
+Each case is written as one line: its key, then the exact `JSON.stringify`
+output of its geometry, property order included (or `throw` and the error
+message). Each group pins a SHA-256 digest of its lines in order, its case
+count and its count of throwing cases. Amended at the owner's direction for
+CN-4a: the pins preserve exact serialization rather than an
+order-insensitive canonical form, so a change of property order fails them
+just as it changes the baseline's hashes.
 
 Rules:
 

@@ -8,9 +8,11 @@ closed: CN-3a.1 to CN-3a.4 (PRs #169–#172), CN-3b (PR #174), CN-3c
 (PRs #175–#177), CN-3d (the kind-less representation, PR #178, `2bed56c`)
 and CN-3e (retiring the frozen deletion reference and closing out CN-3,
 PR #179, `f916f25`) are merged. TX-1 (incremental note entry) followed and is
-complete. The [CN-4 plan](cn-4-compositional-engraving-resolution.md) is
-proposed and pending review; CN-4 implementation is not authorized. Each
-later milestone needs its own authorization.
+complete. The [CN-4 plan](cn-4-compositional-engraving-resolution.md) was
+approved and merged in PR #185. CN-4a (the resolver, the supplemental
+geometry pins and the proposed ADR 0030, production unchanged) is in review;
+CN-4b waits for the owner to accept ADR 0030. Each later milestone needs its
+own authorization.
 
 Decision record:
 [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),

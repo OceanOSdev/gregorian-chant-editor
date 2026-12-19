@@ -732,6 +732,19 @@ and consult the owning record for feature-specific assertions and manual checks.
   verification record. A deletion-policy change follows plan 7.3 ("Changing
   the policy later"), and the digest is never regenerated to pass.
 
+  CN-4a adds `supplemental-geometry-pins.test.ts`, the **permanent
+  supplemental geometry pins** (accidentals, ledgers, staffless icons,
+  alternate origins, four- and five-note mark subsets and larger intervals).
+  Each case is the exact `JSON.stringify` line of its geometry, property
+  order included, and each group pins a SHA-256 digest, a case count and a
+  throw count. They were captured against unchanged production and are never
+  regenerated in CN-4: a mismatch is a stop condition. CN-4a also adds the
+  engraving resolver's tests under `layout/engraving/`:
+  `engraving-inventory.test.ts` (invariants I1–I7 over the resolution
+  inventory, with pinned profile, shape and junction tables) and
+  `resolve-engraving.test.ts` (precedence, purity and a named construction
+  for every inventory row).
+
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
   `tests/e2e/musical-passage-clipboard.spec.ts` (the legacy driver was retired
