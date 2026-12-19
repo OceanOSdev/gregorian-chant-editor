@@ -12,7 +12,7 @@ const build = (
 ) =>
   buildNeumeGeometry(kind, positions.map(staffPosition), 50, 140, appearance);
 
-describe('buildNeumeGeometry through resolution (CN-4b)', () => {
+describe('buildNeumeGeometry through resolution (CN-4b, CN-4c)', () => {
   it('keeps the authored-form guards and their messages', () => {
     expect(() => build('podatus', [1, 2], [{ form: 'virga' }, {}])).toThrow(
       'Unsupported authored note form',
@@ -32,10 +32,10 @@ describe('buildNeumeGeometry through resolution (CN-4b)', () => {
     );
   });
 
-  it('keeps each figure on its recipe outside the contract', () => {
-    // One head resolves to one part, but its profile still selects the
-    // repeated-heads recipe and its 18-unit band, as before CN-4b.
-    const [head] = build('bistropha', [1]).notes;
-    expect(head?.hitBounds).toMatchObject({ x: (head?.x ?? 0) - 3, width: 18 });
+  it('draws only the resolved parts outside the contract', () => {
+    // CN-4c: a composite is drawn from its parts. One head resolves to one
+    // part with no junction, so it draws as that Punctum alone; before CN-4c
+    // the repeated-heads recipe also gave it the 18-unit band.
+    expect(build('bistropha', [1])).toEqual(build('punctum', [1]));
   });
 });

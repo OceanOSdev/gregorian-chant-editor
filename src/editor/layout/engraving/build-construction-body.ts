@@ -1,171 +1,80 @@
 import type { StaffPosition } from '../../domain/chant-document';
-import {
-  buildInclinatum,
-  buildQuilismaticFigure,
-  buildVirga,
-} from '../neumes/authored-forms';
-import { buildClimacus } from '../neumes/climacus';
 import { buildCompoundDirectional } from '../neumes/compound-directional';
-import { buildLiquescent } from '../neumes/liquescent';
 import { buildPesSubpunctis } from '../neumes/pes-subpunctis';
-import { buildPodatusOrClivis } from '../neumes/podatus-clivis';
-import { buildPorrectus } from '../neumes/porrectus';
-import { buildPunctum } from '../neumes/punctum';
-import { buildRepeatedNotes } from '../neumes/repeated-notes';
 import { buildExtendedScandicus } from '../neumes/scandicus-extended';
 import { buildScandicusOrTorculus } from '../neumes/scandicus-torculus';
-import type { NeumeGeometry } from '../neumes/shared';
-import type {
-  EngravingConstruction,
-  EngravingPart,
-  EngravingProfile,
-} from './engraving-construction';
+import { finishGeometry, type NeumeGeometry } from '../neumes/shared';
+import { drawPart, partPositions } from './draw-part';
+import type { EngravingConstruction } from './engraving-construction';
+import { centreOfHeads, joinPart, type NeumeFrame } from './junctions';
 
 /**
  * The body of a resolved construction (ADR 0030; CN-4 plan, section 5.3):
  * the ink and note targets before ledgers, signs and accidentals.
  *
- * A composite is executed transitionally (CN-4b) by the recipe that draws it
- * today, chosen by its profile; its parts and junctions are resolved and
- * pinned but not yet executed one by one (CN-4c). Any other construction has
- * one part, which spans every note (invariant I2): it draws with that part's
- * approved builder or recipe, unchanged, given all the positions. Dispatching
- * on the profile, not on the number of parts, keeps each figure on the same
- * recipe as before even for input outside the contract.
+ * A one-part construction draws with that part's approved builder or recipe,
+ * unchanged; the part spans every note (invariant I2). A composite is drawn
+ * part by part: the first part with its builder at `leftX`, then each later
+ * part by its junction, which places it against the geometry built so far
+ * and applies its pointer-ownership rule. Notes and ink follow part order;
+ * the lyric anchor is the construction's.
  */
 export function buildConstructionBody(
-  { profile, parts }: EngravingConstruction,
+  construction: EngravingConstruction,
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
 ): NeumeGeometry {
-  switch (profile) {
-    case 'repeated-heads':
-    case 'scandicus/punctum+pes':
-    case 'extended-scandicus/pes+pes':
-    case 'extended-scandicus/pes+punctum+pes':
-    case 'pes-subpunctis':
-    case 'scandicus-flexus':
-    case 'torculus-resupinus':
-    case 'climacus-resupinus':
-      return buildCompositeTransitionally(
-        profile,
-        positions,
-        leftX,
-        bottomStaffY,
-      );
-    case 'punctum':
-    case 'authored-virga':
-    case 'authored-inclinatum':
-    case 'podatus':
-    case 'clivis':
-    case 'epiphonus':
-    case 'cephalicus':
-    case 'augmentative-pes':
-    case 'quilismatic-podatus':
-    case 'scandicus/fitted':
-    case 'quilismatic-scandicus':
-    case 'torculus':
-    case 'porrectus':
-    case 'climacus':
-    case 'porrectus-flexus':
-      return buildWholePart(parts[0], positions, leftX, bottomStaffY);
-  }
+  const transitional = buildTransitionally(
+    construction,
+    positions,
+    leftX,
+    bottomStaffY,
+  );
+  if (transitional) return transitional;
+  const [first, ...rest] = construction.parts;
+  if (rest.length === 0) return drawPart(first, positions, leftX, bottomStaffY);
+  const frame: NeumeFrame = { positions, leftX, bottomStaffY };
+  const head = drawPart(
+    first,
+    partPositions(first, positions),
+    leftX,
+    bottomStaffY,
+  );
+  const built = [head];
+  rest.forEach((part, offset) => {
+    const index = offset + 1;
+    if (!part.junction) throw new Error('A later part needs a junction');
+    built.push(
+      joinPart(part.junction, {
+        part,
+        index,
+        last: index === rest.length,
+        built,
+        frame,
+      }),
+    );
+  });
+  return finishGeometry(
+    built.flatMap((part) => part.notes),
+    built.flatMap((part) => part.ink),
+    construction.lyricAnchor === 'centre-of-heads'
+      ? centreOfHeads(leftX, positions.length)
+      : head.lyricAnchorX,
+  );
 }
-
-function buildWholePart(
-  part: EngravingPart,
-  positions: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-): NeumeGeometry {
-  if (part.type === 'element')
-    switch (part.element) {
-      case 'punctum':
-        return buildPunctum(positions, leftX, bottomStaffY);
-      case 'podatus':
-      case 'clivis':
-        return buildPodatusOrClivis(
-          part.element,
-          positions,
-          leftX,
-          bottomStaffY,
-        );
-      case 'porrectus':
-        return buildPorrectus(positions, leftX, bottomStaffY);
-      case 'climacus':
-        return buildClimacus(positions, leftX, bottomStaffY);
-      case 'diamond-tail':
-        throw new Error('A diamond tail follows a square part');
-    }
-  switch (part.construction) {
-    case 'scandicus-fitted':
-      return buildScandicusOrTorculus(
-        'scandicus',
-        positions,
-        leftX,
-        bottomStaffY,
-      );
-    case 'torculus':
-      return buildScandicusOrTorculus(
-        'torculus',
-        positions,
-        leftX,
-        bottomStaffY,
-      );
-    case 'porrectus-flexus':
-      return buildCompoundDirectional(
-        'porrectus-flexus',
-        positions,
-        leftX,
-        bottomStaffY,
-      );
-    case 'quilismatic-podatus':
-      return buildQuilismaticFigure('podatus', positions, leftX, bottomStaffY);
-    case 'quilismatic-scandicus':
-      return buildQuilismaticFigure(
-        'scandicus',
-        positions,
-        leftX,
-        bottomStaffY,
-      );
-    case 'authored-virga':
-      return buildVirga(positions, leftX, bottomStaffY);
-    case 'authored-inclinatum':
-      return buildInclinatum(positions, leftX, bottomStaffY);
-    case 'epiphonus':
-    case 'cephalicus':
-    case 'augmentative-pes':
-      return buildLiquescent(part.construction, positions, leftX, bottomStaffY);
-  }
-}
-
-/** The composite profiles, executed by their current recipes until CN-4c. */
-type CompositeProfile = Extract<
-  EngravingProfile,
-  | 'repeated-heads'
-  | 'scandicus/punctum+pes'
-  | 'extended-scandicus/pes+pes'
-  | 'extended-scandicus/pes+punctum+pes'
-  | 'pes-subpunctis'
-  | 'scandicus-flexus'
-  | 'torculus-resupinus'
-  | 'climacus-resupinus'
->;
 
 /**
- * Transitional execution of a composite by its current recipe (CN-4b only).
- * CN-4c replaces each family with part-by-part execution.
+ * Transitional execution of the composites not yet drawn part by part
+ * (CN-4b), by their current recipes; null for every other construction.
  */
-function buildCompositeTransitionally(
-  profile: CompositeProfile,
+function buildTransitionally(
+  { profile }: EngravingConstruction,
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
-): NeumeGeometry {
+): NeumeGeometry | null {
   switch (profile) {
-    case 'repeated-heads':
-      return buildRepeatedNotes(positions, leftX, bottomStaffY);
     case 'scandicus/punctum+pes':
       return buildScandicusOrTorculus(
         'scandicus',
@@ -182,5 +91,7 @@ function buildCompositeTransitionally(
     case 'torculus-resupinus':
     case 'climacus-resupinus':
       return buildCompoundDirectional(profile, positions, leftX, bottomStaffY);
+    default:
+      return null;
   }
 }
