@@ -12,9 +12,10 @@ complete. The [CN-4 plan](cn-4-compositional-engraving-resolution.md) was
 approved and merged in PR #185. CN-4a (the resolver and the supplemental
 geometry pins, production unchanged) is merged (PR #186), and the owner
 accepted ADR 0030. CN-4b (production geometry routed through resolution) is
-merged (PR #187), and so is CN-4c (PR #189), which draws every composite
-part by part from its construction. CN-4d, which derives vertical-episema
-obstacles from construction facts, is in review. Each later milestone needs
+merged (PR #187), and so are CN-4c (PR #189), which draws every composite
+part by part from its construction, and CN-4d (PR #190), which derives
+vertical-episema obstacles from construction facts. The CN-4 closeout
+(CN-4e) is in review. CN-5A needs its own plan; each later milestone needs
 its own authorization.
 
 Decision record:
@@ -138,6 +139,64 @@ Notes on later milestones, to be developed in their own plans:
   and notation evidence. Default segmentation must be deterministic and
   sourced; a greedy contour partition is not assumed to be adequate, and
   Gregorio is a comparison, not the authority.
+
+### Constraints carried from CN-4
+
+Recorded at the CN-4 closeout as inputs for CN-5A. They are not decided
+here.
+
+- **Default construction for contours without a named figure.**
+  `resolveEngraving` is total only over the 14 figures with one to five
+  notes; any other group has no construction, and layout throws.
+  - Its only interval-dependent choice is the (1,1) Scandicus (invariant
+    I7). Any new default would add choices that need sources, a documented
+    rule and inventory coverage.
+  - Profiles are derived identifiers for evidence. They are not a taxonomy
+    to extend by naming.
+- **Generalizing junctions.** The seven junctions each encode one existing
+  placement, pointer-ownership and obstacle rule, with the exact
+  expressions of one figure.
+  - Their part pairs are pinned (invariant I4). Several read the part
+    before them: `subpunctis-tail` its apex, `resupinus-gap` the Climacus's
+    last diamond, `resupinus-stem` the Punctum's pitch. All but
+    `resupinus-gap` rule the preceding part's targets.
+  - `flexus-column`, `resupinus-stem` and `scandicus-adjacent-pes` also own
+    obstacle shafts.
+  - Reusing a junction outside its pair, or merging two whose arithmetic
+    agrees today, changes approved geometry unless proven equivalent.
+  - A new junction must state its placement, ownership and obstacles; the
+    exhaustive switches enforce the last.
+- **Longer groups and wrapping.** These still stop at five notes:
+  `isValidNeume`, the mora and authored-form tables, and accessible
+  ordinals. Whole-neume wrapping (ADRs 0010, 0026, 0028) assumes a group fits
+  a system. Part boundaries are candidate break points, but nothing breaks a
+  group, and the two lyric-anchor rules (`first-part`, `centre-of-heads`)
+  are the only ones.
+- **Rhythmic marks, forms, liquescence and accidentals.** Several rules are
+  still keyed by kind and note count:
+  - mora rows, the Clivis first-note rule and the left-of-ink
+    vertical-episema fallback;
+  - the authored-form table, by kind, index and count;
+  - liquescence, folded into `GeometryKind` (C4) and drawn as three whole
+    specialized constructions;
+  - `firstHeadHalfWidth`, per kind (C10).
+
+  Accidental scope is per neume (ADR 0021). Obstacle partitions are
+  conservative stand-ins, not ink, and come from the construction.
+
+- **Engraving stability and persistence.** Nothing about a construction is
+  persisted; native v10 is unchanged.
+  - A change to a default construction re-engraves existing documents.
+    Profiles give documented alternatives (the Liber four-square Torculus
+    resupinus, the Gregorio Punctum-first extended Scandicus) a handle, but
+    no version-aware selection exists.
+  - Callers still pass a kind (C9), and resolution reads the kind mapping
+    from `neumes/shared.ts`.
+- **Verification.** The geometry baseline enumerates by kind, with adjacent
+  steps of at most 3, and the supplemental pins cover the wider cases.
+  Neither covers a new construction: each new rule needs its own evidence.
+  The CN-4d obstacle differential is pinned to historical revisions; it is
+  not a reusable gate.
 
 ## CN-1 plan (proposed; not authorized)
 

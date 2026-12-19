@@ -528,9 +528,11 @@ next. The [CN-4 plan](plans/cn-4-compositional-engraving-resolution.md)
 CN-4a (the resolver and the supplemental geometry pins) is merged, and
 [ADR 0030](adrs/0030-resolve-neume-engraving-as-explicit-constructions.md)
 is accepted. CN-4b (production geometry routed through resolution) is
-merged, and so is CN-4c (composites drawn part by part). CN-4d
-(vertical-episema obstacles from construction facts) is in review; CN-4e needs
-its own authorization, and CN-5 still needs its own planning.
+merged, and so are CN-4c (composites drawn part by part) and CN-4d
+(vertical-episema obstacles from construction facts). The CN-4 closeout
+(CN-4e) is in review. CN-5 still needs its own planning; the
+[constraints carried from CN-4](plans/compositional-neume-architecture.md#constraints-carried-from-cn-4)
+are its inputs.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing

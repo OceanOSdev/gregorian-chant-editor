@@ -7,11 +7,11 @@ TX-1 closeout, PR #184)
 Status: **approved** at `4264450` (PR #185, merged as `7599739`), including
 decisions O1–O7 and refinements R1–R7 (section 9). **CN-4a is merged**
 (PR #186, `886831e`), and the owner accepted ADR 0030 on 2026-12-19.
-**CN-4b is merged** (PR #187, `22c48c8`), and so is **CN-4c** (PR #189,
-`3819925`). **CN-4d is in review** on
-`feat/cn-4d-obstacles-from-construction-facts`. Evidence for each is in the
+**CN-4b** (PR #187, `22c48c8`), **CN-4c** (PR #189, `3819925`) and
+**CN-4d** (PR #190, `e49c7d0`) are merged. **CN-4e, the closeout, is in
+review** on `docs/cn-4e-closeout`. Evidence for each is in the
 [verification record](../verification/compositional-neume-architecture/README.md#cn-4a-resolver-supplemental-pins-and-adr-0030).
-CN-4e needs its own authorization.
+CN-5A needs its own plan and authorization.
 
 Decision records: [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md)
 (layer 3, "Engraving resolution") and the proposed ADR 0030 (CN-4a).
@@ -575,8 +575,9 @@ to the parts and junctions that own it, keeping every rectangle.
 - Mora rows, the Clivis first-note rule and the left-of-ink fallback are
   notation rules keyed by figure. They stay keyed by kind and are listed as
   CN-5A inputs.
-- Outcome: equivalence held (413,131 obstacle lists identical in values and
-  order), so CN-4d was not deferred. See the verification record.
+- Outcome: equivalence held (433,140 obstacle lists, in 413,131 comparison
+  records, identical in values and order), so CN-4d was not deferred. See
+  the verification record.
 
 ### CN-4e: Closeout
 
@@ -587,6 +588,13 @@ to the parts and junctions that own it, keeping every rectangle.
   detail, with the owner's agreement.
 - The resolution inventory, invariant tests and supplemental pins remain as
   permanent regression coverage. There is no temporary reference to retire.
+- Outcome: the audit against ADR 0030 and section 11, the accepted
+  deviations and the final cumulative verification are in the
+  [CN-4e record](../verification/compositional-neume-architecture/README.md#cn-4e-closeout).
+  The CN-4d obstacle differential is preserved as reproducible milestone
+  evidence. It is not a routine gate. ADR 0030's decisions are unchanged.
+  One recorded detail, decision 7's export compatibility, is listed there
+  for the owner.
 
 ## 7. Verification
 
@@ -768,15 +776,17 @@ None.
 - **Explicit ownership.** Pointer ownership between parts is named and
   isolated per junction, so CN-5A can see exactly what a new composition
   would have to define.
-- **Sign placement.** If CN-4d lands, rhythmic signs read obstacles from the
-  parts that own them.
+- **Sign placement.** Since CN-4d, vertical-episema obstacles come from the
+  parts and junctions that own them.
 - **Candidate break points.** Part boundaries are where CN-5A may consider
   breaking a group wider than a system. CN-4 adds no breaking.
 
 CN-4 deliberately leaves to CN-5A: the one-to-five bound, the mora, form
 and liquescence rule tables keyed by kind and note count, accidental scope
 in long groups (ADR 0021), whole-neume wrapping (ADRs 0010, 0026, 0028),
-the façade callers (C9) and any persistence change.
+the façade callers (C9) and any persistence change. The parent plan lists
+them, as recorded at the CN-4 closeout, under
+[constraints carried from CN-4](compositional-neume-architecture.md#constraints-carried-from-cn-4).
 
 ## 11. Acceptance criteria
 
