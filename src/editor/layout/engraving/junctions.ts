@@ -1,6 +1,7 @@
 import type { StaffPosition } from '../../domain/chant-document';
 import { clipTarget, fourPitches } from '../neumes/compound-directional';
 import { buildDiamondTail, descendingDiamondCenters } from '../neumes/diamonds';
+import { buildPorrectus } from '../neumes/porrectus';
 import {
   assignScandicusColumns,
   splitScandicusUpperPair,
@@ -59,6 +60,7 @@ export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
     case 'flexus-column':
       return joinFlexusColumn(joining);
     case 'resupinus-stem':
+      return joinResupinusStem(joining);
     case 'resupinus-gap':
       throw new Error(`Junction not yet executed part by part: ${junction}`);
   }
@@ -269,6 +271,49 @@ function joinFlexusColumn(joining: Joining): NeumeGeometry {
     ...clivis,
     notes: clivis.notes.map((geometry) =>
       clipTarget(geometry, clivisX, Infinity),
+    ),
+  };
+}
+
+/** The Torculus resupinus Porrectus stroke: one head after the Punctum. */
+const resupinusStemOffset = 12;
+
+/**
+ * Torculus resupinus (ADR 0025, Liber p. 1002): the Porrectus one head
+ * after the Punctum, its left stem lengthened from the stroke's first pitch
+ * to the underside of the preceding Punctum. The Punctum target is clamped
+ * on the right at the stroke; only the Porrectus's first target is clamped
+ * on the left, and its ribbon and terminal targets are untouched.
+ */
+function joinResupinusStem(joining: Joining): NeumeGeometry {
+  const { part, index, built, frame } = joining;
+  fourPitches(frame.positions);
+  if (part.type !== 'element' || part.element !== 'porrectus')
+    throw new Error('A resupinus stem joins a Porrectus');
+  const stroke = partPositions(part, frame.positions);
+  const before = frame.positions[part.notes.start - 1];
+  const [second] = stroke;
+  if (before === undefined || second === undefined)
+    throw new Error('A resupinus stem follows a Punctum');
+  const strokeX = frame.leftX + resupinusStemOffset;
+  const rise = (second - before) * engravingStaffStep;
+  const porrectus = buildPorrectus(
+    stroke,
+    strokeX,
+    frame.bottomStaffY,
+    rise + 6,
+  );
+  const punctum = preceding(joining);
+  built[index - 1] = {
+    ...punctum,
+    notes: punctum.notes.map((geometry) =>
+      clipTarget(geometry, -Infinity, strokeX),
+    ),
+  };
+  return {
+    ...porrectus,
+    notes: porrectus.notes.map((geometry, note) =>
+      note === 0 ? clipTarget(geometry, strokeX, Infinity) : geometry,
     ),
   };
 }

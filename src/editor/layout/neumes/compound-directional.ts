@@ -60,18 +60,15 @@ export function clipTarget(
  * new derived geometry.
  */
 export function buildCompoundDirectional(
-  kind: Exclude<CompoundDirectionalKind, 'scandicus-flexus'>,
+  kind: Exclude<
+    CompoundDirectionalKind,
+    'scandicus-flexus' | 'torculus-resupinus'
+  >,
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
 ): NeumeGeometry {
   switch (kind) {
-    case 'torculus-resupinus':
-      return buildTorculusResupinus(
-        fourPitches(positions),
-        leftX,
-        bottomStaffY,
-      );
     case 'porrectus-flexus':
       return buildPorrectusFlexus(fourPitches(positions), leftX, bottomStaffY);
     case 'climacus-resupinus':
@@ -81,39 +78,6 @@ export function buildCompoundDirectional(
         bottomStaffY,
       );
   }
-}
-
-/**
- * Leading Punctum joined at the foot of the Porrectus left stem (Liber
- * p. 1002). The stem runs from the stroke's first pitch down to the
- * Punctum's underside, derived from the actual first rise; the third pitch
- * may lie above, at or below the first without changing the attachment.
- */
-function buildTorculusResupinus(
-  [first, second, third, fourth]: readonly StaffPosition[],
-  leftX: number,
-  bottomStaffY: number,
-): NeumeGeometry {
-  const punctum = buildPunctum([first], leftX, bottomStaffY);
-  const strokeX = leftX + headWidth;
-  const rise = (second - first) * engravingStaffStep;
-  const porrectus = buildPorrectus(
-    [second, third, fourth],
-    strokeX,
-    bottomStaffY,
-    rise + 6,
-  );
-  const notes = [
-    clipTarget(punctum.notes[0], -Infinity, strokeX),
-    ...porrectus.notes.map((geometry, index) =>
-      index === 0 ? clipTarget(geometry, strokeX, Infinity) : geometry,
-    ),
-  ];
-  return finishGeometry(
-    notes,
-    [...punctum.ink, ...porrectus.ink],
-    punctum.lyricAnchorX,
-  );
 }
 
 /**
