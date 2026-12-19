@@ -81,7 +81,13 @@ export function buildNeumeGeometry(
             bottomStaffY,
           )
         : staffed;
-    const base = addNoteModifiers(ledgered, modifiers, bottomStaffY, kind);
+    const base = addNoteModifiers(
+      ledgered,
+      modifiers,
+      bottomStaffY,
+      kind,
+      construction,
+    );
     return addAccidentalGeometry(base, accidentals, groupX, bottomStaffY);
   };
   const result = buildAt(leftX);

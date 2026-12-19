@@ -11,8 +11,8 @@ import {
   type LayoutBounds,
   type NeumeGeometry,
 } from './neumes/shared';
-import { extendedScandicusElements } from './engraving/extended-scandicus-partition';
-import { clivisStemLength } from './neumes/podatus-clivis';
+import type { EngravingConstruction } from './engraving/engraving-construction';
+import { verticalObstacles } from './engraving/construction-obstacles';
 import { geometryBounds, ledgerStrokesNear } from './ledger-lines';
 
 function overlaps(a: LayoutBounds, b: LayoutBounds, clearance = 2): boolean {
@@ -30,6 +30,7 @@ export function addNoteModifiers(
   modifiers: readonly NoteModifiers[],
   bottomStaffY: number,
   geometryKind: GeometryKind,
+  construction: EngravingConstruction,
 ): NeumeGeometry {
   if (!modifiers.some((n) => n.mora || n.episema || n.verticalEpisema))
     return geometry;
@@ -170,11 +171,11 @@ export function addNoteModifiers(
   }
   // Resolve vertical signs last so horizontal episemata and mora retain their
   // established geometry. Compound occupied boxes include empty apertures;
-  // use the same head regions and the recipes' narrow shafts for this pass.
-  const obstacles = verticalObstacles(
-    { ...geometry, bounds: inkBounds },
-    geometryKind,
-  );
+  // the construction's heads and narrow shafts stand in for them.
+  const obstacles = verticalObstacles(construction, {
+    ...geometry,
+    bounds: inkBounds,
+  });
   const verticalClear = (bounds: LayoutBounds, leftOfInk = false) =>
     (leftOfInk || bounds.x >= inkBounds.x) &&
     ![...obstacles, ...signs.map((sign) => sign.bounds)].some((part) =>
@@ -249,88 +250,4 @@ export function addNoteModifiers(
     bounds,
     advanceX: bounds.width + interNeumeInkGap,
   };
-}
-
-/** Conservative head/shaft partitions of the existing contour recipes. */
-function verticalObstacles(
-  geometry: NeumeGeometry,
-  kind: GeometryKind,
-): LayoutBounds[] {
-  const heads = geometry.notes.map((note) => note.head.bounds);
-  const obstacles = [...heads];
-  const addShaft = (x: number, top: number, bottom: number) => {
-    if (bottom > top)
-      obstacles.push({ x, y: top, width: 1.5, height: bottom - top });
-  };
-  const first = geometry.notes[0];
-  const bottom = geometry.bounds.y + geometry.bounds.height;
-  if (kind === 'epiphonus') {
-    // The constituent regions already include the right stroke and terminal.
-  } else if (kind === 'cephalicus') {
-    // Left stem below the head; the right stroke lies inside the terminal region.
-    addShaft(first.x, first.anchorY, bottom);
-  } else if (kind === 'augmentative-pes') {
-    // The upper region already includes its tail and left connector.
-  } else if (kind === 'punctum') {
-    // An authored virga alone adds a descending right queue.
-    if (bottom > first.head.bounds.y + first.head.bounds.height)
-      addShaft(first.x + first.width - 1.5, first.anchorY, bottom);
-  } else if (kind === 'climacus' || kind === 'climacus-resupinus') {
-    // Climacus resupinus adds only a detached Punctum: no further shaft.
-    addShaft(first.x + first.width - 1.5, first.anchorY, first.anchorY + 27);
-  } else if (kind === 'scandicus' && geometry.notes.length > 3) {
-    // Only each staircase Podatus is joined (right stem); elements are not
-    // connected to each other, so no shaft is assumed between them.
-    for (const indexes of extendedScandicusElements(geometry.notes.length)) {
-      const [lower, upper] = indexes.map((index) => geometry.notes[index]);
-      if (lower && upper)
-        addShaft(lower.x + lower.width - 1.5, upper.anchorY, lower.anchorY);
-    }
-  } else if (kind === 'scandicus-flexus') {
-    // Pes + Clivis (ADR 0025): the Podatus right join, then the Clivis left
-    // stem and its right join to the final note.
-    const [lower, upper, top, last] = geometry.notes;
-    if (lower && upper && top && last) {
-      addShaft(lower.x + lower.width - 1.5, upper.anchorY, lower.anchorY);
-      const distance = Math.round((last.anchorY - top.anchorY) / 12);
-      addShaft(top.x, top.anchorY, top.anchorY + clivisStemLength(distance));
-      addShaft(last.x, top.anchorY, last.anchorY);
-    }
-  } else if (kind === 'pes-subpunctis') {
-    // Only the Podatus is joined; the descending diamonds are detached.
-    const apex = geometry.notes[1];
-    addShaft(first.x + first.width - 1.5, apex.anchorY, first.anchorY);
-  } else {
-    // Torculus resupinus: the Porrectus stem joins the leading Punctum.
-    const stroke = kind === 'torculus-resupinus' ? 1 : 0;
-    if (
-      kind === 'clivis' ||
-      kind === 'porrectus' ||
-      kind === 'porrectus-flexus'
-    )
-      addShaft(geometry.bounds.x, first.anchorY, bottom);
-    if (stroke)
-      addShaft(
-        geometry.notes[1].head.bounds.x,
-        geometry.notes[1].anchorY,
-        first.anchorY,
-      );
-    for (let index = 1; index < geometry.notes.length; index++) {
-      const previous = geometry.notes[index - 1];
-      const current = geometry.notes[index];
-      const ascending = current.anchorY < previous.anchorY;
-      // Porrectus's first connection is the ribbon, already covered by its
-      // two constituent regions. Its final ascent uses the usual right join.
-      if ((kind === 'porrectus' || kind === 'porrectus-flexus') && index === 1)
-        continue;
-      if (stroke && index <= 2) continue;
-      const x = ascending ? previous.x + previous.width - 1.5 : current.x;
-      addShaft(
-        x,
-        Math.min(previous.anchorY, current.anchorY),
-        Math.max(previous.anchorY, current.anchorY),
-      );
-    }
-  }
-  return obstacles;
 }
