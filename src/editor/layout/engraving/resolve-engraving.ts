@@ -21,8 +21,8 @@ import type {
 import { extendedScandicusElements } from './extended-scandicus-partition';
 
 /**
- * What the geometry dispatcher reads today: the figure key (liquescence
- * included), the pitches and the authored appearance.
+ * What resolution reads: the figure key (liquescence included), the pitches
+ * and the authored appearance.
  */
 export interface EngravingRequest {
   readonly figure: GeometryKind;
@@ -68,11 +68,11 @@ function whole(
 
 /**
  * The approved construction of a valid figure (ADR 0030). Pure and
- * transposition-invariant. Precedence follows the geometry dispatcher:
+ * transposition-invariant. Precedence is the former geometry dispatcher's:
  * liquescence, then an authored form, then the contour.
  *
  * The request is assumed to come from a valid figure; validation belongs to
- * `isValidNeume` and `validateGroup`. The resolver keeps the dispatcher's own
+ * `isValidNeume` and `validateGroup`. The resolver keeps that dispatcher's
  * guards (authored forms, three-note pitch count) and their messages, but it
  * does not validate malformed requests comprehensively: a request outside
  * the contract may throw or may resolve to a construction that does not fit
@@ -144,7 +144,7 @@ export function resolveEngraving({
   }
 }
 
-/** The one authored form, with the guards of `buildAuthoredGeometry`. */
+/** The one authored form, with the former `buildAuthoredGeometry` guards. */
 function authoredForm(
   kind: Neume['kind'],
   count: number,
@@ -193,7 +193,7 @@ function authoredConstruction(
 
 /**
  * Three notes: Punctum + Pes at intervals (1,1), otherwise the fitted
- * construction (the same test as `buildScandicusOrTorculus`).
+ * construction. `buildScandicusOrTorculus` rejects (1,1) input.
  */
 function scandicus(positions: readonly StaffPosition[]): EngravingConstruction {
   const [first, second, third] = positions;
