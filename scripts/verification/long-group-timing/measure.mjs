@@ -392,7 +392,7 @@ function installProbe() {
   const previews = () => globalThis.__cn5b7Previews ?? 0;
   window.__cn5b7 = {
     count,
-    arm(kind, expected) {
+    arm(kind, expected, point) {
       const before = pitchPath();
       const type = kind === 'append' ? 'keydown' : 'pointermove';
       const done = () =>
@@ -406,9 +406,21 @@ function installProbe() {
           const frame = () =>
             requestAnimationFrame(() => {
               if (!done()) {
-                if (performance.now() - start > 10_000)
-                  reject(new Error(`${kind} did not paint`));
-                else frame();
+                if (performance.now() - start > 10_000) {
+                  const under =
+                    point && document.elementFromPoint(point.x, point.y);
+                  reject(
+                    new Error(
+                      `${kind} did not paint: ${JSON.stringify({
+                        point,
+                        before,
+                        after: pitchPath(),
+                        count: count(),
+                        under: under && under.outerHTML.slice(0, 160),
+                      })}`,
+                    ),
+                  );
+                } else frame();
                 return;
               }
               const channel = new MessageChannel();
@@ -429,8 +441,12 @@ function installProbe() {
 
 const storageKey = 'gregorian-chant-editor:active-document:v1';
 
-/** Where pointer moves land: two pitches of the group's own staff. */
-function pointerTargets(pitches) {
+/**
+ * Where pointer moves land: two pitches of the group's own staff, both
+ * different from the keyboard pitch, so every move changes the preview.
+ * The staff step is scaled from the group's own notes at 2 and 4.
+ */
+function pointerTargets({ pitches, current }) {
   const target = document.querySelector('[data-entry-target="true"]');
   const notes = [...(target?.querySelectorAll('[data-note-id]') ?? [])];
   const centre = (index) => {
@@ -442,12 +458,22 @@ function pointerTargets(pitches) {
   if (low < 0 || high < 0 || high >= notes.length)
     throw new Error('The group has no notes at 2 and 4 to scale from.');
   const step = (centre(high).y - centre(low).y) / 2;
+  const y = (pitch) => centre(low).y + (pitch - 2) * step;
+  const [a, b] = [1, 4, 6, 0].filter((pitch) => pitch !== current);
   const last = centre(notes.length - 1);
   const x = Math.min(window.innerWidth - 20, Math.max(20, last.x));
-  return { x, ys: [centre(low).y, centre(low).y + step * 2] };
+  return { x, ys: [y(a), y(b)], pitches: [a, b] };
 }
 
+const started = performance.now();
+const stage = (text) =>
+  process.env.TIMING_TRACE &&
+  console.error(
+    `${((performance.now() - started) / 1000).toFixed(1)} s ${text}`,
+  );
+
 async function session(page, origin, source, pointer) {
+  stage('session');
   await page.goto(origin + '/');
   await page.evaluate(
     ([key, value]) => localStorage.setItem(key, value),
@@ -459,6 +485,7 @@ async function session(page, origin, source, pointer) {
   await page.getByRole('button', { name: 'Note entry', exact: true }).click();
   await page.getByRole('group', { name: 'Note entry score' }).waitFor();
   await page.evaluate(installProbe);
+  stage('note entry armed');
   const location = () =>
     page.locator('.note-entry-location').first().textContent();
   const pitchNow = async () => {
@@ -473,7 +500,7 @@ async function session(page, origin, source, pointer) {
   for (let index = 0; index < 255; index++) {
     const length = index + 1;
     if (pointer && lengths.includes(length) && index > 0) {
-      moves[length] = await pointerSeries(page, pitches);
+      moves[length] = await pointerSeries(page, pitches, pitch);
       pitch = await pitchNow();
     }
     const wanted = pitchAt(index);
@@ -485,6 +512,7 @@ async function session(page, origin, source, pointer) {
     await page.keyboard.press('Enter');
     append[length] = await page.evaluate(() => window.__cn5b7.result);
     pitches.push(wanted);
+    if (length % 32 === 0) stage(`${length} notes`);
   }
   // Sanity, untimed: the 256th note is refused, the group unchanged.
   await page.keyboard.press('Enter');
@@ -498,16 +526,17 @@ async function session(page, origin, source, pointer) {
 }
 
 /** Warm-ups, then timed moves alternating between two pitches. */
-async function pointerSeries(page, pitches) {
+async function pointerSeries(page, pitches, current) {
   await page
     .locator('[data-entry-target="true"] [data-note-id]')
     .last()
     .scrollIntoViewIfNeeded();
-  const { x, ys } = await page.evaluate(pointerTargets, pitches);
+  const { x, ys } = await page.evaluate(pointerTargets, { pitches, current });
   const samples = [];
   for (let i = 0; i < protocol.warmups + protocol.repetitions; i++) {
-    await page.evaluate(() => window.__cn5b7.arm('pointer'));
-    await page.mouse.move(x + (i % 2), ys[i % 2]);
+    const point = { x: x + (i % 2), y: ys[i % 2] };
+    await page.evaluate((p) => window.__cn5b7.arm('pointer', 0, p), point);
+    await page.mouse.move(point.x, point.y);
     const result = await page.evaluate(() => window.__cn5b7.result);
     if (i >= protocol.warmups) samples.push(result);
   }
@@ -664,6 +693,12 @@ try {
     const library = await prepareLibrary(tree, scratch);
     servers.push(library);
     output.library = await measureLibrary(library);
+    await mkdir(options.out, { recursive: true });
+    await writeFile(
+      join(options.out, 'library-samples.json'),
+      JSON.stringify(output.library, null, 1),
+    );
+    console.error('Library measured.');
   }
   if (parts.has('application') && browserNames.length) {
     const application = await prepareApplication(tree, scratch);
