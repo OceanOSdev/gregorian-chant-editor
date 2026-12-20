@@ -397,9 +397,22 @@ describe('ordinary Scandicus and Torculus engraving', () => {
     },
   );
 
-  it('retains equal-outer Torculus middle-deletion rejection and rejected pitch edits', () => {
+  // ADR 0031 decision 5 (CN-5B-4, gate G-B): the deletion was rejected.
+  it('lays out the Bistropha left by an equal-outer Torculus middle deletion; pitch edits stay rejected', () => {
     const original = documentWith([three('torculus', 1, 1)]);
-    expect(deleteNote(original, 'torculus-1')).toBe(original);
+    const deleted = deleteNote(original, 'torculus-1');
+    expect(deleted.neumes).toEqual([
+      {
+        id: 'torculus',
+        notes: [original.neumes[0].notes[0], original.neumes[0].notes[2]],
+      },
+    ]);
+    expect(kindOf(deleted.neumes[0])).toBe('bistropha');
+    expect(
+      layoutChant(deleted).systems.flatMap((system) =>
+        system.neumes.map((neume) => neume.kind),
+      ),
+    ).toEqual(['bistropha']);
     expect(moveNoteVertically(original, 'torculus-1', -1)).toBe(original);
   });
 });

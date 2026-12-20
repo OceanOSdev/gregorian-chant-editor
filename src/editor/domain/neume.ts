@@ -458,9 +458,6 @@ export function mapGroupNotes(
     : { id: group.id, notes };
 }
 
-const isRepeatedNoteKind = (kind: Neume['kind']) =>
-  kind === 'bistropha' || kind === 'tristropha';
-
 /**
  * Whether the group's contour and length are inside the domain, whatever
  * its marks: a named figure, or, with the activation switch on, an unnamed
@@ -473,8 +470,8 @@ function hasAdmittedContour(group: NoteGroup): boolean {
 }
 
 /**
- * Deletes one note and returns the survivors' group (ADR 0029, CN-1b).
- * `validateGroup` validates the survivors'
+ * Deletes one note and returns the survivors' group (ADR 0029, CN-1b), as
+ * amended by ADR 0031 decision 5. `validateGroup` validates the survivors'
  * group (CN-3a.4, CN-3d):
  *
  * - An unknown note ID changes nothing. Deleting a Punctum's note removes the
@@ -483,8 +480,10 @@ function hasAdmittedContour(group: NoteGroup): boolean {
  *   note objects in order, built explicitly, so no neume-level field carries
  *   over: a liquescent pair's survivor is an ordinary Punctum (ADR 0027 D5).
  * - An input outside the domain by contour or length is returned unchanged.
- * - A directional figure never reduces to a repeated-note one, so equal
- *   outer notes left by a Torculus or Porrectus reject the deletion.
+ * - Survivors that form a valid group are the result, whatever the input's
+ *   figure: equal outer notes left by a Torculus or Porrectus are a
+ *   Bistropha (ADR 0031 decision 5 removed the directional-to-repeated
+ *   rejection).
  * - Survivors that are not a valid group reject the deletion: a contour the
  *   domain does not admit, or a surviving form or mark that the result does
  *   not allow. Nothing is dropped to make it succeed. Rejection returns the
@@ -501,10 +500,6 @@ export function normalizeNeumeAfterNoteDeletion(
   if (!hasAdmittedContour(neume)) return neume;
   const notes = groupNotes(neume.notes.filter((note) => note.id !== noteId));
   if (!notes) return null;
-  const before = classifyContour(neume.notes);
-  const kind = classifyContour(notes);
-  if (before && kind && isRepeatedNoteKind(kind) && !isRepeatedNoteKind(before))
-    return neume;
   const group: NoteGroup = { id: neume.id, notes };
   return isValidGroup(group) ? group : neume;
 }

@@ -93,15 +93,19 @@ describe('Climacus and Porrectus domain', () => {
       expect(original.notes).toHaveLength(3);
     },
   );
-  it('rejects deleting the middle of an equal-outer-pitch Porrectus', () => {
+  // ADR 0031 decision 5 (CN-5B-4, gate G-B): formerly rejected.
+  it('deleting the middle of an equal-outer-pitch Porrectus leaves a Bistropha', () => {
     const candidate = fixtureNeume(
       'porrectus',
       'neume',
       neume('porrectus', [4, 0, 4]).notes,
     );
-    expect(normalizeNeumeAfterNoteDeletion(candidate, 'second')).toBe(
-      candidate,
-    );
+    const normalized = normalizeNeumeAfterNoteDeletion(candidate, 'second');
+    expect(kindOf(normalized)).toBe('bistropha');
+    expect(normalized).toEqual({
+      id: 'neume',
+      notes: [candidate.notes[0], candidate.notes[2]],
+    });
   });
   it.each(['climacus', 'porrectus'] as const)(
     'looks up and counts every %s note',

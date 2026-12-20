@@ -171,26 +171,38 @@ Deleting an individual note normalizes the owning neume:
 - deleting the first Torculus note produces a Clivis;
 - deleting the third Torculus note produces a Podatus;
 - deleting the middle Torculus note produces a Podatus when the outer notes
-  ascend, a Clivis when they descend, or no edit when they are equal because
-  the survivors cannot form a supported two-note neume.
+  ascend, a Clivis when they descend, and a Bistropha when they are equal.
 
 A three-note Climacus becomes Clivis after deletion of any constituent. For Porrectus,
 deleting the first note produces Podatus, and deleting the third produces
 Clivis. Deleting the middle produces Podatus when the outer notes ascend,
-Clivis when they descend, or no edit when they are equal, matching Torculus.
+Clivis when they descend, and a Bistropha when they are equal, matching
+Torculus.
+
+The equal-outer result is a Bistropha since CN-5B-4
+([ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
+decision 5, amending ADR 0022). Before, the deletion was rejected because a
+directional figure was not allowed to become a repeated-note one. The
+Bistropha is an ordinary valid group, so the deletion still obeys every
+other rule. The group keeps its ID, and the survivors keep their IDs, order
+and marks. A survivor's mark that a Bistropha does not allow still rejects
+the deletion, unchanged; the case that arises is a mora on the final note.
+The mark is never dropped to make the deletion succeed.
 
 Normalization preserves the neume ID, its lyric anchor, and the IDs of
 surviving notes. Stable identity therefore remains valid for surviving
 selection and history references.
 
 Since CN-1b, `normalizeNeumeAfterNoteDeletion` derives these results rather
-than encoding each one. `classifyContour` names the survivors' figure. One
-editing policy rejects any reduction of a directional figure to a
-repeated-note one, which is the equal-outer rule above. `isValidNeume` then
-accepts or rejects the rebuilt figure (since CN-3d, the group `{ id, notes }`
-through `validateGroup`). The rules are unchanged
+than encoding each one. `classifyContour` names the survivors' figure.
+`isValidNeume` then accepts or rejects the rebuilt figure (since CN-3d, the
+group `{ id, notes }` through `validateGroup`). Until CN-5B-4 one editing
+policy also rejected any reduction of a directional figure to a
+repeated-note one. That policy was the former equal-outer rule, and
+ADR 0031 decision 5 removed it. Every other rule is unchanged
 (see the
-[CN-1b evidence](verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification)).
+[CN-1b evidence](verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification)
+and the [CN-5B-4 record](verification/cn-5b-4-open-domain/README.md)).
 
 ## Structural note groups (CN-2)
 
@@ -498,8 +510,9 @@ Constituent deletion is decided from the surviving contour, not tuple length:
   adjacent survivors).
 
 Normalization keeps the neume ID, surviving note objects, order and marks,
-lyric and structural anchors; a surviving invalid modifier rejects. Existing
-Torculus/Porrectus equal-outer-note policies are unchanged. Individual moves
+lyric and structural anchors; a surviving invalid modifier rejects. This
+stage left the Torculus/Porrectus equal-outer-note policies unchanged (since
+changed by CN-5B-4, above). Individual moves
 must keep the contour valid; whole-neume moves transpose every note.
 
 Every constituent supports independent horizontal and vertical episemata

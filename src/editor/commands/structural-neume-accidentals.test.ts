@@ -254,7 +254,7 @@ describe('structural commands: T3 accidentals', () => {
     expect(inputs).toHaveLength(834);
   });
 
-  it('insertNoteInNeume: every position and pitch in {A, B, C}; delete inverse except X1', () => {
+  it('insertNoteInNeume: every position and pitch in {A, B, C}; delete inverse with no exception', () => {
     const failures: string[] = [];
     const outcomes = new Map<string, number>();
     let cases = 0;
@@ -289,17 +289,17 @@ describe('structural commands: T3 accidentals', () => {
           if (failure) failures.push(failure);
           count(outcomes, result.rejection ?? 'accepted');
           if (result.rejection) continue;
-          // Inverse level 2: delete restores the input, except X1.
+          // Inverse level 2: delete restores the input. The former X1 cases
+          // (deletion rejected) are counted: ADR 0031 decision 5 (CN-5B-4,
+          // gate G-B) made them restore too.
           const deleted = deleteNote(result.document, 'x');
-          const isX1 =
+          if (
             kindOf(target) === 'bistropha' &&
             index === 1 &&
-            position !== target.notes[0].staffPosition;
-          if (isX1) {
+            position !== target.notes[0].staffPosition
+          )
             x1++;
-            if (deleted !== result.document)
-              failures.push(`${caseLabel}: X1 deletion was not rejected`);
-          } else if (canonicalJson(deleted) !== canonicalJson(document))
+          if (canonicalJson(deleted) !== canonicalJson(document))
             failures.push(`${caseLabel}: delete did not restore the input`);
         }
     }

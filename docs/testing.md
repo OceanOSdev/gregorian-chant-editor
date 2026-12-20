@@ -320,7 +320,8 @@ pending owner deployment until the site can actually be tested.
 ## Climacus and Porrectus regressions
 
 The domain, command, and layout suites cover strict contours, stable survivor
-identities, Porrectus equal-outer-pitch deletion rejection, movement validation,
+identities, Porrectus equal-outer-pitch deletion to a Bistropha (rejected
+before CN-5B-4, and still rejected with a final mora), movement validation,
 atomic history, approved ribbon/diamond geometry, first-note lyric anchors, and
 preview/commit parity across reflow. Tool mapping and accessibility matrices
 include both kinds. Verify their toolbar and graphical entry, keyboard editing,
@@ -690,7 +691,8 @@ and consult the owning record for feature-specific assertions and manual checks.
   `insert-note-in-neume.test.ts`, `split-neume.test.ts`,
   `merge-neumes.test.ts`, `structural-neume-accidentals.test.ts` and
   `structural-neume-contracts.test.ts` (bounded inventories T1–T6 with
-  asserted case counts, the inverse contract with X1 and X2, history,
+  asserted case counts, the inverse contract with X2 and the retired X1
+  counted, history,
   selection, test-only persistence and the bundled-example sweep); CN-3a.1
   `note-group.test.ts` (seam contracts over the dense T1/T2 domain, tuple
   ownership, sparse arrays and type tests), the deletion outcome digest in

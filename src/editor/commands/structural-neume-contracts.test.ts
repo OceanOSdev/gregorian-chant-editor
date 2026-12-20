@@ -96,7 +96,10 @@ function sources() {
 describe('structural commands: inverse-operation contract (level 2)', () => {
   const all = sources();
 
-  it('deleteNote(insertNoteInNeume(d)) restores d, except X1', () => {
+  // X1, a Bistropha middle insertion whose deletion was rejected, was
+  // retired by ADR 0031 decision 5 (CN-5B-4, gate G-B): those cases now
+  // restore d too, and are counted to show that the set is unchanged.
+  it('deleteNote(insertNoteInNeume(d)) restores d, with no exception', () => {
     const failures: string[] = [];
     const x1 = new Map<string, number>();
     let accepted = 0;
@@ -114,6 +117,12 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
           if (result.rejection) continue;
           accepted++;
           const deleted = deleteNoteResult(result.document, 'x').document;
+          const resultKind = figureOf(result.document.neumes[0]).kind;
+          const formerX1 =
+            kindOf(source) === 'bistropha' &&
+            index === 1 &&
+            position !== positions[0];
+          if (formerX1) x1.set(resultKind, (x1.get(resultKind) ?? 0) + 1);
           if (canonicalJson(deleted) === canonicalJson(document)) {
             if (deleted.neumes[0].notes.some((x, i) => x !== source.notes[i]))
               failures.push(
@@ -121,22 +130,14 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
               );
             continue;
           }
-          const resultKind = figureOf(result.document.neumes[0]).kind;
-          const isX1 =
-            kindOf(source) === 'bistropha' &&
-            index === 1 &&
-            position !== positions[0] &&
-            deleted === result.document;
-          if (isX1) x1.set(resultKind, (x1.get(resultKind) ?? 0) + 1);
-          else
-            failures.push(
-              `${kindOf(source)} +${position}@${index} → ${resultKind}`,
-            );
+          failures.push(
+            `${kindOf(source)} +${position}@${index} → ${resultKind}`,
+          );
         }
     }
     expect(failures).toEqual([]);
     // T1 and T2 sources, every position, every window pitch and every pitch
-    // already in the source. Exceptions are exactly X1.
+    // already in the source. The former X1 cases are the same 84.
     expect({ accepted, x1: Object.fromEntries(x1) }).toEqual({
       accepted: 9513,
       x1: { porrectus: 35, torculus: 49 },
@@ -194,7 +195,9 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
 });
 
 describe('structural commands: named asymmetries', () => {
-  it('X1: a Bistropha middle insertion cannot be deleted back; undo is the inverse', () => {
+  // Formerly X1 (the deletion back was rejected); retired by ADR 0031
+  // decision 5 (CN-5B-4, gate G-B).
+  it('a Bistropha middle insertion is deleted back to the Bistropha; undo is the inverse', () => {
     for (const [position, kind] of [
       [5, 'torculus'],
       [1, 'porrectus'],
@@ -207,7 +210,10 @@ describe('structural commands: named asymmetries', () => {
         'x',
         'b',
       ]);
-      expect(deleteNote(inserted, 'x')).toBe(inserted);
+      expect(deleteNote(inserted, 'x')).toEqual(document);
+      expect(deleteNote(inserted, 'x').neumes[0].notes).toEqual(
+        document.neumes[0].notes,
+      );
       const history = applyDocumentEdit(createDocumentHistory(document), (d) =>
         insertNoteInNeume(d, 'g', 'b', fresh(position)),
       );

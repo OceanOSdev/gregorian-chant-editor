@@ -177,8 +177,36 @@ describe('deleteNote', () => {
     },
   );
 
-  it('rejects equal-outer middle deletion without document or history changes', () => {
+  // ADR 0031 decision 5 (CN-5B-4, gate G-B): formerly rejected.
+  it('equal-outer middle deletion leaves a Bistropha of the same group; undo restores it', () => {
     const document = torculusDocument([2, 5, 2]);
+    const original = document.neumes[1];
+    const history = applyDocumentEdit(
+      createDocumentHistory(document),
+      (current) => deleteNote(current, 'note-torculus-2'),
+    );
+
+    expect(history.present).not.toBe(document);
+    expect(history.present.neumes[1]?.id).toBe('neume-torculus');
+    expect(kindOf(history.present.neumes[1])).toBe('bistropha');
+    expect(history.present.neumes[1]?.notes).toEqual([
+      original?.notes[0],
+      original?.notes[2],
+    ]);
+    expect(history.present.neumes[0]).toBe(document.neumes[0]);
+    expect(undoDocumentEdit(history).present).toBe(document);
+    expect(redoDocumentEdit(undoDocumentEdit(history)).present).toBe(
+      history.present,
+    );
+  });
+
+  it('rejects equal-outer middle deletion when the final mora would survive on a Bistropha', () => {
+    const torculus = fixtureNeume('torculus', 'neume-torculus', [
+      { id: 'note-torculus-1', staffPosition: staffPosition(2) },
+      { id: 'note-torculus-2', staffPosition: staffPosition(5) },
+      { id: 'note-torculus-3', staffPosition: staffPosition(2), mora: 1 },
+    ]);
+    const document = { ...createDocument(), neumes: [punctum, torculus] };
     const history = createDocumentHistory(document);
 
     expect(deleteNote(document, 'note-torculus-2')).toBe(document);
