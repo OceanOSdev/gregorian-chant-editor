@@ -1,10 +1,14 @@
 # CN-5A.3 design proposal: open-ended note groups
 
-Status: **proposal, second revision, in review.** Design only. No
-production code, native format, geometry pin or test timeout changes with
-it. It does not start CN-5B or fix its implementation plan.
+Status: **accepted design** (owner, 2026-12-19, PR #194 at `22e95e1`),
+with [ADR 0031](../../adrs/0031-open-ended-note-groups-as-neumatic-elements.md).
+Not implemented. Design only: no production code, native format, geometry
+pin or test timeout changes with it. It does not start CN-5B or fix its
+implementation plan. Rules G11a, G12 and G13 remain provisional and
+withheld. Where the text below says “proposed”, read it as the accepted
+design.
 
-It accompanies proposed
+It accompanies
 [ADR 0031](../../adrs/0031-open-ended-note-groups-as-neumatic-elements.md),
 which states the decisions. This document gives the detail, the evidence
 and the open points. The evidence is the merged
@@ -139,7 +143,7 @@ Torculus/Porrectus equal-outer-note deletion stays”). Proposed contract:
   this one rejection becomes a success.
 
 This amends one clause of ADR 0022 and nothing else in it; ADR 0031 says
-so, and the amendment takes effect only if ADR 0031 is accepted. The
+so, and the amendment took effect when ADR 0031 was accepted. The
 structural commands already allow repeated-note results (CN-2 decision
 D1), so this removes an inconsistency between them and deletion.
 
@@ -1091,7 +1095,7 @@ How CN-5B is divided into steps, and in what order, is for its own plan.
 
 ### Decisions still open
 
-1. **Final approval of ADR 0031.** It stays Proposed.
+1. ~~Final approval of ADR 0031.~~ Accepted on 2026-12-19.
 2. **The provisional rules G11a, G12 and G13**, and the drawings of the
    general junctions. The [review appendix](musical-review.md) sets out
    each question with its sources and drawings, for review together with

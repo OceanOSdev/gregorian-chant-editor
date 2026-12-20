@@ -4,22 +4,24 @@ Date: 2026-12-19
 
 ## Status
 
-Proposed (CN-5A.3, second revision). Not accepted and not implemented.
-Nothing in production changes with this record. The architecture was
-accepted in principle at the review of the first revision; this revision
-records the owner decisions made there. It stays Proposed until final
-approval.
+Accepted design (CN-5A.3). The owner accepted it on 2026-12-19, after
+independent review of the second revision (PR #194 at `22e95e1`). Not
+implemented: nothing in production changes with this record, and CN-5B,
+which would implement it, is not started.
 
-If accepted, it would:
+It:
 
-- complete the open-ended provisions that
+- completes the open-ended provisions that
   [ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) deferred
-  and extend
+  and extends
   [ADR 0030](0030-resolve-neume-engraving-as-explicit-constructions.md)’s
   resolver beyond the current figures. Both stay Accepted;
-- amend one clause of
+- amends one clause of
   [ADR 0022](0022-explicit-repeated-note-neumes.md) (decision 5 below).
   The rest of ADR 0022 stands.
+
+Rules G11a, G12 and G13 remain provisional and withheld; the acceptance
+approves no additional musical rule.
 
 The details, the evidence for each choice and the open points are in the
 [design proposal](../research/cn-5a/design.md); this record states the
@@ -71,8 +73,8 @@ record works from:
 
 ## Decision
 
-Proposed. Items the owner decided at the review of the first revision are
-marked “decided”.
+Accepted. Items the owner decided at the review of the first revision
+are marked “decided”.
 
 1. **Domain** (decided). A note group is a non-empty ordered sequence of
    notes with a stable ID. It has no musical maximum length. A technical

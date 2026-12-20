@@ -1,7 +1,7 @@
 # CN-5A.3 musical review appendix
 
 Status: **for review.** Nothing here is decided. It accompanies the
-[design proposal](design.md) and proposed
+accepted [design](design.md) and
 [ADR 0031](../../adrs/0031-open-ended-note-groups-as-neumatic-elements.md).
 
 It sets out the musical choices that are still open, so that they can be

@@ -16,9 +16,9 @@ merged (PR #187), and so are CN-4c (PR #189), which draws every composite
 part by part from its construction, and CN-4d (PR #190), which derives
 vertical-episema obstacles from construction facts. The CN-4 closeout
 (CN-4e) is merged (PR #191). The CN-5A research is merged (PR #193); the
-[CN-5A.3 design proposal](../research/cn-5a/design.md) and proposed
+[CN-5A.3 design](../research/cn-5a/design.md) and
 [ADR 0031](../adrs/0031-open-ended-note-groups-as-neumatic-elements.md) are
-in review. CN-5B is not started; each later milestone needs its own
+accepted (PR #194). CN-5B is not started; each later milestone needs its own
 authorization.
 
 Decision record:

@@ -3,7 +3,7 @@
 Status: **research spike, merged (PR #193, `9b8c8a0`).** Accepted by the
 owner as research evidence, not as an engraving specification. Baseline
 `65864bf` (CN-4 complete). The design that follows from it is proposed in
-the [CN-5A.3 design proposal](design.md).
+the [CN-5A.3 design](design.md), accepted with ADR 0031.
 Nothing here changes production code, the native format, validation, note
 entry or any geometry pin. Nothing here is a decision: the proposals are
 inputs for the owner and for the next design milestone. CN-5B is not
@@ -14,7 +14,7 @@ started or planned here.
   [enumeration check](results/enumeration.md) and
   [GregoBase pattern counts](results/gregobase-mining.md): generated.
 - [Results as first reviewed](results/history/): kept as evidence.
-- [CN-5A.3 design proposal](design.md), proposed
+- [CN-5A.3 design](design.md), accepted with
   [ADR 0031](../../adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
   and the [musical review appendix](musical-review.md).
 - [Junction inventory and long-group widths](results/junctions.md):
