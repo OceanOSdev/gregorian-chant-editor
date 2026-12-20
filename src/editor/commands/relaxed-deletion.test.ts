@@ -12,6 +12,7 @@ import {
   canonicalJson,
   deepFreeze,
   documentOf,
+  persistsAtV10,
   pitchWindow,
   sign,
   uncheckedNeume,
@@ -126,6 +127,7 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
                 );
                 if (off.undoDocumentEdit(history).present !== document)
                   failures.push(`undo: ${label}`);
+                if (!persistsAtV10(result)) failures.push(`not v10: ${label}`);
               }
         }
     expect(failures.slice(0, 10)).toEqual([]);
@@ -196,5 +198,161 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
       expect(kindOf(porrectusKept.document.neumes[0])).toBe('bistropha');
       expect(porrectusKept.document.accidentals).toBe(porrectus.accidentals);
     }
+  });
+
+  it('every equal-outer middle deletion × every valid one- or two-sign configuration', () => {
+    // Gate G-B, accidentals (ADR 0021). The Torculus or Porrectus `g` is
+    // followed by a one-note group on B (`h0`, position 3). Every sign is a
+    // flat or a natural, owned by any of the four notes and placed by
+    // default or above any note; every valid configuration of none, one or
+    // two signs. A source must be valid (`hasValidAccidentals` and
+    // resolvable pitches). Both states agree. An accepted deletion leaves
+    // the Bistropha with the survivors' identity and marks. It keeps every
+    // sign whose owner survives, with its ID, kind and owner, exactly as it
+    // was, except that a sign placed above the deleted note returns to
+    // default placement (the ADR 0021 reconciliation of every deletion;
+    // counted apart). It removes only signs owned by the deleted note. It
+    // keeps every survivor's effective pitch, `h0` included, unless the sign
+    // that governed it was owned by the deleted note (counted apart). A
+    // refused deletion returns the document unchanged.
+    const notes = ['a', 'b', 'c', 'h0'] as const;
+    const signs: ChantAccidental[] = [];
+    for (const kind of ['flat', 'natural'] as const)
+      for (const owner of notes)
+        for (const placement of [undefined, ...notes])
+          signs.push(
+            sign(
+              `${kind}-${owner}-${placement ?? 'default'}`,
+              kind,
+              owner,
+              placement,
+            ),
+          );
+    const configurations: ChantAccidental[][] = [[]];
+    for (let i = 0; i < signs.length; i++) {
+      configurations.push([signs[i]]);
+      for (let j = i + 1; j < signs.length; j++)
+        configurations.push([signs[i], signs[j]]);
+    }
+    const failures: string[] = [];
+    const counts = {
+      sources: 0,
+      refused: 0,
+      accepted: 0,
+      signsKept: 0,
+      placementsRestoredToDefault: 0,
+      signsDeletedWithOwner: 0,
+      neighbourFollowsDeletedSign: 0,
+    };
+    for (const kind of ['torculus', 'porrectus'] as const)
+      for (const outer of pitchWindow)
+        for (const middle of pitchWindow) {
+          if (kind === 'torculus' ? middle <= outer : middle >= outer) continue;
+          for (const accidentals of configurations)
+            for (const finalMora of [false, true]) {
+              const document = documentOf(
+                [
+                  {
+                    id: 'g',
+                    notes: [
+                      { id: 'a', staffPosition: staffPosition(outer) },
+                      { id: 'b', staffPosition: staffPosition(middle) },
+                      {
+                        id: 'c',
+                        staffPosition: staffPosition(outer),
+                        ...(finalMora ? { mora: 1 as const } : {}),
+                      },
+                    ],
+                  },
+                  {
+                    id: 'h',
+                    notes: [{ id: 'h0', staffPosition: staffPosition(3) }],
+                  },
+                ],
+                { accidentals },
+              );
+              const before = off.resolveEffectivePitches(document);
+              if (!off.hasValidAccidentals(document) || !before) continue;
+              deepFreeze(document);
+              counts.sources++;
+              const label = `${kind} ${outer},${middle},${outer}${finalMora ? ' mora' : ''} ${canonicalJson(accidentals)}`;
+              const disabled = off.deleteNoteResult(document, 'b');
+              const enabled = on.deleteNoteResult(document, 'b');
+              if (
+                canonicalJson(disabled) !== canonicalJson(enabled) ||
+                (disabled.document === document) !==
+                  (enabled.document === document)
+              )
+                failures.push(`states differ: ${label}`);
+              const result = disabled.document;
+              // Refused exactly when a mora would be left on the Bistropha.
+              if ((result === document) !== finalMora)
+                failures.push(`outcome: ${label}`);
+              if (result === document) {
+                counts.refused++;
+                continue;
+              }
+              counts.accepted++;
+              const [group, neighbour] = result.neumes;
+              if (
+                result.neumes.length !== 2 ||
+                group.id !== 'g' ||
+                kindOf(group) !== 'bistropha' ||
+                group.notes.length !== 2 ||
+                group.notes[0] !== document.neumes[0].notes[0] ||
+                group.notes[1] !== document.neumes[0].notes[2] ||
+                neighbour !== document.neumes[1]
+              )
+                failures.push(`identity: ${label}`);
+              const kept = accidentals.filter((a) => a.ownerNoteId !== 'b');
+              counts.signsKept += kept.length;
+              counts.signsDeletedWithOwner += accidentals.length - kept.length;
+              if (result.accidentals.length !== kept.length)
+                failures.push(`signs: ${label}`);
+              kept.forEach((sign, i) => {
+                const now = result.accidentals[i];
+                if (now === sign) return;
+                const { placement: _placement, ...unplaced } = sign;
+                if (
+                  sign.placement?.noteId === 'b' &&
+                  canonicalJson(now) === canonicalJson(unplaced)
+                )
+                  counts.placementsRestoredToDefault++;
+                else failures.push(`sign ${sign.id}: ${label}`);
+              });
+              if (!off.hasValidAccidentals(result))
+                failures.push(`invalid accidentals: ${label}`);
+              if (!persistsAtV10(result)) failures.push(`not v10: ${label}`);
+              const after = off.resolveEffectivePitches(result);
+              for (const id of ['a', 'c', 'h0']) {
+                const was = before.get(id);
+                const now = after?.get(id);
+                if (was?.alteration === now?.alteration) continue;
+                const governing = accidentals.find(
+                  (a) => a.id === was?.sourceAccidentalId,
+                );
+                if (id === 'h0' && governing?.ownerNoteId === 'b')
+                  counts.neighbourFollowsDeletedSign++;
+                else failures.push(`effective pitch of ${id}: ${label}`);
+              }
+            }
+        }
+    expect(failures.slice(0, 10)).toEqual([]);
+    expect(failures).toHaveLength(0);
+    // 415 valid sign configurations, among them the unsigned source, over
+    // the 42 equal-outer pitch pairs, each with and without a final mora.
+    // With no mora, every deletion is accepted, keeping 952 signs. 140 of
+    // those return to default placement from above the deleted note. The
+    // 276 signs owned by the deleted note go with it, and in 10 sources
+    // `h0` was governed by one of them.
+    expect(counts).toEqual({
+      sources: 1_660,
+      refused: 830,
+      accepted: 830,
+      signsKept: 952,
+      placementsRestoredToDefault: 140,
+      signsDeletedWithOwner: 276,
+      neighbourFollowsDeletedSign: 10,
+    });
   });
 });

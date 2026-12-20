@@ -119,7 +119,58 @@ const base = deepFreeze(
   documentOf([podatus, scandicus5, resupinus, scandicus3]),
 );
 
+// Every application source file, as text, for the inventory check below.
+const sources: Record<string, string> = import.meta.glob('/src/**/*.{ts,tsx}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const production = Object.entries(sources).filter(
+  ([path]) => !/\.test\.tsx?$|\.test-cases\.ts$|test-support\.ts$/.test(path),
+);
+const filesMatching = (pattern: RegExp) =>
+  production
+    .filter(([, text]) => pattern.test(text))
+    .map(([path]) => path)
+    .sort();
+
 describe('CN-5B-4 disabled-state ingress', () => {
+  it('the inventory below covers every file that writes groups or decodes a document', () => {
+    // A tripwire for the review's ingress inventory (CN-5B-4 record,
+    // section 5): any new production file that builds a document's
+    // `neumes` or decodes a document fails here until it is reviewed.
+    // Layout files name `neumes` in their own positioned output types.
+    expect(filesMatching(/\bneumes:/)).toEqual([
+      '/src/editor/commands/delete-neume.ts',
+      '/src/editor/commands/delete-note.ts',
+      '/src/editor/commands/edit-clef-change.ts',
+      '/src/editor/commands/insert-neume.ts',
+      '/src/editor/commands/insert-note-in-neume.ts',
+      '/src/editor/commands/merge-neumes.ts',
+      '/src/editor/commands/move-neume.ts',
+      '/src/editor/commands/move-note.ts',
+      '/src/editor/commands/musical-passage-clipboard.ts',
+      '/src/editor/commands/split-neume.ts',
+      '/src/editor/commands/update-neume-liquescence.ts',
+      '/src/editor/commands/update-note-form.ts',
+      '/src/editor/commands/update-note-modifiers.ts',
+      '/src/editor/domain/chant-document.ts',
+      '/src/editor/domain/example-document.ts',
+      '/src/editor/domain/neume.ts',
+      '/src/editor/layout/chant-layout-types.ts',
+      '/src/editor/layout/horizontal-system-composition.ts',
+      '/src/editor/layout/layout-chant.ts',
+      '/src/editor/layout/system-layout-assembly.ts',
+      '/src/editor/persistence/native-document.ts',
+    ]);
+    expect(filesMatching(/\bdecodeDocument\(/)).toEqual([
+      '/src/editor/components/DocumentControls.tsx',
+      '/src/editor/examples/bundled-examples.ts',
+      '/src/editor/persistence/browser-document.ts',
+      '/src/editor/persistence/native-document.ts',
+    ]);
+  });
+
   it('runs with the switch off, on documents of named figures only', () => {
     expect(openGroupsActive).toBe(false);
     expect(onlyNamed(base)).toBe(true);

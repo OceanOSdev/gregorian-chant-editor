@@ -3,6 +3,7 @@ import { staffPosition, type NoteGroup } from './chant-document';
 import { validateGroup } from './neume';
 import { openGroupsActive } from './open-groups';
 import { inSwitchState } from './open-groups-test-support';
+import { documentOf } from '../commands/structural-neume-test-support';
 
 // CN-5B plan, section 2 (owner decision O1): the switch is false in source,
 // only the domain consults it, and nothing in the build can change it.
@@ -76,5 +77,61 @@ describe('the CN-5B activation switch', () => {
     expect(disabled.validateGroup(unnamed).rejection).toBe(
       'unsupported-contour',
     );
+  });
+});
+
+describe('the dual-state test loader (open-groups-test-support.ts)', () => {
+  const unnamed = (): NoteGroup => ({
+    id: 'g',
+    notes: [
+      { id: 'a', staffPosition: staffPosition(0) },
+      { id: 'b', staffPosition: staffPosition(0) },
+      { id: 'c', staffPosition: staffPosition(1) },
+    ],
+  });
+
+  it('loads each requested state, alternating, with every graph independent', async () => {
+    // Cold-cache regression: the loader once left a second graph on the real
+    // module. Alternate states, keep every graph, then check each one
+    // through a command, so a graph that changed after loading also fails.
+    const graphs: {
+      active: boolean;
+      insert: typeof import('../commands/insert-neume');
+    }[] = [];
+    for (const active of [true, false, true, false, true])
+      graphs.push({
+        active,
+        insert: await inSwitchState(
+          active,
+          () => import('../commands/insert-neume'),
+        ),
+      });
+    expect(new Set(graphs.map((g) => g.insert)).size).toBe(graphs.length);
+    const document = documentOf([]);
+    for (const { active, insert } of graphs) {
+      const after = insert.insertNeume(document, unnamed(), 0);
+      expect(after !== document).toBe(active);
+    }
+  });
+
+  it("leaves the file's own static graph disabled", async () => {
+    await inSwitchState(true, () => import('./neume'));
+    // The statically imported modules were loaded before any replacement.
+    expect(openGroupsActive).toBe(false);
+    expect(validateGroup(unnamed()).rejection).toBe('unsupported-contour');
+  });
+
+  it('is used by test files only, and only it replaces the switch', () => {
+    const importers = Object.entries(sources)
+      .filter(([, text]) => /open-groups-test-support'/.test(text))
+      .map(([path]) => path);
+    expect(importers.length).toBeGreaterThan(0);
+    for (const path of importers) expect(path).toMatch(/\.test\.tsx?$/);
+    // No other file mocks a module: the substitution lives in one place.
+    expect(
+      Object.entries(sources)
+        .filter(([, text]) => /vi\.(doMock|mock)\(/.test(text))
+        .map(([path]) => path),
+    ).toEqual(['/src/editor/domain/open-groups-test-support.ts']);
   });
 });

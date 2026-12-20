@@ -13,6 +13,7 @@ import {
   canonicalJson,
   deepFreeze,
   documentOf,
+  persistsAtV10,
 } from './structural-neume-test-support';
 
 // CN-5B-4 verification gate: structural edits behind the switch. The
@@ -565,13 +566,18 @@ describe.each([
             ...checkHistory(domain, document, after),
           ])
             failures.push(`seed ${seed} step ${step} ${edit.kind}: ${failure}`);
-          // Disabled: every group stays a named figure of at most five notes.
-          if (!active)
+          // Disabled: every group stays a named figure of at most five notes,
+          // and the document round-trips through the v10 writer and reader
+          // (the file's static, production modules).
+          if (!active) {
             for (const group of after.neumes)
               if (!domain.validateGroup(group).figure)
                 failures.push(
                   `seed ${seed}: unnamed group in the disabled state`,
                 );
+            if (!persistsAtV10(after))
+              failures.push(`seed ${seed} step ${step}: not v10-expressible`);
+          }
           if (after.neumes.some((g) => !domain.neumeFigure(g))) unnamed++;
           // Layout: every accepted document lays out in this domain.
           if (step % 4 === 0) domain.layoutChant(after);

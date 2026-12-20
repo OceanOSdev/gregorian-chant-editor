@@ -12,6 +12,7 @@ import { selectNeume } from '../state/selection';
 import {
   canonicalJson,
   deepFreeze,
+  sign,
   documentOf,
   fixtureAt,
   markedVariants,
@@ -31,7 +32,19 @@ import {
 // - an edit rejected with it off is rejected identically with it on, or,
 //   only where the off rejection was for contour or length, succeeds; every
 //   such new success is counted per command;
-// - every enabled result is valid in the enabled domain.
+// - every enabled result is valid in the enabled domain;
+// - a new success keeps identity and appearance: no group or note ID is
+//   introduced except the inserted note, none is lost except the deleted
+//   note and the group a merge absorbs, the notes keep their order, every
+//   surviving note is unchanged field by field, the accidentals stay valid,
+//   and every surviving note keeps its effective pitch.
+//
+// Each tally counts the cases by transition, from the disabled to the
+// enabled outcome. A new success is named by the length of the group it
+// creates: an unnamed contour of up to five notes, or more than five
+// (which only the length bound refused). The signed sources run insert and
+// delete again over every unmarked source with a B, with a flat or a
+// natural owned by its canonical owner, before a one-note B group.
 //
 // The disabled outcomes themselves equal the base outcomes: the command
 // family, supplemental, structural and deletion pins are unchanged with the
@@ -50,6 +63,7 @@ async function commands() {
     liquescence,
     clipboard,
     neume,
+    accidentals,
   ] = await Promise.all([
     import('./insert-note-in-neume'),
     import('./split-neume'),
@@ -62,6 +76,7 @@ async function commands() {
     import('./update-neume-liquescence'),
     import('./musical-passage-clipboard'),
     import('../domain/neume'),
+    import('../domain/accidentals'),
   ]);
   return {
     ...insert,
@@ -75,6 +90,7 @@ async function commands() {
     ...liquescence,
     ...clipboard,
     ...neume,
+    ...accidentals,
   };
 }
 type Commands = Awaited<ReturnType<typeof commands>>;
@@ -118,6 +134,32 @@ const markedSources = () =>
       return deepFreeze(documentOf([fixtureNeume(kind, 'g', notes)]));
     }),
   );
+
+/** The unmarked sources with a B, signed by its canonical owner (ADR 0021). */
+const signedSources = (
+  unmarked: readonly ChantDocument[],
+  kinds: readonly ('flat' | 'natural')[],
+) =>
+  unmarked.flatMap((source) => {
+    const [group] = source.neumes;
+    const owner = group.notes.find((n) =>
+      [-4, 3, 10].includes(n.staffPosition),
+    );
+    if (!owner) return [];
+    return kinds.flatMap((kind) => {
+      const document = documentOf(
+        [
+          group,
+          { id: 'h', notes: [{ id: 'h0', staffPosition: staffPosition(3) }] },
+        ],
+        { accidentals: [sign(`s-${kind}`, kind, owner.id)] },
+      );
+      return off.hasValidAccidentals(document) &&
+        off.resolveEffectivePitches(document)
+        ? [deepFreeze(document)]
+        : [];
+    });
+  });
 
 const fresh = (position: number) => ({
   id: 'x',
@@ -335,12 +377,81 @@ interface Tally {
   cases: number;
   opened: number;
   reasons: number;
+  transitions: Record<string, number>;
+}
+
+const noteIds = (document: ChantDocument) =>
+  document.neumes.flatMap((g) => g.notes.map((n) => n.id));
+
+const sourcePitches = new WeakMap<
+  ChantDocument,
+  ReturnType<Commands['resolveEffectivePitches']>
+>();
+
+/**
+ * The failures of a new success to keep identity, appearance and pitch,
+ * and whether a surviving note followed a sign deleted with its owner (a
+ * deliberate deletion, counted apart).
+ */
+function newSuccessFailures(
+  c: Case,
+  enabled: ChantDocument,
+): { failures: string[]; followsDeletedSign: boolean } {
+  const failures: string[] = [];
+  const source = c.document;
+  const before = noteIds(source);
+  const after = noteIds(enabled);
+  const added = after.filter((id) => !before.includes(id));
+  const lost = before.filter((id) => !after.includes(id));
+  if (added.join() !== (c.family === 'insert' ? 'x' : ''))
+    failures.push(`added notes ${added.join()}`);
+  if (lost.join() !== (c.family === 'delete' ? c.label : ''))
+    failures.push(`lost notes ${lost.join()}`);
+  if (
+    after.filter((id) => before.includes(id)).join() !==
+    before.filter((id) => after.includes(id)).join()
+  )
+    failures.push('note order');
+  const groups = new Set(source.neumes.map((g) => g.id));
+  if (enabled.neumes.some((g) => !groups.has(g.id))) failures.push('group id');
+  const sourceNotes = new Map(
+    source.neumes.flatMap((g) => g.notes.map((n) => [n.id, n])),
+  );
+  for (const group of enabled.neumes)
+    for (const note of group.notes) {
+      const was = sourceNotes.get(note.id);
+      if (was && canonicalJson(was) !== canonicalJson(note))
+        failures.push(`note ${note.id} changed`);
+    }
+  if (!on.hasValidAccidentals(enabled)) failures.push('accidentals');
+  let followsDeletedSign = false;
+  if (!source.accidentals.length) return { failures, followsDeletedSign };
+  let pitchBefore = sourcePitches.get(source);
+  if (!pitchBefore) {
+    pitchBefore = on.resolveEffectivePitches(source);
+    sourcePitches.set(source, pitchBefore);
+  }
+  const pitchAfter = on.resolveEffectivePitches(enabled);
+  for (const id of after) {
+    const was = pitchBefore?.get(id);
+    if (!was || was.alteration === pitchAfter?.get(id)?.alteration) continue;
+    const governing = source.accidentals.find(
+      (a) => a.id === was.sourceAccidentalId,
+    );
+    if (governing && lost.includes(governing.ownerNoteId))
+      followsDeletedSign = true;
+    else failures.push(`effective pitch of ${id}`);
+  }
+  return { failures, followsDeletedSign };
 }
 
 /** Runs one family's cases in both states; failures and the tally. */
 function differential(family: string, documents: readonly ChantDocument[]) {
   const failures: string[] = [];
-  const tally: Tally = { cases: 0, opened: 0, reasons: 0 };
+  const tally: Tally = { cases: 0, opened: 0, reasons: 0, transitions: {} };
+  const count = (transition: string) => {
+    tally.transitions[transition] = (tally.transitions[transition] ?? 0) + 1;
+  };
   for (const c of cases(family, documents)) {
     const label = `${family} ${canonicalJson(c.document.neumes)} ${c.label}`;
     tally.cases++;
@@ -353,7 +464,10 @@ function differential(family: string, documents: readonly ChantDocument[]) {
       disabled.rejection === enabled.rejection &&
       (!offChanged ||
         canonicalJson(disabled.document) === canonicalJson(enabled.document));
-    if (same) continue;
+    if (same) {
+      count(offChanged ? 'identical success' : 'identical refusal');
+      continue;
+    }
     // A different outcome only where the off rejection was for contour or
     // length: a success, or another rule's rejection (an unnamed group's
     // marks, the accidental guards).
@@ -363,12 +477,30 @@ function differential(family: string, documents: readonly ChantDocument[]) {
     }
     if (!onChanged) {
       tally.reasons++;
+      count(`contour refusal -> ${enabled.rejection ?? 'refusal'}`);
       continue;
     }
     tally.opened++;
+    const longest = Math.max(
+      ...enabled.document.neumes
+        .filter((g) => !on.neumeFigure(g))
+        .map((g) => g.notes.length),
+    );
+    count(
+      longest > 5
+        ? 'contour refusal -> success, unnamed > 5 notes'
+        : longest > 0
+          ? 'contour refusal -> success, unnamed <= 5 notes'
+          : 'contour refusal -> success, named',
+    );
     if (enabled.rejection) failures.push(`success with a rejection: ${label}`);
     for (const group of enabled.document.neumes)
       if (!on.isValidGroup(group)) failures.push(`invalid group: ${label}`);
+    const checked = newSuccessFailures(c, enabled.document);
+    for (const failure of checked.failures)
+      failures.push(`${failure}: ${label}`);
+    if (checked.followsDeletedSign)
+      count('of which a note followed a sign deleted with its owner');
   }
   return { failures, tally };
 }
@@ -376,37 +508,279 @@ function differential(family: string, documents: readonly ChantDocument[]) {
 describe('CN-5B-4 command differential, switch off versus on', () => {
   let unmarked: ChantDocument[];
   let marked: ChantDocument[];
+  let flats: ChantDocument[];
+  let signed: ChantDocument[];
   beforeAll(() => {
     unmarked = unmarkedSources();
     marked = markedSources();
+    flats = signedSources(unmarked, ['flat']);
+    signed = signedSources(unmarked, ['flat', 'natural']);
   });
 
   it.each([
-    ['insert', 'unmarked short', { cases: 55_174, opened: 48_300, reasons: 0 }],
+    [
+      'insert',
+      'unmarked short',
+      {
+        cases: 55_174,
+        opened: 48_300,
+        reasons: 0,
+        transitions: {
+          'identical success': 6_874,
+          'contour refusal -> success, unnamed <= 5 notes': 48_300,
+        },
+      },
+    ],
     [
       'insert',
       'unmarked five-note',
-      { cases: 9_702, opened: 9_702, reasons: 0 },
+      {
+        cases: 9_702,
+        opened: 9_702,
+        reasons: 0,
+        transitions: { 'contour refusal -> success, unnamed > 5 notes': 9_702 },
+      },
     ],
-    ['insert', 'marked', { cases: 19_099, opened: 11_502, reasons: 2_134 }],
-    ['delete', 'both', { cases: 9_279, opened: 718, reasons: 0 }],
-    ['split', 'both', { cases: 6_843, opened: 0, reasons: 0 }],
-    ['merge', 'pairs', { cases: 13_225, opened: 12_133, reasons: 0 }],
-    ['move-note', 'both', { cases: 18_558, opened: 0, reasons: 0 }],
-    ['move-neume', 'both', { cases: 7_308, opened: 0, reasons: 0 }],
-    ['modifiers', 'both', { cases: 55_674, opened: 0, reasons: 0 }],
-    ['form', 'both', { cases: 37_116, opened: 0, reasons: 0 }],
-    ['mora-scope', 'both', { cases: 17_052, opened: 0, reasons: 0 }],
-    ['liquescence', 'both', { cases: 4_872, opened: 0, reasons: 0 }],
-    ['paste', 'both', { cases: 2_436, opened: 0, reasons: 0 }],
-    // `opened`: off rejected for contour or length, on succeeds. `reasons`:
-    // off rejected for contour, on rejected by another rule (a form on an
-    // unnamed group). Every other case is identical in both states. Split,
-    // the mark and pitch edits and paste never open: a part, or a moved or
-    // copied named group, is always a named group.
+    [
+      'insert',
+      'marked',
+      {
+        cases: 19_099,
+        opened: 11_502,
+        reasons: 2_134,
+        transitions: {
+          'identical success': 2_639,
+          'identical refusal': 2_824,
+          'contour refusal -> success, unnamed <= 5 notes': 6_926,
+          'contour refusal -> success, unnamed > 5 notes': 4_576,
+          'contour refusal -> authored-notation': 2_134,
+        },
+      },
+    ],
+    [
+      'delete',
+      'both',
+      {
+        cases: 9_279,
+        opened: 718,
+        reasons: 0,
+        transitions: {
+          'identical success': 8_463,
+          'identical refusal': 98,
+          'contour refusal -> success, unnamed <= 5 notes': 718,
+        },
+      },
+    ],
+    [
+      'split',
+      'both',
+      {
+        cases: 6_843,
+        opened: 0,
+        reasons: 0,
+        transitions: { 'identical success': 6_785, 'identical refusal': 58 },
+      },
+    ],
+    [
+      'merge',
+      'pairs',
+      {
+        cases: 13_225,
+        opened: 12_133,
+        reasons: 0,
+        transitions: {
+          'identical success': 1_092,
+          'contour refusal -> success, unnamed <= 5 notes': 4_908,
+          'contour refusal -> success, unnamed > 5 notes': 7_225,
+        },
+      },
+    ],
+    [
+      'move-note',
+      'both',
+      {
+        cases: 18_558,
+        opened: 0,
+        reasons: 0,
+        transitions: {
+          'identical success': 14_972,
+          'identical refusal': 3_586,
+        },
+      },
+    ],
+    [
+      'move-neume',
+      'both',
+      {
+        cases: 7_308,
+        opened: 0,
+        reasons: 0,
+        transitions: { 'identical success': 7_308 },
+      },
+    ],
+    [
+      'modifiers',
+      'both',
+      {
+        cases: 55_674,
+        opened: 0,
+        reasons: 0,
+        transitions: {
+          'identical success': 21_139,
+          'identical refusal': 34_535,
+        },
+      },
+    ],
+    [
+      'form',
+      'both',
+      {
+        cases: 37_116,
+        opened: 0,
+        reasons: 0,
+        transitions: { 'identical success': 234, 'identical refusal': 36_882 },
+      },
+    ],
+    [
+      'mora-scope',
+      'both',
+      {
+        cases: 17_052,
+        opened: 0,
+        reasons: 0,
+        transitions: {
+          'identical success': 3_059,
+          'identical refusal': 13_993,
+        },
+      },
+    ],
+    [
+      'liquescence',
+      'both',
+      {
+        cases: 4_872,
+        opened: 0,
+        reasons: 0,
+        transitions: { 'identical success': 58, 'identical refusal': 4_814 },
+      },
+    ],
+    [
+      'paste',
+      'both',
+      {
+        cases: 2_436,
+        opened: 0,
+        reasons: 0,
+        transitions: { 'identical success': 2_436 },
+      },
+    ],
+    [
+      'insert',
+      'flat-signed 1-3',
+      {
+        cases: 6_867,
+        opened: 1_843,
+        reasons: 264,
+        transitions: {
+          'identical success': 4_613,
+          'identical refusal': 147,
+          'contour refusal -> success, unnamed <= 5 notes': 1_843,
+          'contour refusal -> accidental-ownership-transfer': 264,
+        },
+      },
+    ],
+    [
+      'insert',
+      'flat-signed 4a',
+      {
+        cases: 21_700,
+        opened: 20_012,
+        reasons: 1_132,
+        transitions: {
+          'identical success': 549,
+          'identical refusal': 7,
+          'contour refusal -> success, unnamed <= 5 notes': 20_012,
+          'contour refusal -> accidental-ownership-transfer': 1_132,
+        },
+      },
+    ],
+    [
+      'insert',
+      'flat-signed 4b',
+      {
+        cases: 21_700,
+        opened: 20_057,
+        reasons: 1_135,
+        transitions: {
+          'identical success': 505,
+          'identical refusal': 3,
+          'contour refusal -> success, unnamed <= 5 notes': 20_057,
+          'contour refusal -> accidental-ownership-transfer': 1_135,
+        },
+      },
+    ],
+    [
+      'insert',
+      'flat-signed 5',
+      {
+        cases: 9_576,
+        opened: 9_152,
+        reasons: 424,
+        transitions: {
+          'contour refusal -> success, unnamed > 5 notes': 9_152,
+          'contour refusal -> accidental-ownership-transfer': 424,
+        },
+      },
+    ],
+    [
+      'delete',
+      'signed',
+      {
+        cases: 13_652,
+        opened: 870,
+        reasons: 0,
+        transitions: {
+          'identical success': 12_782,
+          'contour refusal -> success, unnamed <= 5 notes': 870,
+          'of which a note followed a sign deleted with its owner': 47,
+        },
+      },
+    ],
+    // `opened`: off refused for contour or length (`unsupported-contour`),
+    // on succeeds, with an unnamed group of up to five notes (refused for
+    // its contour) or of more (refused for its length). `reasons`: off
+    // refused for contour, on refused by a later rule that still applies:
+    // a form on an unnamed group (`authored-notation`), or the inserted note
+    // becoming the canonical owner of a sign (`accidental-ownership-
+    // transfer`). Every other case is identical in both states. Split, the
+    // mark and pitch edits and paste never open: a part, or a moved or
+    // copied named group, is always a named group. The last transition of
+    // the signed deletions is a subset of the new successes: a deliberate
+    // deletion of a sign's owner, after which a note it governed follows
+    // the next sign.
   ] as const)('%s over %s sources', (family, set, expected) => {
-    // The unmarked insert sweep is split by source length, for the hosted
-    // per-test budget.
+    // Flat-signed sources by length: 1-3, 4 (in alternate halves, a and b)
+    // or 5.
+    const flatSet = (name: string) => {
+      const ofLength = (length: number) =>
+        flats.filter((d) => d.neumes[0].notes.length === length);
+      switch (name) {
+        case 'flat-signed 1-3':
+          return flats.filter((d) => d.neumes[0].notes.length <= 3);
+        case 'flat-signed 4a':
+          return ofLength(4).filter((_, index) => index % 2 === 0);
+        case 'flat-signed 4b':
+          return ofLength(4).filter((_, index) => index % 2 === 1);
+        case 'flat-signed 5':
+          return ofLength(5);
+        default:
+          throw new Error(`no source set ${name}`);
+      }
+    };
+    // The unmarked and signed insert sweeps are split by source length, for
+    // the hosted per-test budget. The signed inserts use flats only: a
+    // natural is owned, placed and reconciled by the same rules, and gave
+    // identical tallies when both ran; the signed deletions use both.
     const documents =
       set === 'unmarked short'
         ? unmarked.filter((d) => d.neumes[0].notes.length < 5)
@@ -414,7 +788,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
           ? unmarked.filter((d) => d.neumes[0].notes.length === 5)
           : set === 'marked'
             ? marked
-            : [...unmarked, ...marked];
+            : set.startsWith('flat-signed')
+              ? flatSet(set)
+              : set === 'signed'
+                ? signed
+                : [...unmarked, ...marked];
     const { failures, tally } = differential(family, documents);
     expect(failures.slice(0, 10)).toEqual([]);
     expect(failures).toHaveLength(0);
