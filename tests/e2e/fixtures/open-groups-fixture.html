@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Open-groups verification fixture — test only</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // CN-5B-5 test-only fixture (CN-5B plan, section 2). It mounts the real
+      // StrictMode ChantEditor with a document that may hold unnamed groups,
+      // which the v10 reader cannot express before CN-5B-6. It is served by
+      // the Playwright dev servers and built only into the enabled optimized
+      // bundle under .playwright/; it is never part of `npm run build`.
+      //
+      // `window.openGroupsProbe` reports the loaded domain's actual state,
+      // decided by its own `validateGroup` on an unnamed group, so a spec
+      // checks behaviour, not a configuration name.
+      //
+      // A fixture is checked by the domain, not by persistence: every group
+      // with `validateGroup`, IDs for uniqueness, and the document with the
+      // domain's division, lyric-anchor and accidental checks. Anything
+      // invalid throws, so the test that mounts it fails.
+      import React from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { ChantEditor } from '../../../src/editor/components/ChantEditor.tsx';
+      import '../../../src/index.css';
+      import '../../../src/App.css';
+      import { validateGroup } from '../../../src/editor/domain/neume.ts';
+      import {
+        hasValidAccidentals,
+        resolveEffectivePitches,
+      } from '../../../src/editor/domain/accidentals.ts';
+      import {
+        deriveScoreOrder,
+        hasValidDivisions,
+        semanticIds,
+      } from '../../../src/editor/domain/divisions.ts';
+      import { hasValidLyricAnchors } from '../../../src/editor/domain/lyrics.ts';
+
+      const probe = validateGroup({
+        id: 'probe',
+        notes: [
+          { id: 'p0', staffPosition: 0 },
+          { id: 'p1', staffPosition: 0 },
+          { id: 'p2', staffPosition: 1 },
+        ],
+      }).rejection;
+      window.openGroupsProbe =
+        probe === null
+          ? 'enabled'
+          : probe === 'unsupported-contour'
+            ? 'disabled'
+            : `unexpected: ${probe}`;
+
+      const root = createRoot(document.getElementById('root'));
+      let fixtureKey = 0;
+      window.mountOpenGroupsFixture = (fixture) => {
+        const chant = {
+          title: 'Open groups',
+          lyricLanguage: 'la',
+          clef: { type: 'c', staffLine: 3 },
+          syllables: [],
+          divisions: [],
+          clefChanges: [],
+          accidentals: [],
+          ...fixture,
+        };
+        for (const group of chant.neumes) {
+          if (Object.hasOwn(group, 'kind'))
+            throw Error(`Group ${group.id} stores a kind`);
+          const { rejection } = validateGroup(group);
+          if (rejection) throw Error(`Group ${group.id}: ${rejection}`);
+        }
+        const ids = [
+          ...semanticIds(chant),
+          ...chant.divisions.map((d) => d.id),
+        ];
+        if (new Set(ids).size !== ids.length) throw Error('Duplicate IDs');
+        if (
+          !hasValidDivisions(chant) ||
+          !hasValidLyricAnchors(chant) ||
+          !hasValidAccidentals(chant) ||
+          !deriveScoreOrder(chant) ||
+          !resolveEffectivePitches(chant)
+        )
+          throw Error('Invalid fixture document');
+        localStorage.removeItem('gregorian-chant-editor:active-document:v1');
+        root.render(
+          React.createElement(
+            React.StrictMode,
+            null,
+            React.createElement(ChantEditor, {
+              document: chant,
+              key: ++fixtureKey,
+            }),
+          ),
+        );
+      };
+    </script>
+  </body>
+</html>
