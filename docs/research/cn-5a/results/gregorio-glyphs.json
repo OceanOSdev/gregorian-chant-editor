@@ -191,5 +191,86 @@
       { "name": "FlexusLongqueueOneNothing", "count": 2 }
     ],
     "elementStarts": [5, 8]
+  },
+  "VA-1": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "PesOneNothing", "count": 2 }
+    ],
+    "elementStarts": []
+  },
+  "VA-2": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "TorculusOneOneNothing", "count": 3 }
+    ],
+    "elementStarts": []
+  },
+  "VA-3": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "FlexusLongqueueTwoNothing", "count": 2 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": [2]
+  },
+  "VA-4": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": []
+  },
+  "VA-5": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PorrectusTwoTwoNothing", "count": 3 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Punctum", "count": 1 }
+    ],
+    "elementStarts": [5, 9]
+  },
+  "VA-6": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "FlexusLongqueueOneNothing", "count": 2 },
+      { "name": "PorrectusTwoOneNothing", "count": 3 }
+    ],
+    "elementStarts": []
+  },
+  "OP-1": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "PorrectusLongqueueOneOneNothing", "count": 3 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": [2]
+  },
+  "OP-2": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "Punctum", "count": 1 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": []
   }
 }
