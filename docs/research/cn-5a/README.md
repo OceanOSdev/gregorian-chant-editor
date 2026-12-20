@@ -1,7 +1,9 @@
 # CN-5A research: open-ended note groups
 
-Status: **research spike, in review; refined after the first review of
-PR #193.** Baseline `65864bf` (CN-4 complete).
+Status: **research spike, merged (PR #193, `9b8c8a0`).** Accepted by the
+owner as research evidence, not as an engraving specification. Baseline
+`65864bf` (CN-4 complete). The design that follows from it is proposed in
+the [CN-5A.3 design proposal](design.md).
 Nothing here changes production code, the native format, validation, note
 entry or any geometry pin. Nothing here is a decision: the proposals are
 inputs for the owner and for the next design milestone. CN-5B is not
@@ -12,6 +14,8 @@ started or planned here.
   [enumeration check](results/enumeration.md) and
   [GregoBase pattern counts](results/gregobase-mining.md): generated.
 - [Results as first reviewed](results/history/): kept as evidence.
+- [CN-5A.3 design proposal](design.md) and proposed
+  [ADR 0031](../../adrs/0031-open-ended-note-groups-as-neumatic-elements.md).
 - [Experimental drawings](results/svg/) and
   [print comparisons](comparisons/).
 - Tools: [`scripts/research/cn-5a/`](../../../scripts/research/cn-5a/README.md).
@@ -335,8 +339,15 @@ crop:
 
 The VA-3 comparison shows a disagreement, not a match: the experiment
 draws a Porrectus with diamonds where the print has a Clivis and a
-Climacus. In VA-6 the experimental Clivis and Porrectus collide; that pair
-has no production junction to restate.
+Climacus. In VA-6 the experimental Clivis and Porrectus collided as
+merged in PR #193: the Porrectus’s ordinary left stem ran through the
+Clivis’s lower head. For the
+[design proposal](design.md#34-the-newly-required-pairs) the harness now
+lengthens that stem to the underside of the preceding head whenever the
+preceding part ends below the stroke, as production does after a Punctum
+in the Torculus resupinus. The comparison above shows the result. The
+same change redrew the quilisma-then-Porrectus joins of PN-3, PN-11 and
+SL-1. No evaluation number depends on it.
 
 In the experiment a long red tick marks a part after a given cut, a
 medium blue tick a figure that strategy 1 or 2 starts and spaces apart,
@@ -370,7 +381,7 @@ lyrics are not drawn: the harness draws bodies only.
 | tail                  | `subpunctis-tail`                     | Yes, with one change. Production places the tail in the neume’s frame (first pitch, `leftX`), which assumes the Podatus is the first part. Placed in the frame of the preceding column, it serves any square apex.        |
 | after-diamonds        | `resupinus-gap`                       | Yes for placement: last diamond centre + 7 + 6. Production checks four pitches and joins only a Punctum.                                                                                                                  |
 | unison                | `repeated-head`                       | Partly. The 18-unit advance fits head after head. After a Clivis or Porrectus the harness uses the part’s right edge plus the same 6-unit gap, which is new.                                                              |
-| punctum-porrectus     | `resupinus-stem`                      | Yes for placement. Production requires four pitches and a first part that is the Punctum.                                                                                                                                 |
+| punctum-porrectus     | `resupinus-stem`                      | Yes for placement. Production requires four pitches and a first part that is the Punctum. Since CN-5A.3 the harness applies it after any square part that ends below the stroke.                                          |
 | column                | `staircase-column`, `flexus-column`   | Placement only: the next part starts at the previous part’s right edge. Production indexes columns from `leftX` in 12-unit steps, which holds only while every earlier part is one column wide.                           |
 | figure                | derived intra-syllable gap (ADR 0026) | Not a junction of an element: the 6-unit ink gap between separate figures, used only to draw strategies 1 and 2 as they would appear.                                                                                     |
 | cut                   | none                                  | New. The harness uses 12 and 24 units. The print’s cuts look wider; the structure document gives “half a square note to two square notes” depending on the book. This overlaps derived intra-syllable spacing (ADR 0026). |

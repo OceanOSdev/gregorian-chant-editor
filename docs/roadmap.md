@@ -536,8 +536,11 @@ are its inputs.
 
 The [CN-5A research spike](research/cn-5a/README.md) (a sourced notation
 corpus, three experimental resolution strategies, experimental engraving and
-an architectural gap analysis) is in review. It is research only: it changes
-no production behavior and decides nothing.
+an architectural gap analysis) is merged (PR #193). It is research only: it
+changes no production behavior and decides nothing. The
+[CN-5A.3 design proposal](research/cn-5a/design.md), with proposed
+[ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md), is in
+review. It is design only; CN-5B is not started.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing

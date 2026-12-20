@@ -247,3 +247,11 @@ never persisted. It changes no other ADR. The owner accepted it on
 2026-12-19, after CN-4a (PR #186) added the resolver with production
 unchanged; CN-4b routes production geometry through it. See the
 [CN-4 plan](../plans/cn-4-compositional-engraving-resolution.md).
+
+[Proposed ADR 0031: Open-ended note groups as neumatic elements](0031-open-ended-note-groups-as-neumatic-elements.md)
+would complete the open-ended provisions ADR 0029 deferred: a group is one
+neumatic element of any length, validity no longer requires a named figure,
+and resolution is total, by the approved constructions, a reviewed default
+grammar and a conservative fallback. It is **not accepted** and nothing
+implements it. See the
+[CN-5A.3 design proposal](../research/cn-5a/design.md).

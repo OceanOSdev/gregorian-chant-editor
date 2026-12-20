@@ -15,8 +15,11 @@ accepted ADR 0030. CN-4b (production geometry routed through resolution) is
 merged (PR #187), and so are CN-4c (PR #189), which draws every composite
 part by part from its construction, and CN-4d (PR #190), which derives
 vertical-episema obstacles from construction facts. The CN-4 closeout
-(CN-4e) is in review. CN-5A needs its own plan; each later milestone needs
-its own authorization.
+(CN-4e) is merged (PR #191). The CN-5A research is merged (PR #193); the
+[CN-5A.3 design proposal](../research/cn-5a/design.md) and proposed
+[ADR 0031](../adrs/0031-open-ended-note-groups-as-neumatic-elements.md) are
+in review. CN-5B is not started; each later milestone needs its own
+authorization.
 
 Decision record:
 [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),
