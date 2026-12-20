@@ -865,6 +865,28 @@ and consult the owning record for feature-specific assertions and manual checks.
     diagnostic audit `scripts/verification/sign-placement/`
     ([record](verification/cn-5b-4-rhythmic-signs/README.md)), not part of
     `npm test`.
+  - **Open domain behind the switch** (CN-5B-4,
+    [record](verification/cn-5b-4-open-domain/README.md)). Suites whose
+    behaviour depends on the activation switch load their modules in both
+    states with `inSwitchState` (`domain/open-groups-test-support.ts`),
+    which replaces the switch module and checks the value it loaded.
+    - `open-groups.test.ts` checks that the switch is false in source,
+      that only the domain reads it, and that no build input reaches it.
+    - `open-group-validity.test.ts` covers the validity rules in both
+      states.
+    - `open-domain-differential.test.ts` compares the command outcomes
+      with the switch off and on.
+    - `relaxed-deletion.test.ts` covers the deletion change exhaustively.
+    - `open-structural-edits.test.ts` covers the 255-note boundary and
+      runs the generated-edit property test.
+    - `state/disabled-ingress.test.ts` checks that every ingress path is
+      closed with the switch off.
+
+    The disabled state is also held by the unchanged pins. The production
+    preview check that an unsupported contour is still refused is the
+    “pitch cannot extend this figure” step of
+    `tests/e2e/incremental-note-entry.spec.ts`, which runs on the
+    production build.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

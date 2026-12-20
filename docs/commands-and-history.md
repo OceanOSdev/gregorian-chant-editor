@@ -528,8 +528,13 @@ contract, its examples and the accepted decisions D1–D8.
   merges neumes.
 
 Each command regroups through `validateGroup` (CN-3a.4; formerly
-`neumeOfContour` and `isValidNeume`) and requires a valid figure for every
-resulting group, so explicit repeated-note results are allowed (D1)
+`neumeOfContour` and `isValidNeume`) and requires every resulting group to
+be valid. With the activation switch off, that means a valid named figure,
+as before. With it on (CN-5B-4, not in production), an unnamed group within
+the technical limit also qualifies, and a result over 255 notes is rejected
+with `technical-limit`
+([domain model](domain-model.md#open-groups-behind-the-activation-switch-cn-5b-4)).
+Explicit repeated-note results are allowed (D1)
 and existing forms, mora and episemata are never altered. Liquescent
 participants reject (D4). Merge rejects when a syllable, division or clef
 change is anchored on the right neume. Fresh IDs come from the caller, which
@@ -545,8 +550,8 @@ invalid reject (D5).
 
 Rejections, in precedence order: `invalid-document`, `missing-target`,
 `invalid-position`, `invalid-id`, `unsafe-pitch`, `not-adjacent`,
-`structural-boundary`, `liquescence`, `unsupported-contour`,
-`authored-notation`, `accidental-ownership-transfer`,
+`structural-boundary`, `liquescence`, `technical-limit` (switch on only),
+`unsupported-contour` (switch off only), `authored-notation`, `accidental-ownership-transfer`,
 `accidental-ownership-conflict`, `accidental-placement`, `accidental-pitch`.
 
 Undo and redo restore exact snapshots through `applyDocumentEdit`.

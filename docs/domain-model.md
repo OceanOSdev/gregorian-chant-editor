@@ -208,10 +208,12 @@ and the [CN-5B-4 record](verification/cn-5b-4-open-domain/README.md)).
 
 The CN-2 commands regroup notes as a group with no appearance and validate
 it with `validateGroup` (CN-3a.4; formerly `neumeOfContour` and
-`isValidNeume`). No notes, more than five or a missing slot have no current
-figure (`unsupported-contour`); otherwise `validateGroup` classifies the
-contour and decides validity, and each command applies its own editing
-policy around it. Deletion normalization builds the survivors' group the
+`isValidNeume`). No notes or a missing slot have no contour
+(`unsupported-contour`). Otherwise `validateGroup` decides validity, named
+or not ([open groups](#open-groups-behind-the-activation-switch-cn-5b-4)), and
+each command applies its own editing policy around it. With the activation
+switch off, which it is in production, a group of more than five notes or
+with no named figure is `unsupported-contour`, as before. Deletion normalization builds the survivors' group the
 same way after its own policy.
 
 The [structural neume commands](commands-and-history.md#structural-neume-commands-cn-2)
@@ -238,28 +240,32 @@ the 14 kinds, their contours and the native v10 format are unchanged. No
 open-ended group, contour or construction is introduced.
 
 - `ChantDocument.neumes` is `NoteGroup[]`. `NoteGroup` is
-  `{ id, notes, liquescence? }` with a readonly bounded `GroupNotes` tuple of
-  one to five notes and `readonly kind?: never`. The last member makes an
+  `{ id, notes, liquescence? }` with `GroupNotes`, a readonly non-empty
+  array of notes (one to five until CN-5B-4), and `readonly kind?: never`. The last member makes an
   ordinary kind-bearing `Neume` unassignable to a group at compile time. It
   does not prove that no own `kind` exists at run time (an own
   `kind: undefined` type-checks), so every producer builds a group
   explicitly from `id`, `notes` and an own `liquescence`, never by spreading
   a figure, and the encoder rejects any own `kind`
   ([persistence](persistence.md#reader-and-writer-stages-cn-3)). Readonly is
-  shallow: the notes stay mutable and shared. `groupNotes` builds the tuple,
-  or returns `null` for no notes, more than five or a missing slot.
+  shallow: the notes stay mutable and shared. `groupNotes` builds the array,
+  or returns `null` for no notes or a missing slot. It checks cardinality
+  only, so neither a five-note bound nor the technical limit.
 - `neumeFigure(group)` classifies and builds the typed figure, with the
   group's own appearance; it does not validate. It is the only source of a
   figure. `groupOfFigure(figure)` drops the kind and keeps an own
   `liquescence`, an own `undefined` included. Both build a fresh tuple over
   the same note objects.
-- `validateGroup(group)` decides group validity on its own merits: the
-  figure, or `unsupported-contour` or `authored-notation`. `figureAs(kind,
+- `validateGroup(group)` decides group validity on its own merits. It
+  returns a valid group with its figure, or with none for an unnamed
+  group, or one of `technical-limit`, `unsupported-contour` or
+  `authored-notation`. `isValidGroup` is its yes or no. `figureAs(kind,
 group)` also requires a named kind. Over the dense typed domain,
   `figureAs(f.kind, groupOfFigure(f))` accepts exactly when `isValidNeume(f)`
   does, which `validateGroup` alone does not.
 - `mapGroupNotes` maps notes one to one and returns `null` instead of
-  reclassifying, or, before mapping, for a group with no figure. It builds
+  reclassifying, or, before mapping, for a group outside the domain by
+  contour or length. An unnamed group stays unnamed. It builds
   its result explicitly (`id`, the mapped notes, an own `liquescence`), so
   no other key is ever carried. Its result is a candidate for
   `validateGroup`. `withAppearance` sets an appearance only where the figure
@@ -269,7 +275,7 @@ group)` also requires a named kind. Over the dense typed domain,
 (`transposeNeume`), a clef change, note forms, note modifiers, mora scopes,
 `allowsNotePatch`, copy and paste map a stored group with
 `mapGroupNotes(group, map)` and accept the candidate only when
-`validateGroup` does. The mapping keeps the contour's classification, so
+`isValidGroup` does. The mapping keeps the contour's classification, so
 none of them reclassifies. `transposeNeume` takes and returns a group, or
 `null` (never the untransposed group), and its callers reject. The clipboard
 template is a group. Through CN-3c these paths also checked the stored kind
@@ -290,9 +296,9 @@ slots is rejected before conversion. Palette entry also rejects a pitch
 count other than the tool's own (`entryNoteCount`).
 
 **Reclassifying construction.** Deletion normalization takes and returns a
-group: its before kind is `classifyContour(notes)`, its result is
-`{ id, notes }`, and a group with no classification is returned unchanged,
-checked before survivors are counted, so even a deletion that would leave
+group. Its result is `{ id, notes }`, and a group outside the domain by
+contour or length is returned unchanged. That is checked before survivors
+are counted, so even a deletion that would leave
 no survivor (duplicate note IDs) keeps it.
 The CN-2 commands classify, apply their policy, then build a group with no
 appearance and validate it with `validateGroup`; see
@@ -315,6 +321,48 @@ contracts and evidence are in the CN-3a.1 to CN-3a.4 records
 [CN-3a.4](verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal))
 and the
 [CN-3d record](verification/compositional-neume-architecture/README.md#cn-3d-representation-switch).
+
+## Open groups behind the activation switch (CN-5B-4)
+
+[ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
+separates three questions. Is the group valid? Is it a named figure? How
+is it drawn? CN-5B-4 implements the first behind a temporary activation
+switch ([CN-5B plan](plans/cn-5b-open-ended-note-groups.md#2-sequencing-rule-and-the-activation-switch),
+owner decision O1).
+
+- **The switch.** `openGroupsActive` in `domain/open-groups.ts` is a
+  compile-time constant, false in production until CN-5B-8, which deletes
+  it. Only `validateGroup` reads it. Nothing reaches it at run time: no
+  toggle, URL parameter, stored preference or environment variable. Tests
+  replace the module (`open-groups-test-support.ts`), and
+  `open-groups.test.ts` checks the source value and its only importer.
+- **Off (production).** Validity is exactly the named validity above. Any
+  group of more than five notes or with no named figure is
+  `unsupported-contour`, and every command, reader and ingress path behaves
+  as before CN-5B-4, apart from the relaxed deletion. The
+  [CN-5B-4 record](verification/cn-5b-4-open-domain/README.md) has the
+  ingress evidence.
+- **On.** A group of more than `groupNoteLimit` (255) notes is
+  `technical-limit` first, whatever its notes. This is a resource bound,
+  never a rule of notation. A named figure is validated exactly as with the
+  switch off. Any other group is valid when its appearance is allowed
+  ([CN-5A design](research/cn-5a/design.md#4-authored-appearance-and-accidentals)):
+  - both episemata on any note;
+  - a mora on the final note only;
+  - no note form;
+  - no liquescence, an own `undefined` included.
+
+  Otherwise it is `authored-notation`. `unsupported-contour` is never
+  returned.
+
+- **Named figures** stay derived views (`neumeFigure`, `classifyContour`).
+  An unnamed group has none, and its figure is `null`.
+
+Commands that tested a figure for validity ask `isValidGroup`. Commands
+that need a figure's rules still derive the figure: mora scopes, liquescence
+and the named insertion tools. For an unnamed group those commands change
+nothing. Their editor surfaces are CN-5B-5's. Persistence is unchanged.
+The v10 reader and writer accept named figures only, in either state.
 
 ## Validation boundaries
 
