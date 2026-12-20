@@ -497,10 +497,10 @@ Verification gate:
 
 Behind the switch. Named figures behave as before.
 
-- Authorized by the owner with the final review of PR #201 (2026-12-20).
-  Implementation (2026-12-20) awaits independent review; the
+- Accepted as complete by the owner with the final review of PR #202
+  (2026-12-20); the
   [record](../verification/cn-5b-5-editor-surfaces/README.md) holds the
-  evidence and the reported deviations.
+  evidence and the owner decisions.
 
 - Accessible names: an unnamed group is described by its note count and
   its notes by number (design section 1.3).
@@ -540,6 +540,12 @@ Verification gate:
 
 The final v11 reader and writer are implemented and verified here. The
 production writer does not change yet (owner decision O4).
+
+- Authorized by the owner with the final review of PR #202 (2026-12-20).
+  Implementation (2026-12-20) awaits independent review and gate G-C; the
+  [record](../verification/cn-5b-6-native-v11/README.md) holds the schema,
+  the examples, the evidence and the three owner-authorized assertion
+  changes.
 
 - Native v11 in its final shape: a kind-less group record with an ID, a
   non-empty note list and optional liquescence (design section 6.3).

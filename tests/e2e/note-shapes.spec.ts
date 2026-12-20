@@ -440,7 +440,9 @@ test.describe('persistence protection', () => {
     const fixture = specimen();
     const text = await hydrate(page, fixture);
     for (const [name, invalid] of [
-      ['future version', { ...fixture, version: 11 }],
+      ['future version', { ...fixture, version: 12 }],
+      // CN-5B-6: v11 is read, and it stores no kind.
+      ['v11 with stored kinds', { ...fixture, version: 11 }],
       [
         'quilisma on a Punctum',
         {

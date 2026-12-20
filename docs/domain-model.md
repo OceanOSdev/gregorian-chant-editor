@@ -385,8 +385,11 @@ Group-level views for the editor (CN-5B-5), each derived, never stored:
   figure, so with the switch off nothing changes.
 
 `updateMoraScope` and Proofreading Playback read the mora through them.
-Persistence is unchanged. The v10 reader and writer accept named figures
-only, in either state.
+Persistence (CN-5B-6): native v11 stores a group as its ID, notes and
+optional liquescence, with no kind. With the switch off the v11 reader
+accepts named figures only and the writer writes v10; with it on, any valid
+group is read and the writer writes v11
+([persistence](persistence.md#native-v11-and-the-staged-writer-cn-5b-6)).
 
 ## Validation boundaries
 
@@ -485,7 +488,9 @@ objects before they enter the semantic model, preserving valid IDs and order.
 The semantic model itself still contains no schema, history or browser fields;
 the version belongs to the external envelope. The musical passage clipboard is
 transient editor-session state, not part of `ChantDocument` or any schema; its
-snapshot stores relative degrees, not source IDs or staff positions. Future schema evolution follows
+snapshot stores relative degrees, not source IDs or staff positions. Its
+groups are kind-less candidates validated by `validateGroup`, so native v11
+needs no clipboard change (CN-5B-6). Future schema evolution follows
 Accepted ADR 0016 and the persistence guide.
 
 ## Authored note forms (Stage 8B)

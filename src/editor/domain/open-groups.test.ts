@@ -36,10 +36,22 @@ describe('the CN-5B activation switch', () => {
     );
   });
 
-  it('is imported by the domain validity check alone', () => {
+  it('is imported by the domain validity check and the writer selection alone', () => {
+    // CN-5B-6 (owner decision O4): the native writer's version is the one
+    // other consumer, and it reads the switch exactly once, to choose v10 or
+    // v11. Nothing else in production names it.
     expect(productionMatching(/open-groups'/)).toEqual([
       '/src/editor/domain/neume.ts',
+      '/src/editor/persistence/native-document.ts',
     ]);
+    const writer = sources['/src/editor/persistence/native-document.ts'];
+    expect(writer.match(/openGroupsActive/g)).toHaveLength(2);
+    expect(writer).toMatch(
+      /^import \{ openGroupsActive \} from '\.\.\/domain\/open-groups';$/m,
+    );
+    expect(writer).toMatch(
+      /export const currentSchemaVersion: 10 \| 11 = openGroupsActive\s*\?\s*nativeSchemaVersion\s*:\s*legacySchemaVersion;/,
+    );
   });
 
   it('has no build, environment or URL path to it', () => {

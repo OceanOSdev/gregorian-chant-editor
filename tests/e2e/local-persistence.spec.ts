@@ -229,7 +229,9 @@ test.describe('files', () => {
 
     const rejected: [string, string | Buffer][] = [
       ['malformed JSON', '{broken'],
-      ['future version', JSON.stringify({ ...fixture, version: 11 })],
+      ['future version', JSON.stringify({ ...fixture, version: 12 })],
+      // CN-5B-6: v11 is read, and it stores no kind.
+      ['v11 with stored kinds', JSON.stringify({ ...fixture, version: 11 })],
       [
         'invalid document',
         JSON.stringify({

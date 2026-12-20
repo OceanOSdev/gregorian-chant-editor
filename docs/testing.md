@@ -222,7 +222,7 @@ The job:
    server starts, as in local runs: the dev fixture, a fresh production build
    served by `vite preview`, and the two enabled servers below.
 6. Lists the enabled test projects (CN-5B-5) and fails if either
-   `chromium-open-groups` or `firefox-open-groups` has fewer than the fifteen
+   `chromium-open-groups` or `firefox-open-groups` has fewer than the twenty-three
    current enabled tests, or if the selection reaches an ordinary project.
    It runs unless the smoke step was skipped.
 7. Runs every enabled spec: `npx playwright test
@@ -677,8 +677,8 @@ strict: an occupied port fails the start instead of being retried; moved from
   `.playwright/`, and fails a build that never loads the module. The enabled
   build also builds the test-only
   [`tests/e2e/fixtures/open-groups-fixture.html`](../tests/e2e/fixtures/open-groups-fixture.html),
-  which mounts documents that may hold unnamed groups (v10 cannot express
-  them before CN-5B-6). It checks each one with the domain (`validateGroup`,
+  which mounts documents that may hold unnamed groups directly, without a
+  native file. It checks each one with the domain (`validateGroup`,
   ID uniqueness, divisions, lyric anchors, accidentals) instead of the native
   reader. It also reports `window.openGroupsProbe`, the loaded domain's own
   answer on an unnamed group.
@@ -691,9 +691,16 @@ its name. `open-groups-isolation.spec.ts` (ordinary projects, `@smoke`)
 checks two things: the production preview still refuses an unsupported
 contour, and the ordinary dev server's domain answers "disabled" and refuses
 an unnamed fixture. `npm run build`, `vite.config.ts`, `package.json` and the
-workflows have no path to the substitution (`open-groups.test.ts`). In the
-enabled fixture, autosave of an unnamed group fails visibly
-("Not saved: …"), as v10 requires; the specs assert it.
+workflows have no path to the substitution (`open-groups.test.ts`); since
+CN-5B-6 the native writer's version selection is the only other production
+reader of the switch. With the domain enabled the application saves native
+v11 (CN-5B-6): `unnamed-groups.spec.ts` asserts the autosaved v11 bytes of
+an edit, and `persistence.spec.ts` drives the real application at `/` in
+both enabled configurations through hydration and recovery, autosave across
+reload, export and import, cross-tab protection and the clipboard.
+`native-v11-reader.spec.ts` (ordinary projects) checks that the production
+preview reads a v11 file of named figures, saves it as v10, and refuses one
+with an unnamed group.
 
 Each spec selects its origin with `test.use({ baseURL })` from
 `tests/e2e/helpers/origins.ts`. `reuseExistingServer` is off: if anything
