@@ -2,9 +2,12 @@
 
 Branch: `docs/cn-5b-implementation-plan` (this plan and status lines only)
 Target: `master`, baseline `3623ba7` (ADR 0031 accepted, PR #194)
-Status: **proposed (CN-5A.4), in review.** Planning only. Nothing here is
-implemented, and CN-5B does not start until the owner approves this plan
-and authorizes its first milestone.
+Status: **proposed (CN-5A.4), second revision, in review.** Planning
+only. Nothing here is implemented, and CN-5B does not start until the
+owner approves this plan and authorizes its first milestone. The
+decomposition and ordering were accepted in principle at the review of
+`3e7c0d1`; this revision records decisions O1 to O4
+([section 9](#9-owner-decisions)) and six refinements.
 
 Governing contracts:
 [ADR 0031](../adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
@@ -27,7 +30,9 @@ some short contours cannot be written at all.
 After CN-5B a user can enter pitches continuously into one group of any
 practical length, start a new group when they choose, and split or merge
 groups afterwards. Every such group is drawn, selectable, editable,
-playable and saved. Existing documents look and behave exactly as before.
+playable and saved. Existing documents load, look and behave as before,
+with the two approved exceptions stated in
+[section 7](#7-final-acceptance-criteria).
 
 ## 1. What the code requires
 
@@ -41,7 +46,8 @@ Read at `3623ba7`. These facts decide the order of work.
 - **Resolution is keyed on the figure.** `EngravingRequest.figure` is a
   `GeometryKind`; `resolveEngraving` switches on it.
   `EngravingConstruction.profile` is a closed list of named profiles, and
-  `Junction` is the closed list of seven.
+  `Junction` is the closed list of seven, and `joinPart` and
+  `construction-obstacles` switch over it exhaustively.
 - **Junctions read the whole figure.** `joinPart` takes a `Joining` with
   the neume frame; several junctions need four pitches or the first
   pitch. `buildClimacus` stops at five notes.
@@ -67,26 +73,58 @@ contain a group that the build cannot draw, edit, play and save. Since
 validity is one function, opening it activates every command at once.
 So everything else must be finished first.
 
-**Proposed mechanism (owner decision O1).** One constant in the domain,
-`openGroupsActive`, false in production until the activation milestone.
-`validateGroup` and the technical limit consult it in one place each.
-While it is false, no command, paste or file can produce an unnamed
-group, and production behaviour is unchanged.
+**The mechanism (owner decision O1, accepted).** One constant in the
+domain, `openGroupsActive`, false in deployed production until CN-5B-8.
+It is the only activation mechanism. `validateGroup`, the technical
+limit and, from CN-5B-6, the choice of native writer consult it. Nothing
+else does.
 
-- Unit tests exercise the open domain by replacing that module.
-- Browser tests exercise it through the existing dev-fixture server
-  (`tests/e2e/fixtures/`), which substitutes the module for a dedicated
-  set of specs. The production preview build is never built with it on.
-- The domain does not read an environment variable or any browser API.
-- The activation milestone sets it true and deletes it in the same PR.
-  It is not a user setting, is never persisted and has no second state
-  after CN-5B.
+What it is not: a user-accessible toggle, a URL parameter, a browser
+storage setting, a runtime environment variable, or a feature-toggle
+framework. The application has no code path that can change it at run
+time. It is a compile-time constant in one module.
 
-Without such a switch the alternatives are a long-lived integration
-branch, or one very large activation PR that carries the domain, the
-commands, note entry and the usability evidence together. Both make the
-intermediate stages harder to verify independently. The switch is
-recommended.
+**How tests reach the enabled state.**
+
+- _Unit tests_ replace the module. Suites whose behaviour depends on the
+  state run in both states, disabled and enabled.
+- _Browser tests, development server._ The existing dev-fixture server
+  substitutes the module for a dedicated set of specs.
+- _Browser tests, optimized build._ The Playwright server script builds a
+  second, production-style optimized bundle with the module substituted,
+  into its own ignored output directory, and serves it on its own port.
+  Performance and oversized-group acceptance run against this build, not
+  only against the development server (section 5).
+
+The substitution is passed programmatically by the test server script.
+It is not an environment variable and not an option of the application’s
+Vite configuration or of any `package.json` script.
+
+**Keeping enabled builds out of deployment.**
+
+- `npm run build`, which the Pages workflow runs, has no substitution
+  path: the application’s Vite configuration does not know the switch.
+- The enabled bundle is written only under the Playwright output
+  directory, never to `dist`, and that directory is ignored by Git.
+- A unit test asserts the constant in source is false.
+- A check on the ordinary production preview asserts disabled behaviour:
+  an unsupported contour is still refused there. It runs in the existing
+  browser suite until activation.
+- The Pages workflow is not changed by any milestone before CN-5B-8.
+
+**Ingress while disabled.** Each milestone from CN-5B-4 to CN-5B-7
+carries a test that no document-ingress path can introduce an unnamed
+group in the disabled state. The implementing PR enumerates the paths
+from the code; at least: every command, the Note entry tool and its
+preview, toolbar insertion, paste, file import, local-persistence
+hydration and autosave recovery, cross-tab updates, bundled examples,
+and undo and redo. For each, unnamed or over-length content is rejected
+and the document is unchanged.
+
+**Removal.** CN-5B-8 sets the constant true and, in the same PR, deletes
+it, every branch on it, the v10 writer path, the substituted module, the
+second build and the fixture wiring. Nothing temporary survives
+activation.
 
 **No temporary format.** v11 is introduced once, in its final shape.
 Nothing derived is stored at any stage.
@@ -98,17 +136,17 @@ owner. Each states what production does differently, which is “nothing”
 for most. A milestone does not start before the previous one is merged,
 except where noted.
 
-| #       | Milestone                                               | Production change at merge                           | Depends on |
-| ------- | ------------------------------------------------------- | ---------------------------------------------------- | ---------- |
-| CN-5B-1 | Open-ended construction resolution                      | None. Not imported by production                     | –          |
-| CN-5B-2 | General junction geometry, targets and obstacles        | None. Named figures take the unchanged path          | 1          |
-| CN-5B-3 | Figure-optional geometry and layout                     | None. Equivalence for every existing document        | 2          |
-| CN-5B-4 | Open domain, behind the switch; the deletion change     | Torculus/Porrectus middle-note deletion succeeds     | 3          |
-| CN-5B-5 | Editor surfaces for figure-less groups                  | None                                                 | 3, 4       |
-| CN-5B-6 | Native v11 and clipboard                                | Files are written as v11                             | 4          |
-| CN-5B-7 | Note entry and long-group evaluation, behind the switch | None. **Owner gate** on usability and the limit      | 5, 6       |
-| CN-5B-8 | Activation and transcription acceptance                 | **Open-ended note entry becomes available to users** | 7          |
-| CN-5B-9 | Closeout                                                | None. Documentation and records                      | 8          |
+| #       | Milestone                                               | Production change at merge                                                        | Depends on |
+| ------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------- |
+| CN-5B-1 | Open-ended construction resolution                      | None. Not imported by production                                                  | –          |
+| CN-5B-2 | General junction geometry, targets and obstacles        | None. Named figures take the unchanged path                                       | 1          |
+| CN-5B-3 | Figure-optional geometry and layout                     | None. Equivalence for every existing document                                     | 2          |
+| CN-5B-4 | Open domain, behind the switch; the deletion change     | Torculus/Porrectus middle-note deletion succeeds                                  | 3          |
+| CN-5B-5 | Editor surfaces for figure-less groups                  | None                                                                              | 3, 4       |
+| CN-5B-6 | Native v11 and clipboard                                | Reads v11. Still writes v10                                                       | 4          |
+| CN-5B-7 | Note entry and long-group evaluation, behind the switch | None. **Owner gate** on usability and the limit                                   | 5, 6       |
+| CN-5B-8 | Activation and transcription acceptance                 | **Open-ended note entry becomes available to users.** v11 becomes the sole writer | 7          |
+| CN-5B-9 | Closeout                                                | None. Documentation and records                                                   | 8          |
 
 ### How this differs from the suggested decomposition
 
@@ -131,7 +169,8 @@ except where noted.
 - **Persistence comes after the domain and before note entry.** The v11
   reader validates through `validateGroup` and the technical limit, so it
   follows CN-5B-4. Saving must work the moment an unnamed group can
-  exist, so it precedes activation.
+  exist, so it is finished before activation. The production writer
+  changes only at activation (owner decision O4).
 - **Long-group evaluation precedes activation**, as its own gate, instead
   of being part of final verification.
 
@@ -142,14 +181,36 @@ Additive and pure. Production does not import it.
 - A resolver for a group that is not a named figure, implementing the
   procedure of design section 2.3 row by row, with G11a, G12 and G13
   withheld. The withheld rules are not implemented in production code.
-- Construction types extended for unnamed groups: the general junctions
-  as new members of the closed junction type, and one non-named profile
-  value. No kind, contour signature or named profile is added.
+- **New types beside the existing ones, not inside them.** The existing
+  `Junction`, `EngravingPart`, `EngravingProfile` and
+  `EngravingConstruction` types are not changed in this milestone. The
+  resolver’s output is a new, wider construction type, defined in a new
+  module: its junction is `Junction` or a new closed `GeneralJunction`
+  type, and its profile is a named profile or one non-named value. An
+  existing construction is assignable to the wider type; the reverse is
+  not. No kind, contour signature or named profile is added.
+- **Why this stays compile-safe.** `joinPart` and the obstacle derivation
+  switch exhaustively over `Junction` and keep doing so, over an
+  unchanged type. No production consumer is typed on the wider type in
+  this milestone, so none needs a handler for a general junction: there
+  is no placeholder case, no `default` branch, no thrown “not
+  implemented”, and no loosened exhaustiveness check. The geometry
+  consumers are widened in CN-5B-2, in the same PR that implements each
+  general junction, so every new case arrives with its handler.
+- **Input contract.** The new resolver takes staff positions and the
+  authored appearance of each note: two readonly arrays of equal length,
+  at least one. It does not take a `NoteGroup` or `GroupNotes`, so it is
+  independent of the production tuple type, which stays bounded at five
+  until CN-5B-4. Preconditions, stated and tested: no note carries an
+  authored form, and the group is not liquescent, since an unnamed group
+  allows neither. It reads no ID. Episemata and mora do not affect the
+  construction. A request outside the contract is rejected by a defined
+  error, not resolved to something arbitrary.
 - Per-part rule provenance as an internal, derived diagnostic (design
   section 2.7). Not rendered, not stored.
-- A single entry point that resolves any valid group: the named figure
-  through today’s `resolveEngraving`, unchanged, otherwise the new
-  procedure.
+- A single entry point that resolves any valid group to the wider type:
+  the named figure through today’s `resolveEngraving`, unchanged,
+  otherwise the new procedure. Production does not call it yet.
 
 Verification gate:
 
@@ -157,19 +218,28 @@ Verification gate:
   `engraving-inventory.test.ts` pass unedited. A new test shows the
   single entry point returns, for every case of the CN-4 inventory with
   its authored variants, exactly what `resolveEngraving` returns.
-- Totality and coverage over an enumeration at least as wide as the
-  research one (every sequence of 1 to 7 notes with steps −2 to +2;
-  19,531 groups): each resolves, parts tile the notes, no nesting.
-- Determinism and transposition invariance over the same enumeration.
-- No descending join except a diamond tail: zero, over the enumeration.
+- **Invariants, asserted on every resolution the tests perform**, not
+  only on enumerated ones: the parts tile the notes in order with no gap
+  or overlap; no nesting; every junction is the one the selection table
+  gives; no part starts below the one before it except a diamond tail;
+  the result is equal after transposition and on repetition.
+- **Bounded enumerations.** Every sequence of 1 to 7 notes with steps −2
+  to +2 (19,531 groups), and sequences of 1 to 5 notes with steps of a
+  third, a fifth and an octave, including positions off the staff. These
+  are bounded evidence. They do not prove the property for every group.
+- **Totality by case analysis.** A test over the procedure’s own state
+  space: for every cursor state (the pair of run lengths, capped where
+  rows stop distinguishing them, and the lookahead conditions) exactly
+  one row applies. This is the argument for totality; the enumerations
+  support it.
+- **Generated groups, fixed seeds.** Long groups of 6 to 255 notes from
+  deterministic generators (pure ascent, pure descent, alternation,
+  repeated pitches, corpus melodies end to end) and from seeded random
+  walks with steps up to an octave, plus one of 1,000 notes to show no
+  hidden bound in resolution. Each with generated authored appearance:
+  episemata on arbitrary notes and a mora on the final note.
 - Each row of the procedure has named boundary cases, including the rows
   the provisional rules would have taken.
-- Wider intervals: sequences of 1 to 5 notes with steps of a third, a
-  fifth and an octave, including positions off the staff.
-- Long sequences: lengths 6 to 255 from deterministic generators (pure
-  ascent, pure descent, alternation, repeated pitches, corpus melodies
-  end to end), plus one of 1,000 notes to show there is no hidden bound
-  in resolution itself.
 - Build output byte-identical to the base by SHA-256, since nothing
   imports the module.
 
@@ -209,8 +279,22 @@ Verification gate:
   the production count is established here and explained if it differs.
 - For every combination, over a pitch window stated in the test: no
   overlapping ink between parts other than at intended joins, every note
-  has exactly one hit target, targets of one group do not overlap, and
-  every declared shaft lies within the ink it stands for.
+  has exactly one hit target, and targets of one group do not overlap.
+- **Obstacles, as ADR 0030 defines them.** Obstacles are conservative
+  stand-ins for sign placement, not painted ink, and the tests do not
+  require a shaft to lie inside ink. They verify instead:
+  - _coverage_: every note head has its obstacle, and every join that
+    draws a stem or stroke declares a shaft, with none missing and none
+    duplicated;
+  - _placement_: each shaft stands at the column of the stem it
+    represents and spans at least that stem’s vertical extent;
+  - _partition_: obstacles keep the fixed order and the conservative
+    partitions the existing architecture uses, and each general
+    junction’s obstacles equal its ancestor’s on the ancestor’s inputs;
+  - _outcome_: a vertical episema placed with these obstacles, on every
+    note of every combination, does not touch painted ink.
+    The same generated long, wide-interval and marked groups as CN-5B-1
+    are drawn here, with the same checks.
 - The Clivis-to-Porrectus case is pinned.
 - The clear gap is reached only by a test that injects a combination
   outside the table, and that test shows no throw, no overlap and a
@@ -258,7 +342,8 @@ Verification gate:
 - Oversized layout, first measurement: documents holding one group of
   46, 64, 128 and 255 notes lay out, terminate, place every note, and
   report canvas bounds that contain all ink. Layout time for each is
-  recorded locally and on the hosted runner (budgets in section 5).
+  recorded locally and on the hosted runner, by the protocol of
+  section 5.
 - Each `it` stays near one second locally. No timeout is raised.
 - Full Playwright suite, Chromium and Firefox, unchanged and passing.
 
@@ -273,6 +358,7 @@ Verification gate:
 - The technical limit, provisionally 255, as its own rejection in
   commands. It is worded as a technical limit, never as a rule of
   notation.
+- The switch is introduced here, false.
 - Insert, delete, split and merge accept any contour when the switch is
   on. Identity, anchor and accidental rules are unchanged.
 - **Unconditional, and the first user-visible change:** the
@@ -289,7 +375,7 @@ Verification gate:
   equals the base outcome, except the deletion cases, which are listed
   exhaustively. `command-family-pins` and `command-supplemental-pins`
   change only in those cases; the change is shown case by case and is an
-  owner-reviewed pin update, the only one in CN-5B.
+  owner-reviewed pin update under gate G-B.
 - The deletion change: every Torculus and Porrectus with equal outer
   notes, with every mark combination. It succeeds exactly when the
   result is a valid Bistropha, keeps the group ID and the survivors’ IDs,
@@ -306,8 +392,20 @@ Verification gate:
   holds; the effective pitch of every surviving note is unchanged or the
   edit is rejected by the existing guards.
 - Identity: group and note IDs follow ADR 0029 for every command.
-- Limit: 255 accepted, 256 rejected, in each command that can lengthen a
-  group.
+- **Limit boundary**, for each command that can lengthen a group
+  (insert, merge, paste; note entry in CN-5B-7): a result of 255 notes is
+  accepted and a result of 256 is rejected with the technical-limit
+  rejection, the document unchanged. A merge is rejected when the sum
+  exceeds 255 and accepted at exactly 255.
+- **At the limit, the other operations work.** On a 255-note group:
+  moving a note, setting and clearing marks, deleting a note and
+  splitting all succeed. After one deletion an insertion succeeds and
+  returns the group to 255; the next is rejected.
+- **Disabled state.** With the switch off, every command outcome equals
+  the base except the deletion cases, and no ingress path yields an
+  unnamed or over-length group (section 2).
+- The relaxed deletion obeys every other invariant: authored-notation
+  rejections and the accidental guards still apply to it.
 - Persistence is untouched: no file under `src/editor/persistence/`
   changes, and with the switch off every document is v10-expressible.
 
@@ -340,42 +438,66 @@ Verification gate:
 
 ### CN-5B-6: Native v11 and clipboard
 
+The final v11 reader and writer are implemented and verified here. The
+production writer does not change yet (owner decision O4).
+
 - Native v11 in its final shape: a kind-less group record with an ID, a
   non-empty note list and optional liquescence (design section 6.3).
-- The writer always writes v11. No content-dependent choice.
-- The v1 to v10 readers are unchanged and strict.
-- The v11 reader validates with `validateGroup` and the technical limit.
-  While the switch is off it therefore rejects a v11 file holding an
-  unnamed group, as any invalid document.
+  There is no intermediate wire format.
+- **Reader.** The v11 reader is active in production from this merge. It
+  validates with `validateGroup` and the technical limit, so in the
+  disabled state it rejects a v11 file holding an unnamed group, as any
+  invalid document. The v1 to v10 readers are unchanged and strict.
+- **Writer.** Both writers exist until activation. Which one writes
+  depends only on the activation state: v10 while disabled, v11 while
+  enabled. It never depends on the document’s contents. Deployed
+  production therefore keeps writing v10, byte for byte as today, and
+  enabled test builds write v11.
 - The clipboard validates with the same function and accepts passages
   copied by earlier builds.
-- ADR 0016’s version history and `docs/domain-model.md` are updated.
+- ADR 0016’s version history and `docs/domain-model.md` are updated to
+  describe v11 and the staged writer.
 
-At merge, files saved by the new build stop loading in older builds.
-That is accepted by ADR 0031 and happens once.
+At merge, production gains the ability to read v11 and nothing else
+changes. A file written by a later build with only named groups loads; one
+with unnamed groups is refused until activation.
 
 Verification gate:
 
+- **Disabled state, production behaviour.** The writer’s output is
+  byte-identical to the base for every bundled example and every
+  persistence fixture. No existing pin in
+  `persistence-baseline-pins.test.ts` is altered. No file ingress yields
+  an unnamed group.
 - Legacy acceptance: every v1 to v10 fixture loads to the same document
-  as at the base. No existing reading pin in
-  `persistence-baseline-pins.test.ts` is altered; pins for v11 are added.
+  as at the base, in both states.
 - Legacy rejection: every record a legacy reader rejects at the base is
-  still rejected, including a v10 record whose kind is not the figure of
-  its notes and one whose notes form no figure. The rejection corpus is
-  enumerated from the existing reader tests and extended with unnamed
-  contours in each legacy version.
-- v11 round trip, switch on: every valid group, named and unnamed, with
+  still rejected, in both states, including a v10 record whose kind is
+  not the figure of its notes and one whose notes form no figure. The
+  rejection corpus is enumerated from the existing reader tests and
+  extended with unnamed contours in each legacy version.
+- v11 round trip, enabled: every valid group, named and unnamed, with
   every accepted mark and accidental, is equal after write and read. Run
   over the command inventories’ result documents and over generated
-  unnamed groups up to the limit.
+  unnamed groups up to the limit. New pins for v11 bytes are added.
+- v11 read, disabled: a v11 file of named groups loads to the same
+  document as its v10 form; one with an unnamed group is rejected.
 - v11 strictness: unknown fields, a stored kind, an empty note list, a
   group over the limit and any stored construction data are rejected.
-- Bundled examples round-trip through v11 to equal documents.
+- Writer selection: a test shows the version written is a function of
+  the activation state alone, over documents with and without unnamed
+  groups.
 - Size: a document at the 1 MiB limit made of long groups loads within
   the existing limit handling.
-- Clipboard: a passage serialized by the base build pastes; a passage
-  with unnamed groups keeps their marks; an over-limit paste is rejected.
-- Browser: local persistence and clipboard specs pass, with v11 on disk.
+- **Every persistence surface, in both states**: local persistence,
+  autosave and its recovery, cross-tab protection, file export and
+  import, and the clipboard. Disabled: behaviour and bytes as at the
+  base. Enabled: v11 on disk, unnamed groups preserved with their marks,
+  an over-limit paste rejected, a passage serialized by the base build
+  still pastes.
+- Browser: the local-persistence and clipboard specs pass unchanged
+  against the production preview, and their enabled counterparts pass
+  against the enabled builds.
 
 ### CN-5B-7: Note entry and long-group evaluation, behind the switch
 
@@ -388,47 +510,61 @@ new group, and keeps its preview. The remaining rejections are authored
 notation, accidental rules, unsafe pitch and the technical limit.
 
 **Evaluation.** A recorded evaluation of groups at and below the limit,
-in production code and in the browser, with the switch on in the dev
-fixture. It is evidence for an owner decision, not a pass by default.
+in production code and in the browser, in the enabled state. It follows
+the protocol of section 5 and is run on the enabled optimized build as
+well as on the development server. It is evidence for an owner decision,
+not a pass by default.
 
 Measured, at group lengths 8, 32, 46, 64, 128 and 255, in a document the
-size of the largest bundled example:
-
-- layout time of the document;
-- time from an appended note to the updated layout;
-- time to compute the pointer preview for one candidate pitch, and the
-  number of previews per pointer move;
-- the same on the hosted runner.
+size of the largest bundled example: the four quantities of section 5.2.
 
 Usability, at viewports 1440, 390 and 320 CSS pixels wide, for groups of
-46, 128 and 255 notes, each asserted in Playwright:
+46, 128 and 255 notes, each asserted in Playwright on the enabled
+optimized build:
 
 - **Visible:** every note is drawn, and none is clipped by the canvas or
   a container.
 - **Reachable:** every note can be scrolled into the viewport.
 - **Selectable:** by pointer and by keyboard; the selection outline
   contains the group.
-- **Editable:** move a note, set and clear a mark, insert and delete a
-  note, split and merge, each in the middle and at both ends.
+- **Editable:** move a note, set and clear a mark, delete a note, split
+  and merge, each in the middle and at both ends.
 - **Playable:** playback runs to the end and follow-along keeps the
   sounding note in view.
 - **Serializable:** save, reload, equal document.
 - **Keyboard and assistive names:** traversal end to end; each note
   announces its number in the group.
 
+**At the limit.** The 255-note exercises never require a 256th note.
+Supported operations and correctly rejected ones are checked separately:
+
+- _Supported at 255:_ everything in the list above. Insertion is
+  exercised at 254, bringing the group to 255.
+- _Correctly rejected at 255:_ appending with the Note entry tool,
+  inserting a note, a merge or paste whose result would exceed 255. Each
+  leaves the document unchanged and gives the technical-limit message,
+  and the preview shows no candidate that would be accepted.
+- _After deletion:_ deleting one note from a 255-note group, then
+  appending or inserting, succeeds; the following one is rejected.
+
 **Owner gate.** The PR reports the measurements against the budgets of
 section 5 and the usability results, with screenshots at each viewport.
 The owner then decides whether whole-group wrapping stands and what the
-final limit is. If any usability item fails, or a budget is exceeded, at
-or below 255 notes, work stops (section 6). CN-5B-8 does not begin until
-this gate is passed in writing.
+final limit is. If any usability item fails, or a budget is exceeded or
+the measurements are inconclusive, at or below 255 notes, work stops
+(section 6). CN-5B-8 does not begin until this gate is passed in
+writing.
 
 ### CN-5B-8: Activation and transcription acceptance
 
 **This is the milestone at which open-ended note entry reaches users.**
 
-- The switch is set and removed; the substituted module and its fixture
-  wiring are deleted.
+- The switch is set and removed, with every branch on it, the
+  substituted module, the second optimized build and the fixture wiring.
+- **The writer becomes v11.** The temporary writer selection and the v10
+  writer path are deleted. Native v11 is the sole writer from this merge;
+  files saved afterwards do not load in older builds. All legacy readers
+  stay, strict.
 - Owning guides updated in the same PR: domain model, commands and
   history, layout and rendering, editor interactions, testing, glossary,
   roadmap.
@@ -437,9 +573,14 @@ this gate is passed in writing.
 Verification gate:
 
 - Every gate of CN-5B-1 to CN-5B-7 re-run on the activated build.
-- The production bundle contains no reference to the switch.
+- The source and the production bundle contain no reference to the
+  switch, the substitution or the v10 writer.
+- Pins for v10 writer bytes are retired with the writer, under gate G-E,
+  shown one by one; v10 reading pins stay.
+- Persistence surfaces re-verified on the real build: local persistence,
+  autosave and recovery, export and import, clipboard, all v11.
 - Full Playwright suite in Chromium and Firefox on the production
-  preview, including the specs that ran against the dev fixture, now
+  preview, including the specs that ran against the enabled builds, now
   against the real build.
 - New browser specs: continuous entry past five notes; split and merge
   of unnamed groups; the relaxed deletion; undo and redo of each; history
@@ -470,50 +611,130 @@ was entered, a screenshot, and the saved file reloaded.
 | Long melismatic passages                        | BD-1 uncut; the PN jubilus (PN-3 to PN-5) uncut                          | Usable as one group; then cut into elements                                                            |
 | Preservation of decorated figures               | Every bundled example; a quilismatic Podatus; a liquescent pair          | Unchanged in appearance; extending a decorated figure is refused with a reason, nothing is dropped     |
 
-**Faithful, placeholder, or deferred.** The acceptance record classifies
-each of the 22 corpus examples, given its printed cuts, as one of:
+**The acceptance record.** For each of the 22 corpus examples, entered
+with its printed cuts, the record answers four independent questions. An
+example can need both a placeholder construction and a CN-6 capability;
+the answers are not exclusive categories.
 
-- _Faithful._ CN-5B draws the printed constructions.
-- _Placeholder construction._ The notes can be entered and saved, and are
-  drawn by the withheld rules’ stand-ins: the contours of G11a (VA-5,
-  OP-1, SL-1), G12 (VA-2) and G13 (VA-6).
-- _Not expressible until CN-6._ The print needs something CN-5B does not
-  allow: a quilisma inside a longer element (PN-3, PN-11, SL-1), a
-  square where the default is a diamond (BD-1-alt), a
-  liquescent shape at the end of a longer element, a mora inside an
-  element.
+1. **Structural constituents.** Do the parts CN-5B draws match the
+   printed constituents: the same notes in the same shapes? Yes, or the
+   list of constituents that differ. This is a comparison of
+   construction, read from the resolver, not a judgement of appearance.
+2. **Withheld rules involved.** Which of G11a, G12 and G13, if any, the
+   print’s construction needs, and what stands in. Expected: G11a for
+   VA-5, OP-1 and SL-1; G12 for VA-2; G13 for VA-6.
+3. **CN-6 capabilities required.** Which deferred authored notation the
+   print needs. Expected: a quilisma inside a longer element (PN-3,
+   PN-11, SL-1); a square where the default is a diamond (BD-1-alt); and,
+   where they occur, a liquescent shape at the end of a longer element
+   or a mora inside an element. SL-1 appears under both 2 and 3.
+4. **Visual engraving approval.** Whether the owner approves the drawing
+   of the constituents that do match: spacing, joins, stems. Recorded
+   separately and by the owner. A structural match is not visual
+   approval, and visual approval of a placeholder is not approval of the
+   withheld rule.
 
 An isolated virga and a liquescent pair after a cut are expressible
 today as their own groups and stay so. The research measured 14 of 22
 examples reproduced exactly by the first-release rules when forms were
-allowed inside elements; CN-5B does not allow them, so the number of
-faithful examples is established by this exercise, not assumed.
+allowed inside elements; CN-5B does not allow them, so the counts under
+each question are established by this exercise, not assumed.
 
 ## 5. Measurable criteria and budgets
 
-Budgets are proposed for owner confirmation (decision O2). They are
-checked on production code. The first measurements are taken in CN-5B-3
-and the decision is made at CN-5B-7.
+### 5.1 Budgets
 
-| Quantity                                                   | Budget                                                        |
-| ---------------------------------------------------------- | ------------------------------------------------------------- |
-| Layout of every existing bundled example                   | No more than 10% slower than the CN-5B base, local and hosted |
-| Pointer preview for one candidate, group of up to 64 notes | 16 ms locally                                                 |
-| Pointer preview for one candidate, group of 255 notes      | 50 ms locally                                                 |
-| Appended note to updated layout, group of 255 notes        | 100 ms locally                                                |
-| Any single unit test                                       | About 1 s locally; never a raised timeout                     |
-| Resolution cost                                            | Linear in the group length, shown at 255 and 1,000 notes      |
+Accepted as provisional engineering targets (owner decision O2). They
+are checked on production code. First measurements are taken in
+CN-5B-3; the decision is made at CN-5B-7.
 
-Fixed criteria, not budgets:
+| Quantity                                                       | Budget                                                   |
+| -------------------------------------------------------------- | -------------------------------------------------------- |
+| Layout of every existing bundled example                       | Median no more than 10% slower than the matched baseline |
+| Preview computation for one candidate, group of up to 64 notes | 16 ms median, optimized build, local                     |
+| Preview computation for one candidate, group of 255 notes      | 50 ms median, optimized build, local                     |
+| Appended note to updated layout, group of 255 notes            | 100 ms median, optimized build, local                    |
+| Any single unit test                                           | About 1 s locally; never a raised timeout                |
+| Resolution cost                                                | Linear in the group length, shown at 255 and 1,000 notes |
+
+A budget is met only if the median meets it and the tail (95th
+percentile) is reported beside it. An exceeded budget, or a result too
+variable to decide, goes to the owner. Budgets, timeouts and coverage
+are not relaxed to pass.
+
+### 5.2 What is measured, and where each measurement starts and stops
+
+| Quantity                      | Starts                                            | Stops                                                        | Measured in      |
+| ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------ | ---------------- |
+| Layout                        | Call to `layoutChant` with a prepared document    | Its return                                                   | Node and browser |
+| Candidate-preview computation | Call that builds one candidate’s preview geometry | Its return                                                   | Node and browser |
+| Complete pointer interaction  | A pointer-move event dispatched over the score    | The next painted frame showing the preview for that position | Browser only     |
+| Append to layout              | The key or pointer event that commits a note      | The next painted frame containing the new note               | Browser only     |
+
+The preview computation budget is not proof of frame responsiveness. A
+move can trigger several candidate computations, and rendering and
+commit costs follow. The complete pointer interaction is therefore
+measured and reported on its own: its median and tail in milliseconds,
+the number of preview computations per move, and the share of moves
+that miss a 16 ms and a 50 ms frame. It has no budget yet; the owner
+judges it at gate G-D with the other results.
+
+### 5.3 Protocol
+
+- **Matched environments.** Baseline and candidate are measured on the
+  same machine, in the same session, at the same commit of everything
+  but the change: the baseline is the CN-5B base built the same way.
+- **Pinned versions.** Node, the browser builds and dependencies are
+  those of the lockfile and the Playwright version in the repository.
+  The report states them, with the machine and operating system.
+- **Warm-up and repetition.** Each measurement discards warm-up runs
+  (at least 5) and records at least 30 repetitions. Browser measurements
+  use a fresh page per series.
+- **Alternation.** Where a baseline exists, baseline and candidate
+  series alternate (A, B, A, B) so that drift affects both.
+- **Reported.** Median, 95th percentile, minimum, the number of
+  repetitions, and the spread between repeated series. Raw samples are
+  kept as an artifact of the PR.
+- **Development and optimized builds are reported separately.** Budgets
+  apply to the optimized build. Development-server timings are context
+  only and are never the sole evidence.
+- **Node and browser are reported separately.** Chromium and Firefox are
+  both measured for the browser quantities.
+- **Interpretation.** A difference smaller than the spread between
+  repeated series of the same build is reported as not distinguishable,
+  not as a pass or a fail.
+
+### 5.4 Hosted measurements
+
+Hosted numbers are wanted because the hosted runner is several times
+slower than local for unit tests. They are obtained without permanent
+heavy CI:
+
+- A measurement workflow that runs only when dispatched by hand. It is
+  not triggered by pushes or pull requests, is not a required check, and
+  does not touch the Pages workflow.
+- It builds baseline and candidate, runs the same measurement scripts
+  with the protocol above, and uploads the samples and a summary.
+- It is added with the first measurements in CN-5B-3 and removed at the
+  closeout, CN-5B-9, unless the owner asks to keep it.
+- Hosted results are reported for comparison between baseline and
+  candidate on the same runner. Absolute budgets are local; a hosted
+  ratio worse than the local one is reported to the owner.
+
+### 5.5 Fixed criteria
+
+Not budgets:
 
 - Geometry baseline: 0 changed of 295,090, at every milestone.
-- Existing pins: none regenerated, except the deletion cases of
-  CN-5B-4, shown case by case.
+- Existing pins: none regenerated. Two reviewed exceptions: the command
+  pins for the relaxed deletion (CN-5B-4, gate G-B) and the retirement
+  of v10 writer pins with the writer (CN-5B-8, gate G-E).
 - Legacy readers: identical acceptance and identical rejection.
 - Resolution: 0 unresolved groups, 0 descending joins, 0 uses of the
   clear gap by a valid group.
 - Hit targets: exactly one per note; 0 overlaps within a group.
 - Marks: 0 silent losses.
+- Disabled state: 0 ingress paths that yield an unnamed group.
 
 ## 6. Stop conditions and owner gates
 
@@ -522,7 +743,7 @@ Stop, change nothing further, and report the evidence with options if:
 - any geometry baseline case changes, or the dump or enumeration would
   need to change;
 - an existing pin, assertion or bundled example would need to change,
-  other than the deletion cases of CN-5B-4;
+  other than the two reviewed exceptions of section 5.5;
 - a legacy reader would accept or reject differently;
 - a named figure would resolve to a different construction;
 - resolution cannot be made total without a rule the design does not
@@ -532,7 +753,10 @@ Stop, change nothing further, and report the evidence with options if:
 - a mark on a surviving note would have to be dropped or moved for an
   edit to succeed;
 - ADR 0021’s semantics would have to change;
-- a budget of section 5 is exceeded;
+- a budget of section 5 is exceeded, or its measurement is inconclusive;
+- an enabled build could reach the Pages deployment path, or any ingress
+  path yields an unnamed group in the disabled state;
+- the production writer would write anything but v10 before activation;
 - **an oversized group is not usable under whole-group wrapping.** The
   evidence and the alternatives go to the owner. The limit is not
   lowered, notes are not clipped, no stored cut is introduced and no
@@ -543,14 +767,14 @@ Stop, change nothing further, and report the evidence with options if:
 
 Owner gates:
 
-| Gate | When           | Decision                                                            |
-| ---- | -------------- | ------------------------------------------------------------------- |
-| G-A  | Before CN-5B-1 | Approval of this plan, with O1 to O4                                |
-| G-B  | CN-5B-4        | The case-by-case pin change for the relaxed deletion                |
-| G-C  | CN-5B-6        | Writing v11 from that merge onward                                  |
-| G-D  | CN-5B-7        | Whole-group wrapping stands; the final technical limit              |
-| G-E  | Before CN-5B-8 | Visual approval of the junction drawings; authorization to activate |
-| G-F  | CN-5B-9        | Final acceptance                                                    |
+| Gate | When           | Decision                                                                                                                             |
+| ---- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| G-A  | Before CN-5B-1 | Final approval of this plan                                                                                                          |
+| G-B  | CN-5B-4        | The case-by-case pin change for the relaxed deletion                                                                                 |
+| G-C  | CN-5B-6        | The final v11 shape, before anything writes it in production                                                                         |
+| G-D  | CN-5B-7        | Whole-group wrapping stands; the final technical limit                                                                               |
+| G-E  | Before CN-5B-8 | Visual approval of the junction drawings; authorization to activate, which makes v11 the sole writer and retires the v10 writer pins |
+| G-F  | CN-5B-9        | Final acceptance                                                                                                                     |
 
 ## 7. Final acceptance criteria
 
@@ -560,20 +784,31 @@ CN-5B is complete when all of these hold on `master`:
    contour, and split and merge groups, in the deployed application.
 2. Every valid group is drawn, selectable, editable, playable and saved,
    up to the final technical limit, at the three viewport widths.
-3. Every existing document loads, looks and behaves as at the CN-5B
-   base: geometry baseline unchanged, pins unchanged except the reviewed
-   deletion cases, legacy readers identical.
+3. **Existing-document compatibility.** Every existing document loads
+   to the same document and is drawn with the same approved geometry as
+   at the CN-5B base: geometry baseline unchanged, geometry pins
+   unchanged, legacy readers identical in what they accept and reject.
+   Every previously accepted behaviour is unchanged, with exactly two
+   approved exceptions:
+   - deleting the middle note of a Torculus or Porrectus with equal
+     outer notes now succeeds where it was rejected (ADR 0031
+     decision 5);
+   - from activation the application writes native v11, so a file saved
+     afterwards does not load in an older build.
+     Nothing else that was accepted before changes.
 4. Resolution is total, deterministic, flat and covering, with no
-   descending join and no use of the clear gap, over the stated
-   enumerations.
+   descending join and no use of the clear gap. Totality rests on the
+   case analysis and the asserted invariants; the enumerations and
+   generated groups are bounded supporting evidence.
 5. No mark is silently lost by any command; ADR 0021 holds under every
    structural edit.
 6. Native v11 is the only written format and round-trips every valid
-   group; nothing derived is stored.
+   group; nothing derived is stored. No switch, substitution or v10
+   writer remains in the source.
 7. G11a, G12 and G13 are not in force. No kind was added to the
    vocabulary. No fallback indication is shown.
-8. The transcription acceptance of section 4 is recorded, with each
-   corpus example classified.
+8. The transcription acceptance of section 4 is recorded, with the four
+   questions answered for each corpus example.
 9. The owning guides and ADR records describe the behaviour as
    implemented, and the deferred work is listed for CN-6.
 
@@ -596,17 +831,28 @@ Not in scope, and not to be done under this plan:
   the test of issue #183. Issues #163, #183, #188 and #192 are outside
   this plan.
 
-## 9. Open questions for the owner
+## 9. Owner decisions
 
-- **O1.** The activation switch of section 2, or one of the
-  alternatives.
-- **O2.** The budgets of section 5.
-- **O3.** Whether the relaxed deletion ships at CN-5B-4, ahead of
-  activation, as proposed, or waits for CN-5B-8.
-- **O4.** Whether writing v11 may begin at CN-5B-6, before users can
-  create anything that needs it. The alternative is to hold the v11
-  writer behind the same switch, which leaves no production change until
-  activation but activates more at once.
+Made at the review of `3e7c0d1`:
+
+- **O1. Activation switch: accepted**, with the requirements of
+  section 2: one mechanism, false in deployed production until CN-5B-8;
+  no user-accessible toggle of any kind; both states tested; ingress
+  shown closed while disabled; enabled functionality tested on an
+  isolated optimized build; enabled builds kept out of deployment;
+  everything temporary removed at activation.
+- **O2. Budgets: accepted as provisional engineering targets**, measured
+  by the protocol of section 5. Exceeded or inconclusive results go to
+  the owner; nothing is relaxed silently.
+- **O3. Relaxed deletion: ships at CN-5B-4.** The case-by-case command
+  pin updates keep their owner gate (G-B). Previously accepted behaviour
+  is otherwise unchanged, and the other authored-notation and accidental
+  invariants still apply.
+- **O4. v11 writer: implemented and verified at CN-5B-6, switched on in
+  production at CN-5B-8.** Until then production writes v10; the choice
+  depends only on the activation state.
+
+Still open: final approval of this plan (G-A).
 
 ## 10. Delivery
 
