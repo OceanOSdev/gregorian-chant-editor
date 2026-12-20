@@ -28,6 +28,7 @@ import { placeParts, renderRows, type RenderRow } from './render';
 import {
   grammar,
   grammarAsFirstReviewed,
+  grammarFirstRelease,
   grammarRules,
   grammarWith,
 } from './strategies/grammar';
@@ -603,4 +604,285 @@ it('resolves and draws every short contour', async () => {
     '',
   );
   await write('enumeration.md', lines.join('\n'), 'markdown');
+});
+
+it('inventories junctions, long groups and review specimens', async () => {
+  // Part pairs and the junction each takes, over the same enumeration, for
+  // groups that are not a current figure.
+  interface Pair {
+    count: number;
+    example: Position[];
+  }
+  const relation = (positions: readonly Position[], start: number) =>
+    positions[start] > positions[start - 1]
+      ? 'above'
+      : positions[start] < positions[start - 1]
+        ? 'below'
+        : 'same pitch';
+  const pairsOf = (
+    parts: readonly Part[],
+    positions: readonly Position[],
+    cuts: ReadonlyMap<number, unknown> = new Map(),
+  ) =>
+    placeParts(parts, positions, new Map(), 200)
+      .slice(1)
+      .filter((placed) => !cuts.has(placed.part.start))
+      .map(
+        (placed, index) =>
+          `${parts[index].type} | ${placed.part.type} | ${relation(positions, placed.part.start)} | ${placed.junction}`,
+      );
+  const corpusPairs = new Set<string>();
+  for (const example of corpus) {
+    const reference = parseReference(example.reference);
+    // Pairs drawn in the reference rows, where no cut separates them.
+    const joined = placeParts(
+      reference.parts,
+      reference.positions,
+      reference.cuts,
+      200,
+    );
+    joined.slice(1).forEach((placed, index) => {
+      if (placed.junction !== 'cut')
+        corpusPairs.add(
+          `${reference.parts[index].type} | ${placed.part.type} | ${relation(reference.positions, placed.part.start)} | ${placed.junction}`,
+        );
+    });
+  }
+  const variants: [string, Strategy][] = [
+    ['first-release defaults', grammarFirstRelease],
+    ['every rule, provisional ones included', grammar],
+  ];
+  const inventories = variants.map(() => new Map<string, Pair>());
+  const sequence: Position[] = [0];
+  const visit = (length: number) => {
+    variants.forEach(([, strategy], which) => {
+      const { parts } = strategy(sequence, {});
+      if (parts.some((part) => part.rule === 'G0')) return;
+      for (const key of pairsOf(parts, sequence)) {
+        const pair = inventories[which].get(key);
+        if (pair) pair.count += 1;
+        else inventories[which].set(key, { count: 1, example: [...sequence] });
+      }
+    });
+    if (length === 7) return;
+    for (const step of [-2, -1, 0, 1, 2]) {
+      sequence.push(sequence[length - 1] + step);
+      visit(length + 1);
+      sequence.pop();
+    }
+  };
+  visit(1);
+  const letters = (positions: readonly Position[]) => {
+    const low = Math.min(...positions);
+    return positions
+      .map((position) => String.fromCharCode(position - low + 100))
+      .join('');
+  };
+  const table = (inventory: ReadonlyMap<string, Pair>) => [
+    '| Preceding part | Next part | Next part starts | Junction | Groups | In a corpus drawing | Shortest example |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...[...inventory]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(
+        ([key, pair]) =>
+          `| ${key} | ${pair.count} | ${corpusPairs.has(key) ? 'yes' : 'no'} | \`${letters(pair.example)}\` |`,
+      ),
+  ];
+  const below = inventories.map(
+    (inventory) =>
+      [...inventory.keys()].filter(
+        (key) => key.includes('| below |') && !key.includes('| tail |'),
+      ).length,
+  );
+
+  // Specimens of the first-release pairs no corpus drawing contains.
+  const absent = [...inventories[0]]
+    .filter(([key]) => !corpusPairs.has(key))
+    .sort(([a], [b]) => a.localeCompare(b));
+  const specimen = async (
+    name: string,
+    title: string,
+    rows: readonly [string, string][],
+  ) => {
+    const parsed = rows.map(([, reference]) => parseReference(reference));
+    const { svg } = renderRows(
+      title,
+      parsed[0].positions,
+      rows.map(([label], index) => ({
+        label,
+        parts: parsed[index].parts,
+        cuts: new Map(),
+      })),
+    );
+    await write(`svg/${name}.svg`, svg);
+  };
+  const lettersAt = (positions: readonly Position[], part: Part) =>
+    positions
+      .slice(part.start, part.start + part.count)
+      .map((position) => String.fromCharCode(position + 100))
+      .join('');
+  const sheets = new Map<string, RenderRow[]>();
+  for (const [key, pair] of absent) {
+    // Keep the specimen on the staff.
+    const low = Math.min(...pair.example);
+    const positions = pair.example.map((position) => position - low + 2);
+    const { parts } = grammarFirstRelease(positions, {});
+    const [before, next, starts, junction] = key.split(' | ');
+    sheets.set(junction, [
+      ...(sheets.get(junction) ?? []),
+      {
+        label: `${before} then ${next}, starting ${starts}: ${parts
+          .map((part) => `${part.type}:${lettersAt(positions, part)}`)
+          .join(' ')}`,
+        parts,
+        cuts: new Map(),
+        positions,
+      },
+    ]);
+  }
+  for (const [junction, rows] of sheets)
+    await write(
+      `svg/review-junction-${junction}.svg`,
+      renderRows(
+        `Junction “${junction}”: combinations no corpus drawing contains`,
+        [],
+        rows,
+      ).svg,
+    );
+  // The provisional rules beside what the first release draws instead, and
+  // the Dominican form of G10. Pitches are those of the cited passages.
+  await specimen('review-g11a', 'G11a · VA-5 (first element), OP-1', [
+    ['Provisional G11a: por:hfh tail:ge', 'por:hfh tail:ge'],
+    ['First release (G4, G3): cl:hf cli:hge', 'cl:hf cli:hge'],
+  ]);
+  await specimen('review-g12', 'G12 · VA-2', [
+    ['Provisional G12: pes:ef tor:ghg', 'pes:ef tor:ghg'],
+    ['First release (fallback): pu:e pes:fg cl:hg', 'pu:e pes:fg cl:hg'],
+  ]);
+  await specimen('review-g13', 'G13 · VA-6', [
+    ['Provisional G13: cl:hg por:hfg', 'cl:hg por:hfg'],
+    ['First release (fallback): cl:hg cl:hf pu:g', 'cl:hg cl:hf pu:g'],
+  ]);
+  await specimen('review-g11b', 'G11b · VA-3', [
+    ['Adopted (G4, G3): cl:fd cli:gfe', 'cl:fd cli:gfe'],
+    [
+      'Alternative the Dominican transcriptions prefer, not a default: por:fdg tail:fe',
+      'por:fdg tail:fe',
+    ],
+  ]);
+  await specimen(
+    'review-g6',
+    'G6c · five ascending notes, then a repeated pitch',
+    [
+      [
+        'Adopted continuation: pes:de pu:f pes:gh pu:h',
+        'pes:de pu:f pes:gh pu:h',
+      ],
+      ['Not proposed: pu:d pes:ef pes:gh pu:h', 'pu:d pes:ef pes:gh pu:h'],
+    ],
+  );
+  await specimen('review-g10', 'G10 · VA-4', [
+    ['Adopted (Vatican, Solesmes) on VA-4: pes:eg cli:hfd', 'pes:eg cli:hfd'],
+  ]);
+  await specimen('review-g10-op', 'G10 · OP-2 pitches', [
+    ['Adopted (Vatican, Solesmes): pes:hi cli:jih', 'pes:hi cli:jih'],
+    [
+      'Dominican reading, not a default: pu:h pes:ij tail:ih',
+      'pu:h pes:ij tail:ih',
+    ],
+  ]);
+
+  // Wider intervals: every sequence of 1 to 5 notes with steps of a third,
+  // a fifth or an octave either way, or a unison.
+  let wide = 0;
+  let wideFailures = 0;
+  let wideBelow = 0;
+  const leap: Position[] = [0];
+  const visitWide = (length: number) => {
+    wide += 1;
+    const { parts } = grammarFirstRelease(leap, {});
+    assertCovering(parts, leap.length);
+    try {
+      for (const key of pairsOf(parts, leap))
+        if (key.includes('| below |') && !key.includes('| tail |'))
+          wideBelow += 1;
+    } catch {
+      wideFailures += 1;
+    }
+    if (length === 5) return;
+    for (const step of [-7, -4, -2, 0, 2, 4, 7]) {
+      leap.push(leap[length - 1] + step);
+      visitWide(length + 1);
+      leap.pop();
+    }
+  };
+  visitWide(1);
+
+  // Width of an uncut group as it grows: every corpus example end to end.
+  const melody = corpus.flatMap(
+    (example) => parseReference(example.reference).positions,
+  );
+  while (melody.length < 255)
+    melody.push(...melody.slice(0, 255 - melody.length));
+  const systemWidth = 656;
+  const widths = [5, 8, 16, 32, 64, 128, 255].map((count) => {
+    const positions = melody.slice(0, count);
+    const { parts } = grammarFirstRelease(positions, {});
+    assertCovering(parts, count);
+    const ink = placeParts(parts, positions, new Map(), 200).flatMap(
+      (placed) => placed.ink,
+    );
+    const xs = ink.map((shape) =>
+      shape.kind === 'path' ? shape.bounds : shape.bounds,
+    );
+    const right = Math.max(...xs.map((bounds) => bounds.x + bounds.width));
+    return `| ${count} | ${parts.length} | ${Math.round(right)} | ${(right / systemWidth).toFixed(1)} |`;
+  });
+
+  await write(
+    'junctions.md',
+    [
+      '# CN-5A junction inventory and long groups (generated)',
+      '',
+      'Generated by `scripts/research/cn-5a/run.research.ts`. Do not edit; rerun the tool. For the [design proposal](../design.md#3-junctions-and-geometry).',
+      '',
+      'Every pitch sequence of 1 to 7 notes with adjacent steps from −2 to +2 that is not a current figure, resolved by the grammar with no cuts and no forms. Each row is one combination of two adjacent parts and the experimental junction the harness selected for it. “In a corpus drawing” says whether any reference drawing of the corpus contains the same combination without a cut. Part names: `pu` Punctum, `pes` Podatus, `cl` Clivis, `tor` Torculus, `por` Porrectus, `cli` stemmed head and diamonds, `tail` diamonds after a square part.',
+      '',
+      ...variants.flatMap(([label], which) => [
+        `## Part pairs: ${label}`,
+        '',
+        `${inventories[which].size} combinations. Combinations in which the next part starts below the note before it, other than a diamond tail: ${below[which]}.`,
+        '',
+        ...table(inventories[which]),
+        '',
+      ]),
+      '## Wider intervals',
+      '',
+      `Every sequence of 1 to 5 notes whose adjacent steps are a unison, a third, a fifth or an octave: ${wide} groups, current figures included, resolved with the first-release defaults and drawn by the harness. Groups that could not be drawn: ${wideFailures}. Joins where a part starts below the note before it, other than a diamond tail: ${wideBelow}. The sequences are not confined to the staff; this checks that no builder or experimental junction fails on an interval, not that the result is good notation.`,
+      '',
+      '## Specimens',
+      '',
+      `The ${absent.length} first-release combinations that no corpus drawing contains are drawn once each, on one sheet per junction: ${[
+        ...sheets.keys(),
+      ]
+        .sort()
+        .map(
+          (junction) =>
+            `[${junction}](svg/review-junction-${junction}.svg) (${sheets.get(junction)?.length})`,
+        )
+        .join(
+          ', ',
+        )}. The rules under review are drawn in \`svg/review-g*.svg\`; the [musical review appendix](../musical-review.md) shows them beside the print.`,
+      '',
+      '## Width of an uncut group',
+      '',
+      `The notes of every corpus example end to end, repeated to 255, taken as one group with no cut and drawn with the first-release defaults. Widths are ink only, in layout units; a system is ${systemWidth} units before the clef and margins are taken off. These are harness drawings, not production layout.`,
+      '',
+      '| Notes | Parts | Width | Systems |',
+      '| --- | --- | --- | --- |',
+      ...widths,
+      '',
+    ].join('\n'),
+    'markdown',
+  );
 });

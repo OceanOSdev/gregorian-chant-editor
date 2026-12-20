@@ -42,3 +42,22 @@ compare ascent-then-one graduale-1908-p282.jpg 460x250+1360+620 VA-2
 compare clivis-climacus graduale-1908-p154.jpg 760x270+1040+1440 VA-3 VA-4
 compare porrectus-diamonds graduale-1908-p243.jpg 620x280+420+1790 VA-5
 compare clivis-porrectus graduale-1908-p63.jpg 620x230+100+290 VA-6
+
+# review <name> <scan> <print crop geometry> <print width> <specimen svg name>
+# For the musical review appendix: the print above a specimen sheet that
+# draws the rule under review beside what the first release draws instead.
+review() {
+  local name=$1 scan=$2 crop=$3 width=$4 specimen=$5
+  convert "$scans/$scan" -crop "$crop" +repage \
+    -colorspace Gray -resize "${width}x" "$work/print.png"
+  convert -density 96 "$svg/$specimen.svg" "$work/specimen.png"
+  convert "$work/print.png" "$work/specimen.png" -background white \
+    -gravity west -append -strip -colors 64 "$out/review-$name.png"
+  echo "wrote comparisons/review-$name.png"
+}
+
+review g11a graduale-1908-p243.jpg 300x280+420+1790 500 review-g11a
+review g11b graduale-1908-p154.jpg 180x180+1440+1510 300 review-g11b
+review g10 graduale-1908-p154.jpg 160x180+1610+1510 270 review-g10
+review g12 graduale-1908-p282.jpg 460x250+1360+620 600 review-g12
+review g13 graduale-1908-p63.jpg 300x230+100+290 450 review-g13

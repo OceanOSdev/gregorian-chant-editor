@@ -248,6 +248,8 @@ export interface RenderRow {
   readonly cuts: ReadonlyMap<number, CutSize>;
   /** Figure boundaries the strategy itself spaces apart (strategies 1, 2). */
   readonly figureStarts?: readonly number[];
+  /** This row's own pitches, where a sheet shows different groups. */
+  readonly positions?: readonly Position[];
 }
 
 /**
@@ -273,7 +275,7 @@ export function renderRows(
     const bottomStaffY = top + 78 + 3 * staffGap;
     const placed = placeParts(
       row.parts,
-      positions,
+      row.positions ?? positions,
       row.cuts,
       bottomStaffY,
       row.figureStarts,
