@@ -540,8 +540,9 @@ an architectural gap analysis) is merged (PR #193). It is research only: it
 changes no production behavior and decides nothing. The
 [CN-5A.3 design](research/cn-5a/design.md) and
 [ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md) are
-accepted (PR #194). They are design only: nothing implements them, and
-CN-5B is not started.
+accepted (PR #194). They are design only: nothing implements them. The
+[CN-5B implementation plan](plans/cn-5b-open-ended-note-groups.md) is
+proposed and in review; CN-5B is not started.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
