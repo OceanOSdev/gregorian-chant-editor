@@ -20,7 +20,7 @@ test.describe('production preview', () => {
   test.use({ baseURL: previewOrigin });
 
   test('still refuses an unsupported contour @smoke', async ({ page }) => {
-    await enterUnsupportedContour(page);
+    await enterUnsupportedContour(page, 2);
     await expect(
       page.getByText(unsupportedContourMessage).first(),
     ).toBeVisible();

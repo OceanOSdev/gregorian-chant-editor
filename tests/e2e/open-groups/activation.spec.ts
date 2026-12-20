@@ -35,8 +35,9 @@ test.describe('optimized build, application page', () => {
   test('no longer refuses the contour as unsupported', async ({ page }) => {
     // The application bundle itself, not only the fixture page: the same
     // entry the production preview refuses as an unsupported contour is not
-    // refused for its contour here.
-    await enterUnsupportedContour(page);
+    // refused for its contour here: the third note joins the same group
+    // (CN-5B-7, owner-authorized assertion change).
+    await enterUnsupportedContour(page, 3);
     await expect(page.getByText(unsupportedContourMessage)).toHaveCount(0);
   });
 });
