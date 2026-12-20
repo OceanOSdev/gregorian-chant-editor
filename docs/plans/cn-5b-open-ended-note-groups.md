@@ -641,6 +641,12 @@ optimized build:
 - **Keyboard and assistive names:** traversal end to end; each note
   announces its number in the group.
 
+**Structural edits (O7).** Split, merge and mid-group insertion have no
+editor control, so in this milestone they are verified as commands, and
+the browser exercises below use the documents they produce. Where the
+lists below say "split and merge" or "inserting a note", the browser part
+means those documents, not a user interaction.
+
 **At the limit.** The 255-note exercises never require a 256th note.
 Supported operations and correctly rejected ones are checked separately:
 
@@ -664,6 +670,11 @@ writing.
 ### CN-5B-8: Activation and transcription acceptance
 
 **This is the milestone at which open-ended note entry reaches users.**
+
+It does not begin before the separately authorized milestone that
+designs and implements the split, merge and mid-group insertion controls
+(owner decision O7) is reviewed and merged. Its browser acceptance of
+split and merge below is not waived.
 
 - The switch is set and removed, with every branch on it, the
   substituted module, the second optimized build and the fixture wiring.
@@ -969,6 +980,29 @@ Made at the review of `da526b4`, with the plan's final approval (G-A):
 - **O6. Retirement of the v10 writer pins at CN-5B-8: accepted**, under
   gate G-E, each pin reviewed individually. Legacy reader pins remain
   unchanged.
+
+Made at the CN-5B-6 closeout (PR #203 merged as `cd50087`), for CN-5B-7:
+
+- **O7. Structural editing verification in CN-5B-7: option B.** Split,
+  merge and mid-group insertion have no editor control: they exist as
+  commands only. CN-5B-7 verifies them at the command level, at the
+  required lengths and editing positions, for identity, authored marks,
+  accidentals, history and the technical-limit boundaries. The documents
+  they produce are verified in the enabled browser configurations for
+  rendering, selection, reachability, playback and persistence, as
+  applicable. The record keeps command evidence apart from browser
+  interaction evidence and claims no user-facing interaction where no
+  control exists. Split, merge and mid-group insertion controls remain
+  intended user-facing capabilities: their interaction design and
+  implementation are a separately authorized and reviewed milestone
+  before CN-5B-8 activation, and they are not implemented in CN-5B-7.
+  CN-5B-8's browser acceptance obligations for split and merge stay in
+  force.
+- **O8. Enabled activation probe.** The one authorized assertion change
+  of CN-5B-7: the enabled build's Note entry probe now expects the third
+  note appended to the same group, with no unsupported-contour message;
+  the production preview keeps its two notes and that message. No other
+  pin or assertion change is authorized.
 
 Still open: none of the plan's own decisions. The owner gates G-B to G-F
 of section 6 remain.
