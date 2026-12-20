@@ -62,27 +62,49 @@ export function series(call, warmups, repetitions, now) {
 }
 
 /**
- * Alternating series (A, B, A, B, …) of every case on every side that can
- * lay it out. `sides` maps a side name to `{ layoutChant, decodeDocument,
- * examples }`; `cases` are `{ name, source? , document?, sides }`.
+ * The order of every series: for each case, `rounds` rounds of its sides
+ * in turn (A, B, A, B, …), so that drift affects both sides.
  */
-export function run({ sides, cases, rounds, warmups, repetitions, now }) {
-  const results = [];
-  for (const testCase of cases) {
-    const prepared = {};
-    for (const side of testCase.sides) {
-      const api = sides[side];
-      const document = testCase.source
-        ? api.decodeDocument(testCase.source)
-        : testCase.document;
-      prepared[side] = () => api.layoutChant(document, measureText);
-    }
-    const samples = Object.fromEntries(testCase.sides.map((s) => [s, []]));
+export function schedule(cases, rounds) {
+  const order = [];
+  cases.forEach((testCase, caseIndex) => {
     for (let round = 0; round < rounds; round++)
-      for (const side of testCase.sides)
-        samples[side].push(series(prepared[side], warmups, repetitions, now));
-    results.push({ name: testCase.name, samples });
-  }
+      for (const side of testCase.sides) order.push({ caseIndex, round, side });
+  });
+  return order;
+}
+
+/**
+ * One series of one case on one side. `api` is `{ layoutChant,
+ * decodeDocument }`; `testCase` is `{ source? , document? }`. Decoding is
+ * preparation, outside the timed calls.
+ */
+export function seriesOf(api, testCase, warmups, repetitions, now) {
+  const document = testCase.source
+    ? api.decodeDocument(testCase.source)
+    : testCase.document;
+  return series(
+    () => api.layoutChant(document, measureText),
+    warmups,
+    repetitions,
+    now,
+  );
+}
+
+/**
+ * Collects series, in `schedule` order, into `{ name, samples: { side:
+ * [series…] } }` per case. `measure(testCase, side)` returns one series;
+ * a browser runner opens a fresh page for each call.
+ */
+export async function collect(cases, rounds, measure) {
+  const results = cases.map((testCase) => ({
+    name: testCase.name,
+    samples: Object.fromEntries(testCase.sides.map((side) => [side, []])),
+  }));
+  for (const { caseIndex, side } of schedule(cases, rounds))
+    results[caseIndex].samples[side].push(
+      await measure(cases[caseIndex], side),
+    );
   return results;
 }
 

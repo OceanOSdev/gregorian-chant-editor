@@ -1,11 +1,13 @@
 // Layout timing by the protocol of CN-5B plan section 5 (see
-// scripts/verification/README.md). Builds each revision's `layoutChant` into
-// an optimized ES module in its own disposable worktree, then times it in
-// Node and in Chromium and Firefox, alternating baseline and candidate.
+// scripts/verification/README.md). Prepares each revision's `layoutChant`
+// in its own disposable worktree, either as an optimized ES module or
+// served by a Vite development server, then times it in Node and in
+// Chromium and Firefox, alternating baseline and candidate. Every browser
+// series runs on a fresh page.
 //
 //   node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-ref>]
 //        [--out <dir>] [--rounds 4] [--warmups 5] [--repetitions 30]
-//        [--browsers chromium,firefox|none]
+//        [--browsers chromium,firefox|none] [--build optimized|development]
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
@@ -22,7 +24,12 @@ import { cpus, platform, release, tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { oversizedDocument, run, summarize } from './protocol.mjs';
+import {
+  collect,
+  oversizedDocument,
+  seriesOf,
+  summarize,
+} from './protocol.mjs';
 
 const fail = (message) => {
   console.error(message);
@@ -36,8 +43,12 @@ const { values: options, positionals } = parseArgs({
     warmups: { type: 'string', default: '5' },
     repetitions: { type: 'string', default: '30' },
     browsers: { type: 'string', default: 'chromium,firefox' },
+    build: { type: 'string', default: 'optimized' },
   },
 });
+const development = options.build === 'development';
+if (!development && options.build !== 'optimized')
+  fail('--build is optimized or development.');
 if (positionals.length < 1 || positionals.length > 2)
   fail('Usage: measure.mjs <baseline-ref> [<candidate-ref>] [options]');
 const protocol = {
@@ -65,11 +76,16 @@ const sides = [
   sha: git('rev-parse', '--verify', `${side.ref}^{commit}`),
 }));
 const here = new URL('./', import.meta.url);
-const { build } = await import(
+const vite = await import(
   pathToFileURL(join(nodeModules, 'vite', 'dist', 'node', 'index.js')).href
 );
+const isolationHeaders = {
+  // Cross-origin isolation gives both browsers fine-grained timers.
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+};
 
-async function bundle(side, scratch) {
+async function checkout(side, scratch) {
   side.tree = join(scratch, `${side.label}-tree`);
   git('worktree', 'add', '--detach', '--quiet', side.tree, side.sha);
   await symlink(nodeModules, join(side.tree, 'node_modules'));
@@ -77,8 +93,12 @@ async function bundle(side, scratch) {
     new URL('entry.ts', here),
     join(side.tree, 'src', '__layout-timing__.ts'),
   );
+}
+
+/** Optimized: one minified ES module, served by `serve` below. */
+async function bundle(side, scratch) {
   side.dir = join(scratch, side.label);
-  await build({
+  await vite.build({
     root: side.tree,
     configFile: false,
     logLevel: 'warn',
@@ -95,6 +115,39 @@ async function bundle(side, scratch) {
     },
   });
   side.bundle = join(side.dir, 'layout.js');
+  side.load = () => import(pathToFileURL(side.bundle).href);
+}
+
+/**
+ * Development: the revision's own source, served unbundled by a Vite
+ * development server, as `npm run dev` serves it (context only, plan
+ * section 5.3). Node loads it through the same server's SSR transform.
+ */
+async function serveDevelopment(side) {
+  const pages = join(side.tree, 'public', '__layout-timing__');
+  await mkdir(pages, { recursive: true });
+  for (const name of ['page.html', 'protocol.mjs'])
+    await copyFile(new URL(name, here), join(pages, name));
+  side.server = await vite.createServer({
+    root: side.tree,
+    configFile: false,
+    logLevel: 'warn',
+    appType: 'custom',
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: {
+      host: '127.0.0.1',
+      port: 0,
+      hmr: false,
+      watch: { ignored: ['**/*'] },
+      headers: isolationHeaders,
+    },
+  });
+  await side.server.listen();
+  const origin = `http://127.0.0.1:${side.server.httpServer.address().port}`;
+  side.page = `${origin}/__layout-timing__/page.html`;
+  side.protocol = '/__layout-timing__/protocol.mjs';
+  side.module = '/src/__layout-timing__.ts';
+  side.load = () => side.server.ssrLoadModule(side.module);
 }
 
 function casesFor(examples) {
@@ -115,16 +168,19 @@ function casesFor(examples) {
   ];
 }
 
-async function measureNode() {
+/** Node: one process, the series alternating in it. */
+async function measureNode(cases) {
   const apis = {};
-  for (const side of sides)
-    apis[side.label] = await import(pathToFileURL(side.bundle).href);
-  return run({
-    sides: apis,
-    cases: casesFor(apis.candidate.examples),
-    ...protocol,
-    now: () => performance.now(),
-  });
+  for (const side of sides) apis[side.label] = await side.load();
+  return collect(cases, protocol.rounds, (testCase, label) =>
+    seriesOf(
+      apis[label],
+      testCase,
+      protocol.warmups,
+      protocol.repetitions,
+      () => performance.now(),
+    ),
+  );
 }
 
 const types = {
@@ -132,7 +188,8 @@ const types = {
   '.mjs': 'text/javascript',
   '.html': 'text/html',
 };
-function serve(scratch) {
+/** Optimized: serves the page, the protocol and both bundles. */
+function serve() {
   const files = {
     '/page.html': new URL('page.html', here),
     '/protocol.mjs': new URL('protocol.mjs', here),
@@ -145,25 +202,34 @@ function serve(scratch) {
     if (!file) return response.writeHead(404).end();
     response.writeHead(200, {
       'Content-Type': types[extname(String(file))] ?? 'text/plain',
-      // Cross-origin isolation gives both browsers fine-grained timers.
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'require-corp',
+      ...isolationHeaders,
     });
     response.end(await readFile(file));
   });
-  void scratch;
   return new Promise((done) =>
-    server.listen(0, '127.0.0.1', () => done(server)),
+    server.listen(0, '127.0.0.1', () => {
+      const origin = `http://127.0.0.1:${server.address().port}`;
+      for (const side of sides) {
+        side.page = `${origin}/page.html`;
+        side.protocol = '/protocol.mjs';
+        side.module = `/${side.label}/layout.js`;
+      }
+      done(server);
+    }),
   );
 }
 
-async function measureBrowsers(names) {
+/**
+ * Chromium and Firefox. Every series runs on a fresh page (plan section
+ * 5.3) that loads only its own side's module, then closes.
+ */
+async function measureBrowsers(names, cases) {
   if (!names.length) return {};
   const playwright = await import(
     pathToFileURL(join(nodeModules, 'playwright', 'index.mjs')).href
   );
-  const server = await serve();
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = development ? null : await serve();
+  const bySide = Object.fromEntries(sides.map((side) => [side.label, side]));
   const results = {};
   try {
     for (const name of names) {
@@ -172,46 +238,60 @@ async function measureBrowsers(names) {
           ? { firefoxUserPrefs: { 'privacy.reduceTimerPrecision': false } }
           : {},
       );
-      // A fresh page for the whole series of this browser (section 5.3).
-      const page = await browser.newPage();
-      await page.goto(`${base}/page.html`);
+      const context = await browser.newContext();
+      let pages = 0;
+      let isolated = true;
+      const measured = await collect(
+        cases,
+        protocol.rounds,
+        async (testCase, label) => {
+          const side = bySide[label];
+          const page = await context.newPage();
+          try {
+            await page.goto(side.page);
+            const { samples, crossOriginIsolated } = await page.evaluate(
+              async ({ protocolUrl, moduleUrl, testCase, options }) => {
+                const { seriesOf } = await import(protocolUrl);
+                const api = await import(moduleUrl);
+                return {
+                  crossOriginIsolated: globalThis.crossOriginIsolated,
+                  samples: seriesOf(
+                    api,
+                    testCase,
+                    options.warmups,
+                    options.repetitions,
+                    () => performance.now(),
+                  ),
+                };
+              },
+              {
+                protocolUrl: side.protocol,
+                moduleUrl: side.module,
+                testCase: {
+                  source: testCase.source,
+                  document: testCase.document,
+                },
+                options: protocol,
+              },
+            );
+            pages++;
+            isolated &&= crossOriginIsolated;
+            return samples;
+          } finally {
+            await page.close();
+          }
+        },
+      );
       results[name] = {
         version: browser.version(),
-        isolated: await page.evaluate(() => globalThis.crossOriginIsolated),
-        results: await page.evaluate(
-          async ({ protocol, labels }) => {
-            const { run, oversizedDocument } = await import('/protocol.mjs');
-            const apis = {};
-            for (const label of labels)
-              apis[label] = await import(`/${label}/layout.js`);
-            const cases = [
-              ...Object.keys(apis.candidate.examples)
-                .sort()
-                .map((name) => ({
-                  name,
-                  source: apis.candidate.examples[name],
-                  sides: labels,
-                })),
-              ...[46, 64, 128, 255].map((length) => ({
-                name: `one group of ${length} notes`,
-                document: oversizedDocument(length),
-                sides: ['candidate'],
-              })),
-            ];
-            return run({
-              sides: apis,
-              cases,
-              ...protocol,
-              now: () => performance.now(),
-            });
-          },
-          { protocol, labels: sides.map((side) => side.label) },
-        ),
+        isolated,
+        pages,
+        results: measured,
       };
       await browser.close();
     }
   } finally {
-    server.close();
+    server?.close();
   }
   return results;
 }
@@ -246,11 +326,16 @@ function report(environment, results) {
 
 const scratch = await mkdtemp(join(tmpdir(), 'chant-layout-timing-'));
 try {
-  for (const side of sides) await bundle(side, scratch);
-  const node = await measureNode();
+  for (const side of sides) {
+    await checkout(side, scratch);
+    await (development ? serveDevelopment(side) : bundle(side, scratch));
+  }
+  const candidate = await sides[1].load();
+  const cases = casesFor(candidate.examples);
+  const node = await measureNode(cases);
   const browserNames =
     options.browsers === 'none' ? [] : options.browsers.split(',');
-  const browsers = await measureBrowsers(browserNames);
+  const browsers = await measureBrowsers(browserNames, cases);
   const playwrightVersion = JSON.parse(
     await readFile(join(nodeModules, 'playwright', 'package.json'), 'utf8'),
   ).version;
@@ -262,12 +347,22 @@ try {
     cpu: cpus()[0]?.model,
     cpus: cpus().length,
     playwright: playwrightVersion,
-    build: 'optimized (vite build, minified, es2022)',
-    protocol,
+    build: development
+      ? 'development (Vite dev server, unbundled source; Node through its SSR transform)'
+      : 'optimized (vite build, minified, es2022)',
+    protocol: {
+      ...protocol,
+      node: 'one process, series alternating',
+      browsers: 'a fresh page per series',
+    },
     browsers: Object.fromEntries(
       Object.entries(browsers).map(([name, b]) => [
         name,
-        { version: b.version, crossOriginIsolated: b.isolated },
+        {
+          version: b.version,
+          crossOriginIsolated: b.isolated,
+          pages: b.pages,
+        },
       ]),
     ),
   };
@@ -302,6 +397,7 @@ try {
   console.error(error.stack ?? error.message);
   process.exitCode = 2;
 } finally {
+  for (const side of sides) await side.server?.close();
   for (const side of sides)
     if (side.tree)
       try {
