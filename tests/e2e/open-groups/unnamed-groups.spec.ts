@@ -142,15 +142,21 @@ for (const [name, origin] of [
       await noteButton(page, 'g6').press('ArrowUp');
       await expect.poll(() => offset(page, 'g6', 'g0')).toBeLessThan(before);
       await expect(noteButton(page, 'g6')).toBeFocused();
-      // Persistence stays v10 until CN-5B-6, which cannot hold this group:
-      // the edit is not saved, and the document status says so.
-      await expect(saveStatus(page)).toContainText('Not saved:');
-      expect(
-        await page.evaluate((key) => localStorage.getItem(key), storageKey),
-      ).toBeNull();
+      // CN-5B-6: the enabled writer saves the group as native v11.
+      await expect(saveStatus(page)).toContainText('Saved locally.');
+      const savedG6 = () =>
+        page.evaluate((key) => {
+          const text = localStorage.getItem(key);
+          const file = text ? JSON.parse(text) : null;
+          return file
+            ? `v${file.version} ${file.document.neumes[1].notes[6].staffPosition}`
+            : null;
+        }, storageKey);
+      expect(await savedG6()).toBe('v11 7');
 
       await undo(page).click();
       await expect.poll(() => offset(page, 'g6', 'g0')).toBeCloseTo(before, 0);
+      await expect.poll(savedG6).toBe('v11 6');
 
       // Delete a note: six notes, renumbered; undo restores all seven.
       await clickNote(page, 'g3');

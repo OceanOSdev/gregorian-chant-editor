@@ -202,7 +202,7 @@ jobs:
       # enabled, selected by name. playwright.config.ts alone builds and
       # serves them, below the ignored .playwright/ directory; nothing here
       # builds the application, enables it or deploys anything. Fails if
-      # either project would run fewer than the fifteen current enabled
+      # either project would run fewer than the twenty-three current enabled
       # tests, or if the selection reaches any other project.
       - name: Verify enabled-browser selection
         id: enabled-selection
@@ -212,8 +212,8 @@ jobs:
           echo "$list"
           for project in chromium-open-groups firefox-open-groups; do
             count="$(grep -c "\[$project\] ›" <<< "$list" || true)"
-            if [ "$count" -lt 15 ]; then
-              echo "::error::Expected at least 15 enabled tests in $project, found $count"
+            if [ "$count" -lt 23 ]; then
+              echo "::error::Expected at least 23 enabled tests in $project, found $count"
               exit 1
             fi
           done
