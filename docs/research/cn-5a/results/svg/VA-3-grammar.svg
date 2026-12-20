@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="131.5" height="264" viewBox="0 0 131.5 264" font-family="sans-serif">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="30" y="18" font-size="13" font-weight="bold" fill="#000"></text>
+<text x="30" y="46" font-size="12" fill="#222"></text><g transform="translate(30 0)"><line x1="0" x2="71.5" y1="184" y2="184" stroke="#444" stroke-width="1"/><line x1="0" x2="71.5" y1="160" y2="160" stroke="#444" stroke-width="1"/><line x1="0" x2="71.5" y1="136" y2="136" stroke="#444" stroke-width="1"/><line x1="0" x2="71.5" y1="112" y2="112" stroke="#444" stroke-width="1"/><g fill="#000"><path d="M0,152 C11.34,168 25.2,172 30,179 C35,181 39,181 40.5,178 V154 Q35,151 30,152 V144 C30,142.6 33,142 36,142 C39,142 42,142.6 42,144 V190 Q42,193 39,193 L30,191 C25.2,188 10.5,176 1.5,166 V187 H0 Z"/><path d="M47,160 L53,150 L61,159 L55,170 Z"/><path d="M57.5,172 L63.5,162 L71.5,171 L65.5,182 Z"/></g><line x1="0" x2="0" y1="236" y2="252" stroke="#b00020" stroke-width="1.5"/><line x1="47" x2="47" y1="236" y2="244" stroke="#5a6b7b" stroke-width="1.5"/></g>
+</svg>

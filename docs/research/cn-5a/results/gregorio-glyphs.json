@@ -1,0 +1,276 @@
+{
+  "BD-1": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "PorrectusTwoOneNothing", "count": 3 },
+      { "name": "TorculusResupinusOneOneThreeNothing", "count": 4 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "PorrectusTwoOneNothing", "count": 3 },
+      { "name": "FlexusTwoNothing", "count": 2 },
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "ScandicusOneOneNothing", "count": 3 },
+      { "name": "Punctum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": [5, 8, 12, 17, 20, 22, 26, 29]
+  },
+  "BD-1-alt": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "TorculusResupinusOneTwoOneNothing", "count": 4 }
+    ],
+    "elementStarts": [4]
+  },
+  "SL-1": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "FlexusOneNothing", "count": 2 },
+      { "name": "TorculusResupinusQuilismaOneOneOneNothing", "count": 4 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Punctum", "count": 1 }
+    ],
+    "elementStarts": [2]
+  },
+  "PN-1": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "Punctum", "count": 1 },
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "PesThreeNothing", "count": 2 },
+      { "name": "PesTwoDeminutus", "count": 2 }
+    ],
+    "elementStarts": [3, 5]
+  },
+  "PN-3": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "Punctum", "count": 1 },
+      { "name": "TorculusResupinusQuilismaOneOneOneNothing", "count": 4 },
+      { "name": "TorculusOneOneNothing", "count": 3 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 }
+    ],
+    "elementStarts": [5, 8, 12]
+  },
+  "PN-4": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "Virga", "count": 1 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 },
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "TorculusOneOneNothing", "count": 3 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 }
+    ],
+    "elementStarts": [1, 3, 5, 8, 11, 14]
+  },
+  "PN-5": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "Virga", "count": 1 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "TorculusOneTwoNothing", "count": 3 },
+      { "name": "TorculusTwoTwoNothing", "count": 3 },
+      { "name": "FlexusOneNothing", "count": 2 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 }
+    ],
+    "elementStarts": [1, 3, 6, 9, 11]
+  },
+  "PN-6": {
+    "version": "6.0.0",
+    "glyphs": [{ "name": "TorculusResupinusOneOneOneNothing", "count": 4 }],
+    "elementStarts": []
+  },
+  "PN-7": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "TorculusOneOneNothing", "count": 3 },
+      { "name": "FlexusThreeNothing", "count": 2 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 },
+      { "name": "FlexusThreeNothing", "count": 2 },
+      { "name": "TorculusOneOneNothing", "count": 3 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 }
+    ],
+    "elementStarts": [3, 5, 7, 9, 11, 14]
+  },
+  "PN-8": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesThreeNothing", "count": 2 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Punctum", "count": 1 },
+      { "name": "Punctum", "count": 1 },
+      { "name": "FlexusTwoNothing", "count": 2 }
+    ],
+    "elementStarts": [5, 8]
+  },
+  "PN-9": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Punctum", "count": 1 },
+      { "name": "Punctum", "count": 1 },
+      { "name": "FlexusTwoNothing", "count": 2 },
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Punctum", "count": 1 },
+      { "name": "FlexusLongqueueTwoNothing", "count": 2 },
+      { "name": "Punctum", "count": 1 },
+      { "name": "PesOneNothing", "count": 2 }
+    ],
+    "elementStarts": [1, 4, 7, 11, 17]
+  },
+  "PN-10": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 }
+    ],
+    "elementStarts": [4, 7]
+  },
+  "PN-11": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "Punctum", "count": 1 },
+      { "name": "TorculusResupinusQuilismaOneTwoTwoNothing", "count": 4 },
+      { "name": "PorrectusTwoTwoNothing", "count": 3 }
+    ],
+    "elementStarts": [5]
+  },
+  "PN-12": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "FlexusLongqueueOneNothing", "count": 2 }
+    ],
+    "elementStarts": [5, 8]
+  },
+  "VA-1": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "PesOneNothing", "count": 2 }
+    ],
+    "elementStarts": []
+  },
+  "VA-2": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "TorculusOneOneNothing", "count": 3 }
+    ],
+    "elementStarts": []
+  },
+  "VA-3": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "FlexusLongqueueTwoNothing", "count": 2 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": [2]
+  },
+  "VA-4": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "VirgaLongqueue", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": []
+  },
+  "VA-5": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PorrectusTwoTwoNothing", "count": 3 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Virga", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "Punctum", "count": 1 }
+    ],
+    "elementStarts": [5, 9]
+  },
+  "VA-6": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "FlexusLongqueueOneNothing", "count": 2 },
+      { "name": "PorrectusTwoOneNothing", "count": 3 }
+    ],
+    "elementStarts": []
+  },
+  "OP-1": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "PesTwoNothing", "count": 2 },
+      { "name": "PorrectusLongqueueOneOneNothing", "count": 3 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": [2]
+  },
+  "OP-2": {
+    "version": "6.0.0",
+    "glyphs": [
+      { "name": "Punctum", "count": 1 },
+      { "name": "PesOneNothing", "count": 2 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 },
+      { "name": "DescendensPunctumInclinatum", "count": 1 }
+    ],
+    "elementStarts": []
+  }
+}
