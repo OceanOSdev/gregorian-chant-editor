@@ -29,6 +29,7 @@ import {
   grammar,
   grammarAsFirstReviewed,
   grammarRules,
+  grammarWith,
 } from './strategies/grammar';
 import { longestPrefix } from './strategies/longest-prefix';
 import {
@@ -394,6 +395,60 @@ it('evaluates the strategies against the corpus', async () => {
       return `| ${example.id} | \`${example.reference}\` | ${cell(grammarAsFirstReviewed)} | ${cell(grammar)} |`;
     }),
   ];
+  // CN-5A.3: what each choice about the less certain rules costs or gains.
+  const dispositions: [string, Strategy][] = [
+    ['Every rule (the revised grammar)', grammar],
+    [
+      'G11 only when the third note returns to the first',
+      grammarWith({
+        porrectusTail: 'level',
+        ascentThenOne: true,
+        clivisPorrectus: true,
+      }),
+    ],
+    [
+      'As above, G12 and G13 replaced by the fallback',
+      grammarWith({
+        porrectusTail: 'level',
+        ascentThenOne: false,
+        clivisPorrectus: false,
+      }),
+    ],
+    [
+      'No G11, G12 or G13',
+      grammarWith({
+        porrectusTail: 'never',
+        ascentThenOne: false,
+        clivisPorrectus: false,
+      }),
+    ],
+  ];
+  const dispositionRows = [
+    '| Rules in force | Shapes, strict | Examples exact, strict | Examples that differ |',
+    '| --- | --- | --- | --- |',
+    ...dispositions.map(([label, strategy]) => {
+      let matched = 0;
+      let whole = 0;
+      const differing: string[] = [];
+      for (const example of corpus) {
+        const reference = parseReference(example.reference);
+        const result = score(
+          strategy(
+            reference.positions,
+            constraintsFor('with cuts and forms', reference),
+          ).parts,
+          [],
+          reference,
+          'with cuts and forms',
+          'S3 grammar',
+        );
+        matched += result.strictMatched;
+        whole += result.partsReference;
+        if (!result.strictExact) differing.push(example.id);
+      }
+      return `| ${label} | ${matched}/${whole} | ${corpus.length - differing.length}/${corpus.length} | ${differing.join(', ')} |`;
+    }),
+  ];
   const references = corpus.map((example) => parseReference(example.reference));
   const count = (pick: (reference: ParsedReference) => number) =>
     references.reduce((total, reference) => total + pick(reference), 0);
@@ -435,6 +490,12 @@ it('evaluates the strategies against the corpus', async () => {
       'Rules G12 and G13 were written after reading VA-2 and VA-6, so the revised grammar’s agreement with those two examples is not a test of it. The middle column is the test: the grammar exactly as first reviewed, on examples it had not seen.',
       '',
       ...heldOut,
+      '',
+      '## Dispositions of the less certain rules (given cuts and forms)',
+      '',
+      'For the [design proposal](../design.md#2-default-engraving-grammar): the corpus result under each choice about rules G11, G12 and G13. The corpus is small and three of these examples are the ones the rules were written from, so the table shows what each choice changes, not which is right.',
+      '',
+      ...dispositionRows,
       '',
       '## Rendering limitations and substitutions',
       '',

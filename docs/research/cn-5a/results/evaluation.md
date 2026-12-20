@@ -69,6 +69,17 @@ Rules G12 and G13 were written after reading VA-2 and VA-6, so the revised gramm
 | OP-1    | `pes:df / por:hgh tail:fe`                          | exact: `pes:df / por:hgh tail:fe`                        | exact: `pes:df / por:hgh tail:fe`                        |
 | OP-2    | `pu:h pes:ij tail:ih`                               | differs: `pes:hi cli:jih`                                | differs: `pes:hi cli:jih`                                |
 
+## Dispositions of the less certain rules (given cuts and forms)
+
+For the [design proposal](../design.md#2-default-engraving-grammar): the corpus result under each choice about rules G11, G12 and G13. The corpus is small and three of these examples are the ones the rules were written from, so the table shows what each choice changes, not which is right.
+
+| Rules in force                                    | Shapes, strict | Examples exact, strict | Examples that differ                               |
+| ------------------------------------------------- | -------------- | ---------------------- | -------------------------------------------------- |
+| Every rule (the revised grammar)                  | 97/107         | 18/22                  | BD-1-alt, PN-1, VA-3, OP-2                         |
+| G11 only when the third note returns to the first | 99/107         | 19/22                  | BD-1-alt, PN-1, OP-2                               |
+| As above, G12 and G13 replaced by the fallback    | 96/107         | 17/22                  | BD-1-alt, PN-1, VA-2, VA-6, OP-2                   |
+| No G11, G12 or G13                                | 90/107         | 14/22                  | BD-1-alt, SL-1, PN-1, VA-2, VA-5, VA-6, OP-1, OP-2 |
+
 ## Rendering limitations and substitutions
 
 - Printed constituents no strategy can produce: 1 liquescent Podatus. With forms withheld, also 3 virgae and 3 quilismas. These are the difference between the normalised and strict columns.

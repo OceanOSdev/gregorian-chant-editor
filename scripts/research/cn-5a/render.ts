@@ -46,7 +46,11 @@ export type ExperimentalJunction =
   | 'unison'
   /** `resupinus-gap` restated: last diamond centre + 7 + 6. */
   | 'after-diamonds'
-  /** `resupinus-stem` restated: Porrectus one column on, stem lengthened. */
+  /**
+   * `resupinus-stem` restated: Porrectus one column on, its left stem
+   * lengthened to the underside of the preceding head. Applied after any
+   * square part that ends below the stroke's first note (CN-5A.3).
+   */
   | 'punctum-porrectus'
   /** `subpunctis-tail` restated in the frame of the preceding column. */
   | 'tail'
@@ -205,11 +209,9 @@ export function placeParts(
     } else if (first === lastPitch) {
       junction = 'unison';
       x = right + 6;
-    } else if (
-      before.part.type === 'pu' &&
-      part.type === 'por' &&
-      first > lastPitch
-    ) {
+    } else if (part.type === 'por' && first > lastPitch) {
+      // CN-5A.3: any square part that ends below the stroke, not only a
+      // Punctum. With a Punctum before it this is `resupinus-stem` exactly.
       junction = 'punctum-porrectus';
       x = right;
       const rise = (first - lastPitch) * engravingStaffStep;

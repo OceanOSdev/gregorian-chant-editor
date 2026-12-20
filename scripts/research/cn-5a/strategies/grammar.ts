@@ -41,10 +41,30 @@ export const grammarRules = {
 
 export type GrammarRule = keyof typeof grammarRules;
 
+/**
+ * Which of the less certain rules apply (CN-5A.3). `porrectusTail` is rule
+ * G11: always, only when the third note returns to the first (`level`), or
+ * never, in which case the same notes are a Clivis and a Climacus by rules
+ * G4 and G3. With `ascentThenOne` or `clivisPorrectus` off, rules G12 and
+ * G13 give way to the fallback.
+ */
+export interface GrammarDisposition {
+  readonly porrectusTail: 'always' | 'level' | 'never';
+  readonly ascentThenOne: boolean;
+  readonly clivisPorrectus: boolean;
+}
+
+const everyRule: GrammarDisposition = {
+  porrectusTail: 'always',
+  ascentThenOne: true,
+  clivisPorrectus: true,
+};
+
 function resolveSegment(
   segment: readonly Position[],
   forms: ReadonlyMap<number, 'vi' | 'q'>,
   asFirstReviewed: boolean,
+  disposition: GrammarDisposition = everyRule,
 ): Part[] {
   if (forms.size === 0) {
     const figure = figureParts(segment);
@@ -109,7 +129,11 @@ function resolveSegment(
         if (after === 1 && asFirstReviewed) {
           emit('pf', index, 4);
           index += 4;
-        } else if (after === 1 && step(index + 3) === '+') {
+        } else if (
+          after === 1 &&
+          step(index + 3) === '+' &&
+          disposition.clivisPorrectus
+        ) {
           emit('cl', index, 2, 'G13');
           emit('por', index + 2, 3, 'G13');
           index += 5;
@@ -117,6 +141,15 @@ function resolveSegment(
           emit('cl', index, 2, 'F');
           emit('cl', index + 2, 2, 'F');
           index += 4;
+        } else if (
+          after >= 2 &&
+          (disposition.porrectusTail === 'never' ||
+            (disposition.porrectusTail === 'level' &&
+              segment[index + 2] !== segment[index]))
+        ) {
+          // The apex then starts a Climacus (G3) on the next pass.
+          emit('cl', index, 2, 'G4');
+          index += 2;
         } else {
           emit('por', index, 3, 'G5');
           index += 3;
@@ -147,7 +180,7 @@ function resolveSegment(
         staircase(index, up);
         emit('cl', apex, 2);
         index += up + 2;
-      } else if (up === 3) {
+      } else if (up === 3 && disposition.ascentThenOne) {
         emit('pes', index, 2, 'G12');
         emit('tor', index + 2, 3, 'G12');
         index += 5;
@@ -187,3 +220,11 @@ export const grammarAsFirstReviewed: Strategy = (positions, constraints) =>
   resolvePerSegment(positions, constraints, (segment, forms) => ({
     parts: resolveSegment(segment, forms, true),
   }));
+
+/** The grammar with some of its less certain rules switched off. */
+export const grammarWith =
+  (disposition: GrammarDisposition): Strategy =>
+  (positions, constraints) =>
+    resolvePerSegment(positions, constraints, (segment, forms) => ({
+      parts: resolveSegment(segment, forms, false, disposition),
+    }));
