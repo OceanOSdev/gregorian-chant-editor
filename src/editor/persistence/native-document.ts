@@ -1,6 +1,6 @@
 import { hasValidAccidentals } from '../domain/accidentals';
 import { isNoteForm } from '../domain/note-forms';
-import { isLiquescenceFor } from '../domain/liquescence';
+import { isLiquescenceFor, type NeumeLiquescence } from '../domain/liquescence';
 import {
   monotonicNotes,
   pesSubpunctisNotes,
@@ -369,10 +369,10 @@ function legacyEntry(entry: unknown, version: LegacySchemaVersion) {
   return { wire: stored, group: groupFromStored(stored) };
 }
 
-const liquescences: readonly unknown[] = [
-  'diminutive',
-  'augmentative-descending',
-];
+/** Any authored liquescence value; `validateGroup` decides where it fits. */
+function isNeumeLiquescence(value: unknown): value is NeumeLiquescence {
+  return value === 'diminutive' || value === 'augmentative-descending';
+}
 
 /**
  * One native v11 group record (CN-5B-6; CN-5A design, section 6.3): exactly
@@ -388,13 +388,11 @@ function nativeGroup(value: unknown): NoteGroup {
   const notes = groupNotes(array(g.notes).map((n) => note(n, 11)));
   if (!notes) return fail('A note group requires at least one note.');
   const identity = id(g.id);
-  if (Object.hasOwn(g, 'liquescence') && !liquescences.includes(g.liquescence))
+  if (Object.hasOwn(g, 'liquescence') && !isNeumeLiquescence(g.liquescence))
     fail('Unknown liquescent appearance.');
-  const group: NoteGroup =
-    g.liquescence === 'diminutive' ||
-    g.liquescence === 'augmentative-descending'
-      ? { id: identity, notes, liquescence: g.liquescence }
-      : { id: identity, notes };
+  const group: NoteGroup = isNeumeLiquescence(g.liquescence)
+    ? { id: identity, notes, liquescence: g.liquescence }
+    : { id: identity, notes };
   const { rejection } = validateGroup(group);
   if (rejection === 'technical-limit')
     fail(`A note group may hold at most ${groupNoteLimit} notes.`);
