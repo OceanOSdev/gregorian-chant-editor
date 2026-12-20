@@ -379,6 +379,24 @@ Owner decisions at the review of PR #198 at `8bcfa05` (2026-12-20):
 
 ### CN-5B-4: Open domain, behind the switch; the deletion change
 
+**Preflight: rhythmic-sign placement** (owner, 2026-12-20, after the
+review of PR #199). Before the domain opens, the obligation of design
+section 4.1 is resolved in its own PR, which changes no domain, command or
+persistence behaviour ([record](../verification/cn-5b-4-rhythmic-signs/README.md)):
+
+- The preflight audit found that a horizontal episema could be silently
+  lost on a crowded unnamed group. The approved remedy adds further outer
+  rows after the existing candidates, deterministic and bounded, with an
+  invariant error behind them. Existing placements, and named figures'
+  geometry, are unchanged. Design section 4.1 records it as a refinement.
+- Mora placement throws an invariant error, never omits, when its columns
+  run out or more than two notes of a group are marked. These are
+  invariants, not validity rules.
+- Vertical episemata, and prefix accidentals beside left-of-ink ticks, are
+  investigated and reported. The record separates what is established by
+  argument from bounded empirical evidence and the remaining uncertainty.
+- The domain widening below waits for the owner's review of the preflight.
+
 - `GroupNotes` becomes a non-empty readonly array. The figure views and
   their per-kind tuples are unchanged.
 - `validateGroup` returns “valid, no figure” for an unnamed group when

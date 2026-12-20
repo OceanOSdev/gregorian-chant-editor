@@ -504,7 +504,12 @@ ink clearance. Single Punctum adds 9 units; ordinary Porrectus and pairs add
 Horizontal episemata remain 12 × 2 rules centred on nominal note anchors.
 Try 16, 22, 28, 34, 40 units above/below, preferring above at equal distance;
 a conservative exterior fallback clears staff lines, occupied rectangles and
-earlier signs. Separate strokes avoid unsafe bridges. Approved head silhouettes,
+earlier signs. Its outer pair stands 16 units above the body (and above the
+staff, 88 units over the bottom line) and 14 below it (and 16 below the
+staff). When that pair is taken too, further pairs follow outward 6 units
+apart, at most 2N + 1 of them for N episemata already placed, one of which
+is always free (CN-5B-4 preflight; [record](verification/cn-5b-4-rhythmic-signs/README.md)).
+No requested episema is omitted. Separate strokes avoid unsafe bridges. Approved head silhouettes,
 pitches and lyric anchors remain unchanged. Manual orientation and optical
 joining remain deferred. See the [current comparison](verification/note-modifiers/conventional/README.md)
 and [reference probes](verification/note-modifiers/rhythm-model/README.md).

@@ -857,6 +857,12 @@ and consult the owning record for feature-specific assertions and manual checks.
     protocol of the CN-5B plan, section 5. Its diagnostic tools
     (`compare.mjs`, `profile-firefox.mjs`) investigate a result; budgets
     are judged only by `measure.mjs`.
+  - **Rhythmic-sign totality** (CN-5B-4 preflight).
+    `sign-placement-totality.test.ts` keeps every recorded loss case of
+    the preflight, and the mora invariants. The broad sweeps are the
+    diagnostic audit `scripts/verification/sign-placement/`
+    ([record](verification/cn-5b-4-rhythmic-signs/README.md)), not part of
+    `npm test`.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

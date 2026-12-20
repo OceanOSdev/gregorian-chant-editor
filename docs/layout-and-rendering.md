@@ -239,6 +239,17 @@ to the layout result:
   The enumerations are supporting evidence, not proof of total placement
   for every long marked group; that obligation stands before the domain
   opens.
+- **No silent loss** (CN-5B-4 preflight; design section 4.1 as refined;
+  [record](verification/cn-5b-4-rhythmic-signs/README.md)). Where the
+  outer pair of horizontal-episema rows is already taken, further rows
+  follow outward, 6 units apart, at most 2N + 1 of them for N episemata
+  already placed; one is always free. Before, a horizontal episema on 0.13%
+  of random unnamed groups of 6 to 12 notes was silently dropped. Every
+  placement found before is unchanged, and named figures' geometry is
+  identical. Mora placement throws an invariant error, instead of drawing
+  nothing, if its columns ever run out (they cannot) or if more than two
+  notes of a group are marked. Vertical episemata already throw when their
+  candidates run out; no valid group has been found that does.
 
 Nothing in `layout/engraving/` imports sign placement or this façade.
 Construction profiles stay inside `layout/engraving/` and its tests: they

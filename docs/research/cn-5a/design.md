@@ -700,6 +700,24 @@ happen.
     groups support total placement; they do not prove it for every long
     marked group. Showing total placement, by argument or by stronger
     evidence, remains an obligation before the domain opens (CN-5B-4).
+- **Refinement: outer horizontal-episema rows** (owner, 2026-12-20,
+  CN-5B-4 preflight; [record](../../verification/cn-5b-4-rhythmic-signs/README.md)).
+  The preflight audit found that the horizontal-episema rule could silently
+  lose a mark: its last resort was one row above and one below the group,
+  shared by every note, and three crowded notes could exhaust them. When
+  every existing candidate fails, further rows now follow outward from that
+  pair, 6 units apart, at most 2N + 1 of them for N episemata already
+  placed. One is always free, so the rule always places the mark; an
+  invariant error stands behind that argument. The existing candidates and
+  their order are unchanged, so every placement found before is unchanged.
+  Mora placement fails loudly, as an invariant and not a validity rule, if
+  its columns run out or more than two notes of a group are marked.
+  - **Horizontal episema and mora:** total by argument (record, section 3).
+  - **Vertical episema:** not shown total. It never omits silently; it
+    throws if its 60 candidates and the left-of-ink fallback all fail. No
+    valid unnamed group was found that does, in bounded exhaustive and
+    adversarial search. That evidence, and the alternatives, are in the
+    record; the obligation is reported to the owner.
 
 ### 4.2 Mora
 
