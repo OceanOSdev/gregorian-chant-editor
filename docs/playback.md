@@ -115,9 +115,13 @@ so the interpreter reads each note's own flag:
   unmarked notes of the neume are unchanged;
 - a division pause after a lengthened note follows its full doubled length;
 - pitch, order and identities are unchanged;
-- a neume whose mora data is outside the supported profile (`getMoraScope`
+- a neume whose mora data is outside the supported profile (`groupMoraScope`
   returns null, e.g. `mora: 2` or an unsupported pattern) makes the score
   `invalid-score`. It is never coerced.
+- a group with no figure (CN-5B-5, with the activation switch on) plays like
+  any other: one event per note, in order, and the unnamed row of the mora
+  table (none or the final note) decides its mora. With the switch off, no
+  valid group lacks a figure, so such a group is still `invalid-score`.
 
 The document still stores only the presence flag; the doubling is a
 playback-only policy owned here.

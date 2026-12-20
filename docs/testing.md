@@ -622,7 +622,7 @@ npx playwright show-trace <trace.zip>             # failure trace
 
 ### Servers, isolation and output
 
-Playwright's `webServer` starts two servers for every invocation through the
+Playwright's `webServer` starts four servers for every invocation through the
 [`tests/e2e/support/vite-server.mjs`](../tests/e2e/support/vite-server.mjs)
 launcher (the repository's own `vite.config.ts`, loopback, the given port,
 strict: an occupied port fails the start instead of being retried; moved from
@@ -637,16 +637,44 @@ strict: an occupied port fails the start instead of being retried; moved from
   fixture fails its mount (CN-3b). There is no unchecked mounting path;
 - a fresh `vite build` into `.playwright/preview-dist/` served by
   **`vite preview`** at `http://127.0.0.1:4180`, so preview specs exercise
-  built assets, never the dev server or `dist/`.
+  built assets, never the dev server or `dist/`;
+- the two **enabled** configurations of the
+  [CN-5B plan, section 2](plans/cn-5b-open-ended-note-groups.md#2-sequencing-rule-and-the-activation-switch)
+  (CN-5B-5, owner decision O1). The launcher's `--open-groups` flag adds, in
+  the launcher alone, a plugin that serves
+  `src/editor/domain/open-groups.ts` with its constant true. A second dev
+  server at `http://127.0.0.1:5181` (its own dependency cache) and a second
+  optimized build into `.playwright/open-groups-dist/`, served at
+  `http://127.0.0.1:4181`. The launcher refuses an enabled build outside
+  `.playwright/`, and fails a build that never loads the module. The enabled
+  build also builds the test-only
+  [`tests/e2e/fixtures/open-groups-fixture.html`](../tests/e2e/fixtures/open-groups-fixture.html),
+  which mounts documents that may hold unnamed groups (v10 cannot express
+  them before CN-5B-6). It checks each one with the domain (`validateGroup`,
+  ID uniqueness, divisions, lyric anchors, accidentals) instead of the native
+  reader. It also reports `window.openGroupsProbe`, the loaded domain's own
+  answer on an unnamed group.
+
+The enabled specs live in `tests/e2e/open-groups/` and run only in the
+`chromium-open-groups` and `firefox-open-groups` projects. The ordinary
+`chromium` and `firefox` projects ignore that directory.
+`activation.spec.ts` checks each enabled configuration by its probe, not by
+its name. `open-groups-isolation.spec.ts` (ordinary projects, `@smoke`)
+checks two things: the production preview still refuses an unsupported
+contour, and the ordinary dev server's domain answers "disabled" and refuses
+an unnamed fixture. `npm run build`, `vite.config.ts`, `package.json` and the
+workflows have no path to the substitution (`open-groups.test.ts`). In the
+enabled fixture, autosave of an unnamed group fails visibly
+("Not saved: …"), as v10 requires; the specs assert it.
 
 Each spec selects its origin with `test.use({ baseURL })` from
 `tests/e2e/helpers/origins.ts`. `reuseExistingServer` is off: if anything
-already listens on either port, the run fails instead of testing it. Every
+already listens on any of these ports, the run fails instead of testing it. Every
 test gets a new browser context, so storage starts empty and owner data is
 never touched. Playwright stops both servers after the run, including after
-failures. Reports, traces, failure screenshots, the preview build and the Vite
-cache all go to the ignored `.playwright/` directory; nothing generated is
-committed.
+failures. Reports, traces, failure screenshots, the preview and enabled
+builds and the Vite caches all go to the ignored `.playwright/` directory;
+nothing generated is committed.
 
 ### Limits
 

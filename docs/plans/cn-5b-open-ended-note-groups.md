@@ -497,6 +497,11 @@ Verification gate:
 
 Behind the switch. Named figures behave as before.
 
+- Authorized by the owner with the final review of PR #201 (2026-12-20).
+  Implementation (2026-12-20) awaits independent review; the
+  [record](../verification/cn-5b-5-editor-surfaces/README.md) holds the
+  evidence and the reported deviations.
+
 - Accessible names: an unnamed group is described by its note count and
   its notes by number (design section 1.3).
 - The note context toolbar, accidental controls, selection, deletion and

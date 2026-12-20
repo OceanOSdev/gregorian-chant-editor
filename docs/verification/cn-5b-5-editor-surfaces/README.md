@@ -1,0 +1,127 @@
+# CN-5B-5: editor surfaces for groups with no figure
+
+Milestone CN-5B-5 of the
+[CN-5B plan](../../plans/cn-5b-open-ended-note-groups.md#cn-5b-5-editor-surfaces-for-figure-less-groups),
+under [ADR 0031](../../adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
+and the [CN-5A design](../../research/cn-5a/design.md) (sections 1.3, 1.5
+and 4). Behind the activation switch, which stays false in production.
+
+**Revisions.** Base: `master` at `c3042fe8a4da2c683ff0cccd2b976d18caa8febb`
+(PR #201 merged). The PR reports its head, since a commit cannot name
+itself.
+
+## 1. The surfaces
+
+The audit started from every production call of `neumeFigure`,
+`neumeAppearanceName`, `neumeDisplayName` and the CN-5B-3 guard
+`namedNeumeKind`. Each surface and what it now does for a group with no
+figure:
+
+| Surface                           | Unnamed group                                                                                                                                                            | Source                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| Note accessible names             | “Select note 3 of 7-note group” (numbered; the group by its note count)                                                                                                  | `note-accessible-label.ts`, `groupDisplayName`                  |
+| Whole-group description           | “Whole 7-note group selected. Arrow Up or Arrow Down moves it. …”                                                                                                        | `getSelectedNeumeDescription`                                   |
+| Accidental labels                 | “owned by note 3 of group 2”, “above note 3 of group 2”                                                                                                                  | `accidental-accessible-label.ts`                                |
+| Accidental anchor chooser         | “Note 3 of group, neume 2”                                                                                                                                               | `AccidentalPropertiesControls.tsx`                              |
+| Lyric anchor location             | “Group 2, 7-note group”                                                                                                                                                  | `lyricAnchorLocation`                                           |
+| Note toolbar                      | Shown for any valid group. Form: disabled Default. Mora scope: None, Final note. Both episemata on every note. No liquescence control. One help line says what it offers | `NoteContextToolbar.tsx`, the unnamed rows of the shared tables |
+| Mora scope command                | None or final note                                                                                                                                                       | `updateMoraScope`, `groupMoraChoices`, `groupMoraScope`         |
+| Note move refused                 | “moving this note would turn the group into a named neume. Select the whole group to move it.”                                                                           | `editor-session.ts`                                             |
+| Note deletion refused             | “a mark on a remaining note is not available on the shorter group. …”                                                                                                    | `editor-session.ts`                                             |
+| Playback                          | One event per note, in order; the unnamed mora row                                                                                                                       | `proofreading-performance.ts`, `groupMoraScope`                 |
+| Selection, history, Tab traversal | Unchanged: nothing in them depends on a figure (design section 1.5)                                                                                                      | —                                                               |
+
+The CN-5B-3 guard `rendering/named-neume-kind.ts`, which made a surface throw
+for a group with no figure, is removed.
+
+**One rule source.** The unnamed form and mora rules are now rows of the
+shared tables, `allowedNoteForms(null, …)` (none) and `moraChoices(null, …)`
+(none or final). `validateGroup`'s unnamed appearance check reads them, as
+the toolbar and `updateMoraScope` do, so no UI conditional restates a rule.
+The check is equivalent to CN-5B-4's: every mark is well formed first, so
+the mora row accepts exactly a final mark or none. The enabled-versus-disabled
+differential and the CN-5B-4 validity suites pass unchanged.
+
+**Named figures are unchanged.** `groupMoraChoices` and `groupMoraScope`
+return the figure's row whenever there is a figure, valid or not, exactly
+as the code they replace did. With the switch off no valid group lacks a
+figure, so every new branch is unreachable in production.
+
+**Not in this milestone.** Note entry, its preview and its announcements
+still refuse a group with no figure (CN-5B-7). The whole-group toolbar is
+still for a Podatus or Clivis only, its liquescence editor.
+
+## 2. Enabled browser configurations
+
+Established here, as owner decision 2 of the CN-5B-4 review required
+([testing guide](../../testing.md#servers-isolation-and-output)):
+
+- `tests/e2e/support/vite-server.mjs --open-groups` substitutes
+  `src/editor/domain/open-groups.ts` with its constant true, through a plugin
+  that exists in the launcher alone. It is passed by `playwright.config.ts`,
+  not by an environment variable, `vite.config.ts` or `package.json`.
+- A second dev server (port 5181, its own dependency cache) and an isolated
+  optimized build into `.playwright/open-groups-dist/` (port 4181). The
+  launcher refuses an enabled build that would write anywhere but below
+  `.playwright/` (checked: `--out-dir dist`, no `--out-dir`, and
+  `.playwright` itself all fail before building). A build that never loads
+  the module fails.
+- `tests/e2e/fixtures/open-groups-fixture.html`, test-only, mounts documents
+  that may hold unnamed groups, checked by the domain, since v10 cannot
+  express them. It reports `window.openGroupsProbe`, the loaded domain's
+  own `validateGroup` answer on an unnamed group.
+- Enabled specs (`tests/e2e/open-groups/`) run only in the
+  `chromium-open-groups` and `firefox-open-groups` projects.
+
+Safeguards, each checked:
+
+| Safeguard                                        | Evidence                                                                                                                                                                                                             |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Constant false in source                         | `open-groups.test.ts` (unchanged)                                                                                                                                                                                    |
+| No path from `npm run build` or the workflows    | `open-groups.test.ts`: `vite.config.ts`, `package.json` and `pages.yml` do not name it; no workflow names the flag or its output; `pages.yml` does not run Playwright                                                |
+| Enabled output only under ignored `.playwright/` | `open-groups.test.ts` (both enabled commands, the output directory, `.gitignore`); the launcher's guard                                                                                                              |
+| `dist/` unaffected                               | After `npm run build`, `dist/` holds `index.html`, `favicon.svg` and `assets/` only, with no fixture page and no probe                                                                                               |
+| Enabled state loaded, behaviourally              | `open-groups/activation.spec.ts`: the probe answers “enabled” in the dev fixture and in the optimized build; the optimized build's application page does not refuse the 0, 1, 1 contour as unsupported               |
+| Production preview still disabled                | `open-groups-isolation.spec.ts` (`@smoke`): the production preview refuses 0, 1, 1 with “That pitch cannot extend this figure”; the ordinary dev server's probe answers “disabled” and an unnamed fixture is refused |
+
+**Persistence.** It stays v10-only. In the enabled fixture, autosave of a
+document holding an unnamed group fails visibly: the document status reads
+“Not saved: …” and nothing is stored. The enabled spec asserts both. Nothing
+suppresses the failure. Production persistence is unchanged.
+
+## 3. Verification gate results
+
+| Gate item                              | Evidence                                                                                                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Existing suites unchanged              | No existing test was edited apart from one added case in `open-groups.test.ts`. All accessibility, toolbar, playback, selection and pin suites pass                                        |
+| Unit tests per surface, both states    | `state/unnamed-group-surfaces.test.ts`: names and descriptions, accidental and lyric-anchor labels, control availability, mora scope, marks, playback, session move and deletion with undo |
+| Playback order, count and mora         | Unit: 3 + 64 + 1 notes in document order, the final mora 2 base notes, no gaps; 255 notes; an interior mora refused. Browser: 11 oscillator events, gaps 1,…,1,2                           |
+| Select, move, mark, delete, undo       | `open-groups/unnamed-groups.spec.ts`, in the enabled dev fixture and optimized build                                                                                                       |
+| Traversal and focus reveal, 64 notes   | The same spec: Tab through all 64 notes and Shift+Tab back, each focused note inside the window, the score viewport and below the sticky tools                                             |
+| Both browsers                          | Chromium and Firefox                                                                                                                                                                       |
+| Disabled ingress and preview isolation | `state/disabled-ingress.test.ts` unchanged and passing; no production ingress path was added; section 2                                                                                    |
+| Geometry baseline                      | `geometry-baseline.mjs` against `c3042fe` and `3623ba7`: 295,090 cases each, IDENTICAL                                                                                                     |
+| Layout equivalence                     | `layout-baseline.mjs` against both: 58 cases each, IDENTICAL                                                                                                                               |
+| Pins                                   | Unchanged; no pin file is touched                                                                                                                                                          |
+
+The final-head counts of the standard checks and the full Playwright run are
+in the PR.
+
+## 4. Deviations and observations
+
+- **Arrow-key traversal.** The gate names “arrow-key traversal of a 64-note
+  group”. In this editor, Tab and Shift+Tab move focus between notes, and
+  the arrows move a selected note's pitch
+  ([editor interactions](../../editor-interactions.md#focus)). Adding plain
+  arrow navigation would be a new interaction contract, so the gate is met
+  with the existing keyboard traversal (Tab and Shift+Tab, with focus
+  reveal), plus Arrow Up and Down moving a note and the whole group.
+- **Hosted CI.** The `@smoke` job runs the ordinary `chromium` and `firefox`
+  projects only, so it runs the isolation check but not the enabled specs.
+  Naming the enabled projects in the `package.json` smoke script would break
+  the containment test, which forbids `package.json` naming the switch. The
+  enabled specs run in the full local suite.
+- **Rhythmic signs.** No counterexample to the preactivation obligations was
+  observed. The browser specs drew both episemata on an interior note and a
+  final mora on a seven-note group, with no invariant error. This was not a
+  systematic search; the obligations stand.

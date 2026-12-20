@@ -352,6 +352,11 @@ owner decision O1).
   - no note form;
   - no liquescence, an own `undefined` included.
 
+  The form and mora rules are the unnamed rows (`null`, `GroupKind`) of the
+  shared tables: `allowedNoteForms(null, …)` offers none, and
+  `moraChoices(null, …)` offers none or the final note. Validity and the
+  editor's controls read the same rows (CN-5B-5).
+
   Otherwise it is `authored-notation`. `unsupported-contour` is returned
   only for a group with no notes.
 
@@ -364,10 +369,24 @@ owner decision O1).
   An unnamed group has none, and its figure is `null`.
 
 Commands that tested a figure for validity ask `isValidGroup`. Commands
-that need a figure's rules still derive the figure: mora scopes, liquescence
-and the named insertion tools. For an unnamed group those commands change
-nothing. Their editor surfaces are CN-5B-5's. Persistence is unchanged.
-The v10 reader and writer accept named figures only, in either state.
+that need a figure's rules still derive the figure: liquescence and the
+named insertion tools, which change nothing for an unnamed group.
+
+Group-level views for the editor (CN-5B-5), each derived, never stored:
+
+- `groupKind(group)`: the figure's kind, or `null`.
+- `groupDisplayName(kind, noteCount)`: the count-aware figure name, or
+  “N-note group”.
+- `groupAppearanceName(group)`: the liquescent or count-aware figure name, or
+  the unnamed group's name.
+- `groupMoraChoices(group)` and `groupMoraScope(group)`: the figure's row,
+  exactly as before, or the unnamed row for a group that `validateGroup`
+  accepts with no figure. Empty and null for any other group without a
+  figure, so with the switch off nothing changes.
+
+`updateMoraScope` and Proofreading Playback read the mora through them.
+Persistence is unchanged. The v10 reader and writer accept named figures
+only, in either state.
 
 ## Validation boundaries
 

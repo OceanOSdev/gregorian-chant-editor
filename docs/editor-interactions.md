@@ -91,6 +91,20 @@ Delete or Backspace removes the selected note or the selected complete neume.
 Individual-note deletion follows the normalization rules in the
 [domain model](domain-model.md#deletion-and-normalization).
 
+**Groups with no figure** (CN-5B-5; with the activation switch on, not in
+production). An unnamed group is named by its note count, “7-note group”,
+and its notes by number: “Select note 3 of 7-note group”, “Whole 7-note group
+selected”, an accidental “owned by note 3 of group 2” and a lyric anchor at
+“Group 2, 7-note group” ([CN-5A design, section 1.3](research/cn-5a/design.md#13-the-role-of-named-figures)).
+Named figures keep their names. A note move that would turn the group into a
+named figure is refused, with “moving this note would turn the group into a
+named neume” (a move never reclassifies). A note deletion that would leave a
+mark the shorter group does not allow is refused, with that reason. Whole-group
+moves, deletion, history and Tab traversal with focus reveal are unchanged
+across a group of any length. There is no fallback indication
+([ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md),
+decision 8).
+
 Selection and editing key handlers are guarded during placement mode, when the
 score surface owns pointer placement input.
 
@@ -1170,7 +1184,14 @@ episema. Every value comes from the committed note/neume and uses the existing
 **Selected note form and modifiers** fieldset and its CSS are removed.
 
 Form offers exactly `allowedNoteForms` plus Default. Unsupported constituent
-roles show a disabled Default with “No alternate form for this note.” Rejected
+roles show a disabled Default with “No alternate form for this note.” For a
+group with no figure (CN-5B-5), every control reads the unnamed rows of the
+same tables (`allowedNoteForms(null, …)`, `groupMoraChoices`): Form is a
+disabled Default, Mora scope offers None and Final note, both episemata are
+available on every note, and no liquescence control appears. One help line,
+“This 7-note group has no alternate note forms or liquescence, and a mora may
+mark only its final note.”, describes Form and Mora scope. It says what the
+group offers, never that its notation is unsupported. Rejected
 form-constrained deletion reopens the panel with the existing error beside the
 controls, preserving the unchanged note/history. There is no new form rule.
 
