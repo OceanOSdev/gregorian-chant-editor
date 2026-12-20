@@ -127,6 +127,44 @@ in the PR.
   builds the enabled configurations below `.playwright/`. The containment
   test now states exactly that, and allows the enabled output path in
   `ci.yml` only in the cleanup check, whose pattern now covers it.
+- **Hosted audio (owner decision, PR #202 review).** The first hosted run
+  with the enabled projects (run 50640446419, at `f153487`) passed 28 of 30.
+  It failed the Firefox case of “plays every note in order, lengthening the
+  final mora”, in both the dev fixture and the optimized build. Playback
+  status stayed “starting” for 5 s. The artifacts were preserved. Locally,
+  with the audio server hidden from the browser
+  (`PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=/nonexistent`), the same
+  two cases fail the same way and the Chromium cases pass. Six existing
+  ordinary Firefox cases of `audio-playback.spec.ts` also fail that way. With
+  the audio server, the enabled cases pass. Diagnosis: environmental. Hosted
+  runners have no audio device, and without one Firefox's
+  `AudioContext.resume()` never settles; the audio record already gives this
+  reason for keeping audio out of hosted CI. The owner chose a PulseAudio
+  null sink in the E2E smoke job ([testing guide](../../testing.md#e2e-smoke-playwright)).
+  Run 50641228149, at `633ebb7`, reports `Server Name: pulseaudio` and
+  `Default Sink: ci_null_sink`. It passed 24/24 `@smoke` tests and 30/30
+  enabled tests, and both cleanup checks passed. Nothing was skipped or
+  retried, no timeout was raised, and no application code changed. The
+  ordinary hosted audio inventory is not expanded.
+- **Intermittent toolbar failure (issue #188).** The first full local run
+  at `657c4f5` failed one Chromium case of `liquescent-notation.spec.ts:488`.
+  The note properties panel stayed visible 5 s after Close note properties.
+  The case passed 20/20 in isolation, and the spec passed 210/210 in
+  Chromium; run 2 passed. Run 1's artifacts were overwritten. A matched full
+  baseline at `c3042fe` passed (1,238 passed, 6 skipped), with the same
+  machine, Playwright 1.65.1, Chromium 159.0.8154.6, Firefox 159.0 and
+  8 workers. A full run at `f153487`, with its artifacts kept, also passed
+  (1,272 passed, 6 skipped). The failure is unreproduced and recorded on
+  issue #188 as a possibly related occurrence, with no common root cause
+  established. Neither passing run establishes cause or equivalence.
+- **Refusal announcements (PR #202 review).** The unnamed-group move
+  refusal assumed a named figure. The move command also refuses a target
+  staff position that is not a safe integer. `noteMoveRefusal` now reports
+  the command's cause, the move action carries its direction, and the
+  announcement names that cause or gives a general refusal. The deletion
+  announcement names a mark only when the survivors' validation rejects
+  authored notation. Named-figure announcements are unchanged. They make the
+  same safe-integer assumption, which is pre-existing and left as it is.
 - **Rhythmic signs.** No counterexample to the preactivation obligations was
   observed. The browser specs drew both episemata on an interior note and a
   final mora on a seven-note group, with no invariant error. This was not a

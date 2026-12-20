@@ -205,19 +205,27 @@ The job:
    builds. On a cache miss it runs
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
-3. Lists the selection and fails if either browser project has fewer than
+3. Starts a virtual audio device (PR #202 review): it installs PulseAudio,
+   starts the daemon, loads a null sink and makes it the default, and fails
+   unless the daemon runs and the null sink exists and is the default. Hosted
+   runners have no audio device, and without one Firefox never finishes
+   resuming an `AudioContext`, so playback stays at “starting”. The sink is CI
+   infrastructure only: the real Web Audio implementation runs, and no
+   application code changes. A later step stops the daemon and fails if it
+   is still running.
+4. Lists the selection and fails if either browser project has fewer than
    ten `@smoke` tests (the current selection, since M2.10B), so a project or
    a tagged test cannot be dropped silently. This is a count, not a check of
    which tests are tagged.
-4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
+5. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
 --project=chromium --project=firefox --retries=0`). Every configured web
    server starts, as in local runs: the dev fixture, a fresh production build
    served by `vite preview`, and the two enabled servers below.
-5. Lists the enabled test projects (CN-5B-5) and fails if either
+6. Lists the enabled test projects (CN-5B-5) and fails if either
    `chromium-open-groups` or `firefox-open-groups` has fewer than the fifteen
    current enabled tests, or if the selection reaches an ordinary project.
    It runs unless the smoke step was skipped.
-6. Runs every enabled spec: `npx playwright test
+7. Runs every enabled spec: `npx playwright test
 --project=chromium-open-groups --project=firefox-open-groups --retries=0`,
    with its own report (`.playwright/report-enabled/`) and results
    (`.playwright/test-results-enabled/`) directories, so a smoke failure's
@@ -227,14 +235,14 @@ The job:
    flag, builds the application enabled, or deploys anything enabled, and
    `pages.yml` has no Playwright step (`open-groups.test.ts`). The
    `package.json` smoke script is unchanged.
-7. Runs whether the tests passed or failed, and fails if any process still
+8. Runs whether the tests passed or failed, and fails if any process still
    matches the expected Playwright command patterns: the web servers' private
    `.playwright/` paths (the dev caches, the preview output and the enabled
    build output) or a browser from the `ms-playwright` cache. This is an
    additional safeguard that relies on those command lines, not an
    exhaustive guarantee that no test process survives. Playwright's own
    `webServer` teardown is what stops the servers.
-8. On failure, uploads the HTML reports (`.playwright/report/`,
+9. On failure, uploads the HTML reports (`.playwright/report/`,
    `.playwright/report-enabled/`) and the failing tests' traces and
    screenshots (`.playwright/test-results/`,
    `.playwright/test-results-enabled/`) as the `e2e-smoke-report` artifact,
@@ -551,7 +559,10 @@ launcher and the dev fixture into `tests/e2e/` (see the
 [M2 plan](plans/playwright-m2-migration.md#milestones) and the
 [audio record](verification/audio-playback/README.md#m217-runner-retirement)).
 The legacy `audio-playback` smoke preset was intentionally retired with it;
-hosted E2E smoke still does not exercise audio.
+the hosted `@smoke` selection still does not exercise audio. Since PR #202
+the hosted enabled-browser step runs one playback spec (the enabled
+`unnamed-groups.spec.ts`), on the virtual audio device; the ordinary audio
+specs stay out of hosted CI until that device has a record of reliability.
 After M2.6 the legacy runner's `smoke` preset had no Firefox dev-fixture
 job: cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright). The runner was retired in M2.17.
