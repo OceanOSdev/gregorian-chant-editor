@@ -98,6 +98,8 @@ const outerRows = (body: LayoutBounds) => ({
   below: Math.max(body.y + body.height + 14, bottomStaffY + 16),
 });
 const outerRowStep = 6;
+/** The furthest row of the local bound: three earlier episemata (section 2). */
+const localRowBound = 6;
 
 interface Plain {
   bodyCount: number;
@@ -105,6 +107,8 @@ interface Plain {
   columns: number;
   maxPerColumn: number;
   minSpacing: number;
+  /** Whether anchors never move left in note order. */
+  ordered: boolean;
 }
 const plainCache = new Map<string, Plain>();
 function plainOf(pitches: readonly number[]): Plain {
@@ -124,6 +128,9 @@ function plainOf(pitches: readonly number[]): Plain {
     minSpacing: xs.reduce(
       (min, x, i) => (i ? Math.min(min, x - xs[i - 1]) : min),
       Infinity,
+    ),
+    ordered: g.notes.every(
+      (n, i) => i === 0 || n.anchorX >= g.notes[i - 1].anchorX,
     ),
   };
   if (plainCache.size > 200_000) plainCache.clear();
@@ -241,6 +248,10 @@ function audit(
   const plain = plainOf(pitches);
   current.maxPerColumn = Math.max(current.maxPerColumn, plain.maxPerColumn);
   current.minSpacing = Math.min(current.minSpacing, plain.minSpacing);
+  // The column properties the local bound rests on (record, section 2).
+  if (plain.maxPerColumn > 2) fail('more than two notes in a column', key);
+  if (plain.minSpacing < 10.5) fail('columns closer than 10.5', key);
+  if (!plain.ordered) fail('anchors move left in note order', key);
   const base = g.bodyInk ?? g.ink;
   const body = base.slice(0, plain.bodyCount);
   const signs = base.slice(plain.bodyCount);
@@ -307,6 +318,7 @@ function audit(
           : (y - rows.below) / outerRowStep;
       if (!near && (!Number.isInteger(k) || k < 0))
         fail('episema on no candidate row', key);
+      if (k > localRowBound) fail('episema beyond the local row bound', key);
       if (k === 0) current.outerPair++;
       if (k >= 1) {
         current.fallbackRows++;
