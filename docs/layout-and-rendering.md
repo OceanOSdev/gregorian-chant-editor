@@ -120,7 +120,9 @@ The engraving layer keeps three responsibilities apart:
 
 Open resolution (CN-5B-1;
 [ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)) is
-part of resolution but is not yet imported by production.
+part of resolution. Since CN-5B-3 geometry resolves every group through its
+single entry point (see figure-optional layout below), but no production
+document holds a group with no figure until activation (CN-5B-8).
 `resolve-open-engraving.ts` implements the procedure of
 [CN-5A.3 design section 2.3](research/cn-5a/design.md#23-the-resolution-procedure)
 for a group that is not a named figure, with G11a, G12 and G13 withheld,
@@ -135,8 +137,9 @@ Per-part rule provenance is a derived diagnostic, never rendered or stored.
 General junction geometry (CN-5B-2) is part of execution.
 `buildConstructionBody`, `drawPart`, `joinPart` and `verticalObstacles`
 accept the wider construction type, and sign placement takes it too.
-Production still passes only `resolveEngraving`'s approved constructions,
-so unnamed constructions are reached only by tests and verification tools.
+Production documents hold only named figures, which still resolve to
+`resolveEngraving`'s approved constructions, so unnamed constructions are
+reached only by tests and verification tools.
 `joinPart` hands each general junction to `general-junctions.ts` with only
 its neighbours: the preceding part as built, the pitches of both parts, the
 part and the staff reference. It is never given the neume's origin, its
@@ -170,6 +173,72 @@ the ancestor, obstacles are conservative stand-ins and not a geometric
 cover. Tests show that this exposure never changes a vertical-episema
 placement (see the [testing guide](testing.md)). The Climacus builder has no upper diamond limit.
 The lyric anchor of an unnamed construction is its first part's.
+
+**Figure-optional layout (CN-5B-3).** The figure is optional from geometry
+to the layout result:
+
+- `buildNeumeGeometry(kind, …)` takes the group's figure key, or null for
+  a group with no figure. Both go through `resolveGroupEngraving`. A
+  figure key goes to `resolveEngraving` unchanged (rule G0, through the
+  request's optional `figure`), so a named figure's geometry is exactly as
+  before. A group with no figure goes through the open procedure.
+- Layout derives each group's figure or null (`figureOrNull` in
+  `layout-chant.ts`). `GeometryInput.kind`, `NeumeLayout.kind` and
+  `AccidentalNoteContext.neumeKind` are null for a group with no figure.
+- A malformed group (no notes, or a missing note) still fails loudly.
+- Editor surfaces that name a group (accessible labels) are CN-5B-5's.
+  Until then `rendering/named-neume-kind.ts` throws for a group with no
+  figure, as layout itself did before CN-5B-3.
+- Ledger runs, accidentals (ADR 0021 placement, unchanged), bounds, hit
+  clips, wrapping, custodes, insertion slots and selection bounds need no
+  figure. A group wider than a system follows the isolated-oversize
+  behaviour. A system's first group with no figure is placed by its first
+  head, whose half-width is 6 (`firstHeadHalfWidth(null)`).
+- **Long groups** (`layout/group-containment.ts`). A group's ordinary
+  width grows with its note count. Only interval-proportional geometry,
+  a Porrectus ribbon at 8 units per staff position of its first interval,
+  can make it arbitrarily wide. Each group is therefore allowed
+  `ordinaryNoteWidthAllowance` = 64 units per note, pooled across the
+  group. That is more than twice the widest per-note advance measured
+  for ordinary contours (about 29 units, with leaps of 13 positions).
+  Ink within the allowance (`containedInkRight`) is contained:
+  - **Canvas.** The system's horizontal extent reaches the contained ink,
+    and the Stage 11A margin applies beyond it
+    ([canvas containment](#canvas-containment-and-extreme-pitches-owner-accepted)).
+  - **Staff.** The staff of that system runs past the contained ink by
+    `interNeumeInkGap`. The insertion slot after the group then lies at
+    its actual boundary, and pointer slot resolution and the note-entry
+    preview reach it.
+  - **Trailing events.** A division or clef change after a group whose
+    own ink passes the system boundary within its allowance
+    (`isContainedOversize`) stays on the group's system, as after an
+    oversized lyric. It no longer opens a system without music. The
+    outgoing custos and hyphen follow it there.
+  - **Isolation.** Other systems keep their wrapping width and their
+    staff ends at 656. The canvas is one viewBox, so a long group widens
+    it for the whole score, which scrolls horizontally like any
+    exceptional canvas.
+  - **Named figures.** No named figure is affected: at most five notes
+    give at most 320 units, which never passes the score width.
+  - **Extreme intervals.** A group widened beyond its allowance keeps the
+    Stage 11A behaviour. Its ink is clipped past the allowance plus the
+    margin, its trailing events wrap as before, and its canvas stays
+    within the group's left edge, plus 64 units per note, plus 1,200.
+- **Sign placement** (design section 4.1). A note of an unnamed group
+  takes the kind-keyed refinements of its part where the part is the
+  element or construction they were written for: Podatus, Clivis,
+  Torculus, Climacus or Porrectus, indexed within the part. Any other part
+  (a Punctum, a diamond tail) takes the general rule.
+- **Left-of-ink fallback** (design section 4.1 as amended; owner,
+  2026-12-20, at the review of PR #198 at `8bcfa05`). A group with no
+  figure also takes the left-of-ink vertical-episema fallback of compound
+  figures and the five-note Scandicus. Like them, it uses it only when no
+  ordinary candidate fits. Without it, both episemata on every note of 62
+  of the 3,779 unnamed groups of up to six notes (steps −2..+2) find no
+  place, and layout throws. Named figures' sign placement is unchanged.
+  The enumerations are supporting evidence, not proof of total placement
+  for every long marked group; that obligation stands before the domain
+  opens.
 
 Nothing in `layout/engraving/` imports sign placement or this façade.
 Construction profiles stay inside `layout/engraving/` and its tests: they
@@ -470,11 +539,13 @@ values intentionally import them from their owners (for example
    into boundary events and per-neume clefs, written accidentals grouped by
    neume, and one `GeometryInput` per neume. Since CN-3d the document stores
    kind-less note groups, and this step derives every figure once
-   (`neumeFigure`), right after the score-order check. A group with no
-   figure is an invariant violation, not input: layout throws `Neume <id> at
-index <i> has no current figure (notes: <ids>).` and omits nothing
-   silently ([domain model](domain-model.md#note-groups-cn-3)). Later phases
-   receive the figures.
+   (`neumeFigure`), right after the score-order check. Since CN-5B-3 a
+   group with no figure is laid out with a null figure. A malformed group
+   (no notes, or a missing note) is an invariant violation, not input: it
+   throws, with `Neume <id> at index <i> has no current figure (notes:
+<ids>).` where layout meets it, and nothing is omitted silently
+   ([domain model](domain-model.md#note-groups-cn-3)). Later phases receive
+   the groups and their figures.
 2. **Compose horizontally once** (`horizontal-system-composition.ts`,
    `composeSystemsHorizontally`): the single greedy walker owns system
    membership, every x position, ink spacing and compaction, lyric clearance,
@@ -804,7 +875,8 @@ unchanged. Clefs do not categorically block same-word compaction: measured event
 ink supplies clearance, while ADR 0013 remains the division-only exception.
 Lyrics, word boundaries and hyphen rules retain their existing semantics.
 
-Oversized staff extension includes division, authored-clef and custos bounds;
+Oversized staff extension includes division, authored-clef and custos bounds,
+and a long group's contained ink (CN-5B-3, `containedInkRight`);
 the exceptional canvas includes the full extended staff. The same extended
 region is used for pointer hit testing, keeping slots beyond normal x=656 reachable.
 Caret positions keep their four-unit caps plus clearance outside custos bounds,
@@ -946,6 +1018,16 @@ overflow. Allowed pitches, the native v10 format, effective
 pitches, history and clipboard are unchanged. Stage 11B measures vertical
 extents only after clamping them to this band, so a distant pitch cannot
 allocate an arbitrarily tall system (at most about 2,700 units).
+
+**Length-aware horizontal extent (CN-5B-3).** A system's horizontal
+extent before the margin is the text-derived extent, widened to the
+contained ink of its groups (`containedInkRight`, 64 units per note;
+see the CN-5B-3 long groups under
+[neume geometry](#neume-geometry)). A long group's ordinary ink is
+therefore drawn whole, while extreme intervals still grow the canvas by
+an amount linear in the note count and independent of pitch. No named
+figure reaches past the score width with it, so existing documents keep
+their canvases exactly.
 
 What is clipped:
 
@@ -1162,7 +1244,8 @@ junction: `flexus-column` gives the Clivis stem at its stem length, and
 `scandicus-adjacent-pes` keeps a Punctum-to-Podatus join. The other junctions
 join nothing. The partitions are conservative stand-ins, not painted ink.
 Mora rows, the Clivis first-note rule and the left-of-ink fallback stay keyed
-by kind. [Metrics](engraving-metrics.md#vertical-episema-stage-8c)
+by kind. A group with no figure keys them by part (see figure-optional
+layout above). [Metrics](engraving-metrics.md#vertical-episema-stage-8c)
 own the recipe, and [comparisons](verification/vertical-episemata/README.md)
 distinguish Gregorio/Solesmes reference observations from project choices.
 New-neume ghosts remain unmarked and share the same appearance-aware builder.

@@ -1,6 +1,7 @@
 import type { AccidentalSpec } from './accidental-geometry';
 import type { ClefChangeLayout } from './chant-layout-types';
 import { buildClefGeometry } from './clef-geometry';
+import { isContainedOversize } from './group-containment';
 import { clefOffset } from '../domain/clef';
 import {
   buildCustosGeometry,
@@ -10,10 +11,12 @@ import {
 } from './custos-geometry';
 import type { ScoreItem } from '../domain/divisions';
 import type {
+  ChantNote,
   Clef,
   LyricSyllable,
   Neume,
   NoteAppearance,
+  NoteGroup,
   StaffPosition,
 } from '../domain/chant-document';
 import {
@@ -84,8 +87,11 @@ export interface GeometryInput {
   syllableId?: string;
   accidentals?: readonly AccidentalSpec[];
   modifiers?: readonly NoteAppearance[];
-  /** Semantic kind, or the derived liquescent figure (ADR 0027). */
-  kind: GeometryKind;
+  /**
+   * Semantic kind, or the derived liquescent figure (ADR 0027); null for a
+   * group with no figure (CN-5B-3).
+   */
+  kind: GeometryKind | null;
   staffPositions: readonly StaffPosition[];
 }
 
@@ -152,6 +158,23 @@ export function geometryInput(neume: Neume): GeometryInput {
     kind: geometryKindFor(neume),
     modifiers: neume.notes,
     staffPositions: neume.notes.map((note) => note.staffPosition),
+  };
+}
+
+/**
+ * A document group's builder input: its figure's when it has one, exactly
+ * as `geometryInput`; otherwise the group's notes with no figure (CN-5B-3).
+ */
+export function groupGeometryInput(
+  group: NoteGroup,
+  figure: Neume | null,
+): GeometryInput {
+  if (figure) return geometryInput(figure);
+  const notes: readonly ChantNote[] = group.notes;
+  return {
+    kind: null,
+    modifiers: notes,
+    staffPositions: notes.map((note) => note.staffPosition),
   };
 }
 
@@ -287,11 +310,17 @@ export function composeSystemsHorizontally({
    * event that does not fit. A clef at the start of a later system becomes
    * that system's leading clef; a mid-system clef that changes the next
    * neume's pitch context is preceded by an anticipated custos.
+   *
+   * `afterLongGroup`: the events follow a long group whose own ink already
+   * passes the boundary within its allowance (`isContainedOversize`). They
+   * stay on its system, as after an oversized lyric, so a division or clef
+   * ends the group's system instead of opening one without music.
    */
   function appendEvents(
     items: readonly BoundaryEvent[],
     left: number,
     nextIndex: number,
+    afterLongGroup = false,
   ) {
     let anticipated = false;
     for (const item of items) {
@@ -309,6 +338,7 @@ export function composeSystemsHorizontally({
         (previousLyricRight ?? -Infinity) > usableRightBoundary;
       if (
         !oversizedLyric &&
+        !afterLongGroup &&
         hasItems() &&
         left + width + guideWidth + outgoingWidth(nextIndex) >
           usableRightBoundary
@@ -576,6 +606,7 @@ export function composeSystemsHorizontally({
       eventsAfter,
       phraseRight(geometry) + divisionGap,
       inputIndex + 1,
+      isContainedOversize(geometry, usableRightBoundary),
     );
     if (isolatedOversize && hasItems()) finishSystem();
   }

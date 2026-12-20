@@ -543,8 +543,9 @@ changes no production behavior and decides nothing. The
 accepted (PR #194). They are design only: nothing implements them. The
 [CN-5B implementation plan](plans/cn-5b-open-ended-note-groups.md) is
 accepted (PR #195). CN-5B-1, open-ended construction resolution, is
-merged (PR #196). CN-5B-2, general junction geometry, is implemented and in
-review. Production never produces an unnamed construction, so nothing
+merged (PR #196). CN-5B-2, general junction geometry, is merged (PR #197).
+CN-5B-3, figure-optional geometry and layout, is implemented and in review.
+No production document holds a group with no figure, so nothing
 user-visible changes.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and

@@ -21,9 +21,10 @@ vertical-episema obstacles from construction facts. The CN-4 closeout
 accepted (PR #194). The
 [CN-5B implementation plan](cn-5b-open-ended-note-groups.md) is accepted
 (PR #195). CN-5B-1, open-ended construction resolution, is merged
-(PR #196). CN-5B-2, general junction geometry, is implemented and in
-review; production never produces an unnamed construction. Each later
-milestone needs its own authorization.
+(PR #196). CN-5B-2, general junction geometry, is merged (PR #197).
+CN-5B-3, figure-optional geometry and layout, is implemented and in review;
+no production document holds a group with no figure. Each later milestone
+needs its own authorization.
 
 Decision record:
 [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),

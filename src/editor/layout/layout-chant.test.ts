@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
   type ChantDocument,
+  type ChantNote,
   type ClivisNeume,
   type Neume,
   type PodatusNeume,
@@ -20,6 +21,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import {
+  figureOrNull,
   getNeumeBoundaryCenterX,
   layoutChant,
   type NoteLayout,
@@ -817,23 +819,42 @@ describe('layoutChant', () => {
   });
 });
 
-describe('layoutChant figure invariant (CN-3d, plan 4.4, O2)', () => {
-  it('derives every figure once and names a group with no figure', () => {
+describe('layoutChant figure invariant (CN-3d, plan 4.4, O2; CN-5B-3)', () => {
+  it('lays out a group with no figure and names a malformed group', () => {
     const valid = createDocument([punctum('note-1', 0)]);
-    const malformed: ChantDocument = {
+    // CN-5B-3: a group with no figure is drawn through the open procedure
+    // (before CN-5B-3 this group threw 'has no current figure').
+    const unnamed: ChantDocument = {
       ...valid,
       neumes: [
         ...valid.neumes,
-        uncheckedGroup('neume-bad', [
+        uncheckedGroup('neume-unnamed', [
           { id: 'bad-1', staffPosition: staffPosition(1) },
           { id: 'bad-2', staffPosition: staffPosition(2) },
           { id: 'bad-3', staffPosition: staffPosition(2) },
         ]),
       ],
     };
-    expect(() => layoutChant(malformed)).toThrow(
+    const laidOut = layoutChant(unnamed).systems[0]?.neumes[1];
+    expect(laidOut?.kind).toBeNull();
+    expect(laidOut?.notes.map((note) => note.noteId)).toEqual([
+      'bad-1',
+      'bad-2',
+      'bad-3',
+    ]);
+    // A missing note fails loudly too. In a document, score order meets it
+    // first (its own TypeError); the figure invariant names it as well.
+    const missing = [
+      { id: 'bad-1', staffPosition: staffPosition(1) },
+      undefined,
+    ] as unknown as ChantNote[]; // A hole only a cast lets through.
+    const bad = uncheckedGroup('neume-bad', missing);
+    expect(() =>
+      layoutChant({ ...valid, neumes: [...valid.neumes, bad] }),
+    ).toThrow(TypeError);
+    expect(() => figureOrNull(bad, 1)).toThrow(
       new Error(
-        'Neume neume-bad at index 1 has no current figure (notes: bad-1, bad-2, bad-3).',
+        'Neume neume-bad at index 1 has no current figure (notes: bad-1, (missing)).',
       ),
     );
     expect(() =>

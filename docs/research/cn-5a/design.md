@@ -680,6 +680,26 @@ happen.
   the element they were written for; elsewhere the general
   under-note-then-above rule applies. This needs visual review on real
   cases before release.
+- **Amendment: the left-of-ink fallback** (owner, 2026-12-20, at the
+  review of PR #198 at `8bcfa05`, CN-5B-3). When no ordinary candidate
+  fits, a vertical episema on a note of an unnamed group may sit left of
+  the group's ink. This is the fallback that compound figures and the
+  five-note Scandicus already have (ADR 0025), and it is used the same
+  way: only after every ordinary candidate fails, so every placement the
+  ordinary rule finds is unchanged.
+  - **Why.** By the rule above, with both episemata on every note and a
+    final mora, the general rule finds no place for some notes of crowded
+    unnamed groups (330 of 19,404 groups of up to seven notes with steps
+    of −2 to +2 threw). A mark must not be refused only because the
+    preferred engraving placement fails.
+  - **Named figures.** Their sign placement is exactly as before.
+  - **No domain restriction.** No mark is rejected because the preferred
+    placement fails. Placed marks are neither silently omitted nor placed
+    in collision with ink, ledgers or other signs; tests check both.
+  - **Evidence, not proof.** The bounded enumerations and generated long
+    groups support total placement; they do not prove it for every long
+    marked group. Showing total placement, by argument or by stronger
+    evidence, remains an obligation before the domain opens (CN-5B-4).
 
 ### 4.2 Mora
 

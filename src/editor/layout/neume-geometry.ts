@@ -8,7 +8,7 @@ import { addLedgerLines } from './ledger-lines';
 import type { NoteAppearance, StaffPosition } from '../domain/chant-document';
 import type { GeometryKind, NeumeGeometry } from './neumes/shared';
 import { buildConstructionBody } from './engraving/build-construction-body';
-import { resolveEngraving } from './engraving/resolve-engraving';
+import { resolveGroupEngraving } from './engraving/resolve-group-engraving';
 
 export {
   engravingStaffStep,
@@ -39,10 +39,12 @@ export interface NeumeGeometryOptions {
  * share a filled outer contour; conventional disconnected components stay apart.
  * Positions are valid semantic input, in musical order; coordinates are absolute.
  * The construction is resolved once (ADR 0030), then drawn at each origin the
- * ledger-overhang and left-translation rebuilds need.
+ * ledger-overhang and left-translation rebuilds need. `kind` is the group's
+ * figure key, or null for a group with no figure (CN-5B-3): both resolve
+ * through the single entry point, a figure by rule G0 exactly as before.
  */
 export function buildNeumeGeometry(
-  kind: GeometryKind,
+  kind: GeometryKind | null,
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,
@@ -52,11 +54,16 @@ export function buildNeumeGeometry(
 ): NeumeGeometry {
   // Precedence (liquescence, then an authored form, then the contour) and
   // the authored-form guards belong to resolution.
-  const construction = resolveEngraving({
-    figure: kind,
-    positions,
-    appearance: modifiers,
-  });
+  const construction = resolveGroupEngraving(
+    kind
+      ? { figure: kind, positions, appearance: modifiers }
+      : {
+          positions,
+          // A figure-less body alone (the default, unmarked) still states
+          // one appearance per note, as the open procedure requires.
+          appearance: modifiers.length ? modifiers : positions.map(() => ({})),
+        },
+  );
   const buildBody = (x: number) =>
     buildConstructionBody(construction, positions, x, bottomStaffY);
   const buildAt = (groupX: number) => {
@@ -106,7 +113,7 @@ export function buildNeumeGeometry(
  * recipe-contour checks use it; scores always use buildNeumeGeometry.
  */
 export function buildNeumeBodyGeometry(
-  kind: GeometryKind,
+  kind: GeometryKind | null,
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,

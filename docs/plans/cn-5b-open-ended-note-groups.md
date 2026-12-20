@@ -287,7 +287,8 @@ Verification gate:
   approved builder overlaps the same pair, and only if the composed
   overlap is no larger. The review authorized the first/third pair. The
   first/second pair, which overlaps only on the contour up two, down one,
-  was found while narrowing the exception and awaits the owner's decision.
+  was found while narrowing the exception; the owner accepted it at the
+  review of `ab07c7b`, under the same conditions.
 - **Obstacles, as ADR 0030 defines them.** Obstacles are conservative
   stand-ins for sign placement, not painted ink, and the tests do not
   require a shaft to lie inside ink. They verify instead:
@@ -358,6 +359,23 @@ Verification gate:
   section 5.
 - Each `it` stays near one second locally. No timeout is raised.
 - Full Playwright suite, Chromium and Firefox, unchanged and passing.
+
+Owner decisions at the review of PR #198 at `8bcfa05` (2026-12-20):
+
+- The left-of-ink vertical-episema fallback for unnamed groups is
+  approved; design section 4.1 is amended. Total placement for every long
+  marked group remains an obligation before the domain opens.
+- Oversized layout: the canvas may grow for genuinely long groups,
+  through a bounded, length-aware rule that keeps the Stage 11A
+  protection against extreme intervals. The 255-note limit is not
+  lowered, and there is no system fragmentation or stored cut.
+- Timing: the local Firefox result is inconclusive. Browser series use a
+  fresh page each, and development-build results are reported apart as
+  context. The hosted measurement runs immediately after the CN-5B-3
+  merge, since the workflow can be dispatched only from `master`.
+  CN-5B-4 does not begin until the hosted results are recorded and
+  reviewed. An exceeded budget or an inconclusive result needs an
+  explicit owner decision.
 
 ### CN-5B-4: Open domain, behind the switch; the deletion change
 

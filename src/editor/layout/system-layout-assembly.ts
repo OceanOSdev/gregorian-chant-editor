@@ -19,6 +19,7 @@ import {
   type GeometryInput,
   type PositionedSystem,
 } from './horizontal-system-composition';
+import { containedInkRight } from './group-containment';
 import { liquescentFigure } from '../domain/liquescence';
 import { lyricLanguage } from '../domain/lyric-alignment';
 import {
@@ -174,34 +175,38 @@ export function positionComposedSystem(
   };
 }
 
-/** `figures` are the pass's derived figures, in document order. */
+/**
+ * `figures` are the pass's derived figures, in document order: null for a
+ * group with no figure (CN-5B-3).
+ */
 function accidentalNoteContext(
   c: PitchContext,
-  figures: readonly Neume[],
+  figures: readonly (Neume | null)[],
 ): AccidentalNoteContext {
   return {
     noteId: c.note.id,
     noteIndex: c.noteIndex,
     neumeId: c.neume.id,
     neumeIndex: c.neumeIndex,
-    neumeKind: figures[c.neumeIndex].kind,
+    neumeKind: figures[c.neumeIndex]?.kind ?? null,
   };
 }
 
 /** Attaches semantic IDs, note appearances and accidental ownership. */
 function layoutCommittedNeume(
-  neume: Neume,
+  neume: NoteGroup,
+  named: Neume | null,
   geometry: NeumeGeometry,
   writtenAccidentals: readonly WrittenAccidental[],
-  figures: readonly Neume[],
+  figures: readonly (Neume | null)[],
 ): NeumeLayout {
   const { accidentals: glyphs, ...body } = geometry;
-  const figure = liquescentFigure(neume);
+  const figure = named && liquescentFigure(named);
   return {
     ...body,
     neumeId: neume.id,
 
-    kind: neume.kind,
+    kind: named?.kind ?? null,
     ...(figure ? { liquescentFigure: figure } : {}),
     notes: body.notes.map((note, index) => ({
       ...note,
@@ -244,11 +249,32 @@ export function buildSystemLayout(
   }: PositionedSystem,
   frame: SystemFrame,
   index: number,
-  /** The pass's derived figures of every document group, in order. */
-  neumes: readonly Neume[],
+  /** Every document group, in order. */
+  neumes: readonly NoteGroup[],
+  /** The pass's derived figures of every group, in order; null if none. */
+  figures: readonly (Neume | null)[],
   accidentalsByNeume: ReadonlyMap<string, readonly WrittenAccidental[]>,
 ): ChantSystemLayout {
   const { bottomStaffY } = frame;
+  const neumeLayouts = geometries.map((geometry, offset) => {
+    const neume = neumes[startNeumeIndex + offset];
+    return layoutCommittedNeume(
+      neume,
+      figures[startNeumeIndex + offset] ?? null,
+      geometry,
+      accidentalsByNeume.get(neume.id) ?? [],
+      figures,
+    );
+  });
+  // The staff runs past an oversized group's contained ink by the ordinary
+  // gap between groups, so the insertion slot after it lies on the staff.
+  const staffEnd = Math.max(
+    staffEndX,
+    ...neumeLayouts.map((neume) => {
+      const right = containedInkRight(neume);
+      return right > staffEndX ? right + interNeumeInkGap : staffEndX;
+    }),
+  );
   return {
     index,
     x: 0,
@@ -262,7 +288,7 @@ export function buildSystemLayout(
       x1: staffStartX,
       // Extend the staff past trailing events that overflow staffEndX.
       x2: Math.max(
-        staffEndX,
+        staffEnd,
         ...[...divisions, ...clefChanges, ...custodes].map((d) =>
           d.bounds.x + d.bounds.width > staffEndX
             ? d.bounds.x + d.bounds.width + divisionGap + 3
@@ -276,15 +302,7 @@ export function buildSystemLayout(
       clefX,
       staffLineY(leadingClef.staffLine, bottomStaffY),
     ),
-    neumes: geometries.map((geometry, offset) => {
-      const neume = neumes[startNeumeIndex + offset];
-      return layoutCommittedNeume(
-        neume,
-        geometry,
-        accidentalsByNeume.get(neume.id) ?? [],
-        neumes,
-      );
-    }),
+    neumes: neumeLayouts,
     divisions,
     leadingClefChangeId,
     clefChanges,
@@ -522,6 +540,7 @@ export function buildScoreSlots(
 /**
  * Score-absolute canvas. Normal systems still wrap at staffEndX,
  * irrespective of this canvas; only measured lyrics widen the text-derived
+ * extent, the contained ink of an oversized group widens its own system's
  * extent, and ink widens it within the containment margin.
  */
 export function measureCanvas(
@@ -554,13 +573,23 @@ export function measureCanvas(
   // ribbon of a Porrectus reaching one, or an outgoing hyphen displaced after
   // that ribbon cannot turn the viewBox into an unusable 10^17-unit canvas.
   // Ink beyond is clipped; derived positions are unchanged.
+  //
+  // Length-aware (CN-5B-3): a system's horizontal extent also reaches its
+  // groups' contained ink (`containedInkRight`), so a long group's ordinary
+  // width is contained and the margin applies beyond it. The growth is linear
+  // in the note count and independent of pitch.
+  const textRight = canvasRight;
   const left = canvasLeft - offStaffCanvasMargin;
-  const right = canvasRight + offStaffCanvasMargin;
-  const containX = (inkLeft: number, inkRight: number) => {
-    canvasLeft = Math.min(canvasLeft, Math.max(left, inkLeft));
-    canvasRight = Math.max(canvasRight, Math.min(right, inkRight));
-  };
   for (const system of systems) {
+    const right =
+      system.neumes.reduce(
+        (extent, neume) => Math.max(extent, containedInkRight(neume)),
+        textRight,
+      ) + offStaffCanvasMargin;
+    const containX = (inkLeft: number, inkRight: number) => {
+      canvasLeft = Math.min(canvasLeft, Math.max(left, inkLeft));
+      canvasRight = Math.max(canvasRight, Math.min(right, inkRight));
+    };
     for (const neume of system.neumes)
       containX(neume.bounds.x - 12, neume.bounds.x + neume.bounds.width + 12);
     for (const c of [...system.clefChanges, ...system.custodes])
