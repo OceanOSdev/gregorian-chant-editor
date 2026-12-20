@@ -700,6 +700,33 @@ happen.
     groups support total placement; they do not prove it for every long
     marked group. Showing total placement, by argument or by stronger
     evidence, remains an obligation before the domain opens (CN-5B-4).
+- **Refinement: outer horizontal-episema rows** (owner, 2026-12-20,
+  CN-5B-4 preflight; [record](../../verification/cn-5b-4-rhythmic-signs/README.md)).
+  The preflight audit found that the horizontal-episema rule could silently
+  lose a mark: its last resort was one row above and one below the group,
+  shared by every note, and three crowded notes could exhaust them. For a
+  group with no figure, when every existing candidate fails, further rows
+  now follow outward from that pair, 6 units apart, built one at a time.
+  One is always free among 2N + 1 for N episemata already placed, for any
+  geometry; for an unnamed construction, at most three earlier episemata
+  lie close enough to interfere, so row 6, 36 units out, is the furthest.
+  The rule therefore always places the mark; an invariant error stands
+  behind that argument. Named figures keep only their existing
+  candidates and throw if those ever run out, which no sweep has found.
+  The existing candidates and their order are unchanged, so every
+  placement found before is unchanged. Placement is guaranteed;
+  containment in the rendered music band is not, and is reported as
+  evidence.
+  Mora placement fails loudly, as an invariant and not a validity rule, if
+  its columns run out or more than two notes of a group are marked.
+  - **Horizontal episema and mora:** total by argument (record, section 2).
+  - **Vertical episema:** not shown total. It never omits silently; it
+    throws if its 60 candidates and the left-of-ink fallback all fail. No
+    valid unnamed group was found that does, in bounded exhaustive and
+    adversarial search. The owner accepted that bounded evidence for
+    proceeding behind the disabled switch (2026-12-20); a counterexample
+    must still be addressed before production activation (record,
+    section 4).
 
 ### 4.2 Mora
 

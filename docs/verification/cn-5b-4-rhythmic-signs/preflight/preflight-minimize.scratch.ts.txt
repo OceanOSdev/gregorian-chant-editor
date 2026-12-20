@@ -1,0 +1,73 @@
+// SCRATCH — not to be committed. Minimizes silent horizontal-episema loss.
+import { it } from 'vitest';
+import type { NoteAppearance } from '../domain/chant-document';
+import { drawUnnamed, unnamed } from './figure-optional-layout-test-support';
+
+const episemata = (p: readonly number[], m: readonly NoteAppearance[]) => {
+  const plain = drawUnnamed(p).ink.length;
+  return drawUnnamed(p, m)
+    .ink.slice(plain)
+    .filter((s) => s.kind === 'rect' && !s.rasterization && s.radius === 0)
+    .length;
+};
+const fails = (p: readonly number[], m: readonly NoteAppearance[]) => {
+  if (!unnamed(p)) return false;
+  const want = m.filter((x) => x.episema).length;
+  try {
+    return episemata(p, m) !== want;
+  } catch {
+    return false;
+  }
+};
+const parse = (s: string): NoteAppearance[] =>
+  s.split(' ').map((t) => ({
+    ...(t.includes('H') ? { episema: true } : {}),
+    ...(t.includes('V') ? { verticalEpisema: true } : {}),
+    ...(t.includes('M') ? { mora: 1 as const } : {}),
+  }));
+const show = (m: readonly NoteAppearance[]) =>
+  m.map((x) => (x.episema ? 'H' : '') + (x.verticalEpisema ? 'V' : '') + (x.mora ? 'M' : '') || '-').join(' ');
+
+function minimize(p0: number[], m0: NoteAppearance[]) {
+  let p = p0, m = m0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    // shrink window
+    for (const [a, b] of [[1, 0], [0, 1]] as const) {
+      const p2 = p.slice(a, p.length - b), m2 = m.slice(a, m.length - b);
+      if (p2.length >= 2 && fails(p2, m2)) { p = p2; m = m2; changed = true; }
+    }
+    // drop marks
+    for (let i = 0; i < m.length; i++)
+      for (const k of ['verticalEpisema', 'mora', 'episema'] as const) {
+        if (!m[i][k]) continue;
+        const m2 = m.map((x, j) => (j === i ? { ...x, [k]: undefined } : x));
+        if (fails(p, m2)) { m = m2; changed = true; }
+      }
+    // shift pitches toward the staff centre
+    for (let i = 0; i < p.length; i++)
+      for (const d of [-1, 1]) {
+        const p2 = p.map((x, j) => (j === i ? x + d : x));
+        if (Math.abs(p2[i] - 3) < Math.abs(p[i] - 3) && fails(p2, m)) { p = p2; changed = true; }
+      }
+  }
+  return { p, m };
+}
+
+it('minimize', () => {
+  const cases: [string, string][] = [
+    ['3,6,7,12,15,12,16,18,18', 'HV HV HV HV HV HV HV HV HVM'],
+    ['3,6,7,12,15,12,16,18,18', '- HV H H V H V V HM'],
+    ['3,7,0,1,4,6,9,6,6,2,4,5,7,6,5,6,5,11,13,16,12,13,18,18', 'HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HVM'],
+    ['3,0,1,-1,2,3,5,8,9,12,12,9,9,8,8,9,9,10,8,8,6,7,5,7,7,4,2,4,5,8,9,11,12,12,12,10,10,8,8,7,8,6,4,3,4,3', 'HV HV H HV H HV HV HV HV V HV HV HV HV V HV V H V V H HV HV V HV HV HV HV H H HV HV HV V HV HV HV H V HV V HV HV HV HV HM'],
+  ];
+  for (const [ps, ms] of cases) {
+    const p = ps.split(',').map(Number), m = parse(ms);
+    console.log('fails?', fails(p, m));
+    const r = minimize(p, m);
+    const g = drawUnnamed(r.p, r.m);
+    console.log(`MIN ${r.p.join(',')} | ${show(r.m)}  placed ${episemata(r.p, r.m)} of ${r.m.filter((x) => x.episema).length}`);
+    console.log('  anchors', g.notes.map((n) => `${n.anchorX.toFixed(1)}/${n.anchorY}`).join(' '), 'bounds', JSON.stringify(g.bounds));
+  }
+}, 600_000);

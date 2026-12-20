@@ -120,6 +120,28 @@ build, so the PNGs are not expected to be byte-identical between machines.
 The tool imports the research corpus (`scripts/research/cn-5a/corpus.ts`)
 read-only.
 
+## `sign-placement/`
+
+The CN-5B-4 rhythmic-sign audit: whether every requested horizontal
+episema, vertical episema and mora of an unnamed group is placed, without
+collision, on its own note, and inside its system once laid out. It is
+drawn with production geometry and layout and is not a test.
+
+```sh
+# After npm ci, from the repository root (about 13 minutes).
+npx vitest run --config scripts/verification/sign-placement/vitest.config.ts
+npx tsc -p scripts/verification/sign-placement/tsconfig.json
+```
+
+It rewrites `README.generated.md`, `extremes.generated.json` and the SVG
+sheets in
+[`docs/verification/cn-5b-4-rhythmic-signs/`](../../docs/verification/cn-5b-4-rhythmic-signs/README.md).
+Every sweep has a fixed seed or is exhaustive, so a rerun on an unchanged
+tree leaves the output unchanged. The sweeps are the preflight's, with
+their generators and seeds unchanged, plus the vertical-episema,
+prefix-accidental and layout checks the owner asked for. Focused
+regressions live in `src/editor/layout/sign-placement-totality.test.ts`.
+
 ## `layout-baseline.mjs`
 
 Shows whether a change leaves whole-document layout unchanged. Each
