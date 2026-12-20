@@ -210,18 +210,35 @@ The job:
    a tagged test cannot be dropped silently. This is a count, not a check of
    which tests are tagged.
 4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
---project=chromium --project=firefox --retries=0`). Both web servers start
-   as in local runs: the dev fixture and a fresh production build served by
-   `vite preview`.
-5. Runs whether the tests passed or failed, and fails if any process still
+--project=chromium --project=firefox --retries=0`). Every configured web
+   server starts, as in local runs: the dev fixture, a fresh production build
+   served by `vite preview`, and the two enabled servers below.
+5. Lists the enabled test projects (CN-5B-5) and fails if either
+   `chromium-open-groups` or `firefox-open-groups` has fewer than the fifteen
+   current enabled tests, or if the selection reaches an ordinary project.
+   It runs unless the smoke step was skipped.
+6. Runs every enabled spec: `npx playwright test
+--project=chromium-open-groups --project=firefox-open-groups --retries=0`,
+   with its own report (`.playwright/report-enabled/`) and results
+   (`.playwright/test-results-enabled/`) directories, so a smoke failure's
+   artifacts are kept. The workflow only selects these isolated projects:
+   `playwright.config.ts` alone starts the enabled servers and builds into
+   `.playwright/open-groups-dist/`. No workflow passes the `--open-groups`
+   flag, builds the application enabled, or deploys anything enabled, and
+   `pages.yml` has no Playwright step (`open-groups.test.ts`). The
+   `package.json` smoke script is unchanged.
+7. Runs whether the tests passed or failed, and fails if any process still
    matches the expected Playwright command patterns: the web servers' private
-   `.playwright/` paths or a browser from the `ms-playwright` cache. This is
-   an additional safeguard that relies on those command lines, not an
+   `.playwright/` paths (the dev caches, the preview output and the enabled
+   build output) or a browser from the `ms-playwright` cache. This is an
+   additional safeguard that relies on those command lines, not an
    exhaustive guarantee that no test process survives. Playwright's own
    `webServer` teardown is what stops the servers.
-6. On failure, uploads the HTML report (`.playwright/report/`) and the failing
-   tests' traces and screenshots (`.playwright/test-results/`) as the
-   `e2e-smoke-report` artifact, kept for 14 days. Open the report with
+8. On failure, uploads the HTML reports (`.playwright/report/`,
+   `.playwright/report-enabled/`) and the failing tests' traces and
+   screenshots (`.playwright/test-results/`,
+   `.playwright/test-results-enabled/`) as the `e2e-smoke-report` artifact,
+   kept for 14 days. Open a report with
    `npx playwright show-report <dir>` and a trace with
    `npx playwright show-trace <trace.zip>`.
 
@@ -683,7 +700,8 @@ M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B, M2.13, M2.14A and
 M2.14B, and the audio drivers (M2.15A and M2.15B crosswalks; removed in
 M2.17).
 Playwright is not part of the standard local gate. Hosted CI runs only the
-non-required [`@smoke` selection](#e2e-smoke-playwright). Like the retired
+non-required [`@smoke` selection](#e2e-smoke-playwright) and the enabled
+projects' specs. Like the retired
 drivers, it is headless: it does not establish foreground window focus, OS zoom, native
 popups such as the select list, an OS IME (Chromium's input-method
 composition is exercised through CDP) or spoken screen-reader output. WebKit,

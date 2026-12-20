@@ -26,8 +26,8 @@ figure:
 | Lyric anchor location             | “Group 2, 7-note group”                                                                                                                                                  | `lyricAnchorLocation`                                           |
 | Note toolbar                      | Shown for any valid group. Form: disabled Default. Mora scope: None, Final note. Both episemata on every note. No liquescence control. One help line says what it offers | `NoteContextToolbar.tsx`, the unnamed rows of the shared tables |
 | Mora scope command                | None or final note                                                                                                                                                       | `updateMoraScope`, `groupMoraChoices`, `groupMoraScope`         |
-| Note move refused                 | “moving this note would turn the group into a named neume. Select the whole group to move it.”                                                                           | `editor-session.ts`                                             |
-| Note deletion refused             | “a mark on a remaining note is not available on the shorter group. …”                                                                                                    | `editor-session.ts`                                             |
+| Note move refused                 | By the cause `noteMoveRefusal` reports: “would turn the group into a named neume …”, “already at the furthest supported staff position …”, or a general refusal          | `editor-session.ts`, `move-note.ts`                             |
+| Note deletion refused             | “a mark on a remaining note is not available on the shorter group. …” only when the survivors' validation rejects authored notation; otherwise a general refusal         | `editor-session.ts`                                             |
 | Playback                          | One event per note, in order; the unnamed mora row                                                                                                                       | `proofreading-performance.ts`, `groupMoraScope`                 |
 | Selection, history, Tab traversal | Unchanged: nothing in them depends on a figure (design section 1.5)                                                                                                      | —                                                               |
 
@@ -109,18 +109,24 @@ in the PR.
 
 ## 4. Deviations and observations
 
-- **Arrow-key traversal.** The gate names “arrow-key traversal of a 64-note
-  group”. In this editor, Tab and Shift+Tab move focus between notes, and
-  the arrows move a selected note's pitch
-  ([editor interactions](../../editor-interactions.md#focus)). Adding plain
-  arrow navigation would be a new interaction contract, so the gate is met
-  with the existing keyboard traversal (Tab and Shift+Tab, with focus
-  reveal), plus Arrow Up and Down moving a note and the whole group.
-- **Hosted CI.** The `@smoke` job runs the ordinary `chromium` and `firefox`
-  projects only, so it runs the isolation check but not the enabled specs.
-  Naming the enabled projects in the `package.json` smoke script would break
-  the containment test, which forbids `package.json` naming the switch. The
-  enabled specs run in the full local suite.
+- **Keyboard traversal (owner decision, PR #202 review).** Tab and
+  Shift+Tab are the note-navigation contract; Arrow Up and Arrow Down keep
+  their pitch-editing behavior, and no binding is added. The plan is
+  amended. The spec focuses note 1 once, then presses Tab 63 times and
+  Shift+Tab 63 times with no programmatic focus between, checking focus and
+  viewport containment at every one of the 126 transitions (the first
+  version sampled every seventh backward step).
+- **Hosted CI (owner decision, PR #202 review).** The E2E smoke job keeps
+  its `@smoke` step and selection check, and adds a selection check and a
+  run of every enabled spec in the `chromium-open-groups` and
+  `firefox-open-groups` projects, selected explicitly by
+  `npx playwright test --project=…` in the workflow. The `package.json`
+  smoke script is unchanged. Selecting isolated test projects is not
+  enabling a build: the workflow never passes `--open-groups` and never
+  builds or deploys the application; `playwright.config.ts` alone serves and
+  builds the enabled configurations below `.playwright/`. The containment
+  test now states exactly that, and allows the enabled output path in
+  `ci.yml` only in the cleanup check, whose pattern now covers it.
 - **Rhythmic signs.** No counterexample to the preactivation obligations was
   observed. The browser specs drew both episemata on an interior note and a
   final mora on a seven-note group, with no invariant error. This was not a
