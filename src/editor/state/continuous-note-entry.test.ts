@@ -22,6 +22,7 @@ async function modules() {
     ...(await import('../domain/neume')),
     ...(await import('../domain/accidentals')),
     ...(await import('../commands/delete-note')),
+    ...(await import('../commands/insert-note-in-neume')),
   };
 }
 type Modules = Awaited<ReturnType<typeof modules>>;
@@ -365,5 +366,57 @@ describe('the technical limit through Note entry', () => {
     const refused = accept(on, appended, 4, 'over');
     expect(refused.history).toBe(appended.history);
     expect(entryOf(refused).feedback).toBe(message);
+  });
+});
+
+// The CN-5B-7 review's accidental-placement observation. A flat placed
+// above its own owner's note is not a valid placement (ADR 0021: the anchor
+// must be in an earlier neume), so the document is invalid before any edit,
+// and the insert command's final accidental check refuses it as
+// `accidental-placement`, named or unnamed, in both switch states. With the
+// anchor in an earlier group, an append keeps the sign and every pitch.
+describe('accidental placement on append', () => {
+  const selfAnchored = (positions: readonly number[]) =>
+    documentOf([group('g', positions)], {
+      accidentals: [sign('flat', 'flat', 'g-0', 'g-0')],
+    });
+
+  it.each([
+    ['inactive', false, [3]],
+    ['active', true, [3, 1, 2, 0, 1, 2]],
+  ] as const)(
+    'refuses an input whose flat is anchored on its own owner (%s)',
+    (_, active, positions) => {
+      const m = active ? on : off;
+      const document = selfAnchored(positions);
+      expect(m.hasValidAccidentals(document)).toBe(false);
+      const result = m.insertNoteInNeumeResult(document, 'g', null, {
+        id: 'added',
+        staffPosition: staffPosition(2),
+      });
+      expect(result.rejection).toBe('accidental-placement');
+      expect(result.document).toBe(document);
+    },
+  );
+
+  it('keeps an earlier-anchored flat and every pitch across an unnamed append', () => {
+    const document = documentOf(
+      [group('active', [1, 4, 0, 2, 2, 1]), group('owner', [3])],
+      { accidentals: [sign('flat', 'flat', 'owner-0', 'active-0')] },
+    );
+    expect(on.hasValidAccidentals(document)).toBe(true);
+    const before = on.resolveEffectivePitches(document);
+    const result = on.insertNoteInNeumeResult(document, 'active', null, {
+      id: 'added',
+      staffPosition: staffPosition(2),
+    });
+    expect(result.rejection).toBeNull();
+    expect(result.document.accidentals).toBe(document.accidentals);
+    const after = on.resolveEffectivePitches(result.document);
+    for (const [id, pitch] of before ?? []) {
+      expect(after?.get(id)?.degree).toBe(pitch.degree);
+      expect(after?.get(id)?.alteration).toBe(pitch.alteration);
+    }
+    expect(after?.get('owner-0')?.sourceAccidentalId).toBe('flat');
   });
 });
