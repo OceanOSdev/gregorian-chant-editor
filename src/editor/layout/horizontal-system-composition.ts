@@ -10,10 +10,12 @@ import {
 } from './custos-geometry';
 import type { ScoreItem } from '../domain/divisions';
 import type {
+  ChantNote,
   Clef,
   LyricSyllable,
   Neume,
   NoteAppearance,
+  NoteGroup,
   StaffPosition,
 } from '../domain/chant-document';
 import {
@@ -84,8 +86,11 @@ export interface GeometryInput {
   syllableId?: string;
   accidentals?: readonly AccidentalSpec[];
   modifiers?: readonly NoteAppearance[];
-  /** Semantic kind, or the derived liquescent figure (ADR 0027). */
-  kind: GeometryKind;
+  /**
+   * Semantic kind, or the derived liquescent figure (ADR 0027); null for a
+   * group with no figure (CN-5B-3).
+   */
+  kind: GeometryKind | null;
   staffPositions: readonly StaffPosition[];
 }
 
@@ -152,6 +157,23 @@ export function geometryInput(neume: Neume): GeometryInput {
     kind: geometryKindFor(neume),
     modifiers: neume.notes,
     staffPositions: neume.notes.map((note) => note.staffPosition),
+  };
+}
+
+/**
+ * A document group's builder input: its figure's when it has one, exactly
+ * as `geometryInput`; otherwise the group's notes with no figure (CN-5B-3).
+ */
+export function groupGeometryInput(
+  group: NoteGroup,
+  figure: Neume | null,
+): GeometryInput {
+  if (figure) return geometryInput(figure);
+  const notes: readonly ChantNote[] = group.notes;
+  return {
+    kind: null,
+    modifiers: notes,
+    staffPositions: notes.map((note) => note.staffPosition),
   };
 }
 

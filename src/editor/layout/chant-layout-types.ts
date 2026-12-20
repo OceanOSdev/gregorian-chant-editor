@@ -39,7 +39,8 @@ export interface AccidentalNoteContext {
   noteIndex: number;
   neumeId: string;
   neumeIndex: number;
-  neumeKind: Neume['kind'];
+  /** Null for a group with no figure (CN-5B-3). */
+  neumeKind: Neume['kind'] | null;
 }
 export interface AccidentalLayout extends AccidentalGeometry {
   accidentalId: string;
@@ -55,7 +56,11 @@ export interface NeumeLayout extends Omit<
   /** Horizontal ownership interval for contextual pointer padding and decorations. */
   hitClip?: { left: number; right: number };
 
-  kind: Neume['kind'];
+  /**
+   * The derived figure's kind; null for a group with no figure (CN-5B-3).
+   * Editor surfaces for such groups are CN-5B-5's.
+   */
+  kind: Neume['kind'] | null;
   /** Derived liquescent figure for labels/data hooks (ADR 0027); never stored. */
   liquescentFigure?: LiquescentFigure;
   notes: readonly NoteLayout[];

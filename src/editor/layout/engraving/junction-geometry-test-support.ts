@@ -11,10 +11,12 @@ import {
   type NoteAppearance,
   type StaffPosition,
 } from '../../domain/chant-document';
+import { classifyContour } from '../../domain/classify-contour';
 import { addLedgerLines } from '../ledger-lines';
 import { clivisStemLength } from '../neumes/podatus-clivis';
 import {
   getInkBounds,
+  type GeometryKind,
   type InkShape,
   type LayoutBounds,
   type NeumeGeometry,
@@ -308,7 +310,7 @@ function sharedArea(a: LayoutBounds, b: LayoutBounds): number {
  * third targets when the third note is within a step of the first (the
  * exception the CN-5B-2 review authorized), and its first and second
  * targets for the one contour up two, down one (found while narrowing the
- * exception; reported for decision, not yet authorized).
+ * exception; accepted by the owner at the review of `ab07c7b`).
  */
 export const approvedTorculusOverlaps: readonly (readonly [number, number])[] =
   [
@@ -611,9 +613,9 @@ export function checkObstacles(drawing: Drawing) {
 /**
  * Places a vertical episema on each note in turn, through production sign
  * placement with the construction's obstacles, and fails if a tick touches
- * the body's painted ink. The kind is a neutral stand-in ('punctum'), so no
- * kind-keyed refinement applies (CN-5A.3 design, section 4.1); sign
- * placement on unnamed groups is CN-5B-3's.
+ * the body's painted ink. Sign placement uses the group's figure key, or
+ * none for an unnamed group: the figure-optional policy of CN-5B-3
+ * (CN-5A.3 design, section 4.1). CN-5B-2 used a neutral 'punctum' here.
  */
 export function checkVerticalEpisemata(
   { key, construction, positions, body, bottomStaffY }: Drawing,
@@ -630,7 +632,7 @@ export function checkVerticalEpisemata(
         staffed,
         marks,
         bottomStaffY,
-        'punctum',
+        figureKey(positions),
         construction,
       );
     } catch (error) {
@@ -645,6 +647,11 @@ export function checkVerticalEpisemata(
     if (touched >= 0)
       expect.unreachable(`${key}: note ${index}: tick touches ink ${touched}`);
   }
+}
+
+/** A drawn group's figure key, or null when it has none (CN-5B-3). */
+function figureKey(positions: readonly StaffPosition[]): GeometryKind | null {
+  return classifyContour(positions.map((staffPosition) => ({ staffPosition })));
 }
 
 /** Production's vertical-episema clearance (`overlaps` in note-modifiers). */
@@ -760,7 +767,7 @@ export function checkRisingClearance(drawing: Drawing): number {
         staffed,
         marks,
         bottomStaffY,
-        'punctum',
+        figureKey(positions),
         construction,
       );
     } catch (error) {

@@ -174,34 +174,38 @@ export function positionComposedSystem(
   };
 }
 
-/** `figures` are the pass's derived figures, in document order. */
+/**
+ * `figures` are the pass's derived figures, in document order: null for a
+ * group with no figure (CN-5B-3).
+ */
 function accidentalNoteContext(
   c: PitchContext,
-  figures: readonly Neume[],
+  figures: readonly (Neume | null)[],
 ): AccidentalNoteContext {
   return {
     noteId: c.note.id,
     noteIndex: c.noteIndex,
     neumeId: c.neume.id,
     neumeIndex: c.neumeIndex,
-    neumeKind: figures[c.neumeIndex].kind,
+    neumeKind: figures[c.neumeIndex]?.kind ?? null,
   };
 }
 
 /** Attaches semantic IDs, note appearances and accidental ownership. */
 function layoutCommittedNeume(
-  neume: Neume,
+  neume: NoteGroup,
+  named: Neume | null,
   geometry: NeumeGeometry,
   writtenAccidentals: readonly WrittenAccidental[],
-  figures: readonly Neume[],
+  figures: readonly (Neume | null)[],
 ): NeumeLayout {
   const { accidentals: glyphs, ...body } = geometry;
-  const figure = liquescentFigure(neume);
+  const figure = named && liquescentFigure(named);
   return {
     ...body,
     neumeId: neume.id,
 
-    kind: neume.kind,
+    kind: named?.kind ?? null,
     ...(figure ? { liquescentFigure: figure } : {}),
     notes: body.notes.map((note, index) => ({
       ...note,
@@ -244,8 +248,10 @@ export function buildSystemLayout(
   }: PositionedSystem,
   frame: SystemFrame,
   index: number,
-  /** The pass's derived figures of every document group, in order. */
-  neumes: readonly Neume[],
+  /** Every document group, in order. */
+  neumes: readonly NoteGroup[],
+  /** The pass's derived figures of every group, in order; null if none. */
+  figures: readonly (Neume | null)[],
   accidentalsByNeume: ReadonlyMap<string, readonly WrittenAccidental[]>,
 ): ChantSystemLayout {
   const { bottomStaffY } = frame;
@@ -280,9 +286,10 @@ export function buildSystemLayout(
       const neume = neumes[startNeumeIndex + offset];
       return layoutCommittedNeume(
         neume,
+        figures[startNeumeIndex + offset] ?? null,
         geometry,
         accidentalsByNeume.get(neume.id) ?? [],
-        neumes,
+        figures,
       );
     }),
     divisions,

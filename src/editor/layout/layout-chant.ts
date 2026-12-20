@@ -5,6 +5,7 @@ import {
 import type { ChantLayout } from './chant-layout-types';
 import type {
   ChantDocument,
+  ChantNote,
   Clef,
   Neume,
   NoteGroup,
@@ -14,6 +15,7 @@ import { deriveScoreOrder, type ScoreItem } from '../domain/divisions';
 import {
   composeSystemsHorizontally,
   geometryInput,
+  groupGeometryInput,
   type BoundaryEvent,
   type GeometryInput,
   type LyricRequirement,
@@ -279,16 +281,17 @@ function groupAccidentalsByNeume(document: ChantDocument) {
  * (ADR 0008), leaving the lyricless prefix undefined.
  */
 function prepareGeometryInputs(
-  figures: readonly Neume[],
+  groups: readonly NoteGroup[],
+  figures: readonly (Neume | null)[],
   requirements: ReadonlyMap<number, LyricRequirement>,
   accidentalsByNeume: ReadonlyMap<string, readonly WrittenAccidental[]>,
 ): GeometryInput[] {
   let activeSyllableId: string | undefined;
-  return figures.map((neume, index) => {
+  return groups.map((neume, index) => {
     const anchor = requirements.get(index);
     if (anchor) activeSyllableId = anchor.syllableId;
     return {
-      ...geometryInput(neume),
+      ...groupGeometryInput(neume, figures[index] ?? null),
       syllableId: activeSyllableId,
       accidentals: (accidentalsByNeume.get(neume.id) ?? []).map((s) => ({
         kind: s.entity.kind,
@@ -318,16 +321,20 @@ function systemHasLyricRow(
 }
 
 /**
- * The figure of a document group, for layout. A group in a document with no
- * figure is an invariant violation, not user input (CN-3 plan, 4.4, decision
- * O2): it throws an error that names the group, its index and its notes, and
- * no note is omitted silently. Validity beyond the figure is geometry's to
- * check, as before.
+ * The figure of a document group, for layout, or null for a group with no
+ * figure, which layout draws through the open procedure (CN-5B-3). A
+ * malformed group (no notes, or a missing note) is an invariant violation,
+ * not user input (CN-3 plan, 4.4, decision O2): it throws an error that
+ * names the group, its index and its notes, and no note is omitted
+ * silently. Validity beyond that is geometry's to check, as before: the
+ * single resolution entry point rejects anything else it cannot draw.
  */
-function figureOrThrow(group: NoteGroup, index: number): Neume {
+function figureOrNull(group: NoteGroup, index: number): Neume | null {
   const figure = neumeFigure(group);
   if (figure) return figure;
-  const noteIds = Array.from(group.notes, (note) => note?.id ?? '(missing)');
+  const notes: readonly (ChantNote | undefined)[] = group.notes;
+  const noteIds = Array.from(notes, (note) => note?.id ?? '(missing)');
+  if (notes.length && !noteIds.includes('(missing)')) return null;
   throw new Error(
     `Neume ${group.id} at index ${index} has no current figure (notes: ${noteIds.join(', ') || 'none'}).`,
   );
@@ -347,13 +354,14 @@ export function layoutChant(
   const lyricMetrics = prepareLyricMetrics(document, measure);
   const scoreOrder = deriveScoreOrder(document);
   if (!scoreOrder) throw new Error('Invalid division collection');
-  const figures = document.neumes.map(figureOrThrow);
+  const figures = document.neumes.map(figureOrNull);
   const { followingEvents, noteClefs } = prepareBoundaryEvents(
     document,
     scoreOrder,
   );
   const accidentalsByNeume = groupAccidentalsByNeume(document);
   const inputs = prepareGeometryInputs(
+    document.neumes,
     figures,
     lyricMetrics.requirements,
     accidentalsByNeume,
@@ -397,6 +405,7 @@ export function layoutChant(
       ),
       frames[index],
       index,
+      document.neumes,
       figures,
       accidentalsByNeume,
     ),

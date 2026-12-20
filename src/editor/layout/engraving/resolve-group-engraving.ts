@@ -22,7 +22,7 @@ import { resolveEngraving, type EngravingRequest } from './resolve-engraving';
  * The single resolution entry point for any valid group (CN-5B plan,
  * CN-5B-1). A named figure resolves through today's `resolveEngraving`,
  * unchanged (design, section 2.3, step 1, rule G0); every other group through
- * the open procedure. Not imported by production yet.
+ * the open procedure. Geometry resolves every group through it (CN-5B-3).
  */
 
 /** What resolution of a group reads. It has no ID and no length bound. */
@@ -30,6 +30,13 @@ export interface GroupEngravingRequest {
   readonly positions: readonly StaffPosition[];
   readonly appearance: readonly NoteAppearance[];
   readonly liquescence?: NeumeLiquescence;
+  /**
+   * The group's figure key, when the caller already holds its figure (a
+   * document group's derived figure, or a palette or preview figure). It
+   * goes to `resolveEngraving` unchanged (rule G0), exactly as before
+   * CN-5B-3; `liquescence` is then already part of the key and is not read.
+   */
+  readonly figure?: GeometryKind;
 }
 
 /**
@@ -42,7 +49,7 @@ export interface GroupEngravingRequest {
 export function resolveGroupEngraving(
   request: GroupEngravingRequest,
 ): OpenEngravingConstruction {
-  const figure = namedFigure(request);
+  const figure = request.figure ?? namedFigure(request);
   return figure
     ? resolveEngraving(engravingRequest(figure, request))
     : resolveOpenEngraving(request);
@@ -52,7 +59,7 @@ export function resolveGroupEngraving(
 export function resolveGroupEngravingTraced(
   request: GroupEngravingRequest,
 ): ResolutionWithProvenance {
-  const figure = namedFigure(request);
+  const figure = request.figure ?? namedFigure(request);
   if (!figure) return resolveOpenEngravingTraced(request);
   const construction = resolveEngraving(engravingRequest(figure, request));
   return {

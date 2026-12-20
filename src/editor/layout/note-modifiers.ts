@@ -24,19 +24,64 @@ function overlaps(a: LayoutBounds, b: LayoutBounds, clearance = 2): boolean {
   );
 }
 
-/** Derived signs use conservative occupied rectangles, including ribbons/stems. */
+/**
+ * The kind whose refinements govern a note's signs, and the note's index
+ * within it. A named figure's notes take its semantic kind and their own
+ * index, exactly as before CN-5B-3. A note of an unnamed group takes the
+ * name of its part, indexed within that part, so the kind-keyed
+ * refinements apply where the part is the element or construction they
+ * were written for (CN-5A.3 design, section 4.1). Any other part (a
+ * Punctum, a diamond tail) has none, and so takes the general rule.
+ */
+interface SignRefinement {
+  readonly kind: GeometryKind | null;
+  readonly index: number;
+}
+
+function signRefinement(
+  kind: GeometryKind | null,
+  construction: OpenEngravingConstruction,
+  index: number,
+): SignRefinement {
+  if (kind) return { kind, index };
+  const part = construction.parts.find(
+    ({ notes }) => index >= notes.start && index < notes.start + notes.count,
+  );
+  if (!part) throw new Error(`Note ${index} lies in no part`);
+  const name = part.type === 'element' ? part.element : part.construction;
+  return {
+    kind: refinedKinds.find((refined) => refined === name) ?? null,
+    index: index - part.notes.start,
+  };
+}
+
+/** The kinds that have a sign refinement below. */
+const refinedKinds = [
+  'podatus',
+  'clivis',
+  'torculus',
+  'climacus',
+  'porrectus',
+  'torculus-resupinus',
+  'pes-subpunctis',
+] as const satisfies readonly GeometryKind[];
+
+/**
+ * Derived signs use conservative occupied rectangles, including ribbons/stems.
+ * `geometryKind` is the figure key, or null for an unnamed group.
+ */
 export function addNoteModifiers(
   geometry: NeumeGeometry,
   modifiers: readonly NoteModifiers[],
   bottomStaffY: number,
-  geometryKind: GeometryKind,
+  geometryKind: GeometryKind | null,
   construction: OpenEngravingConstruction,
 ): NeumeGeometry {
   if (!modifiers.some((n) => n.mora || n.episema || n.verticalEpisema))
     return geometry;
   // Liquescent figures (ADR 0027) mark only their first note and follow their
   // semantic kind's mora rules; their vertical obstacles are figure-specific.
-  const kind = semanticGeometryKind(geometryKind);
+  const kind = geometryKind && semanticGeometryKind(geometryKind);
   const ink = [...geometry.ink];
   // Body ink alone seeds sign columns and edges; ledger strokes are separate
   // analytic obstacles (Stage 11A), never their whole run envelope.
@@ -129,20 +174,23 @@ export function addNoteModifiers(
   } else if (marked.length === 1) {
     const index = marked[0];
     const note = geometry.notes[index];
+    const refined = signRefinement(kind, construction, index);
     // Lower Podatus singles use the same adjacent-ascent exception as the
     // lower member of the compound sign. Clivis first singles stay left of
     // the final note's dot position, as in Gregorio's shifted single sign.
     const below =
-      kind === 'podatus' && index === 0 && position(1) - position(0) === 1;
+      refined.kind === 'podatus' &&
+      refined.index === 0 &&
+      position(index + 1) - position(index) === 1;
     const y = row(
       index,
       below ||
-        kind === 'torculus' ||
-        kind === 'climacus' ||
-        kind === 'pes-subpunctis',
+        refined.kind === 'torculus' ||
+        refined.kind === 'climacus' ||
+        refined.kind === 'pes-subpunctis',
     );
     const initialX =
-      kind === 'porrectus' || kind === 'torculus-resupinus'
+      refined.kind === 'porrectus' || refined.kind === 'torculus-resupinus'
         ? right + 3
         : note.anchorX + 11;
     const columns = [
@@ -156,12 +204,12 @@ export function addNoteModifiers(
     // empty area to the right of its upper head. Heads plus the left stem/
     // connector give a conservative collision partition for this single case.
     const singleClear = (bounds: LayoutBounds) =>
-      kind === 'clivis' && index === 0
+      refined.kind === 'clivis' && refined.index === 0
         ? ![...geometry.notes.map((n) => n.head), ...signs].some((s) =>
             overlaps(bounds, s.bounds),
           ) &&
           clearOfLedgers(bounds) &&
-          bounds.x >= geometry.notes[0].anchorX + 9 &&
+          bounds.x >= note.anchorX + 9 &&
           ![0, 2, 4, 6].some(
             (p) => Math.abs(bounds.y + 2 - (bottomStaffY - p * 12)) < 3,
           )
@@ -216,10 +264,14 @@ export function addNoteModifiers(
       });
     // Compound figures and five-note Scandicus (ADR 0025) can crowd a column; only when
     // no ordinary candidate fits may a tick sit left of the neume's ink.
-    // Every placement that the ordinary rule finds is unchanged.
+    // Every placement that the ordinary rule finds is unchanged. A group
+    // with no figure is a compound of parts and takes the same fallback
+    // (CN-5B-3, a proposed amendment to design section 4.1): without it,
+    // both episemata on every note of some crowded groups find no place.
     const bounds =
       candidates.find((candidate) => placeable(candidate, false)) ??
-      (isCompoundDirectionalKind(kind) ||
+      (kind === null ||
+      isCompoundDirectionalKind(kind) ||
       (kind === 'scandicus' && geometry.notes.length === 5)
         ? candidates.find((candidate) => placeable(candidate, true))
         : undefined);

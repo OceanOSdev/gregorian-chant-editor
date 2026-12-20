@@ -9,6 +9,7 @@ import type { VerticalBand } from '../layout/system-vertical-layout';
 import { useIsNoteSounding } from '../playback/sounding-note';
 import type { EditorSelection } from '../state/selection';
 import { getAccidentalAccessibleLabel } from './accidental-accessible-label';
+import { namedNeumeKind } from './named-neume-kind';
 import { neumeSelectionBounds } from './neume-selection-bounds';
 import {
   getNoteAccessibleLabel,
@@ -135,7 +136,7 @@ export function NeumeControl({
   const isNeumeSelected =
     selection.kind === 'neume' && selection.neumeId === neume.neumeId;
   const selectedDescription = getSelectedNeumeDescription(
-    neume.kind,
+    namedNeumeKind(neume.kind),
     isNeumeSelected,
     neume.notes.length,
     neume.liquescentFigure,
@@ -258,7 +259,7 @@ export function NeumeControl({
       {neume.notes.map((note, noteIndex) => {
         const accessibleLabel =
           getNoteAccessibleLabel(
-            neume.kind,
+            namedNeumeKind(neume.kind),
             noteIndex,
             neume.notes.length,
             neume.liquescentFigure,

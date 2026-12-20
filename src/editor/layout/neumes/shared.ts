@@ -92,7 +92,13 @@ export const squareColumn = 12;
 export const clearGap = 6;
 export const interNeumeInkGap = 33;
 
-export function firstHeadHalfWidth(kind: GeometryKind): number {
+/**
+ * Half the first head's width, which places a system's first neume. A group
+ * with no figure (null) begins with a square part: a Punctum, Podatus,
+ * Clivis, Climacus or Porrectus head (CN-5B-1).
+ */
+export function firstHeadHalfWidth(kind: GeometryKind | null): number {
+  if (kind === null) return 6;
   switch (kind) {
     case 'epiphonus':
     case 'cephalicus':
