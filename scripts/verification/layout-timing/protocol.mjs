@@ -62,17 +62,31 @@ export function series(call, warmups, repetitions, now) {
 }
 
 /**
- * The order of every series: for each case, `rounds` rounds of its sides
- * in turn (A, B, A, B, …), so that drift affects both sides.
+ * The order of every series: for each case, `rounds` rounds of its sides,
+ * counterbalanced (owner decision at the PR #199 merge): odd rounds run the
+ * sides in the given order (A, B), even rounds reversed (B, A), so neither
+ * side always goes first. `rounds` must be even, so each order occurs
+ * equally often.
  */
 export function schedule(cases, rounds) {
+  if (rounds % 2 !== 0)
+    throw new Error('Counterbalanced rounds must be an even number.');
   const order = [];
   cases.forEach((testCase, caseIndex) => {
-    for (let round = 0; round < rounds; round++)
-      for (const side of testCase.sides) order.push({ caseIndex, round, side });
+    for (let round = 0; round < rounds; round++) {
+      const sides =
+        round % 2 === 0 ? testCase.sides : [...testCase.sides].reverse();
+      for (const side of sides) order.push({ caseIndex, round, side });
+    }
   });
   return order;
 }
+
+/** The side order of each round, for the measurement metadata. */
+export const roundOrders = (sides, rounds) =>
+  Array.from({ length: rounds }, (_, round) =>
+    (round % 2 === 0 ? sides : [...sides].reverse()).join(' → '),
+  );
 
 /**
  * One series of one case on one side. `api` is `{ layoutChant,

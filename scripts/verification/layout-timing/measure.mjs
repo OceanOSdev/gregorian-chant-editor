@@ -2,8 +2,9 @@
 // scripts/verification/README.md). Prepares each revision's `layoutChant`
 // in its own disposable worktree, either as an optimized ES module or
 // served by a Vite development server, then times it in Node and in
-// Chromium and Firefox, alternating baseline and candidate. Every browser
-// series runs on a fresh page.
+// Chromium and Firefox, alternating baseline and candidate with the order
+// counterbalanced between rounds (AB, BA, …; an even number of rounds).
+// Every browser series runs on a fresh page.
 //
 //   node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-ref>]
 //        [--out <dir>] [--rounds 4] [--warmups 5] [--repetitions 30]
@@ -27,6 +28,7 @@ import { parseArgs } from 'node:util';
 import {
   collect,
   oversizedDocument,
+  roundOrders,
   seriesOf,
   summarize,
 } from './protocol.mjs';
@@ -58,6 +60,8 @@ const protocol = {
 };
 if (protocol.warmups < 5 || protocol.repetitions < 30 || protocol.rounds < 2)
   fail('The protocol needs at least 5 warm-ups, 30 repetitions and 2 rounds.');
+if (protocol.rounds % 2 !== 0)
+  fail('Rounds alternate AB and BA, so their number must be even.');
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const root = git('rev-parse', '--show-toplevel');
@@ -354,6 +358,10 @@ try {
       ...protocol,
       node: 'one process, series alternating',
       browsers: 'a fresh page per series',
+      order: roundOrders(
+        sides.map((side) => side.label),
+        protocol.rounds,
+      ),
     },
     browsers: Object.fromEntries(
       Object.entries(browsers).map(([name, b]) => [
