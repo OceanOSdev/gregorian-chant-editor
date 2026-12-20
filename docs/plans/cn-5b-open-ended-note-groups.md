@@ -396,6 +396,16 @@ persistence behaviour ([record](../verification/cn-5b-4-rhythmic-signs/README.md
   investigated and reported. The record separates what is established by
   argument from bounded empirical evidence and the remaining uncertainty.
 - The domain widening below waits for the owner's review of the preflight.
+- Owner disposition at the review of PR #200 (2026-12-20): further
+  episema rows are built lazily and for unnamed groups only, with a local
+  bound of six rows. The vertical-episema and prefix-accidental evidence
+  is accepted as sufficient to proceed behind the disabled switch. That
+  accepts bounded evidence, not a proof. Carried forward, before
+  production activation: any vertical-episema counterexample must be
+  addressed; prefix-accidental clearance at the unobserved −15 offset
+  stays a verification item, with no speculative change; distant
+  horizontal episemata stay visual-review items under the preactivation
+  gates. No engraving-driven domain restriction is introduced.
 
 - `GroupNotes` becomes a non-empty readonly array. The figure views and
   their per-kind tuples are unchanged.

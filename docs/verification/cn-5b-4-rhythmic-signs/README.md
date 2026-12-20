@@ -49,8 +49,10 @@ taken those, the loop ended and drew nothing. No error was thrown.
 
 **Measured loss before the fix:**
 
-- 27 of 6,900 groups in sweep F;
-- 51 of 40,000 groups of 6–12 notes in sweep I, about 0.13%;
+- 27 of 6,900 drawings in sweep F (1,380 groups, each drawn with five
+  mark densities);
+- 51 of 40,000 drawings in sweep I, one per group of 6–12 notes, about
+  0.13%;
 - none in the exhaustive sweeps of 2–5 notes.
 
 **Three minimized repros.** The notation lists the pitches, then the marks:
@@ -67,12 +69,21 @@ in any sweep of the preflight.
 
 **The fix** (design section 4.1, refined; `note-modifiers.ts`):
 
-- The existing candidates, and their order, are unchanged.
-- Only when all of them fail does the rule try further pairs, outward
-  from the outer pair, 6 units apart. With N episemata already placed in
-  the group, it tries at most 2N + 1 pairs.
-- One pair is always free (section 2). The invariant error after the
-  loop is therefore unreachable; it stands only behind the argument.
+- The existing candidates, and their order, are unchanged: five
+  distances, then the outer pair. They are tried first.
+- Only when all of them fail, and only for a group with no figure, does
+  the rule try further pairs outward from the outer pair, 6 units apart.
+  Each further pair is built only when the one before it fails, and the
+  search stops at the first free row. Nothing is allocated for a note the
+  original candidates place.
+- The search is bounded twice (section 2). For any geometry, at most 2N
+  further pairs are needed with N episemata already placed; that remains
+  the loop's defensive limit. For an unnamed construction, at most 6 are
+  needed, 36 units beyond the outer pair.
+- After the loop, an invariant error. For a group with no figure it is
+  unreachable by the argument. A named figure keeps only its original
+  candidates, so for one the error would report a candidate exhaustion
+  that no sweep or baseline has produced.
 
 **After the fix:**
 
@@ -86,10 +97,13 @@ the new rows come only after every old one fails:
   and `ae3b54c`. It covers every named figure and mark combination.
 - The 58-case layout baseline is IDENTICAL against both.
 
-**Flag for review.** The fallback is written for every group, not only
-groups with no figure, because the predicate does not know the kind. No
-named figure reaches it in any sweep or baseline. Its geometry stays
-identical, as above.
+**Named figures.** The further rows are for groups with no figure only:
+`addNoteModifiers` tests the semantic kind, which is null for them. A
+named figure keeps exactly its original candidates. If they ever ran out,
+it would throw the invariant error rather than drop the mark. A test
+draws the same crowded body both ways: as an unnamed group every sign is
+placed, and under a named kind the error is thrown. No named figure
+exhausts its candidates in any sweep or baseline.
 
 ### Mora silently omitted (fixed as invariants)
 
@@ -147,11 +161,71 @@ placed.
   whatever the horizontal positions are, and the row's own x never
   matters.
 
-**Bounds.** The worst case is N = 254 on a 255-note group: 509 rows, the
-last 3,048 units beyond the outer pair. The canvas and music band rules
-are unchanged and contain this; see section 3 for what is actually
-reached. The 6-unit step is the smallest step for which each episema
-blocks at most two rows: a 2-unit stroke plus 2 × 2 units of clearance.
+This construction-independent bound is the loop's defensive limit. It
+allows a row up to 6 × 2N units beyond the outer pair, which says
+nothing useful about a long group. The 6-unit step is the smallest step
+for which each episema blocks at most two rows: a 2-unit stroke plus
+2 × 2 units of clearance.
+
+**Local bound for unnamed constructions.** Horizontal position does
+matter, and it gives a much tighter bound.
+
+- _Interference is local._ Episemata are 12 units wide and centred on
+  their anchors. With `overlaps`' 2-unit clearance, two of them interfere
+  only if their anchors are less than 14 units apart horizontally.
+- _Anchor columns follow from the construction._ An unnamed group is
+  drawn from Punctum, Podatus, Clivis, Porrectus, Torculus, Climacus and
+  diamond-tail parts, joined by the six general junctions. These facts
+  come from the builders and `general-junctions.ts`, not from samples:
+  - Within a part, anchors never move left. Only a Podatus's two notes,
+    and a Porrectus's last two notes, share a column. Other consecutive
+    columns are 10.5 or 12 apart (Clivis, Torculus), at least 22 apart
+    (Porrectus, `w − 12` with `w ≥ 34`), or a diamond step of 10.5, 19.5
+    or 27 (at least 18 for the first diamond).
+  - Every part except the diamond tail has its first anchor at
+    `leftX + 6` and its ink starting at `leftX`. A square-ending part's
+    last anchor is 6 units inside its ink's right edge. A part that ends
+    in diamonds is always followed by `after-diamonds`
+    (`selectGeneralJunction`), so every other junction follows a
+    square-ending part. Across a junction, the next part's first column
+    therefore lies right of the preceding part's last column by 12
+    (`adjacent-column`, `rising-porrectus`), 18 (`unison-gap`,
+    `clear-gap`), 19 (`after-diamonds`: the diamond's half-width 7, the
+    6-unit gap, then 6) or at least 18 (`diamond-tail`, from the Podatus
+    column).
+  - So, across the whole group, anchors never move left in note order. A
+    column holds at most two notes, and distinct columns are at least
+    10.5 apart. These are the observed values (section 3): the sweeps
+    reach them, and the construction allows nothing tighter.
+- _Count._ Episemata are placed in note order, before any other sign.
+  When note n is placed, every sign already present belongs to an earlier
+  note, and earlier notes lie in n's column or to its left. Within 14
+  units there is at most n's own column (one other note) and the column
+  just left of it (two notes); the next column is at least 21 units away.
+  So at most M = 3 earlier episemata can block n's rows.
+- _Displacement._ They block at most 2M = 6 rows of the ladder. Rows
+  k = 0..6 include a free one, so no further row beyond row 6 is used:
+  at most 36 units beyond the outer pair.
+
+The 2N + 1 limit stays in the loop because it holds for any geometry,
+including a future construction that breaks the column facts. The audit
+fails a case if any column fact is broken or if an episema stands beyond
+row 6. A regression test does the same on the recorded loss cases, and
+on every unnamed contour of 2–5 notes with steps up to ±3, which reaches
+every spacing plateau.
+
+**Placement is not containment.** The argument guarantees that every
+requested episema is placed in the geometry. It does not guarantee that
+the rendered sign lies inside the music band. `canonicalMusicBand`
+(±1,200 around the staff) clamps the measured extent; it reserves no
+room for ink beyond it. A further-row episema stands at most 36 units
+beyond the outer pair. That puts its top at most 52 units above the
+body's top or the top staff line, whichever is higher, and its bottom at
+most 52 units below the body's bottom or 54 below the bottom staff
+line, whichever is lower. Where the body itself lies within that margin
+of the band, so do its episemata. A body that reaches the band's edge, at
+a pathological pitch, is governed by the existing safeguards, which are
+unchanged. Section 3 reports what the layout actually reaches.
 
 ### Mora: never exhausted
 
@@ -178,15 +252,21 @@ The audit does not check that a sign is drawn nearest its own note.
 
 ## 3. Supported by bounded evidence
 
-The audit drew 7,980,743 groups with production geometry (sweeps A–N).
-It then laid out 180 documents twice (M). Full tables are in
+The audit made 7,980,743 drawings with production geometry (sweeps
+A–N). A drawing is one group, a sequence of pitches, with one assignment
+of marks and accidentals. The sweeps generate 46,640 groups, counted per
+sweep; a group can recur across sweeps, so fewer are distinct. Sweep K
+counts each of its 24 hill-climbs as one group. The audit then laid out
+180 documents twice (M). Full tables are in
 [README.generated.md](README.generated.md).
 
 **Failures after the fix: none.** This covers every check:
 
 - a sign lost;
 - an overlap with ink, ledger, staff line or another sign;
-- a horizontal episema on no candidate row;
+- a horizontal episema on no candidate row, or beyond row 6;
+- a broken column fact: an anchor that moves left in note order, a
+  column of more than two notes, or columns closer than 10.5;
 - a marked note without sign bounds, or an unmarked note with them;
 - non-determinism.
 
@@ -215,7 +295,7 @@ No further row is ever needed in these sweeps.
   used.
 
 **Further-row extent.** No case needs more than one row beyond the outer
-pair (row 1). The furthest further-row episema is 269 units from its
+pair (row 1). The local bound allows six. The furthest further-row episema is 269 units from its
 note, on a 46-note group (F and J). The furthest outer-pair (row 0)
 episema, a placement already made before the fix, is 359 units from its
 note.
@@ -228,8 +308,10 @@ note.
 | Least column spacing between anchors | 10.5 units                                               | all        |
 | Latest candidate used, of 120        | 98: left of ink, 9 units left of the note, 18 above      | A, H, K, N |
 | Left-of-ink ticks                    | 2,560 (A), 100 (H), 394 (K), 2,560 (N); all at offset −9 |            |
-| Exhaustion (throw)                   | none, including 22,886 hill-climb groups                 | K          |
+| Exhaustion (throw)                   | none, including 22,886 hill-climb drawings               | K          |
 
+The first two rows, column occupancy and spacing, are now also
+established by construction (section 2).
 The −15 left-of-ink offset was never used. A separate search of 33,792
 drawings, of 2–3 notes, steps ±6, in eleven extreme registers, found no
 left-of-ink tick at all.
@@ -257,8 +339,9 @@ All of these hold:
 - No sign is lost, and each lies on its own note.
 
 Signs reach at most 201 units above the top staff line and 201 below the
-bottom line, far inside the band. The pathological-pitch safeguards are
-untouched.
+bottom line, far inside the band. These are observations on the
+documents drawn, not a guarantee of containment (section 2). The
+pathological-pitch safeguards are untouched.
 
 ## 4. Remaining uncertainty
 
@@ -271,8 +354,10 @@ it throws (`No local vertical episema placement`).
 If a counterexample is found, the alternatives are these:
 
 - **(a)** An outward ladder after both passes, as for the horizontal
-  episema. It would be total by the same argument and leave every
-  current placement unchanged.
+  episema. It would leave every current placement unchanged. It would
+  need its own argument: an outward ladder does not by that fact keep
+  the same-column ownership rule, which forbids a tick from passing
+  another note's head in its column.
 - **(b)** A validity rule rejecting such groups. This is a notation
   judgement, which the owner would need to make.
 - **(c)** Keep the throw. It is loud but blocks the edit.
@@ -294,8 +379,29 @@ Nothing is changed without a concrete defect.
   [largest-row-0-distance](svg/largest-row-0-distance.svg)) show the
   extremes for the owner's judgement. The row-0 distance predates this
   change.
-- Named figures reach no new code path in any sweep or baseline. That is
-  evidence, not proof, for kinds whose geometry might someday crowd.
+- No named figure exhausts its horizontal-episema candidates in any
+  sweep or baseline. That is evidence, not proof. If one ever did, it
+  would throw rather than take a further row.
+- The column facts are established for the current builders and general
+  junctions. A change to either must keep them, or the local bound must
+  be argued again; the 2N + 1 limit holds regardless.
+
+### Owner disposition (2026-12-20, review of PR #200)
+
+The owner accepts the vertical-episema and prefix-accidental evidence as
+sufficient to proceed toward CN-5B-4 behind the disabled activation
+switch. This accepts bounded empirical evidence; it is not a proof of
+total placement. These obligations carry forward:
+
+- Vertical-episema exhaustion remains an unresolved theoretical
+  possibility. Any counterexample found must be addressed before
+  production activation.
+- Prefix-accidental clearance at the unobserved −15 offset remains a
+  verification item. No speculative accidental change is authorized.
+- Distant horizontal episemata remain explicit visual-review items under
+  the preactivation acceptance gates.
+
+No engraving-driven domain restriction is introduced.
 
 ## Drawings
 

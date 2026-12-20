@@ -506,9 +506,13 @@ Try 16, 22, 28, 34, 40 units above/below, preferring above at equal distance;
 a conservative exterior fallback clears staff lines, occupied rectangles and
 earlier signs. Its outer pair stands 16 units above the body (and above the
 staff, 88 units over the bottom line) and 14 below it (and 16 below the
-staff). When that pair is taken too, further pairs follow outward 6 units
-apart, at most 2N + 1 of them for N episemata already placed, one of which
-is always free (CN-5B-4 preflight; [record](verification/cn-5b-4-rhythmic-signs/README.md)).
+staff). In a group with no figure, when that pair is taken too, further
+pairs follow outward 6 units apart, built only as needed. At most six are
+used, 36 units beyond the outer pair, because at most three earlier
+episemata lie within the 14 units at which episemata interfere; 2N + 1
+for N placed is the loop's defensive limit (CN-5B-4 preflight;
+[record](verification/cn-5b-4-rhythmic-signs/README.md)). Named figures
+keep their candidates and throw an invariant error if those run out.
 No requested episema is omitted. Separate strokes avoid unsafe bridges. Approved head silhouettes,
 pitches and lyric anchors remain unchanged. Manual orientation and optical
 joining remain deferred. See the [current comparison](verification/note-modifiers/conventional/README.md)
