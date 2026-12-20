@@ -161,8 +161,14 @@ Pointer ownership is a vertical boundary at each junction, with the
 ancestors' exceptions (design section 3.5). Clipping a part whose first
 head has a rectangular pointer shape (the Climacus) clips that shape too.
 Each general junction declares the joined part's own left stem as an
-obstacle shaft. `rising-porrectus` declares its lengthened stem, as
-`resupinus-stem` does. The Climacus builder has no upper diamond limit.
+obstacle shaft. `rising-porrectus` declares its lengthened stem exactly
+as `resupinus-stem` does: the shaft ends at the preceding head's centre.
+The stem's final portion, 6 units down to that head's underside, stands
+beside the head at its right edge. No declared obstacle covers it unless
+the Porrectus's own first-head obstacle happens to reach that far. As in
+the ancestor, obstacles are conservative stand-ins and not a geometric
+cover. Tests show that this exposure never changes a vertical-episema
+placement (see the [testing guide](testing.md)). The Climacus builder has no upper diamond limit.
 The lyric anchor of an unnamed construction is its first part's.
 
 Nothing in `layout/engraving/` imports sign placement or this façade.

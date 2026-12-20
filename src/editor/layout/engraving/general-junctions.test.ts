@@ -16,6 +16,7 @@ import { verticalObstacles } from './construction-obstacles';
 import type { Junction } from './engraving-construction';
 import {
   checkObstacles,
+  checkRisingClearance,
   checkTargetsAndInk,
   checkVerticalEpisemata,
   drawConstruction,
@@ -341,6 +342,7 @@ describe('general junctions: named cases', () => {
     checkTargetsAndInk(drawing);
     checkObstacles(drawing);
     checkVerticalEpisemata(drawing);
+    expect(checkRisingClearance(drawing)).toBeGreaterThanOrEqual(2);
   });
 
   it('clear gap: an injected combination outside the table draws apart, with a target per note', () => {
