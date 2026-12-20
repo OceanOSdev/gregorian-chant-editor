@@ -1,0 +1,39 @@
+// SCRATCH — not to be committed. Named figures: can a horizontal episema be silently lost?
+import { it } from 'vitest';
+import { staffPosition, type NoteAppearance } from '../domain/chant-document';
+import { classifyContour } from '../domain/classify-contour';
+import { buildNeumeGeometry } from './neume-geometry';
+import { contours } from './figure-optional-layout-test-support';
+
+it('named', () => {
+  let groups = 0, drawings = 0, lost = 0, thrown = 0;
+  const sets: [number[], number[]][] = [
+    [[1, 2, 3], [-8, -6, -4, -3, -2, -1, 0, 1, 2, 3, 4, 6, 8]],
+    [[4], [-4, -3, -2, -1, 0, 1, 2, 3, 4]],
+    [[5], [-3, -2, -1, 0, 1, 2, 3]],
+  ];
+  for (const [lengths, steps] of sets)
+    for (const start of [-6, 0, 3, 7, 12])
+      for (const pitches of contours(lengths, steps, start)) {
+        const kind = classifyContour(pitches.map((p) => ({ staffPosition: staffPosition(p) })));
+        if (!kind) continue;
+        groups++;
+        const n = pitches.length;
+        const plain = buildNeumeGeometry(kind, pitches.map(staffPosition), 50, 140).ink.length;
+        for (let code = 0; code < 4 ** n; code++) {
+          const marks: NoteAppearance[] = Array.from({ length: n }, (_, i) => {
+            const d = Math.floor(code / 4 ** i) % 4;
+            return { ...(d & 1 ? { episema: true } : {}), ...(d & 2 ? { verticalEpisema: true } : {}) };
+          });
+          drawings++;
+          let g;
+          try { g = buildNeumeGeometry(kind, pitches.map(staffPosition), 50, 140, marks); } catch (e) { if (thrown < 5) console.log("THROW", kind, pitches.join(","), code, String(e)); thrown++; continue; }
+          const h = g.ink.slice(plain).filter((s) => s.kind === 'rect' && !s.rasterization && s.radius === 0).length;
+          if (h !== marks.filter((m) => m.episema).length) {
+            if (lost < 5) console.log('LOST', kind, pitches.join(','), code);
+            lost++;
+          }
+        }
+      }
+  console.log(`named groups ${groups}, drawings ${drawings}, lost ${lost}, thrown ${thrown}`);
+}, 3_600_000);

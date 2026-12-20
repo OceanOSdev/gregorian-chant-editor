@@ -1,0 +1,98 @@
+[
+ {
+  "sweep": "A",
+  "largestRow": null,
+  "largestRow0Distance": "0,-2,0,1,3 | - H H - -",
+  "largestFurtherRowDistance": null,
+  "latestVertical": "0,1,2,0,-2 | - HV H - -",
+  "failures": {}
+ },
+ {
+  "sweep": "B",
+  "largestRow": null,
+  "largestRow0Distance": "0,-4,-2,1 | - H H -",
+  "largestFurtherRowDistance": null,
+  "latestVertical": "0,-3,-1,-1 | - - HV -",
+  "failures": {}
+ },
+ {
+  "sweep": "C",
+  "largestRow": null,
+  "largestRow0Distance": null,
+  "largestFurtherRowDistance": null,
+  "latestVertical": "0,0,2 | - - HV",
+  "failures": {}
+ },
+ {
+  "sweep": "D",
+  "largestRow": null,
+  "largestRow0Distance": "-10,-11,-9,-7 | - - H -",
+  "largestFurtherRowDistance": null,
+  "latestVertical": "-5,-3,-3 | - HV -",
+  "failures": {}
+ },
+ {
+  "sweep": "E",
+  "largestRow": null,
+  "largestRow0Distance": "3,4,5,6,7,8 | H H H - - -",
+  "largestFurtherRowDistance": null,
+  "latestVertical": "3,2,2,3,4,3 | - - - HV - -",
+  "failures": {}
+ },
+ {
+  "sweep": "F",
+  "largestRow": "3,6,7,12,15,12,16,18,18 | - HV H H V H V V HM",
+  "largestRow0Distance": "3,2,5,3,1,3,4,6,5,8,10,12,12,12,11,14,13,15,15,14,15,15,16,17,18,18,18,16,13,13,15,14,11,8,7,9,11,12,10,10,12,14,16,13,14,14,16,18,17,18,18,15,12,12,11,9,10,13,11,10,8,5,6,6,8,5,7,5,3,3,4,2,3,5,5,4,5,6,8,8,9,7,6,6,7,5,2,3,5,4,6,9,8,8,8,10,12,11,12,12,10,11,10,9,7,9,11,9,8,9,8,7,6,6,3,4,4,4,7,9,10,7,5,8,10,12,13,11,8,5,6,4,3,1,-1,1,-1,-3,-1,-2,1,0,3,0,0,0,1,-1,0,1,0,2,0,-1,-1,-1,-1,1,1,-1,0,2,3,4,5,6,5,6,7,10,11,14,13,11,9,10,8,10,8,7,10,9,10,10,7,7,6,3,3,1,-1,-2,-3,-3,-4,-2,-3,-6,-9,-6,-3,-5,-4,-3,-5,-3,-5,-8,-10,-10,-9,-9,-11,-12,-12,-10,-8,-8,-9,-10,-8,-10,-11,-10,-8,-11,-11,-12,-11,-12,-10,-7,-4,-2,-2,-4,-5,-2,-3,-1,-3,-3,-1,-3,-6,-6,-5,-6,-9,-9,-10,-9,-10,-8,-5 | H V HV HV HV HV - HV HV HV V V HV V HV HV V HV HV HV HV H HV HV V HV HV HV HV HV HV HV V HV HV H V HV V HV HV V HV H HV HV HV HV HV HV V HV HV - H HV V HV HV H HV HV HV HV HV H HV V H H - V H HV V HV HV HV V HV HV HV HV HV HV HV HV H H HV H H HV V V HV HV - HV V HV HV HV HV HV HV HV HV HV HV HV H - HV H V HV HV HV HV HV H HV HV H V HV HV H H HV HV HV HV HV HV HV HV HV HV HV V HV HV V V V HV HV V H HV HV V V HV - H H HV HV HV HV HV HV - HV HV H HV H HV HV HV HV HV V HV HV - HV HV HV V HV - HV HV HV HV - V HV H HV HV HV - HV V HV HV HV - HV HV HV - V H - HV HV V HV HV - H H H HV - HV H HV HV HV HV HV H HV HV HV HV H H H HV HV HV H HV HV HV HV H HV HV HV V HV HV HV HV HVM",
+  "largestFurtherRowDistance": "3,5,0,2,-1,-7,-10,-11,-12,-12,-10,-9,-10,-12,-11,-12,-12,-12,-12,-6,-11,-12,-11,-7,-9,-12,-12,-12,-11,-8,-12,-10,-12,-12,-12,-12,-8,-9,-6,-4,-2,1,-5,-3,2,0,6,6,12,8,12,13,10,5,10,13,11,6,6,9,8,8,9,15,9,6,3,0,4,10,15,9,11,16,14,18,17,18,13,17,16,10,15,18,16,18,18,18,18,18,11,4,9,16,18,14,8,3,2,1,3,4,4,5,9,2,6,4,7,9,15,8,1,-1,-3,-6,-10,-12,-5,-9,-10,-12,-12,-9,-12,-12,-6,-12 | HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HVM",
+  "latestVertical": "3,-3,4,5,1,3,-2,-5,-6,-6,-6,-4,3,-1,-5,-6,-5,-6,-3,-6,-2,3,8,7 | HV HV HV - - - V HV V - V H V H V - - - H HV V - - M",
+  "failures": {}
+ },
+ {
+  "sweep": "G",
+  "largestRow": null,
+  "largestRow0Distance": null,
+  "largestFurtherRowDistance": null,
+  "latestVertical": "-8,-7,-6,-8,-7,-6,-8,-7,-6,-8,-7,-6 | HV HV HV HV HV HV HV HV HV HV HV HVM",
+  "failures": {}
+ },
+ {
+  "sweep": "H",
+  "largestRow": null,
+  "largestRow0Distance": "3,4,5,3,3,1,0,-2,-3,-1,0,-1,1,3,5,5,2,1,1,0,2,5,6,7,5,4,3,2,3,4,2,1,1,2,1,0,1,2,-1,2,4,4,4,3,1,3,5,3,6,8,6,7,10,9,7,9,10,10,12,10,12,12,12,12,9,9,10,8,9,11,11,10,9,9,11,12,12,10,11,12,10,9,8,9,6,5,3,3,6,3,0,-1,-4,-2,-4,-6,-5,-4,-3,-4,-2,-5,-3,-2,-2,-5,-2,-3,-4,-3,-2,1,1,1,2,-1,1,3,2,4,4,6,7,7,5,4,5,3,2,5,3,6,8,10,12,11,10,9,8,6,7,7,7,9,9,11,8,10,8,9,7,9,12,11,10,9,12,12,12,12,9,9,11,10,8,10,8,8,6,6,8,9,10,9,6,5,4,5,7,5,7,5,5,6,3,1,2,5,5,3,1,0,-1,0,0,0,0,0,-3,-3,-5,-5,-6,-4,-2,-1,0,1,3,0,-2,0,-3,0,-1,0,-1,2,1,3,1,2,4,7,4,1,1,4,1,-1,-1,-1,-3,-4,-6,-6,-4,-5,-6,-6,-4,-6,-3,-1,-2,-3,-6,-4,-4,-2,0,1,3,3,2 | H HV H - HV HV H H V H H - - H HV V H H V V HV HV HV HV H H HV HV HV H - HV - H V HV H HV H V H H H V - HV V HV HV - HV HV H HV V HV V - HV V HV - HV HV H V H H H - HV HV H HV V V V V - HV V H V HV HV - H - H - H - - - H V HV HV V HV - HV V V HV H V V HV V HV HV V V V HV V HV H V HV V - V - HV V V HV HV H HV HV - H V H HV V HV V H HV V V V H V H H - HV H HV HV HV V HV - V - V H HV HV HV HV HV - H HV HV H V H - HV H - V V HV HV - HV V - - V HV HV HV HV HV H - HV HV HV H H H V - H HV HV HV V H H V HV H HV V H - - HV HV HV V H V HV H HV H - HV H HV HV H H V H V H - V H H H H H V - HV V H - V VM",
+  "largestFurtherRowDistance": null,
+  "latestVertical": "0,1,2,0,-2 | HV HV HV HV HV",
+  "failures": {}
+ },
+ {
+  "sweep": "I",
+  "largestRow": "3,-1,-6,-6,0,-2,-1,0,3 | HV HV HV HV HV HV HV HV HVM",
+  "largestRow0Distance": "3,-2,-2,-6,-5,-4,2,7,12,12,9 | H HV HV HV H H HV HV V HV HV",
+  "largestFurtherRowDistance": "3,-3,-2,1,3,4,11,12,5 | HV HV HV HV HV HV HV HV HVM",
+  "latestVertical": "3,5,6,-2,4,-3,5 | HV HV HV HV HV HV HVM",
+  "failures": {}
+ },
+ {
+  "sweep": "J",
+  "largestRow": "3,6,7,12,15,12,16,18,18 | V HV HV HV V HV V V HVM",
+  "largestRow0Distance": "3,-3,-8,-11,-10,-10,-9,-9,-12,-6,-1,-6,-3,-6,-12,-11,-12,-10,-9,-8,-12,-12,-11,-6,-12,-12,-12,-12,-5,-4,-1,2,0,4,-3,-4,1,-5,-7,-7,-7,-3,-5,-6,-3,-1,0,2,0,3,0,1,6,3,-4,-5,-11,-12,-10,-12,-12,-12,-12,-12,-6,-9,-6,-2,-8,-1,1,3,4,-2,-4,-10,-12,-7,-2,0,3,6,1,2,1,7,4,7,5,1,3,-2,-6,-4,-6,-12,-12,-12,-12,-12,-11,-6,-11,-6,0,-2,-6,-12,-5,-1,-1,-3,-4,0,-1,-6,-1,5,5,-2,-4,-9,-5,1,-5,-4,0,-1,4,10,4,7,9,7,1,-3,0,-3,-5,0,-3,2,6,4,3,2,6,0,2,-5,-6,-6,-12,-12,-6,0,6,10,10,7,6,4,11,15,18,18,16,11,9,7,8,13,15,17,11,8,9,14,12,10,13,13,11,10,15,18,18,18,13,10,11,7,9,10,6,-1,-1,-2,-2,-2,-6,0,-2,-1,-8,-12,-12,-11,-8,-8,-1,-4,-10,-7,-4,-8,-11,-12,-8,-12,-10,-6,-8,-3,-3,1,4,4,4,11,15,14,7,13,7,8,6,11,15,11,10,16,18,12,18,18,13,12,17,17,18,17,18,18,18 | HV HV HV HV HV HV HV HV V V HV V V HV HV HV HV HV HV HV HV HV V HV HV HV HV HV HV HV HV HV HV V HV HV V HV V V V HV HV HV HV HV HV HV HV HV HV HV V HV HV HV HV HV V V HV HV V V HV HV V HV HV HV HV HV V V HV HV HV HV HV HV HV HV HV HV HV HV HV HV V HV HV V HV HV HV HV HV HV HV HV V HV V HV HV V HV V HV HV V HV HV HV V HV HV V HV V HV HV HV HV HV HV V HV V HV V HV HV HV HV HV HV HV V HV HV HV HV HV HV HV HV HV V HV HV HV V HV HV HV V HV HV V HV V HV HV HV HV HV V HV HV HV V HV HV HV HV HV HV HV HV HV HV V HV HV HV V V HV HV V HV HV HV HV HV HV HV HV HV HV HV HV HV HV V HV V HV HV V V HV HV HV HV V HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV V HV HV V HV V HV HV V HV HV",
+  "largestFurtherRowDistance": "3,5,0,2,-1,-7,-10,-11,-12,-12,-10,-9,-10,-12,-11,-12,-12,-12,-12,-6,-11,-12,-11,-7,-9,-12,-12,-12,-11,-8,-12,-10,-12,-12,-12,-12,-8,-9,-6,-4,-2,1,-5,-3,2,0,6,6,12,8,12,13,10,5,10,13,11,6,6,9,8,8,9,15,9,6,3,0,4,10,15,9,11,16,14,18,17,18,13,17,16,10,15,18,16,18,18,18,18,18,11,4,9,16,18,14,8,3,2,1,3,4,4,5,9,2,6,4,7,9,15,8,1,-1,-3,-6,-10,-12,-5,-9,-10,-12,-12,-9,-12,-12,-6,-12 | HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HVM",
+  "latestVertical": "-8,-9,-8,-5,-2,-3,-7,-11,-10,-14,-14,-12,-14,-14,-13,-14,-12,-7,-4,-2,-2,-3,-3,-6,-5,-2,-2,-6,-6,-7,-10,-10,-9,-12,-11,-13,-14,-14,-14,-10,-10,-10,-14,-11,-10,-7,-3,-8,-12,-14,-14,-14,-14,-14,-14,-14,-14,-14,-14,-14,-14,-9,-13,-14,-13,-9,-5,-2,-6,-8,-12,-9,-9,-14,-14,-14,-11,-11,-7,-3,-8,-3,-4,-8,-10,-9,-10,-8,-6,-10,-11,-14,-11,-14,-14,-14,-10,-10,-6,-10,-8,-3,-3,-2,-7,-7,-9,-13,-9,-8,-5,-5,-3,-5,-7,-10,-10,-14,-9,-12,-12,-12,-8,-11,-7,-4,-7,-8,-5,-5,-9,-9,-6,-9,-6,-10,-7,-8,-4,-3,-6,-7,-9,-6,-3,-4,-2,-2,-5,-5,-2,-2,-5,-5,-2,-6,-10,-9,-9,-11,-11,-14,-14,-14,-13,-10,-14,-14,-14,-11,-13,-13,-14,-12,-13,-9,-10,-10,-6,-8,-4,-3,-6,-3,-2,-2,-2,-6,-10,-12,-12,-12,-11,-10,-8,-4,-8,-7,-10,-14,-14,-13,-8,-9,-14,-10,-12,-14,-14,-13,-13,-14,-14,-14,-14,-11,-12,-11,-7,-11,-9,-10,-7,-11,-7,-4,-2,-2,-3,-6,-5,-3,-3,-2,-3,-6,-4,-5,-2,-2,-5,-3,-4,-8,-5,-4,-3,-2,-6,-4,-5,-2,-2,-6,-9 | HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HV HVM",
+  "failures": {}
+ },
+ {
+  "sweep": "N",
+  "largestRow": null,
+  "largestRow0Distance": "-4,-7,-5,-3 | - H H -",
+  "largestFurtherRowDistance": null,
+  "latestVertical": "-4,-3,-2,-4,-6 | - HV H - -",
+  "failures": {}
+ },
+ {
+  "sweep": "K",
+  "largestRow": "16,2,7,12,14,3,16,17,10,13,14,2 | HV HV HV HV HV HV HV HV HV HV HV HVM",
+  "largestRow0Distance": "7,3,7,-10,-8,-10,-9,5,8,-7,18 | HV HV HV HV HV HV HV HV HV HV HVM",
+  "largestFurtherRowDistance": "2,2,18,-3,0,3,4 | HV HV HV HV HV HV HVM",
+  "latestVertical": "-4,-3,-2,5,18,18,14 | HV HV HV HV HV HV HV",
+  "failures": {}
+ }
+]

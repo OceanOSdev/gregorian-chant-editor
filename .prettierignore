@@ -17,3 +17,6 @@ docs/verification/compositional-neume-architecture/architectural-audit-2026-12-0
 
 # Generated layout-timing samples, kept compact.
 docs/verification/cn-5b-layout-timing/*.json
+
+# Generated rhythmic-sign audit extremes, kept compact.
+docs/verification/cn-5b-4-rhythmic-signs/*.json
