@@ -57,6 +57,8 @@ const fixtureSources = {
   }),
 };
 
+const utf8 = (text: string) => new TextEncoder().encode(text).length;
+
 /** The outcome of a read or write: `ok`, or the error class and message. */
 function outcome(run: () => unknown): string {
   try {
@@ -651,21 +653,44 @@ describe('v11 strictness', () => {
 });
 
 describe('long groups through the technical limit', () => {
-  it('round-trips generated unnamed groups of every length from 1 to 255, with marks', () => {
+  it('round-trips a valid marked group of every length from 1 to 255', () => {
+    // One generated group per length, never skipped: a group the domain
+    // refuses fails the test. The short ones are named figures and carry
+    // only the marks their figure allows; from four notes on they are
+    // unnamed.
+    const named: Record<number, string> = {
+      1: 'punctum',
+      2: 'podatus',
+      3: 'climacus',
+    };
+    const lengths: number[] = [];
     for (let length = 1; length <= 255; length++) {
       const positions = Array.from(
         { length },
         (_, i) => [2, 4, 3, 5, 1, 0][(i * 7 + length) % 6],
       );
+      const middle = Math.floor(length / 2);
       const marks: Record<number, Partial<ChantNote>> = {
-        [length - 1]: { mora: 1 },
-        [Math.floor(length / 2)]: { episema: true, verticalEpisema: true },
+        [middle]: { episema: true, verticalEpisema: true },
       };
+      marks[length - 1] = { ...marks[length - 1], mora: 1 };
       const document = documentOf([group('g', positions, marks)]);
-      if (!on.isValidGroup(document.neumes[0])) continue; // a mark it refuses
+      const [generated] = document.neumes;
+      expect(on.validateGroup(generated).rejection, `length ${length}`).toBe(
+        null,
+      );
+      expect(on.groupKind(generated), `length ${length}`).toBe(
+        named[length] ?? null,
+      );
+      expect(
+        generated.notes.filter((n) => n.mora || n.episema).length,
+        `length ${length}`,
+      ).toBeGreaterThan(0);
       const text = on.encodeDocument(document);
       expect(on.decodeDocument(text), `length ${length}`).toEqual(document);
+      lengths.push(length);
     }
+    expect(lengths).toEqual(Array.from({ length: 255 }, (_, i) => i + 1));
   });
 
   it('loads a document of long groups at the 1 MiB limit, and refuses one byte more', () => {
@@ -691,22 +716,131 @@ describe('long groups through the technical limit', () => {
     while (fits(count + 1)) count++;
     const atLimit = documentOf(groups(count));
     const text = on.encodeDocument(atLimit);
-    const size = new TextEncoder().encode(text).length;
+    const size = utf8(text);
     expect(size).toBeLessThanOrEqual(on.maximumDocumentBytes);
     expect(size).toBeGreaterThan(on.maximumDocumentBytes - 40_000);
     expect(on.decodeDocument(text)).toEqual(atLimit);
-    // Padded past the limit, the same file is refused by the existing check.
-    const padded = text.replace(
-      '"title": "Structural test"',
-      `"title": "Structural test${'x'.repeat(on.maximumDocumentBytes - size + 1)}"`,
+    // Padded to exactly 1,048,576 bytes the file loads, and is written back
+    // byte for byte; at 1,048,577 it is refused by the existing check.
+    const padded = (extra: number) => ({
+      ...atLimit,
+      title: `Structural test${'x'.repeat(on.maximumDocumentBytes - size + extra)}`,
+    });
+    const exact = on.encodeDocument(padded(0));
+    expect(utf8(exact)).toBe(1_048_576);
+    expect(on.decodeDocument(exact)).toEqual(padded(0));
+    const over = exact.replace('"Structural test', '"Structural testx');
+    expect(utf8(over)).toBe(1_048_577);
+    expect(outcome(() => on.decodeDocument(over))).toBe(
+      'Error: Document exceeds the 1 MiB limit.',
     );
-    expect(outcome(() => on.decodeDocument(padded))).toBe(
+    expect(outcome(() => on.encodeDocument(padded(1)))).toBe(
       'Error: Document exceeds the 1 MiB limit.',
     );
     // A writer never produces a file it refuses.
     expect(
       outcome(() => on.encodeDocument(documentOf(groups(count + 1)))),
     ).toBe('Error: Document exceeds the 1 MiB limit.');
+  });
+});
+
+describe('v11 read with the switch off fits the v10 writer (O5)', () => {
+  // Each Punctum costs more as v10 (its kind), so a canonical v11 file well
+  // inside 1 MiB can be over it as v10. With the switch off such a file is
+  // refused, as the v10 writer could not save it; with it on, it is read
+  // and written as v11. Sizes are UTF-8 bytes of the canonical text.
+  const limit = 1_048_576;
+  const tooLarge =
+    'Error: Document exceeds the 1 MiB limit when saved as version 10, the version this editor writes.';
+  const punctums = (count: number, title: string): ChantDocument => ({
+    ...documentOf(
+      Array.from({ length: count }, (_, k) => group(`g${k}-`, [k % 4])),
+    ),
+    title,
+  });
+  let count = 0;
+  let base = 0;
+  /** Punctums whose canonical v10 text is `limit + over` UTF-8 bytes. */
+  const sized = (over: number, last = 'x') =>
+    punctums(
+      count,
+      `Punctums${'x'.repeat(limit - base + over - utf8(last))}${last}`,
+    );
+  beforeAll(() => {
+    // The largest number of Punctums whose v10 text fits, by bisection.
+    const fits = (c: number) =>
+      outcome(() => off.encodeDocument(punctums(c, 'Punctums'))) === 'ok';
+    let low = 1;
+    let high = 8_192;
+    expect(fits(low) && !fits(high)).toBe(true);
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2);
+      if (fits(middle)) low = middle;
+      else high = middle;
+    }
+    count = low;
+    base = utf8(off.encodeDocument(punctums(count, 'Punctums')));
+  });
+
+  it('accepts a named-only v11 file whose v10 text is exactly 1,048,576 bytes, and saves that text', () => {
+    const document = sized(0);
+    const v10 = off.encodeDocument(document);
+    const v11 = on.encodeDocument(document);
+    expect(utf8(v10)).toBe(1_048_576);
+    expect(utf8(v11)).toBeLessThan(limit - 100_000);
+    const read = off.decodeDocument(v11);
+    expect(read).toEqual(document);
+    expect(off.encodeDocument(read)).toBe(v10);
+  });
+
+  it('refuses one whose v10 text would be 1,048,577 bytes, which the switch on reads and writes as v11', () => {
+    const document = sized(1);
+    const v11 = on.encodeDocument(document);
+    expect(utf8(v11)).toBeLessThan(limit - 100_000);
+    expect(outcome(() => off.encodeDocument(document))).toBe(
+      'Error: Document exceeds the 1 MiB limit.',
+    );
+    expect(outcome(() => off.decodeDocument(v11))).toBe(tooLarge);
+    const read = on.decodeDocument(v11);
+    expect(read).toEqual(document);
+    expect(on.encodeDocument(read)).toBe(v11);
+  });
+
+  it('counts UTF-8 bytes, not string length', () => {
+    // A two-byte letter ends the title. The refused file's v10 text, which
+    // the writer cannot produce, is the accepted one with one more letter:
+    // 1,048,576 UTF-16 code units, but 1,048,577 bytes.
+    const accepted = sized(0, 'α');
+    const refused = sized(1, 'α');
+    const acceptedV10 = off.encodeDocument(accepted);
+    expect([acceptedV10.length, utf8(acceptedV10)]).toEqual([
+      1_048_575, 1_048_576,
+    ]);
+    expect(off.decodeDocument(on.encodeDocument(accepted))).toEqual(accepted);
+    const refusedV10 = acceptedV10.replace(accepted.title, refused.title);
+    expect([refusedV10.length, utf8(refusedV10)]).toEqual([
+      1_048_576, 1_048_577,
+    ]);
+    expect(outcome(() => off.decodeDocument(on.encodeDocument(refused)))).toBe(
+      tooLarge,
+    );
+  });
+
+  it('keeps such a cached file for recovery, byte for byte', () => {
+    const v11 = on.encodeDocument(sized(1));
+    let stored: string | null = v11;
+    const tab = new off.BrowserDocument(() => ({
+      getItem: (key: string) => (key === off.autosaveKey ? stored : null),
+      setItem: (key: string, value: string) => {
+        if (key === off.autosaveKey) stored = value;
+      },
+    }));
+    const fallback = off.blankDocument();
+    expect(tab.load(fallback)).toBe(fallback);
+    expect(tab.needsRecovery).toBe(true);
+    expect(tab.recoverySource).toBe(v11);
+    tab.save(documentOf([group('c', [1])]));
+    expect(stored).toBe(v11);
   });
 });
 

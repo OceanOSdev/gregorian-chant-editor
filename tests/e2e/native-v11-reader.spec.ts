@@ -9,6 +9,7 @@ import {
   lyricLanguage,
   openWithCache,
   saveStatus,
+  titleButton,
 } from './helpers/preview-document.ts';
 
 // CN-5B-6 (owner decision O5): the production preview, with open groups
@@ -47,6 +48,38 @@ const named = chant('Named only', [
   wireGroup('t', [1, 3, 2]),
 ]);
 const unnamed = chant('Unnamed', [wireGroup('g', [2, 2, 3, 5, 4, 4, 6])]);
+
+// Canonical Punctums, as either writer would format them. Each costs more
+// in v10 (its kind), so this v11 file fits the 1 MiB limit while its v10
+// form does not; the production preview, which writes v10, refuses it.
+const limit = 1024 * 1024;
+const punctums = (count: number, kind: boolean) =>
+  JSON.stringify(
+    {
+      format: 'gregorian-chant-editor',
+      version: kind ? 10 : 11,
+      document: {
+        accidentals: [],
+        title: 'Punctums',
+        lyricLanguage: 'la',
+        clef: { type: 'c', staffLine: 3 },
+        neumes: Array.from({ length: count }, (_, k) => ({
+          id: `g${k}-`,
+          ...(kind ? { kind: 'punctum' } : {}),
+          notes: [{ id: `g${k}-0`, staffPosition: k % 4 }],
+        })),
+        syllables: [],
+        divisions: [],
+        clefChanges: [],
+      },
+    },
+    null,
+    2,
+  );
+const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
+let count = 6_000;
+while (bytes(punctums(count, true)) <= limit) count += 100;
+const oversizedAsV10 = punctums(count, false);
 
 test('imports a v11 file of named figures and saves it as v10', async ({
   page,
@@ -102,4 +135,30 @@ test('recovers a cached v11 score of named figures; a cached unnamed group is ke
   await expect(saveStatus(page)).toContainText('Not saved:');
   await lyricLanguage(page).selectOption('en');
   expect(await cachedText(page)).toBe(unnamed);
+});
+
+test('refuses a named-only v11 file too large to save as v10, keeping the score and the cache', async ({
+  page,
+}) => {
+  expect(bytes(oversizedAsV10)).toBeLessThan(limit);
+  await page.goto('/');
+  await lyricLanguage(page).selectOption('el');
+  await expect.poll(() => cachedText(page)).not.toBeNull();
+  const before = await cachedText(page);
+  const title = await titleButton(page).getAttribute('aria-label');
+  await importThroughFileInput(page, oversizedAsV10);
+  await expect(importAlert(page)).toContainText(
+    'Document exceeds the 1 MiB limit when saved as version 10',
+  );
+  expect(await titleButton(page).getAttribute('aria-label')).toBe(title);
+  expect(await cachedText(page)).toBe(before);
+});
+
+test('keeps such a cached file for recovery, byte for byte', async ({
+  page,
+}) => {
+  await openWithCache(page, oversizedAsV10);
+  await expect(saveStatus(page)).toContainText('Not saved:');
+  await lyricLanguage(page).selectOption('en');
+  expect(await cachedText(page)).toBe(oversizedAsV10);
 });

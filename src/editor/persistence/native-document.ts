@@ -466,10 +466,14 @@ function checkDraftModifiers(value: unknown): void {
   if (issues.length) throw new IncompatibleDraftDocumentError(issues);
 }
 
+function utf8Bytes(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
 export function decodeDocument(text: string): ChantDocument {
   if (
     text.length > maximumDocumentBytes ||
-    new TextEncoder().encode(text).length > maximumDocumentBytes
+    utf8Bytes(text) > maximumDocumentBytes
   )
     fail('Document exceeds the 1 MiB limit.');
   let value: unknown;
@@ -498,7 +502,20 @@ export function decodeDocument(text: string): ChantDocument {
       'Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.',
     );
   if (envelope.version === 2) checkDraftModifiers(envelope.document);
-  return validateDocument(envelope.document, envelope.version);
+  const document = validateDocument(envelope.document, envelope.version);
+  // With open groups disabled a v11 file is accepted only if the v10 writer
+  // can save it (owner decision O5): its named figures are guaranteed by
+  // `validateGroup`, its size is checked here, on the canonical v10 text in
+  // UTF-8 bytes. The text is built without being decoded again.
+  if (
+    envelope.version === nativeSchemaVersion &&
+    currentSchemaVersion === legacySchemaVersion &&
+    utf8Bytes(legacyText(document)) > maximumDocumentBytes
+  )
+    fail(
+      'Document exceeds the 1 MiB limit when saved as version 10, the version this editor writes.',
+    );
+  return document;
 }
 const storedGroupFields = ['id', 'notes', 'liquescence'];
 
@@ -572,6 +589,20 @@ function nativeStoredEntry(entry: unknown) {
   );
 }
 
+function serialize(version: 10 | 11, wire: unknown): string {
+  return JSON.stringify({ format, version, document: wire }, null, 2);
+}
+
+/** The canonical v10 text of a document, not yet decoded again. */
+function legacyText(document: ChantDocument): string {
+  return serialize(
+    legacySchemaVersion,
+    readDocument(document, legacySchemaVersion, (entry) =>
+      legacyEntry(storedEntry(entry), legacySchemaVersion),
+    ).wire,
+  );
+}
+
 /**
  * The document as native text in `currentSchemaVersion`: v10 while open
  * groups are disabled, byte for byte as before CN-5B-6, and v11 while they
@@ -580,21 +611,13 @@ function nativeStoredEntry(entry: unknown) {
  * its own reader rejects.
  */
 export function encodeDocument(document: ChantDocument): string {
-  const wire =
+  const text =
     currentSchemaVersion === nativeSchemaVersion
-      ? readDocument(document, nativeSchemaVersion, nativeStoredEntry).wire
-      : readDocument(document, legacySchemaVersion, (entry) =>
-          legacyEntry(storedEntry(entry), legacySchemaVersion),
-        ).wire;
-  const text = JSON.stringify(
-    {
-      format,
-      version: currentSchemaVersion,
-      document: wire,
-    },
-    null,
-    2,
-  );
+      ? serialize(
+          nativeSchemaVersion,
+          readDocument(document, nativeSchemaVersion, nativeStoredEntry).wire,
+        )
+      : legacyText(document);
   decodeDocument(text);
   return text;
 }
