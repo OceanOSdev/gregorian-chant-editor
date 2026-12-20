@@ -377,9 +377,15 @@ export type GroupValidation =
  * before any classification; a named figure is validated exactly as above;
  * any other contour is a valid unnamed group when its authored appearance
  * is allowed (CN-5A design, section 4), else `authored-notation`.
- * `unsupported-contour` is never returned.
+ * `unsupported-contour` is returned only for a group with no notes.
+ *
+ * In both states a group with no notes, which `GroupNotes` excludes and
+ * only a cast can produce, has no contour and is `unsupported-contour`, so
+ * it is never valid and never inside the domain (`hasAdmittedContour`).
  */
 export function validateGroup(group: NoteGroup): GroupValidation {
+  if (!group.notes.length)
+    return { figure: null, rejection: 'unsupported-contour' };
   if (openGroupsActive && group.notes.length > groupNoteLimit)
     return { figure: null, rejection: 'technical-limit' };
   const kind = classifyContour(group.notes);

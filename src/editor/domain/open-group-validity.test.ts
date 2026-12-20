@@ -156,6 +156,34 @@ describe('CN-5B-4 group validity in both switch states', () => {
     expect(off.validateGroup(long(6)).rejection).toBe('unsupported-contour');
   });
 
+  it('never accepts or maps an empty group, in either state', () => {
+    // Only a cast produces one: `GroupNotes` is non-empty.
+    const empty = { id: 'g', notes: [] } as unknown as NoteGroup;
+    for (const domain of [off, on]) {
+      expect(domain.validateGroup(empty)).toEqual({
+        figure: null,
+        rejection: 'unsupported-contour',
+      });
+      expect(domain.isValidGroup(empty)).toBe(false);
+      expect(domain.neumeFigure(empty)).toBeNull();
+      expect(
+        domain.mapGroupNotes(empty, () => {
+          throw new Error('mapper called on an empty source');
+        }),
+      ).toBeNull();
+      expect(domain.normalizeNeumeAfterNoteDeletion(empty, 'n0')).toBe(empty);
+      expect(domain.allowsNotePatch(empty, 0, { mora: 1 })).toBe(false);
+    }
+    // An empty group with an otherwise allowed appearance is no different.
+    const withLiquescence = {
+      ...empty,
+      liquescence: undefined,
+    } as unknown as NoteGroup;
+    expect(on.validateGroup(withLiquescence).rejection).toBe(
+      'unsupported-contour',
+    );
+  });
+
   it('maps an unnamed group without reclassifying it, and patches it under the same rules', () => {
     const group = groupOf([note(0, 0), note(1, 0), note(2, 1), note(3, 3)]);
     const raised = on.mapGroupNotes(group, (n) => ({

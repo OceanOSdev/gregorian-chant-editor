@@ -474,6 +474,9 @@ accidental validation, and `resolveEffectivePitches` must match the captured
 degree and alteration of every pasted note and the prior degree and alteration
 of every existing note (by stable ID). Otherwise it returns a typed rejection
 that the session turns into a short message; the session keeps state identity.
+With the activation switch on (CN-5B-4), a pasted group over the technical
+limit is `technical-limit`, after `unsafe-pitch` and before `invalid-music`;
+paste derives it from `validateGroup` and does not read the switch.
 Success is one `applyDocumentEdit`. The clipboard is session state outside
 `DocumentHistory`; `usePersistedSession` passes it to the new session on
 document replacement and reload, so it never enters history, the native

@@ -352,8 +352,13 @@ owner decision O1).
   - no note form;
   - no liquescence, an own `undefined` included.
 
-  Otherwise it is `authored-notation`. `unsupported-contour` is never
-  returned.
+  Otherwise it is `authored-notation`. `unsupported-contour` is returned
+  only for a group with no notes.
+
+- **Empty groups, both states.** `GroupNotes` is non-empty, so only a cast
+  produces a group with no notes. `validateGroup` rejects it first as
+  `unsupported-contour`, so it is never valid, `mapGroupNotes` returns
+  `null` without calling the mapper, and deletion returns it unchanged.
 
 - **Named figures** stay derived views (`neumeFigure`, `classifyContour`).
   An unnamed group has none, and its figure is `null`.

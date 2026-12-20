@@ -137,14 +137,81 @@ describe('CN-5B-4 technical limit (enabled)', () => {
         },
       ],
     };
+    const before = canonicalJson(document);
+    const refused = on.pasteMusicalPassage(
+      document,
+      selectNeume('g'),
+      longer,
+      ids(on.pasteIdCount(longer)),
+    );
+    expect(refused).toEqual({
+      document: null,
+      rejection: { kind: 'technical-limit' },
+    });
+    expect(canonicalJson(document)).toBe(before);
+    expect(on.pasteRejectionMessage({ kind: 'technical-limit' })).toBe(
+      "Cannot paste: a neume would exceed the editor's technical limit of 255 notes.",
+    );
+    // Disabled: the same snapshot keeps its invalid-music rejection.
+    expect(
+      off.pasteMusicalPassage(
+        document,
+        selectNeume('g'),
+        longer,
+        ids(off.pasteIdCount(longer)),
+      ),
+    ).toEqual({ document: null, rejection: { kind: 'invalid-music' } });
+    // Unrelated rejections are unchanged when enabled: an unsafe pitch is
+    // still reported first, and a disallowed appearance within the limit is
+    // still invalid music.
+    const unsafe = {
+      ...longer,
+      events: [
+        {
+          type: 'neume' as const,
+          neume: {
+            template: longer.events[0].neume.template,
+            pitches: [
+              ...pitches,
+              { degree: Number.MAX_SAFE_INTEGER, alteration: 0 as const },
+            ],
+          },
+        },
+      ],
+    };
     expect(
       on.pasteMusicalPassage(
         document,
         selectNeume('g'),
-        longer,
-        ids(on.pasteIdCount(longer)),
-      ),
-    ).toEqual({ document: null, rejection: { kind: 'invalid-music' } });
+        unsafe,
+        ids(on.pasteIdCount(unsafe)),
+      ).rejection,
+    ).toEqual({ kind: 'unsafe-pitch' });
+    const [head, ...tail] = template.notes;
+    const formed = {
+      ...copied.clipboard,
+      events: [
+        {
+          type: 'neume' as const,
+          neume: {
+            template: {
+              ...template,
+              notes: [{ ...head, form: 'virga' as const }, ...tail] as const,
+            },
+            pitches,
+          },
+        },
+      ],
+    };
+    for (const domain of [on, off])
+      expect(
+        domain.pasteMusicalPassage(
+          document,
+          selectNeume('g'),
+          formed,
+          ids(domain.pasteIdCount(formed)),
+        ).rejection,
+      ).toEqual({ kind: 'invalid-music' });
   });
 
   it('at 255, moving, marking, deleting and splitting work; insertion refills to the limit once', () => {
