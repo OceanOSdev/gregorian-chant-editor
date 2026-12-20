@@ -2,6 +2,7 @@ import { insertNeume } from '../commands/insert-neume';
 import { insertNoteInNeumeResult } from '../commands/insert-note-in-neume';
 import { writtenAccidentals } from '../domain/accidentals';
 import {
+  groupNoteLimit,
   staffPosition,
   type ChantDocument,
   type ScoreInsertionBoundary,
@@ -12,7 +13,7 @@ import {
   scoreBoundaryAt,
   semanticIds,
 } from '../domain/divisions';
-import { findNeume, findNote, neumeFigure } from '../domain/neume';
+import { findNeume, findNote, validateGroup } from '../domain/neume';
 import {
   getSystemNeumePlacement,
   staffEndX,
@@ -21,7 +22,8 @@ import {
   type ChantLayout,
   type ChantSystemLayout,
 } from '../layout/layout-chant';
-import { buildNeumeGeometry, geometryKindFor } from '../layout/neume-geometry';
+import { groupGeometryInput } from '../layout/horizontal-system-composition';
+import { buildNeumeGeometry } from '../layout/neume-geometry';
 import { selectionNeumeId, type EditorSelection } from '../state/selection';
 import { resolveScoreSlot } from './resolve-score-slot';
 
@@ -311,6 +313,16 @@ export function resolveEntryActivation(
     : null;
 }
 
+/**
+ * The Note entry tool's single admission path: it appends through
+ * `insertNoteInNeumeResult` (or starts a group through `insertNeume`) and
+ * accepts exactly what the domain accepts, so the activation switch reaches
+ * the tool only through `validateGroup` (CN-5B-7). The result is the group
+ * with its figure, or null for a valid unnamed group. A rejection leaves the
+ * document unchanged; the five-note message answers only the domain's
+ * `unsupported-contour`, which a non-empty group receives only with open
+ * groups inactive.
+ */
 export function evaluateNoteEntry(
   document: ChantDocument,
   target: EntryTarget,
@@ -330,22 +342,36 @@ export function evaluateNoteEntry(
           rejection: null,
         };
   const group = findNeume(result.document, groupId)?.neume;
-  const figure = group && neumeFigure(group);
-  if (result.document === document || !figure) {
+  const validation = group && validateGroup(group);
+  if (
+    result.document === document ||
+    !group ||
+    validation?.rejection !== null
+  ) {
+    const before = findNeume(document, groupId)?.neume;
     const message =
-      group && group.notes.length >= 5
+      result.rejection === 'unsupported-contour' &&
+      before &&
+      before.notes.length >= 5
         ? 'A group can hold up to five notes. Choose New group to continue.'
         : result.rejection === 'unsupported-contour'
           ? 'That pitch cannot extend this figure. Try another pitch or choose New group.'
-          : result.rejection?.startsWith('accidental')
-            ? 'That pitch would change the written accidental or its meaning. Try another pitch or choose New group.'
-            : result.rejection === 'authored-notation' ||
-                result.rejection === 'liquescence'
-              ? 'The existing notation prevents that extension. Try another pitch or choose New group.'
-              : 'This pitch could not be placed. Check the entry target and try again.';
+          : result.rejection === 'technical-limit'
+            ? `This group has reached the editor's technical limit of ${groupNoteLimit} notes.`
+            : result.rejection?.startsWith('accidental')
+              ? 'That pitch would change the written accidental or its meaning. Try another pitch or choose New group.'
+              : result.rejection === 'authored-notation' ||
+                  result.rejection === 'liquescence'
+                ? 'The existing notation prevents that extension. Try another pitch or choose New group.'
+                : 'This pitch could not be placed. Check the entry target and try again.';
     return { ok: false as const, message };
   }
-  return { ok: true as const, document: result.document, figure };
+  return {
+    ok: true as const,
+    document: result.document,
+    group,
+    figure: validation?.figure ?? null,
+  };
 }
 
 export function previewNoteEntry(
@@ -382,23 +408,22 @@ export function renderNoteEntryPreview(
   const origin = existing?.bounds.x ?? caret ?? left;
   let geometry = null;
   if (result.ok) {
-    const { figure } = result;
-    const pitches = figure.notes.map((note) => note.staffPosition);
+    const { group, figure } = result;
+    const input = groupGeometryInput(group, figure);
     const accidentals = (writtenAccidentals(result.document) ?? [])
-      .filter((sign) => sign.location.neume.id === figure.id)
+      .filter((sign) => sign.location.neume.id === group.id)
       .map((sign) => ({
         kind: sign.entity.kind,
         staffPosition: sign.owner.degree - sign.location.offset,
         noteIndex: sign.entity.placement ? sign.location.noteIndex : null,
       }));
-    const kind = geometryKindFor(figure);
     const buildAt = (x: number) =>
       buildNeumeGeometry(
-        kind,
-        pitches,
+        input.kind,
+        input.staffPositions,
         x,
         system.bottomStaffY,
-        figure.notes,
+        input.modifiers,
         accidentals,
       );
     geometry = buildAt(origin);

@@ -1419,7 +1419,7 @@ function reduceNoteEntry(
       feedback,
     );
   }
-  const { figure } = result;
+  const { group, figure } = result;
   return announce(
     reconcile({
       ...state,
@@ -1430,7 +1430,7 @@ function reduceNoteEntry(
         ...entry,
         authority: entry.nextGroup ? {} : entry.authority,
         nextGroup: false,
-        groupId: figure.id,
+        groupId: group.id,
         firstBoundary:
           target.kind === 'append'
             ? entry.firstBoundary
@@ -1439,13 +1439,13 @@ function reduceNoteEntry(
               : undefined,
         pitch: target.pitch,
         feedback: undefined,
-        boundary: boundaryAfter(result.document, figure.id),
+        boundary: boundaryAfter(result.document, group.id),
       },
     }),
     (target.kind === 'start' ? 'New group. ' : '') +
-      neumeDisplayName(figure.kind, figure.notes.length) +
+      groupDisplayName(figure?.kind ?? null, group.notes.length) +
       ', ' +
-      plural(figure.notes.length, 'note') +
+      plural(group.notes.length, 'note') +
       '.',
   );
 }
