@@ -73,6 +73,8 @@ import {
   allowsNotePatch,
   findNeume,
   findNote,
+  groupOfFigure,
+  isValidGroup,
   neumeFigure,
 } from '../domain/neume';
 import {
@@ -276,6 +278,12 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
   const selectedNoteFigure = selectedNoteLocation
     ? neumeFigure(selectedNoteLocation.neume)
     : null;
+  // The note toolbar edits any valid group, named or unnamed (CN-5B-5).
+  const selectedNoteGroup =
+    selectedNoteLocation &&
+    (selectedNoteFigure || isValidGroup(selectedNoteLocation.neume))
+      ? selectedNoteLocation.neume
+      : null;
   const selectedNote = selectedNoteLocation?.note;
   const selectedNoteId = selectedNote?.id;
   const selectedNoteAccidental = selectedNoteId
@@ -1312,10 +1320,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               }
             />
           </div>
-          {noteToolbarAvailable &&
-          selectedNote &&
-          selectedNoteLocation &&
-          selectedNoteFigure ? (
+          {noteToolbarAvailable && selectedNote && selectedNoteGroup ? (
             <NoteContextToolbar
               key={selectedNote.id}
               ref={noteToolbar}
@@ -1329,7 +1334,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                     }
                   : undefined
               }
-              neume={selectedNoteFigure}
+              neume={selectedNoteGroup}
               layout={layout}
               getNoteElement={getSelectedNoteElement}
               onFormChange={changeNoteForm}
@@ -1338,16 +1343,17 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               onMoraChange={changeMoraScope}
               onEpisemaChange={changeEpisema}
               onHistory={navigateHistory}
-              onLiquescenceChange={(liquescence) =>
-                changeLiquescence(selectedNoteFigure, liquescence)
-              }
+              onLiquescenceChange={(liquescence) => {
+                if (selectedNoteFigure)
+                  changeLiquescence(selectedNoteFigure, liquescence);
+              }}
             />
           ) : neumeToolbarAvailable && selectedWholeNeume ? (
             <NoteContextToolbar
               key={`neume-${selectedWholeNeume.id}`}
               ref={noteToolbar}
               note={null}
-              neume={selectedWholeNeume}
+              neume={groupOfFigure(selectedWholeNeume)}
               layout={layout}
               getNoteElement={getNeumeToolbarAnchor}
               onFormChange={() => undefined}

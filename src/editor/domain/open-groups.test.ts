@@ -55,6 +55,46 @@ describe('the CN-5B activation switch', () => {
     expect(productionMatching(/import\.meta\.env|process\.env/)).toEqual([]);
   });
 
+  it('reaches a browser only through the Playwright launcher, into an ignored directory', () => {
+    // CN-5B-5: the enabled dev fixture and optimized build. The launcher
+    // alone substitutes the module; its enabled builds write below
+    // .playwright/, which Git ignores; no workflow and no application source
+    // names the substitution.
+    const files: Record<string, string> = import.meta.glob(
+      [
+        '/tests/e2e/support/vite-server.mjs',
+        '/playwright.config.ts',
+        '/.gitignore',
+        '/.github/workflows/*.yml',
+      ],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    const launcher = files['/tests/e2e/support/vite-server.mjs'];
+    expect(launcher).toMatch(/export const openGroupsActive = true;/);
+    expect(launcher).toMatch(/must write below \.playwright\//);
+    const config = files['/playwright.config.ts'];
+    const enabled = config
+      .split('\n')
+      .filter((line) => /command:.*--open-groups/.test(line));
+    expect(enabled).toHaveLength(2);
+    expect(config).toMatch(/openGroupsOut = '\.playwright\/open-groups-dist'/);
+    expect(files['/.gitignore']).toMatch(/^\.playwright\/$/m);
+    const workflows = Object.entries(files).filter(([path]) =>
+      path.startsWith('/.github/workflows/'),
+    );
+    expect(workflows.length).toBeGreaterThan(0);
+    for (const [, text] of workflows)
+      expect(text).not.toMatch(/--open-groups|open-groups-dist/);
+    expect(files['/.github/workflows/pages.yml']).not.toMatch(/playwright/i);
+    expect(
+      Object.entries(sources)
+        .filter(([, text]) =>
+          /openGroupsActive\s*(:\s*boolean\s*)?=\s*true/.test(text),
+        )
+        .map(([path]) => path),
+    ).toEqual([]);
+  });
+
   it('decides validity: unnamed groups are refused with it off, accepted with it on', async () => {
     const unnamed: NoteGroup = {
       id: 'g',

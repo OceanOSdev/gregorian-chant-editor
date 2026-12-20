@@ -75,6 +75,8 @@ import {
 import {
   findNeume,
   findNote,
+  groupDisplayName,
+  isValidGroup,
   neumeDisplayName,
   neumeFigure,
 } from '../domain/neume';
@@ -783,6 +785,18 @@ function reduceOrdinaryAction(
         const moving = findNote(state.history.present, action.noteMoveId);
         const moved = moving ? neumeFigure(moving.neume) : null;
         const kind = moved?.kind;
+        // An unnamed group refuses a move only where it would form a named
+        // figure: a move never reclassifies (`mapGroupNotes`).
+        if (
+          moving &&
+          !moved &&
+          result.rejection === null &&
+          isValidGroup(moving.neume)
+        )
+          return announce(
+            state,
+            'Edit rejected: moving this note would turn the group into a named neume. Select the whole group to move it.',
+          );
         if (kind === 'bistropha' || kind === 'tristropha')
           return announce(
             state,
@@ -821,6 +835,19 @@ function reduceOrdinaryAction(
         : undefined;
       const shortened = shortenedGroup ? neumeFigure(shortenedGroup) : null;
       const shortenedKind = shortened?.kind;
+      if (
+        history === state.history &&
+        shortenedGroup &&
+        !shortened &&
+        result.rejection === null &&
+        isValidGroup(shortenedGroup)
+      )
+        // Survivors of an unnamed group are a valid group by contour; only
+        // a surviving mark that the result does not allow can reject.
+        return announce(
+          state,
+          'Edit rejected: a mark on a remaining note is not available on the shorter group. Remove it before deleting this note, or delete the whole group.',
+        );
       if (
         history === state.history &&
         shortened &&
@@ -1146,8 +1173,8 @@ export function lyricAnchorLocation(document: ChantDocument, id: string) {
   const index = document.neumes.findIndex((group) => group.id === id);
   const group = document.neumes[index];
   const figure = group && neumeFigure(group);
-  return figure
-    ? `Group ${index + 1}, ${neumeDisplayName(figure.kind, figure.notes.length)}`
+  return group && (figure || isValidGroup(group))
+    ? `Group ${index + 1}, ${groupDisplayName(figure?.kind ?? null, group.notes.length)}`
     : 'No lyric anchor selected';
 }
 
