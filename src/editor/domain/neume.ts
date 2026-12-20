@@ -404,18 +404,24 @@ export function isValidGroup(group: NoteGroup): boolean {
  * The authored appearance an unnamed group allows in the first version
  * (CN-5A design, sections 4.1 to 4.4): both episemata on any note, a mora
  * on the final note only, no note form and no liquescence (an own
- * `undefined` included, as for a figure that cannot carry it).
+ * `undefined` included, as for a figure that cannot carry it). Every slot
+ * is indexed, so a missing note fails (array helpers skip holes; issue #163
+ * pins that `isValidNeume` does not, and it is left as it is).
  */
 function hasAllowedUnnamedAppearance(group: NoteGroup): boolean {
+  if (Object.hasOwn(group, 'liquescence')) return false;
   const last = group.notes.length - 1;
-  return (
-    !Object.hasOwn(group, 'liquescence') &&
-    hasWellFormedMarks(group.notes) &&
-    group.notes.every(
-      (note, index) =>
-        !('form' in note) && (index === last || !('mora' in note)),
+  for (let index = 0; index <= last; index++) {
+    const note: ChantNote | undefined = group.notes[index];
+    if (
+      !note ||
+      !hasWellFormedMarks([note]) ||
+      'form' in note ||
+      (index !== last && 'mora' in note)
     )
-  );
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -459,12 +465,15 @@ export function mapGroupNotes(
 }
 
 /**
- * Whether the group's contour and length are inside the domain, whatever
- * its marks: a named figure, or, with the activation switch on, an unnamed
- * group within the technical limit. Group-shaped notes (no missing slot)
- * are assumed, as by `classifyContour`.
+ * Whether the group's notes and length are inside the domain, whatever its
+ * marks: every slot present (array helpers skip holes, so each is indexed),
+ * and a named figure, or, with the activation switch on, an unnamed group
+ * within the technical limit. With the switch off this is exactly "has a
+ * figure", as before CN-5B-4, since `classifyContour` rejects a missing slot.
  */
 function hasAdmittedContour(group: NoteGroup): boolean {
+  for (let index = 0; index < group.notes.length; index++)
+    if (!group.notes[index]) return false;
   const { rejection } = validateGroup(group);
   return rejection !== 'unsupported-contour' && rejection !== 'technical-limit';
 }

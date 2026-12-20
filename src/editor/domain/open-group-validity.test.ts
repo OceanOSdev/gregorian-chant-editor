@@ -184,6 +184,21 @@ describe('CN-5B-4 group validity in both switch states', () => {
         throw new Error('mapper called');
       }),
     ).toBeNull();
+    // A sparse group (issue #163) is never admitted, so the mapper never
+    // sees a missing slot, in either state.
+    const sparse = new Array<ChantNote>(7);
+    for (const index of [0, 1, 2, 4, 5, 6])
+      sparse[index] = note(index, index % 3);
+    const holed = { id: 'g', notes: sparse } as unknown as NoteGroup;
+    for (const domain of [off, on]) {
+      expect(
+        domain.mapGroupNotes(holed, () => {
+          throw new Error('mapper called on a sparse source');
+        }),
+      ).toBeNull();
+      expect(domain.normalizeNeumeAfterNoteDeletion(holed, 'n0')).toBe(holed);
+      expect(domain.isValidGroup(holed)).toBe(false);
+    }
     expect(on.allowsNotePatch(group, 3, { mora: 1 })).toBe(true);
     expect(on.allowsNotePatch(group, 2, { mora: 1 })).toBe(false);
     expect(on.allowsNotePatch(group, 0, { verticalEpisema: true })).toBe(true);
