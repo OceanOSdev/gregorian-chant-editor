@@ -106,7 +106,7 @@ export function addNoteModifiers(
     });
   // Prefer above, then below. Keep separate strokes rather than imply an unsafe bridge.
   // Each row is a pair (above, below), tried in order: five distances from
-  // the note, then the outer rows beyond the body (design section 4.1).
+  // the note, then the outer pair beyond the body (design section 4.1).
   const outerAbove = Math.min(geometry.bounds.y - 16, bottomStaffY - 88);
   const outerBelow = Math.max(
     geometry.bounds.y + geometry.bounds.height + 14,
@@ -114,37 +114,38 @@ export function addNoteModifiers(
   );
   geometry.notes.forEach((note, index) => {
     if (!modifiers[index]?.episema) return;
-    const rows: (readonly [number, number])[] = [16, 22, 28, 34, 40].map(
-      (distance) => [note.anchorY - distance, note.anchorY + distance - 2],
-    );
-    // The outer pair, then further pairs outward (CN-5B-4 preflight; design
-    // section 4.1 as refined): reached only when every earlier row fails.
-    // No outer row can meet the body, a ledger or a staff line (all lie
-    // within `geometry.bounds` or the staff, at least 14 units away), so only
-    // the episemata already placed can block one. Under `clear`'s 2-unit
-    // clearance a 2-unit episema blocks a row whose top lies within 4 units
-    // of its own, so it blocks at most two rows of a 6-unit ladder (the step
-    // of the distances above), and among 2N + 1 rows above some row is free
-    // of the N episemata placed so far.
-    for (let k = 0; k <= 2 * signs.length; k++)
-      rows.push([
-        outerAbove - outerEpisemaRowStep * k,
-        outerBelow + outerEpisemaRowStep * k,
-      ]);
-    for (const [above, below] of rows) {
-      const bounds = [above, below]
+    const pair = (above: number, below: number) =>
+      [above, below]
         .map((y) => ({ x: note.anchorX - 6, y, width: 12, height: 2 }))
         .find(clear);
-      if (bounds) {
-        const sign: InkShape = { kind: 'rect', bounds, radius: 0 };
-        signs.push(sign);
-        noteSigns[index].push(sign);
-        return;
-      }
+    let bounds: LayoutBounds | undefined;
+    for (const distance of [16, 22, 28, 34, 40]) {
+      bounds = pair(note.anchorY - distance, note.anchorY + distance - 2);
+      if (bounds) break;
     }
-    throw new Error(
-      `Invariant: no horizontal episema placement for note ${index}`,
-    );
+    bounds ??= pair(outerAbove, outerBelow);
+    // Further pairs outward, for unnamed groups only and only once every
+    // candidate above fails (CN-5B-4 preflight; design section 4.1 as
+    // refined). No outer row can meet the body, a ledger or a staff line,
+    // so only episemata already placed can block one. With `clear`'s 2-unit
+    // clearance, an episema blocks a row only if the two are less than 14
+    // units apart horizontally and 4 vertically. So each blocks at most two
+    // rows of this 6-unit ladder, and among 2N + 1 rows one is free of the N
+    // placed so far. That bound holds for any geometry. An unnamed
+    // construction gives a tighter one: at most three earlier episemata lie
+    // within 14 units, so row 6 is the furthest (record, section 2).
+    for (let k = 1; !bounds && kind === null && k <= 2 * signs.length; k++)
+      bounds = pair(
+        outerAbove - outerEpisemaRowStep * k,
+        outerBelow + outerEpisemaRowStep * k,
+      );
+    if (!bounds)
+      throw new Error(
+        `Invariant: no horizontal episema placement for note ${index}`,
+      );
+    const sign: InkShape = { kind: 'rect', bounds, radius: 0 };
+    signs.push(sign);
+    noteSigns[index].push(sign);
   });
   const marked = geometry.notes.flatMap((_, index) =>
     modifiers[index]?.mora ? [index] : [],
