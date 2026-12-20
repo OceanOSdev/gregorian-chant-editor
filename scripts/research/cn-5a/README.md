@@ -19,7 +19,7 @@ This resolves every corpus example with every strategy, compares the
 results with the printed reference, checks every strategy over all pitch
 sequences of one to seven notes, and rewrites
 `docs/research/cn-5a/results/` (`evaluation.md`, `enumeration.md`,
-`gregorio-glyphs.json`, `svg/`). It does not touch `results/history/`,
+`junctions.md`, `gregorio-glyphs.json`, `svg/`). It does not touch `results/history/`,
 the results as first reviewed, or `results/gregobase-mining.md`. The output is formatted with Prettier as it
 is written. A rerun on an unchanged tree leaves the results unchanged.
 

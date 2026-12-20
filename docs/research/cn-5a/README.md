@@ -1,7 +1,9 @@
 # CN-5A research: open-ended note groups
 
-Status: **research spike, in review; refined after the first review of
-PR #193.** Baseline `65864bf` (CN-4 complete).
+Status: **research spike, merged (PR #193, `9b8c8a0`).** Accepted by the
+owner as research evidence, not as an engraving specification. Baseline
+`65864bf` (CN-4 complete). The design that follows from it is proposed in
+the [CN-5A.3 design](design.md), accepted with ADR 0031.
 Nothing here changes production code, the native format, validation, note
 entry or any geometry pin. Nothing here is a decision: the proposals are
 inputs for the owner and for the next design milestone. CN-5B is not
@@ -12,6 +14,25 @@ started or planned here.
   [enumeration check](results/enumeration.md) and
   [GregoBase pattern counts](results/gregobase-mining.md): generated.
 - [Results as first reviewed](results/history/): kept as evidence.
+- [CN-5A.3 design](design.md), accepted with
+  [ADR 0031](../../adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
+  and the [musical review appendix](musical-review.md).
+- [Junction inventory and long-group widths](results/junctions.md):
+  generated, added for the design proposal.
+
+**Changed in the harness since the merge**, for the design proposal. The
+results as merged are in the history of PR #193.
+
+- A Porrectus is now chosen only when no descent follows it (rules G8 and
+  G13 defer it). Before, a Porrectus could be followed by a lower part, a
+  join no junction was designed for. No result given the printed cuts
+  changes. With pitches only the grammar now reproduces 62 of 107 shapes
+  where it reproduced 60, and the share of enumerated contours that take
+  the fallback is 14% where it was 12%.
+- The notes before the apex of a fallback ascent use the same pattern as
+  any other ascent.
+- The rising-Porrectus join applies after any square part
+  (see “Junctions”).
 - [Experimental drawings](results/svg/) and
   [print comparisons](comparisons/).
 - Tools: [`scripts/research/cn-5a/`](../../../scripts/research/cn-5a/README.md).
@@ -38,7 +59,7 @@ started or planned here.
    rules that the first version of this report extrapolated without a
    source were contradicted by the first print examples found for them.
 6. **Unsourced contours need a plain fallback, not a guessed figure.** The
-   revised grammar has one: 12% of all short contours take it.
+   revised grammar has one: 14% of all short contours take it.
 7. **The existing builders are sufficient for almost everything seen.** The
    one missing shape is a standalone quilisma head. What does not
    generalize yet is the junctions, and the new examples need junction
@@ -123,7 +144,7 @@ that is a current figure and adds rules for the rest.
 | pitches only        | 2 search, fewest figures        | 14/40 (35%)   | 14/50 (28%)   | 21/45 (47%)                  | 21/38 (55%)                     | 41/107             | 40/107         | 2/22           |
 | pitches only        | 2 search, avoid isolated Puncta | 15/40 (38%)   | 15/50 (30%)   | 19/45 (42%)                  | 19/33 (58%)                     | 44/107             | 43/107         | 4/22           |
 | pitches only        | 2 search, contour boundaries    | 28/40 (70%)   | 28/58 (48%)   | 13/45 (29%)                  | 13/22 (59%)                     | 66/107             | 66/107         | 7/22           |
-| pitches only        | 3 grammar                       | not predicted | not predicted | 35/45 (78%)                  | 35/80 (44%)                     | 60/107             | 59/107         | 9/22           |
+| pitches only        | 3 grammar                       | not predicted | not predicted | 35/45 (78%)                  | 35/81 (43%)                     | 62/107             | 61/107         | 9/22           |
 | with cuts           | 1 longest-prefix                | given         | 23 added      | 24/45 (53%)                  | 24/26 (92%)                     | 71/107             | 67/107         | 6/22           |
 | with cuts           | 2 search, contour boundaries    | given         | 26 added      | 14/45 (31%)                  | 14/17 (82%)                     | 78/107             | 74/107         | 10/22          |
 | with cuts           | 3 grammar                       | given         | none added    | 37/45 (82%)                  | 37/41 (90%)                     | 90/107             | 86/107         | 15/22          |
@@ -263,13 +284,13 @@ that it is the right default, and no row below claims that.
 | G5   | Down and up again is a Porrectus                                                                   | `igi`, `jij`, `hfh`, `hgh`                                                                                           | Existing Porrectus                                                                                                                                            | 8      | Confirmed                                                       |
 | G6   | An ascent is a staircase of Podatus columns; an odd note is a Punctum before the last Podatus      | Six notes as three Podatus (VA-1); `g` `hi`, `e` `fh`                                                                | ADR 0024 (Mocquereau) for four and five notes; structure document                                                                                             | 8      | Even counts confirmed to six notes. Odd counts above five: none |
 | G7   | Up one, down one is a Torculus                                                                     | `iji`, `hih`, `efd`, `fhf`                                                                                           | Existing Torculus                                                                                                                                             | 1      | Confirmed                                                       |
-| G8   | Up one, down one, up again is a Punctum and a Porrectus                                            | `i` `jij`, `g` `hgj`                                                                                                 | ADR 0025 (Liber p. 1002)                                                                                                                                      | 0      | Confirmed                                                       |
+| G8   | Up one, down one, up again is a Punctum and a Porrectus (when no descent follows the Porrectus)    | `i` `jij`, `g` `hgj`                                                                                                 | ADR 0025 (Liber p. 1002)                                                                                                                                      | 0      | Confirmed                                                       |
 | G9   | An even ascent that then falls two or more notes: Podatus columns, then a diamond tail             | `jkJIG`, `giGFE`, `jkIH`, `cd` `ef` `EC`, `fhFD`                                                                     | ADR 0023                                                                                                                                                      | 5      | Confirmed                                                       |
 | G10  | An odd ascent that then falls two or more notes: Podatus columns, then a stemmed head and diamonds | Vatican: `il` `mLK`, `eg` `hvFD` (VA-4). Dominican differs: Punctum, Podatus, diamonds (OP-2)                        | Transcriptions: Vatican and Liber overwhelmingly `ss!svdd`; Dominican books mostly `s!ssdd`                                                                   | 6      | Edition-dependent                                               |
 | G11  | A Porrectus that then falls two or more notes takes a diamond tail                                 | Vatican `hfhGE` (VA-5); Dominican `hghFE` (OP-1); SL-1. Against: Vatican `fd` `gvFE` (VA-3), a Clivis and a Climacus | Transcriptions: Vatican splits 171 to 150 when the third note returns to the first and prefers Clivis + Climacus otherwise; Dominican almost always Porrectus | 4      | Edition-dependent                                               |
 | G12  | Four ascending notes that fall one note are a Podatus and a Torculus                               | `ef` `ghg` (VA-2)                                                                                                    | Transcriptions: 143 of 173 encoded this way, 26 with no separation written and 4 as `s!s!sss`                                                                 | 2      | Single source, supported by transcriptions                      |
-| G13  | Down, up, down, up is a Clivis and a Porrectus                                                     | `hg` `hfg` (VA-6)                                                                                                    | None                                                                                                                                                          | 2      | Single source                                                   |
-| F    | Fallback: ascending pairs are Podatus, descending pairs Clivis, a note left over a Punctum         | None                                                                                                                 | None                                                                                                                                                          | 0      | None                                                            |
+| G13  | Down, up, down, up is a Clivis and a Porrectus (when no descent follows the Porrectus)             | `hg` `hfg` (VA-6)                                                                                                    | None                                                                                                                                                          | 2      | Single source                                                   |
+| F    | Fallback: Podatus, Clivis and Punctum only                                                         | None                                                                                                                 | None                                                                                                                                                          | 0      | None                                                            |
 
 G8 is exercised only through G0 here, because every instance is a current
 figure. The transcription counts are in the
@@ -288,8 +309,8 @@ Limits of the rule set:
   resolution is total and nothing is invented. It applies to a longer
   ascent that falls one note (other than four notes up), to three
   ascending notes and one down inside a longer segment, and to
-  down–up–down that does not turn up again. 2,320 of the 19,531 enumerated
-  contours (12%) contain such a stretch. The enumeration is not weighted
+  down–up–down that does not turn up again. 2,704 of the 19,531 enumerated
+  contours (14%) contain such a stretch. The enumeration is not weighted
   by how often contours occur in chant.
 - **G6 above six notes has no source.** No purely ascending element longer
   than six notes was found in 1.46 million transcribed elements, and five
@@ -335,8 +356,15 @@ crop:
 
 The VA-3 comparison shows a disagreement, not a match: the experiment
 draws a Porrectus with diamonds where the print has a Clivis and a
-Climacus. In VA-6 the experimental Clivis and Porrectus collide; that pair
-has no production junction to restate.
+Climacus. In VA-6 the experimental Clivis and Porrectus collided as
+merged in PR #193: the Porrectus’s ordinary left stem ran through the
+Clivis’s lower head. For the
+[design proposal](design.md#34-junction-selection) the harness now
+lengthens that stem to the underside of the preceding head whenever the
+preceding part ends below the stroke, as production does after a Punctum
+in the Torculus resupinus. The comparison above shows the result. The
+same change redrew the quilisma-then-Porrectus joins of PN-3, PN-11 and
+SL-1. No evaluation number depends on it.
 
 In the experiment a long red tick marks a part after a given cut, a
 medium blue tick a figure that strategy 1 or 2 starts and spaces apart,
@@ -370,7 +398,7 @@ lyrics are not drawn: the harness draws bodies only.
 | tail                  | `subpunctis-tail`                     | Yes, with one change. Production places the tail in the neume’s frame (first pitch, `leftX`), which assumes the Podatus is the first part. Placed in the frame of the preceding column, it serves any square apex.        |
 | after-diamonds        | `resupinus-gap`                       | Yes for placement: last diamond centre + 7 + 6. Production checks four pitches and joins only a Punctum.                                                                                                                  |
 | unison                | `repeated-head`                       | Partly. The 18-unit advance fits head after head. After a Clivis or Porrectus the harness uses the part’s right edge plus the same 6-unit gap, which is new.                                                              |
-| punctum-porrectus     | `resupinus-stem`                      | Yes for placement. Production requires four pitches and a first part that is the Punctum.                                                                                                                                 |
+| punctum-porrectus     | `resupinus-stem`                      | Yes for placement. Production requires four pitches and a first part that is the Punctum. Since CN-5A.3 the harness applies it after any square part that ends below the stroke.                                          |
 | column                | `staircase-column`, `flexus-column`   | Placement only: the next part starts at the previous part’s right edge. Production indexes columns from `leftX` in 12-unit steps, which holds only while every earlier part is one column wide.                           |
 | figure                | derived intra-syllable gap (ADR 0026) | Not a junction of an element: the 6-unit ink gap between separate figures, used only to draw strategies 1 and 2 as they would appear.                                                                                     |
 | cut                   | none                                  | New. The harness uses 12 and 24 units. The print’s cuts look wider; the structure document gives “half a square note to two square notes” depending on the book. This overlaps derived intra-syllable spacing (ADR 0026). |

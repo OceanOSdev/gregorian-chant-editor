@@ -20,7 +20,7 @@ Corpus: 22 examples, 230 notes, 107 printed constituents, 40 printed neumatic cu
 | pitches only        | S2 search: fewest-figures        | 35% (14/40)   | 28% (14/50)           | 47% (21/45)                  | 55% (21/38)                     | 41/107             | 40/107         | 2/22                       | 2/22                   |
 | pitches only        | S2 search: avoid-isolated-puncta | 38% (15/40)   | 30% (15/50)           | 42% (19/45)                  | 58% (19/33)                     | 44/107             | 43/107         | 4/22                       | 4/22                   |
 | pitches only        | S2 search: contour-boundaries    | 70% (28/40)   | 48% (28/58)           | 29% (13/45)                  | 59% (13/22)                     | 66/107             | 66/107         | 7/22                       | 7/22                   |
-| pitches only        | S3 grammar                       | not predicted | not predicted         | 78% (35/45)                  | 44% (35/80)                     | 60/107             | 59/107         | 9/22                       | 9/22                   |
+| pitches only        | S3 grammar                       | not predicted | not predicted         | 78% (35/45)                  | 43% (35/81)                     | 62/107             | 61/107         | 9/22                       | 9/22                   |
 | with cuts           | S1 longest-prefix                | given         | given, 23 added (63%) | 53% (24/45)                  | 92% (24/26)                     | 71/107             | 67/107         | 6/22                       | 4/22                   |
 | with cuts           | S2 search: fewest-figures        | given         | given, 23 added (63%) | 53% (24/45)                  | 92% (24/26)                     | 71/107             | 67/107         | 6/22                       | 4/22                   |
 | with cuts           | S2 search: avoid-isolated-puncta | given         | given, 23 added (63%) | 42% (19/45)                  | 95% (19/20)                     | 76/107             | 72/107         | 7/22                       | 5/22                   |
@@ -42,7 +42,7 @@ The first version of this report (PR #193 at `d0ef900`, kept in [history](histor
 | pitches only        | S2 search: fewest-figures        | 58% (49/85)                                             | 56% (49/88)                                               |
 | pitches only        | S2 search: avoid-isolated-puncta | 58% (49/85)                                             | 59% (49/83)                                               |
 | pitches only        | S2 search: contour-boundaries    | 72% (61/85)                                             | 76% (61/80)                                               |
-| pitches only        | S3 grammar                       | 67% (57/85)                                             | 71% (57/80)                                               |
+| pitches only        | S3 grammar                       | 71% (60/85)                                             | 74% (60/81)                                               |
 | with cuts           | S1 longest-prefix                | 84% (71/85)                                             | 80% (71/89)                                               |
 | with cuts           | S2 search: fewest-figures        | 84% (71/85)                                             | 80% (71/89)                                               |
 | with cuts           | S2 search: avoid-isolated-puncta | 85% (72/85)                                             | 87% (72/83)                                               |
@@ -69,6 +69,17 @@ Rules G12 and G13 were written after reading VA-2 and VA-6, so the revised gramm
 | OP-1    | `pes:df / por:hgh tail:fe`                          | exact: `pes:df / por:hgh tail:fe`                        | exact: `pes:df / por:hgh tail:fe`                        |
 | OP-2    | `pu:h pes:ij tail:ih`                               | differs: `pes:hi cli:jih`                                | differs: `pes:hi cli:jih`                                |
 
+## Dispositions of the less certain rules (given cuts and forms)
+
+For the [design proposal](../design.md#2-default-engraving-grammar): the corpus result under each choice about rules G11, G12 and G13. The corpus is small and three of these examples are the ones the rules were written from, so the table shows what each choice changes, not which is right.
+
+| Rules in force                                    | Shapes, strict | Examples exact, strict | Examples that differ                               |
+| ------------------------------------------------- | -------------- | ---------------------- | -------------------------------------------------- |
+| Every rule (the revised grammar)                  | 97/107         | 18/22                  | BD-1-alt, PN-1, VA-3, OP-2                         |
+| G11 only when the third note returns to the first | 99/107         | 19/22                  | BD-1-alt, PN-1, OP-2                               |
+| As above, G12 and G13 replaced by the fallback    | 96/107         | 17/22                  | BD-1-alt, PN-1, VA-2, VA-6, OP-2                   |
+| No G11, G12 or G13                                | 90/107         | 14/22                  | BD-1-alt, SL-1, PN-1, VA-2, VA-5, VA-6, OP-1, OP-2 |
+
 ## Rendering limitations and substitutions
 
 - Printed constituents no strategy can produce: 1 liquescent Podatus. With forms withheld, also 3 virgae and 3 quilismas. These are the difference between the normalised and strict columns.
@@ -80,23 +91,23 @@ Rules G12 and G13 were written after reading VA-2 and VA-6, so the revised gramm
 
 ## Grammar rules used on the corpus (given cuts and forms)
 
-| Rule | Parts | Statement                                                                                             |
-| ---- | ----- | ----------------------------------------------------------------------------------------------------- |
-| G0   | 49    | A segment that is a current figure keeps its approved construction                                    |
-| G1   | 3     | A repeated pitch starts a new part                                                                    |
-| G2   | 6     | An authored quilisma or virga is its own part                                                         |
-| G3   | 2     | A descent of three or more notes is a stemmed head and diamonds                                       |
-| G4   | 8     | Two descending notes are a Clivis                                                                     |
-| G5   | 8     | Down a step and up again is a Porrectus                                                               |
-| G6   | 8     | An ascent is a staircase of Podatus columns; an odd note is a Punctum before the last Podatus         |
-| G7   | 1     | Up one, down one is a Torculus                                                                        |
-| G8   | 0     | Up one, down one, up again is a Punctum and a Porrectus                                               |
-| G9   | 5     | An even ascent that then falls two or more notes ends in a diamond tail                               |
-| G10  | 6     | An odd ascent that then falls two or more notes ends in a stemmed head and diamonds                   |
-| G11  | 4     | A Porrectus that then falls two or more notes takes a diamond tail                                    |
-| G12  | 2     | Four ascending notes that fall one note are a Podatus and a Torculus                                  |
-| G13  | 2     | Down, up, down, up is a Clivis and a Porrectus                                                        |
-| F    | 0     | Fallback, no source: ascending pairs are Podatus, descending pairs Clivis, a note left over a Punctum |
+| Rule | Parts | Statement                                                                                                                     |
+| ---- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
+| G0   | 49    | A segment that is a current figure keeps its approved construction                                                            |
+| G1   | 3     | A repeated pitch starts a new part                                                                                            |
+| G2   | 6     | An authored quilisma or virga is its own part                                                                                 |
+| G3   | 2     | A descent of three or more notes is a stemmed head and diamonds                                                               |
+| G4   | 8     | Two descending notes are a Clivis                                                                                             |
+| G5   | 9     | Down a step and up again is a Porrectus                                                                                       |
+| G6   | 8     | An ascent is a staircase of Podatus columns; an odd note is a Punctum before the last Podatus                                 |
+| G7   | 1     | Up one, down one is a Torculus                                                                                                |
+| G8   | 0     | Up one, down one, up again starts with a Punctum; the rest is read as down-and-up (a Porrectus by G5 when no descent follows) |
+| G9   | 5     | An even ascent that then falls two or more notes ends in a diamond tail                                                       |
+| G10  | 6     | An odd ascent that then falls two or more notes ends in a stemmed head and diamonds                                           |
+| G11  | 4     | A Porrectus that then falls two or more notes takes a diamond tail                                                            |
+| G12  | 2     | Four ascending notes that fall one note are a Podatus and a Torculus                                                          |
+| G13  | 1     | Down, up, down, up starts with a Clivis; the rest is read as down-and-up (a Porrectus by G5 when no descent follows)          |
+| F    | 0     | Fallback, no source: Podatus, Clivis and Punctum only                                                                         |
 
 ## Drawing substitutions
 
@@ -276,7 +287,7 @@ Gregorio 6.0.0 glyphs for `iv//ji/ji/jvIG//hih/ivHFfe`: Virga (1), FlexusLongque
 | pitches only        | S2 search: fewest-figures        | 2/7                | 1/7            | `pu:i por:jij                                              | pes:ij tail:ig | pu:h por:ihi | cl:hf   | cl:fe`  |
 | pitches only        | S2 search: avoid-isolated-puncta | 2/7                | 1/7            | `pu:i por:jij                                              | pes:ij tail:ig | pu:h por:ihi | cl:hf   | cl:fe`  |
 | pitches only        | S2 search: contour-boundaries    | 5/7                | 5/7            | `tor:iji                                                   | cl:ji          | cli:jig      | tor:hih | cli:ihf | cl:fe` |
-| pitches only        | S3 grammar                       | 2/7                | 1/7            | `pu:i por:jij pes:ij tail:ig pu:h por:ihi cl:hf cl:fe`     |
+| pitches only        | S3 grammar                       | 3/7                | 2/7            | `pu:i cl:ji por:jij tail:ig pu:h por:ihi tail:hf cl:fe`    |
 | with cuts           | S1 longest-prefix                | exact              | 6/7            | `pu:i / cl:ji / cl:ji / cli:jig / tor:hih / cli:ihf        | cl:fe`         |
 | with cuts           | S2 search: fewest-figures        | exact              | 6/7            | `pu:i / cl:ji / cl:ji / cli:jig / tor:hih / cli:ihf        | cl:fe`         |
 | with cuts           | S2 search: avoid-isolated-puncta | exact              | 6/7            | `pu:i / cl:ji / cl:ji / cli:jig / tor:hih / cli:ihf        | cl:fe`         |
@@ -306,7 +317,7 @@ Gregorio 6.0.0 glyphs for `iv//ef//efd/fhf/gffe`: Virga (1), PesOneNothing (2), 
 | pitches only        | S2 search: fewest-figures        | 1/6                | 1/6            | `pf:iefe                                          | por:fdf | pf:hfgf | cl:fe` |
 | pitches only        | S2 search: avoid-isolated-puncta | 1/6                | 1/6            | `pf:iefe                                          | por:fdf | pf:hfgf | cl:fe` |
 | pitches only        | S2 search: contour-boundaries    | 3/6                | 3/6            | `pf:iefe                                          | cl:fd   | tor:fhf | cl:gf  | cl:fe` |
-| pitches only        | S3 grammar                       | 2/6                | 2/6            | `cl:ie por:fef pes:df cl:hf cl:gf cl:fe`          |
+| pitches only        | S3 grammar                       | 2/6                | 2/6            | `cl:ie cl:fe por:fdf cl:hf cl:gf cl:fe`           |
 | with cuts           | S1 longest-prefix                | exact              | 5/6            | `pu:i / pes:ef / tor:efd / tor:fhf / cl:gf        | cl:fe`  |
 | with cuts           | S2 search: fewest-figures        | exact              | 5/6            | `pu:i / pes:ef / tor:efd / tor:fhf / cl:gf        | cl:fe`  |
 | with cuts           | S2 search: avoid-isolated-puncta | exact              | 5/6            | `pu:i / pes:ef / tor:efd / tor:fhf / cl:gf        | cl:fe`  |
@@ -366,7 +377,7 @@ Gregorio 6.0.0 glyphs for `iji/jg//hi/ji/jg/hihhg`: TorculusOneOneNothing (3), F
 | pitches only        | S2 search: fewest-figures        | 1/7                | 1/7            | `pu:i por:jij                                              | pes:gh pes:ij | pu:i por:jgh | cl:ih | cl:hg`  |
 | pitches only        | S2 search: avoid-isolated-puncta | 1/7                | 1/7            | `pu:i por:jij                                              | pes:gh pes:ij | pu:i por:jgh | cl:ih | cl:hg`  |
 | pitches only        | S2 search: contour-boundaries    | exact              | exact          | `tor:iji                                                   | cl:jg         | pes:hi cl:ji | cl:jg | tor:hih | cl:hg` |
-| pitches only        | S3 grammar                       | 1/7                | 1/7            | `pu:i por:jij pes:gh tor:iji por:jgh cl:ih cl:hg`          |
+| pitches only        | S3 grammar                       | 2/7                | 2/7            | `pu:i cl:ji por:jgh pu:i cl:ji por:jgh cl:ih cl:hg`        |
 | with cuts           | S1 longest-prefix                | exact              | exact          | `tor:iji / cl:jg / pes:hi / cl:ji / cl:jg / tor:hih        | cl:hg`        |
 | with cuts           | S2 search: fewest-figures        | exact              | exact          | `tor:iji / cl:jg / pes:hi / cl:ji / cl:jg / tor:hih        | cl:hg`        |
 | with cuts           | S2 search: avoid-isolated-puncta | exact              | exact          | `tor:iji / cl:jg / pes:hi / cl:ji / cl:jg / tor:hih        | cl:hg`        |

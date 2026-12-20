@@ -7,26 +7,26 @@ Every pitch sequence of 1 to 7 notes with adjacent steps from −2 to +2: 19531 
 ## Strategy 3 over the enumeration
 
 - Groups that are a current figure (rule G0): 127.
-- Groups in which some notes had no sourced rule and took the fallback (rule F): 2320 (12%).
+- Groups in which some notes had no sourced rule and took the fallback (rule F): 2704 (14%).
 - Groups the experimental junctions could not draw: 0.
 
-| Rule | Groups using it | Statement                                                                                             |
-| ---- | --------------- | ----------------------------------------------------------------------------------------------------- |
-| G0   | 127             | A segment that is a current figure keeps its approved construction                                    |
-| G1   | 5888            | A repeated pitch starts a new part                                                                    |
-| G2   | 0               | An authored quilisma or virga is its own part                                                         |
-| G3   | 5720            | A descent of three or more notes is a stemmed head and diamonds                                       |
-| G4   | 5072            | Two descending notes are a Clivis                                                                     |
-| G5   | 4552            | Down a step and up again is a Porrectus                                                               |
-| G6   | 12402           | An ascent is a staircase of Podatus columns; an odd note is a Punctum before the last Podatus         |
-| G7   | 2040            | Up one, down one is a Torculus                                                                        |
-| G8   | 2056            | Up one, down one, up again is a Punctum and a Porrectus                                               |
-| G9   | 2264            | An even ascent that then falls two or more notes ends in a diamond tail                               |
-| G10  | 736             | An odd ascent that then falls two or more notes ends in a stemmed head and diamonds                   |
-| G11  | 672             | A Porrectus that then falls two or more notes takes a diamond tail                                    |
-| G12  | 448             | Four ascending notes that fall one note are a Podatus and a Torculus                                  |
-| G13  | 672             | Down, up, down, up is a Clivis and a Porrectus                                                        |
-| F    | 2320            | Fallback, no source: ascending pairs are Podatus, descending pairs Clivis, a note left over a Punctum |
+| Rule | Groups using it | Statement                                                                                                                     |
+| ---- | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| G0   | 127             | A segment that is a current figure keeps its approved construction                                                            |
+| G1   | 5888            | A repeated pitch starts a new part                                                                                            |
+| G2   | 0               | An authored quilisma or virga is its own part                                                                                 |
+| G3   | 5656            | A descent of three or more notes is a stemmed head and diamonds                                                               |
+| G4   | 4912            | Two descending notes are a Clivis                                                                                             |
+| G5   | 6640            | Down a step and up again is a Porrectus                                                                                       |
+| G6   | 12162           | An ascent is a staircase of Podatus columns; an odd note is a Punctum before the last Podatus                                 |
+| G7   | 1976            | Up one, down one is a Torculus                                                                                                |
+| G8   | 2056            | Up one, down one, up again starts with a Punctum; the rest is read as down-and-up (a Porrectus by G5 when no descent follows) |
+| G9   | 2264            | An even ascent that then falls two or more notes ends in a diamond tail                                                       |
+| G10  | 736             | An odd ascent that then falls two or more notes ends in a stemmed head and diamonds                                           |
+| G11  | 960             | A Porrectus that then falls two or more notes takes a diamond tail                                                            |
+| G12  | 448             | Four ascending notes that fall one note are a Podatus and a Torculus                                                          |
+| G13  | 896             | Down, up, down, up starts with a Clivis; the rest is read as down-and-up (a Porrectus by G5 when no descent follows)          |
+| F    | 2704            | Fallback, no source: Podatus, Clivis and Punctum only                                                                         |
 
 ## Groups that could not be drawn
 

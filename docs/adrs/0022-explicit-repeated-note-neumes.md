@@ -11,6 +11,15 @@ was owner-accepted on 2026-11-13 (PR #74). Acceptance rests on automated
 Chromium/Firefox verification and a qualitative reference comparison.
 Foreground owner interaction and screen-reader testing were not performed.
 
+Amended by [ADR 0031](0031-open-ended-note-groups-as-neumatic-elements.md)
+(accepted 2026-12-19), decision 5, in one clause of the decision below:
+“Existing Torculus/Porrectus equal-outer-note deletion stays” no longer
+holds as a decision. Deleting the middle note succeeds when the surviving
+notes are a valid group and every other invariant holds, and is still
+rejected when a surviving note carries a mark the result does not allow.
+Everything else in this record stands. The amendment is not implemented:
+production keeps the rejection until CN-5B implements ADR 0031.
+
 ## Context
 
 Stage 9A adds modern square-notation Bistropha (Distropha) and Tristropha.
@@ -26,7 +35,8 @@ historical repeated-note morae are prohibited.
   two/three-note tuples. Constituents have distinct stable IDs and equal
   staff positions. One group has one neume ID and one lyric-anchor boundary.
   No generic grouping flag, duration, automatic repeat merging or stropha form
-  is introduced. Existing Torculus/Porrectus equal-outer-note deletion stays.
+  is introduced. Existing Torculus/Porrectus equal-outer-note deletion stays
+  (amended by ADR 0031; see Status).
 - Derive disconnected heads using original Punctum geometry with compact
   measured separation. Shared geometry owns heads, hit columns, signs, lyrics,
   advance, ghosts, wrapping and icons. Existing neume metrics stay unchanged.

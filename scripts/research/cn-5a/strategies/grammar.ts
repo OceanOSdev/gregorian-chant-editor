@@ -30,21 +30,41 @@ export const grammarRules = {
   G5: 'Down a step and up again is a Porrectus',
   G6: 'An ascent is a staircase of Podatus columns; an odd note is a Punctum before the last Podatus',
   G7: 'Up one, down one is a Torculus',
-  G8: 'Up one, down one, up again is a Punctum and a Porrectus',
+  G8: 'Up one, down one, up again starts with a Punctum; the rest is read as down-and-up (a Porrectus by G5 when no descent follows)',
   G9: 'An even ascent that then falls two or more notes ends in a diamond tail',
   G10: 'An odd ascent that then falls two or more notes ends in a stemmed head and diamonds',
   G11: 'A Porrectus that then falls two or more notes takes a diamond tail',
   G12: 'Four ascending notes that fall one note are a Podatus and a Torculus',
-  G13: 'Down, up, down, up is a Clivis and a Porrectus',
-  F: 'Fallback, no source: ascending pairs are Podatus, descending pairs Clivis, a note left over a Punctum',
+  G13: 'Down, up, down, up starts with a Clivis; the rest is read as down-and-up (a Porrectus by G5 when no descent follows)',
+  F: 'Fallback, no source: Podatus, Clivis and Punctum only',
 } as const;
 
 export type GrammarRule = keyof typeof grammarRules;
+
+/**
+ * Which of the less certain rules apply (CN-5A.3). `porrectusTail` is rule
+ * G11: always, only when the third note returns to the first (`level`), or
+ * never, in which case the same notes are a Clivis and a Climacus by rules
+ * G4 and G3. With `ascentThenOne` or `clivisPorrectus` off, rules G12 and
+ * G13 give way to the fallback.
+ */
+export interface GrammarDisposition {
+  readonly porrectusTail: 'always' | 'level' | 'never';
+  readonly ascentThenOne: boolean;
+  readonly clivisPorrectus: boolean;
+}
+
+const everyRule: GrammarDisposition = {
+  porrectusTail: 'always',
+  ascentThenOne: true,
+  clivisPorrectus: true,
+};
 
 function resolveSegment(
   segment: readonly Position[],
   forms: ReadonlyMap<number, 'vi' | 'q'>,
   asFirstReviewed: boolean,
+  disposition: GrammarDisposition = everyRule,
 ): Part[] {
   if (forms.size === 0) {
     const figure = figureParts(segment);
@@ -83,10 +103,20 @@ function resolveSegment(
     if (count === 1) emit('pu', next, 1, opening(next) ?? 'G6');
   };
 
+  /**
+   * The notes before the apex of an ascent that falls one note and has no
+   * rule of its own: drawn as an ascent of that many notes (G6's pattern),
+   * marked as fallback.
+   */
   const fallbackAscent = (start: number, count: number) => {
-    if (count % 2 === 1) emit('pu', start, 1, 'F');
-    for (let next = start + (count % 2); next < start + count; next += 2)
+    if (count === 1) return emit('pu', start, 1, 'F');
+    const pairs = Math.floor(count / 2);
+    let next = start;
+    for (let pair = 0; pair < pairs; pair++) {
+      if (count % 2 === 1 && pair === pairs - 1) emit('pu', next++, 1, 'F');
       emit('pes', next, 2, 'F');
+      next += 2;
+    }
   };
 
   let index = 0;
@@ -109,14 +139,28 @@ function resolveSegment(
         if (after === 1 && asFirstReviewed) {
           emit('pf', index, 4);
           index += 4;
-        } else if (after === 1 && step(index + 3) === '+') {
+        } else if (
+          after === 1 &&
+          step(index + 3) === '+' &&
+          disposition.clivisPorrectus
+        ) {
+          // The third note is read next: a Porrectus (G5) unless a descent
+          // follows it, so that no part ever starts below the one before.
           emit('cl', index, 2, 'G13');
-          emit('por', index + 2, 3, 'G13');
-          index += 5;
+          index += 2;
         } else if (after === 1) {
           emit('cl', index, 2, 'F');
           emit('cl', index + 2, 2, 'F');
           index += 4;
+        } else if (
+          after >= 2 &&
+          (disposition.porrectusTail === 'never' ||
+            (disposition.porrectusTail === 'level' &&
+              segment[index + 2] !== segment[index]))
+        ) {
+          // The apex then starts a Climacus (G3) on the next pass.
+          emit('cl', index, 2, 'G4');
+          index += 2;
         } else {
           emit('por', index, 3, 'G5');
           index += 3;
@@ -136,10 +180,15 @@ function resolveSegment(
       staircase(index, up + 1);
       index += up + 1;
     } else if (down === 1) {
-      if (up === 1 && step(index + 2) === '+') {
+      if (up === 1 && step(index + 2) === '+' && asFirstReviewed) {
         emit('pu', index, 1, 'G8');
         emit('por', index + 1, 3, 'G8');
         index += 4;
+      } else if (up === 1 && step(index + 2) === '+') {
+        // The second note is read next, by the rules for down-and-up: a
+        // Porrectus (G5) when no descent follows it.
+        emit('pu', index, 1, 'G8');
+        index += 1;
       } else if (up === 1) {
         emit('tor', index, 3, 'G7');
         index += 3;
@@ -147,7 +196,7 @@ function resolveSegment(
         staircase(index, up);
         emit('cl', apex, 2);
         index += up + 2;
-      } else if (up === 3) {
+      } else if (up === 3 && disposition.ascentThenOne) {
         emit('pes', index, 2, 'G12');
         emit('tor', index + 2, 3, 'G12');
         index += 5;
@@ -187,3 +236,23 @@ export const grammarAsFirstReviewed: Strategy = (positions, constraints) =>
   resolvePerSegment(positions, constraints, (segment, forms) => ({
     parts: resolveSegment(segment, forms, true),
   }));
+
+/** The grammar with some of its less certain rules switched off. */
+export const grammarWith =
+  (disposition: GrammarDisposition): Strategy =>
+  (positions, constraints) =>
+    resolvePerSegment(positions, constraints, (segment, forms) => ({
+      parts: resolveSegment(segment, forms, false, disposition),
+    }));
+
+/**
+ * The defaults proposed for the first release (CN-5A.3, second revision):
+ * rules G11a, G12 and G13 are provisional and withheld.
+ */
+export const firstReleaseDisposition: GrammarDisposition = {
+  porrectusTail: 'never',
+  ascentThenOne: false,
+  clivisPorrectus: false,
+};
+
+export const grammarFirstRelease = grammarWith(firstReleaseDisposition);
