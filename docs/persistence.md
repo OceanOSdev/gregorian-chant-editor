@@ -343,6 +343,56 @@ edit, import or replacement saves v10 in the same key. Export writes v10. The
 cache key, legacy draft-v2 recovery, original-source protection and cross-tab
 guard are unchanged. Older builds cannot read v10 files.
 
+## Native v11 and the staged writer (CN-5B-6)
+
+Version 11 is the native format for open-ended note groups
+([ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md),
+decision 13; [CN-5B plan](plans/cn-5b-open-ended-note-groups.md#cn-5b-6-native-v11-and-clipboard)).
+Its shape awaits owner gate G-C; the
+[CN-5B-6 record](verification/cn-5b-6-native-v11/README.md) holds the exact
+schema and examples.
+
+- **Envelope and document.** As v10: `format`, `version: 11` and a document
+  with the same eight required fields. Notes are exactly as in v10.
+- **Group record.** Exactly `id`, a non-empty `notes` list and an optional
+  authored `liquescence` (`"diminutive"` or `"augmentative-descending"`).
+  There is no `kind`, and nothing derived is stored: no construction, part,
+  profile, rule, fallback, break, cut or geometry. Any other field is
+  unknown and rejects (`Expected fields: id, notes.`).
+- **Validation.** Each group passes `validateGroup` with the technical
+  limit. An empty list rejects (`A note group requires at least one note.`),
+  a longer group than 255 notes rejects with its own message (`A note group
+may hold at most 255 notes.`), and any other invalid group, an appearance
+  or mark it does not allow included, rejects with the contour message. An
+  unknown or `null` liquescence rejects (`Unknown liquescent appearance.`).
+  The document-level checks (IDs, anchors, divisions, accidentals) are those
+  of v10.
+- **Both activation states.** The v11 reader is in production from CN-5B-6
+  (owner decision O5). With open groups disabled, `validateGroup` accepts
+  only named figures, so a v11 file is accepted only when v10 represents it
+  exactly, and saving it again writes the same v10 bytes as its v10 form. A
+  v11 file with an unnamed or over-length group is refused like any invalid
+  document, and a cached one is kept for recovery, never overwritten. With
+  open groups enabled, any valid group is read.
+- **Staged writer** (owner decision O4). The version written is
+  `currentSchemaVersion`, chosen by the activation state alone, never by the
+  document: v10 while disabled, byte for byte as before CN-5B-6, and v11
+  while enabled, for a document of named figures too. Deployed production
+  therefore still writes v10. The v11 writer checks every own key of an
+  in-memory group, as the v10 writer does, and decodes its own text before
+  returning it.
+- **Legacy readers.** The v1 to v10 readers are unchanged and strict in both
+  states: a legacy record whose stored kind is not the figure of its notes,
+  or whose notes form no figure, is rejected. Enabling open groups never
+  makes an invalid legacy file valid.
+- **Unsupported versions.** The diagnostic lists versions 1 to 11. Version
+  12 and any other value reject.
+
+The cache key, the draft-v2 recovery, the original-source protection, the
+cross-tab guard and the 1 MiB limit are unchanged. The musical-passage
+clipboard is transient session state, not a format: it needs no migration
+([domain model](domain-model.md#native-interchange-boundary-stage-7a)).
+
 ## Reader and writer stages (CN-3)
 
 The [CN-3 plan](plans/cn-3-kind-less-representation.md) (section 5) separates
