@@ -534,6 +534,11 @@ merged, and so are CN-4c (composites drawn part by part) and CN-4d
 [constraints carried from CN-4](plans/compositional-neume-architecture.md#constraints-carried-from-cn-4)
 are its inputs.
 
+The [CN-5A research spike](research/cn-5a/README.md) (a sourced notation
+corpus, three experimental resolution strategies, experimental engraving and
+an architectural gap analysis) is in review. It is research only: it changes
+no production behavior and decides nothing.
+
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
 engraving style. This is a requirement for that planning; nothing in TX-1
