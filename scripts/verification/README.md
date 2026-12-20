@@ -119,3 +119,65 @@ those production drawings. Rasterisation depends on the local ImageMagick
 build, so the PNGs are not expected to be byte-identical between machines.
 The tool imports the research corpus (`scripts/research/cn-5a/corpus.ts`)
 read-only.
+
+## `layout-baseline.mjs`
+
+Shows whether a change leaves whole-document layout unchanged. Each
+revision lays out every bundled example and every committed `.chant.json`
+fixture under `docs/verification/`. It also lays out v6, v7 and v8
+documents, derived from the v5 fixture exactly as the persistence pins
+derive them, since no fixture files exist for those versions. Each
+document is laid out unmeasured and with a deterministic lyric measurer.
+The tool then compares SHA-256 hashes (16 hex digits) of the serialized
+`layoutChant` result, and of the error message for a document the reader
+rejects.
+
+```sh
+node scripts/verification/layout-baseline.mjs <baseline-ref> [<candidate-ref>]
+```
+
+It uses the same disposable worktrees and the same rules for committed
+revisions as `geometry-baseline.mjs`. Exit codes: 0 if every case is
+identical, 1 if any differs, 2 on a usage or setup error. It takes about
+10 seconds. The draft-v2 `porrectus-mora` fixture is rejected by the reader
+in every revision, so it is compared as an identical rejection.
+
+## `layout-timing/`
+
+Layout timing by the protocol of the
+[CN-5B plan, section 5](../../docs/plans/cn-5b-open-ended-note-groups.md#5-measurable-criteria-and-budgets).
+Not a test, and not part of any gate run by CI.
+
+```sh
+node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-ref>] \
+  [--out <dir>] [--rounds 4] [--warmups 5] [--repetitions 30] \
+  [--browsers chromium,firefox|none]
+```
+
+- **Builds.** Each revision is built, in its own worktree, into one
+  optimized ES module with `vite build` (minified, es2022). The entry is
+  [`entry.ts`](layout-timing/entry.ts), which uses only names every
+  compared revision has.
+- **What is timed.** One `layoutChant` call on a prepared (decoded)
+  document, with a deterministic lyric measurer, from the call to its
+  return. The cases are every bundled example, on both revisions, and one
+  unnamed group of 46, 64, 128 and 255 notes, on the candidate only.
+- **Protocol** ([`protocol.mjs`](layout-timing/protocol.mjs), shared by
+  every runner).
+  - Each series discards at least 5 warm-up calls, then records at least 30.
+  - Baseline and candidate series alternate (A, B, A, B) for `--rounds`
+    rounds.
+  - The summary reports, in milliseconds, the median, 95th percentile,
+    minimum, sample count and spread between the series medians.
+  - A difference no larger than the spread is "not distinguishable". The
+    budget is a median no more than 10% slower.
+- **Runners.** Node, then Chromium and Firefox through Playwright, each on
+  one fresh page served with cross-origin isolation, so that both
+  browsers' timers are fine-grained. Firefox runs with
+  `privacy.reduceTimerPrecision` off.
+- **Output.** `samples.json` (every raw sample, with the environment:
+  commits, Node, OS, CPU, Playwright and browser versions) and
+  `summary.md`.
+- **Hosted.** `.github/workflows/layout-timing.yml` runs the same script on
+  a hosted runner when dispatched by hand, and uploads both files. It is
+  never triggered by pushes or pull requests.
