@@ -542,7 +542,9 @@ changes no production behavior and decides nothing. The
 [ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md) are
 accepted (PR #194). They are design only: nothing implements them. The
 [CN-5B implementation plan](plans/cn-5b-open-ended-note-groups.md) is
-proposed and in review; CN-5B is not started.
+accepted (PR #195). CN-5B-1, open-ended construction resolution, is
+implemented and in review; production does not import it, so nothing
+user-visible changes.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
