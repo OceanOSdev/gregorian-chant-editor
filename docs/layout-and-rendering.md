@@ -120,7 +120,9 @@ The engraving layer keeps three responsibilities apart:
 
 Open resolution (CN-5B-1;
 [ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)) is
-part of resolution but is not yet imported by production.
+part of resolution. Since CN-5B-3 geometry resolves every group through its
+single entry point (see figure-optional layout below), but no production
+document holds a group with no figure until activation (CN-5B-8).
 `resolve-open-engraving.ts` implements the procedure of
 [CN-5A.3 design section 2.3](research/cn-5a/design.md#23-the-resolution-procedure)
 for a group that is not a named figure, with G11a, G12 and G13 withheld,
@@ -135,8 +137,9 @@ Per-part rule provenance is a derived diagnostic, never rendered or stored.
 General junction geometry (CN-5B-2) is part of execution.
 `buildConstructionBody`, `drawPart`, `joinPart` and `verticalObstacles`
 accept the wider construction type, and sign placement takes it too.
-Production still passes only `resolveEngraving`'s approved constructions,
-so unnamed constructions are reached only by tests and verification tools.
+Production documents hold only named figures, which still resolve to
+`resolveEngraving`'s approved constructions, so unnamed constructions are
+reached only by tests and verification tools.
 `joinPart` hands each general junction to `general-junctions.ts` with only
 its neighbours: the preceding part as built, the pitches of both parts, the
 part and the staff reference. It is never given the neume's origin, its
@@ -170,6 +173,37 @@ the ancestor, obstacles are conservative stand-ins and not a geometric
 cover. Tests show that this exposure never changes a vertical-episema
 placement (see the [testing guide](testing.md)). The Climacus builder has no upper diamond limit.
 The lyric anchor of an unnamed construction is its first part's.
+
+**Figure-optional layout (CN-5B-3).** The figure is optional from geometry
+to the layout result:
+
+- `buildNeumeGeometry(kind, …)` takes the group's figure key, or null for
+  a group with no figure. Both go through `resolveGroupEngraving`. A
+  figure key goes to `resolveEngraving` unchanged (rule G0, through the
+  request's optional `figure`), so a named figure's geometry is exactly as
+  before. A group with no figure goes through the open procedure.
+- Layout derives each group's figure or null (`figureOrNull` in
+  `layout-chant.ts`). `GeometryInput.kind`, `NeumeLayout.kind` and
+  `AccidentalNoteContext.neumeKind` are null for a group with no figure.
+- A malformed group (no notes, or a missing note) still fails loudly.
+- Editor surfaces that name a group (accessible labels) are CN-5B-5's.
+  Until then `rendering/named-neume-kind.ts` throws for a group with no
+  figure, as layout itself did before CN-5B-3.
+- Ledger runs, accidentals (ADR 0021 placement, unchanged), bounds, hit
+  clips, wrapping, custodes, insertion slots and selection bounds need no
+  figure. A group wider than a system follows the isolated-oversize
+  behaviour. A system's first group with no figure is placed by its first
+  head, whose half-width is 6 (`firstHeadHalfWidth(null)`).
+- **Sign placement** (design section 4.1). A note of an unnamed group
+  takes the kind-keyed refinements of its part where the part is the
+  element or construction they were written for: Podatus, Clivis,
+  Torculus, Climacus or Porrectus, indexed within the part. Any other part
+  (a Punctum, a diamond tail) takes the general rule.
+- **Proposed amendment, awaiting the owner.** A group with no figure also
+  takes the left-of-ink vertical-episema fallback of compound figures.
+  Like them, it uses it only when no ordinary candidate fits. Without it,
+  both episemata on every note of 62 of the 3,779 unnamed groups of up to
+  six notes (steps −2..+2) find no place, and layout throws.
 
 Nothing in `layout/engraving/` imports sign placement or this façade.
 Construction profiles stay inside `layout/engraving/` and its tests: they
@@ -470,11 +504,13 @@ values intentionally import them from their owners (for example
    into boundary events and per-neume clefs, written accidentals grouped by
    neume, and one `GeometryInput` per neume. Since CN-3d the document stores
    kind-less note groups, and this step derives every figure once
-   (`neumeFigure`), right after the score-order check. A group with no
-   figure is an invariant violation, not input: layout throws `Neume <id> at
-index <i> has no current figure (notes: <ids>).` and omits nothing
-   silently ([domain model](domain-model.md#note-groups-cn-3)). Later phases
-   receive the figures.
+   (`neumeFigure`), right after the score-order check. Since CN-5B-3 a
+   group with no figure is laid out with a null figure. A malformed group
+   (no notes, or a missing note) is an invariant violation, not input: it
+   throws, with `Neume <id> at index <i> has no current figure (notes:
+<ids>).` where layout meets it, and nothing is omitted silently
+   ([domain model](domain-model.md#note-groups-cn-3)). Later phases receive
+   the groups and their figures.
 2. **Compose horizontally once** (`horizontal-system-composition.ts`,
    `composeSystemsHorizontally`): the single greedy walker owns system
    membership, every x position, ink spacing and compaction, lyric clearance,
@@ -1162,7 +1198,8 @@ junction: `flexus-column` gives the Clivis stem at its stem length, and
 `scandicus-adjacent-pes` keeps a Punctum-to-Podatus join. The other junctions
 join nothing. The partitions are conservative stand-ins, not painted ink.
 Mora rows, the Clivis first-note rule and the left-of-ink fallback stay keyed
-by kind. [Metrics](engraving-metrics.md#vertical-episema-stage-8c)
+by kind. A group with no figure keys them by part (see figure-optional
+layout above). [Metrics](engraving-metrics.md#vertical-episema-stage-8c)
 own the recipe, and [comparisons](verification/vertical-episemata/README.md)
 distinguish Gregorio/Solesmes reference observations from project choices.
 New-neume ghosts remain unmarked and share the same appearance-aware builder.

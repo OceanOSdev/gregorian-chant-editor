@@ -286,10 +286,12 @@ The CN-2 commands classify, apply their policy, then build a group with no
 appearance and validate it with `validateGroup`; see
 [structural note groups](#structural-note-groups-cn-2).
 
-**Consumers.** Layout derives every figure once per pass and treats a group
-with no figure as an invariant violation: it throws an error that names the
-group, its index and its notes
-([layout](layout-and-rendering.md)). The UI, the editor session and playback
+**Consumers.** Layout derives every figure once per pass. Since CN-5B-3 it
+lays out a group with no figure through the open procedure, and treats only
+a malformed group as an invariant violation: it throws an error that names
+the group, its index and its notes
+([layout](layout-and-rendering.md)). No production document holds a group
+with no figure until activation (CN-5B-8). The UI, the editor session and playback
 derive at their boundary; a group with no figure is no selection there, and
 playback reports it as an invalid score.
 

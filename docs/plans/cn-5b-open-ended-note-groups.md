@@ -287,7 +287,8 @@ Verification gate:
   approved builder overlaps the same pair, and only if the composed
   overlap is no larger. The review authorized the first/third pair. The
   first/second pair, which overlaps only on the contour up two, down one,
-  was found while narrowing the exception and awaits the owner's decision.
+  was found while narrowing the exception; the owner accepted it at the
+  review of `ab07c7b`, under the same conditions.
 - **Obstacles, as ADR 0030 defines them.** Obstacles are conservative
   stand-ins for sign placement, not painted ink, and the tests do not
   require a shaft to lie inside ink. They verify instead:
