@@ -759,6 +759,31 @@ and consult the owning record for feature-specific assertions and manual checks.
   junction selection. `open-engraving-test-support.ts` asserts the
   invariants (tiling, junctions, no descending join, no clear gap,
   repetition and transposition) on every resolution those tests perform.
+  CN-5B-2 adds `general-junctions.test.ts` and
+  `unnamed-construction-pins.test.ts`, with
+  `junction-geometry-test-support.ts`. Every CN-4 and earlier test passes
+  unedited, and nothing is regenerated.
+  - **Reduction evidence.** On all 1,495 inventory cases that use an
+    ancestor junction, at three origins, the general junction gives
+    byte-identical bodies and obstacles.
+  - **Drawn combinations.** Every unnamed group of 1–7 notes (steps −2..+2)
+    is drawn, and all 74 combinations appear, none of them the clear gap.
+    Each drawing has one target per note, no overlapping targets (apart
+    from the approved Torculus's own first/third pair) and no overlapping
+    ink between parts.
+  - **Obstacles.** The checks cover heads, shaft counts, stem columns and
+    lengths. A vertical episema is placed by production sign placement on
+    every note of the short groups and of four groups per combination, and
+    must not touch the painted ink outlines.
+  - **Other cases:** wide intervals, generated long groups up to 1,000
+    notes, the Clivis-to-Porrectus case, an injected clear gap and Climacus
+    descents of up to 40 notes.
+  - **Pins.** The pins file holds the CN-5B-2 geometry pins (SHA-256 per
+    group), captured once. They are not regenerated in CN-5B without an
+    owner decision.
+
+  The contact sheets come from
+  `scripts/verification/junction-sheets/` (see its README).
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
