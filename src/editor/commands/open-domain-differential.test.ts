@@ -4,6 +4,7 @@ import {
   type ChantDocument,
   type ChantNote,
   type NoteForm,
+  type NoteGroup,
 } from '../domain/chant-document';
 import type { MoraScope } from '../domain/mora';
 import { inSwitchState } from '../domain/open-groups-test-support';
@@ -96,10 +97,37 @@ async function commands() {
 type Commands = Awaited<ReturnType<typeof commands>>;
 let off: Commands;
 let on: Commands;
+/** The enabled native codec (CN-5B-6), in its own enabled graph. */
+let codec: typeof import('../persistence/native-document');
 beforeAll(async () => {
   off = await inSwitchState(false, commands);
   on = await inSwitchState(true, commands);
+  codec = await inSwitchState(
+    true,
+    () => import('../persistence/native-document'),
+  );
 });
+
+/**
+ * CN-5B-6: every enabled success of the families below, kept for the v11
+ * round trip at the end of this file. Groups are collected once per object
+ * (an unchanged group is shared with its source); a document with
+ * accidentals is kept whole, since its signs refer to its notes.
+ */
+const enabledGroups: NoteGroup[] = [];
+const seenGroups = new WeakSet<NoteGroup>();
+const enabledSignedDocuments: ChantDocument[] = [];
+function collectEnabled(document: ChantDocument) {
+  if (document.accidentals.length) {
+    enabledSignedDocuments.push(document);
+    return;
+  }
+  for (const group of document.neumes)
+    if (!seenGroups.has(group)) {
+      seenGroups.add(group);
+      enabledGroups.push(group);
+    }
+}
 
 interface Outcome {
   document: ChantDocument;
@@ -459,6 +487,7 @@ function differential(family: string, documents: readonly ChantDocument[]) {
     const enabled = c.run(on);
     const offChanged = disabled.document !== c.document;
     const onChanged = enabled.document !== c.document;
+    if (onChanged) collectEnabled(enabled.document);
     const same =
       offChanged === onChanged &&
       disabled.rejection === enabled.rejection &&
@@ -798,4 +827,82 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
     expect(failures).toHaveLength(0);
     expect(tally).toEqual(expected);
   });
+});
+
+// CN-5B-6 (CN-5B plan, CN-5B-6 verification gate): every distinct enabled
+// result of the command inventories above round-trips through the enabled
+// native writer and reader as v11, equal after write and read. Distinct
+// groups without accidentals are written together, a batch per document,
+// each renamed with a batch prefix so its IDs stay unique (IDs are opaque to
+// the codec; their preservation is shown in `native-v11.test.ts`). A
+// document with accidentals is written whole. The work is split into
+// chunks for the hosted per-test budget. This runs after the families
+// above, in file order, and needs all of them: the pinned counts fail a
+// filtered run instead of passing on a partial inventory.
+describe('CN-5B-6 enabled command results round-trip as v11', () => {
+  const chunks = 12;
+  let groups: NoteGroup[] = [];
+  let signedDocuments: ChantDocument[] = [];
+  beforeAll(() => {
+    const distinctGroups = new Map<string, NoteGroup>();
+    for (const group of enabledGroups)
+      distinctGroups.set(canonicalJson(group), group);
+    groups = [...distinctGroups.values()];
+    const distinctDocuments = new Map<string, ChantDocument>();
+    for (const document of enabledSignedDocuments)
+      distinctDocuments.set(canonicalJson(document), document);
+    signedDocuments = [...distinctDocuments.values()];
+  });
+
+  it('collects the distinct enabled results of every family', () => {
+    expect({
+      groups: groups.length,
+      unnamed: groups.filter((g) => !on.neumeFigure(g)).length,
+      longest: groups.reduce((most, g) => Math.max(most, g.notes.length), 0),
+      signedDocuments: signedDocuments.length,
+    }).toEqual({
+      groups: 136_426,
+      unnamed: 81_677,
+      longest: 6,
+      signedDocuments: 59_719,
+    });
+  });
+
+  it.each(Array.from({ length: chunks }, (_, chunk) => chunk))(
+    'chunk %i',
+    (chunk) => {
+      const failures: string[] = [];
+      const roundTrip = (document: ChantDocument, label: string) => {
+        const text = codec.encodeDocument(document);
+        if (JSON.parse(text).version !== 11) failures.push(`version: ${label}`);
+        if (
+          canonicalJson(codec.decodeDocument(text)) !== canonicalJson(document)
+        )
+          failures.push(`round trip: ${label}`);
+      };
+      const mine = <T>(items: readonly T[]) =>
+        items.filter((_, index) => index % chunks === chunk);
+      const batch = 400;
+      const own = mine(groups);
+      for (let start = 0; start < own.length; start += batch) {
+        const renamed = own
+          .slice(start, start + batch)
+          .map((group, index): NoteGroup => {
+            const prefix = `b${start + index}-`;
+            const notes = group.notes.map((n) => ({ ...n, id: prefix + n.id }));
+            const [first, ...rest] = notes;
+            return {
+              ...group,
+              id: prefix + group.id,
+              notes: [first, ...rest],
+            };
+          });
+        roundTrip(documentOf(renamed), `groups ${start}`);
+      }
+      for (const document of mine(signedDocuments))
+        roundTrip(document, canonicalJson(document.neumes));
+      expect(failures.slice(0, 10)).toEqual([]);
+      expect(failures).toHaveLength(0);
+    },
+  );
 });
