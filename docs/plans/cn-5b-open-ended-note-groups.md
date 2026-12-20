@@ -281,6 +281,13 @@ Verification gate:
 - For every combination, over a pitch window stated in the test: no
   overlapping ink between parts other than at intended joins, every note
   has exactly one hit target, and targets of one group do not overlap.
+  _Amended at the CN-5B-2 review of `d8cb8c2`:_ the one exception is
+  existing overlaps of the approved Torculus's own targets. A pair
+  qualifies only within a Torculus part, only where the standalone
+  approved builder overlaps the same pair, and only if the composed
+  overlap is no larger. The review authorized the first/third pair. The
+  first/second pair, which overlaps only on the contour up two, down one,
+  was found while narrowing the exception and awaits the owner's decision.
 - **Obstacles, as ADR 0030 defines them.** Obstacles are conservative
   stand-ins for sign placement, not painted ink, and the tests do not
   require a shaft to lie inside ink. They verify instead:
@@ -288,7 +295,11 @@ Verification gate:
     draws a stem or stroke declares a shaft, with none missing and none
     duplicated;
   - _placement_: each shaft stands at the column of the stem it
-    represents and spans at least that stem’s vertical extent;
+    represents and spans at least that stem’s vertical extent, except
+    where a junction's partition must equal its ancestor's. The rising
+    Porrectus's shaft ends at the preceding head's centre, as
+    `resupinus-stem`'s does. Its stem's final portion is shown instead
+    never to change a sign placement (CN-5B-2 review);
   - _partition_: obstacles keep the fixed order and the conservative
     partitions the existing architecture uses, and each general
     junction’s obstacles equal its ancestor’s on the ancestor’s inputs;
@@ -733,7 +744,9 @@ Not budgets:
 - Legacy readers: identical acceptance and identical rejection.
 - Resolution: 0 unresolved groups, 0 descending joins, 0 uses of the
   clear gap by a valid group.
-- Hit targets: exactly one per note; 0 overlaps within a group.
+- Hit targets: exactly one per note; 0 overlaps within a group, except
+  the approved Torculus's own standalone overlaps (CN-5B-2 amendment, in
+  section 3).
 - Marks: 0 silent losses.
 - Disabled state: 0 ingress paths that yield an unnamed group.
 

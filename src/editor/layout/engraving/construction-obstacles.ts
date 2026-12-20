@@ -4,11 +4,13 @@ import type {
   NeumeGeometry,
   NoteGeometry,
 } from '../neumes/shared';
+import type { Junction } from './engraving-construction';
+import { stepsBetween } from './junction-primitives';
 import type {
-  EngravingConstruction,
-  EngravingPart,
-  Junction,
-} from './engraving-construction';
+  GeneralJunction,
+  OpenEngravingConstruction,
+  OpenEngravingPart,
+} from './open-engraving-construction';
 
 type Shaft = (x: number, top: number, bottom: number) => void;
 
@@ -21,7 +23,7 @@ type Shaft = (x: number, top: number, bottom: number) => void;
  * `geometry` is the body, with `bounds` its ink bounds.
  */
 export function verticalObstacles(
-  construction: EngravingConstruction,
+  construction: OpenEngravingConstruction,
   geometry: NeumeGeometry,
 ): LayoutBounds[] {
   const obstacles = geometry.notes.map((note) => note.head.bounds);
@@ -33,7 +35,13 @@ export function verticalObstacles(
     const { start, count } = part.notes;
     const notes = geometry.notes.slice(start, start + count);
     if (part.junction)
-      junctionShafts(part.junction, geometry.notes[start - 1], notes, shaft);
+      junctionShafts(
+        part.junction,
+        part,
+        geometry.notes[start - 1],
+        notes,
+        shaft,
+      );
     partShafts(part, notes, geometry, shaft);
   }
   return obstacles;
@@ -60,7 +68,7 @@ function chain(shaft: Shaft, notes: readonly NoteGeometry[]) {
  * its junction.
  */
 function partShafts(
-  part: EngravingPart,
+  part: OpenEngravingPart,
   notes: readonly NoteGeometry[],
   geometry: NeumeGeometry,
   shaft: Shaft,
@@ -121,9 +129,32 @@ function partShafts(
   }
 }
 
+/**
+ * The left stem a later part draws below its first head, at its own length:
+ * a Clivis's, or a Porrectus's by its first interval. Other parts have none.
+ */
+function ownLeftStem(
+  part: OpenEngravingPart,
+  notes: readonly NoteGeometry[],
+  shaft: Shaft,
+) {
+  if (
+    part.type !== 'element' ||
+    (part.element !== 'clivis' && part.element !== 'porrectus')
+  )
+    return;
+  const [first, second] = notes;
+  shaft(
+    first.x,
+    first.anchorY,
+    first.anchorY + clivisStemLength(stepsBetween(first, second)),
+  );
+}
+
 /** The shafts a junction owns, between the preceding note and its part. */
 function junctionShafts(
-  junction: Junction,
+  junction: Junction | GeneralJunction,
+  part: OpenEngravingPart,
   preceding: NoteGeometry,
   notes: readonly NoteGeometry[],
   shaft: Shaft,
@@ -133,18 +164,22 @@ function junctionShafts(
     case 'scandicus-adjacent-pes':
       // The partition keeps a join from the Punctum to the Podatus.
       return join(shaft, preceding, first);
-    case 'flexus-column': {
+    case 'flexus-column':
       // The Clivis left stem, at its own length.
-      const distance = Math.round((notes[1].anchorY - first.anchorY) / 12);
-      return shaft(
-        first.x,
-        first.anchorY,
-        first.anchorY + clivisStemLength(distance),
-      );
-    }
+      return ownLeftStem(part, notes, shaft);
     case 'resupinus-stem':
-      // The Porrectus left stem, down to the Punctum.
+    case 'rising-porrectus':
+      // The Porrectus left stem, down to the preceding head.
       return shaft(first.head.bounds.x, first.anchorY, preceding.anchorY);
+    case 'adjacent-column':
+    case 'after-diamonds':
+    case 'unison-gap':
+    case 'clear-gap':
+      // Not joined; the joined part's own left stem, if it has one.
+      return ownLeftStem(part, notes, shaft);
+    case 'diamond-tail':
+      // Detached diamonds: no join, no stem.
+      return;
     case 'staircase-column':
     case 'subpunctis-tail':
     case 'resupinus-gap':

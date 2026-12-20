@@ -131,7 +131,45 @@ procedure. Both return the wider type of `open-engraving-construction.ts`,
 which admits every approved construction plus the closed `GeneralJunction`
 set and the one `unnamed-group` profile; the approved types are unchanged.
 Per-part rule provenance is a derived diagnostic, never rendered or stored.
-General junctions have no geometry until CN-5B-2.
+
+General junction geometry (CN-5B-2) is part of execution.
+`buildConstructionBody`, `drawPart`, `joinPart` and `verticalObstacles`
+accept the wider construction type, and sign placement takes it too.
+Production still passes only `resolveEngraving`'s approved constructions,
+so unnamed constructions are reached only by tests and verification tools.
+`joinPart` hands each general junction to `general-junctions.ts` with only
+its neighbours: the preceding part as built, the pitches of both parts, the
+part and the staff reference. It is never given the neume's origin, its
+first pitch or its length. Each general junction restates the arithmetic of
+the approved junction it descends from through the shared primitives in
+`junction-primitives.ts`, `neumes/shared.ts` (`squareColumn`, `clearGap`)
+and `neumes/diamonds.ts` (`diamondHalfWidth`, `diamondTargetHalfWidth`,
+`tailCut`). The approved junctions read the same names, with unchanged
+arithmetic.
+
+- `diamond-tail` places the diamonds in the frame of the preceding Podatus
+  column.
+- `after-diamonds` starts the part after the last diamond's centre, its
+  half-width and the gap.
+- `unison-gap` and `clear-gap` start the part one clear gap after the
+  preceding ink.
+- `rising-porrectus` starts the Porrectus at the preceding ink's edge, with
+  its stem lengthened to the preceding head's underside.
+- `adjacent-column` starts the part at the preceding ink's edge.
+
+Pointer ownership is a vertical boundary at each junction, with the
+ancestors' exceptions (design section 3.5). Clipping a part whose first
+head has a rectangular pointer shape (the Climacus) clips that shape too.
+Each general junction declares the joined part's own left stem as an
+obstacle shaft. `rising-porrectus` declares its lengthened stem exactly
+as `resupinus-stem` does: the shaft ends at the preceding head's centre.
+The stem's final portion, 6 units down to that head's underside, stands
+beside the head at its right edge. No declared obstacle covers it unless
+the Porrectus's own first-head obstacle happens to reach that far. As in
+the ancestor, obstacles are conservative stand-ins and not a geometric
+cover. Tests show that this exposure never changes a vertical-episema
+placement (see the [testing guide](testing.md)). The Climacus builder has no upper diamond limit.
+The lyric anchor of an unnamed construction is its first part's.
 
 Nothing in `layout/engraving/` imports sign placement or this façade.
 Construction profiles stay inside `layout/engraving/` and its tests: they

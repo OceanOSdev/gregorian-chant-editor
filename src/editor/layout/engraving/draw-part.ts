@@ -12,11 +12,11 @@ import { buildPorrectus } from '../neumes/porrectus';
 import { buildPunctum } from '../neumes/punctum';
 import { buildScandicusOrTorculus } from '../neumes/scandicus-torculus';
 import type { NeumeGeometry } from '../neumes/shared';
-import type { EngravingPart } from './engraving-construction';
+import type { OpenEngravingPart } from './open-engraving-construction';
 
 /** The pitches of a part's notes, in order. */
 export function partPositions(
-  part: EngravingPart,
+  part: OpenEngravingPart,
   positions: readonly StaffPosition[],
 ): StaffPosition[] {
   return positions.slice(part.notes.start, part.notes.start + part.notes.count);
@@ -27,7 +27,7 @@ export function partPositions(
  * unchanged. A diamond tail has no standalone form: its junction places it.
  */
 export function drawPart(
-  part: EngravingPart,
+  part: OpenEngravingPart,
   positions: readonly StaffPosition[],
   leftX: number,
   bottomStaffY: number,

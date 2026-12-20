@@ -90,3 +90,32 @@ than the enumeration.
   comparable. Prefer a recent baseline.
 - Both revisions use this checkout's dependencies, not the baseline's own
   lock file.
+
+## `junction-sheets/`
+
+The CN-5B-2 visual review sheets for general junctions. They are drawn with
+production geometry and are not a test.
+
+```sh
+# After npm ci, from the repository root.
+npx vitest run --config scripts/verification/junction-sheets/vitest.config.ts
+npx tsc -p scripts/verification/junction-sheets/tsconfig.json
+# Optional, with ImageMagick and the CN-5A scans:
+scripts/research/cn-5a/fetch-sources.sh <scan-directory>
+scripts/verification/junction-sheets/make-comparisons.sh <scan-directory>
+```
+
+The first command rewrites
+[`docs/verification/compositional-neume-architecture/cn-5b-2-junction-sheets/`](../../docs/verification/compositional-neume-architecture/cn-5b-2-junction-sheets/README.md).
+It writes one SVG sheet per general junction. Each sheet draws the first
+group of every combination in the 1–7 note window (steps −2..+2) twice:
+once plain, and once with targets and obstacle shafts. It also writes the
+injected clear gap, each CN-5A corpus example drawn element by element as
+the first release resolves it, and `index.generated.md`. A rerun on an
+unchanged tree leaves the output unchanged.
+
+`make-comparisons.sh` sets the research comparisons' print crops above
+those production drawings. Rasterisation depends on the local ImageMagick
+build, so the PNGs are not expected to be byte-identical between machines.
+The tool imports the research corpus (`scripts/research/cn-5a/corpus.ts`)
+read-only.

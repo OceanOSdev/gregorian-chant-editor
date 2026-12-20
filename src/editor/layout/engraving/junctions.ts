@@ -1,19 +1,36 @@
 import type { StaffPosition } from '../../domain/chant-document';
 import { clipTarget, fourPitches } from '../neumes/compound-directional';
-import { buildDiamondTail, descendingDiamondCenters } from '../neumes/diamonds';
+import {
+  buildDiamondTail,
+  descendingDiamondCenters,
+  tailCut,
+} from '../neumes/diamonds';
 import { buildPorrectus } from '../neumes/porrectus';
 import {
   assignScandicusColumns,
   splitScandicusUpperPair,
 } from '../neumes/scandicus-torculus';
 import {
+  clearGap,
   engravingStaffStep,
   finishGeometry,
   geometryContext,
+  squareColumn,
   type NeumeGeometry,
 } from '../neumes/shared';
 import { drawPart, partPositions } from './draw-part';
-import type { EngravingPart, Junction } from './engraving-construction';
+import type { Junction } from './engraving-construction';
+import { joinGeneral } from './general-junctions';
+import {
+  afterDiamondsCut,
+  afterDiamondsLeft,
+  headBand,
+  stemToUnderside,
+} from './junction-primitives';
+import type {
+  GeneralJunction,
+  OpenEngravingPart,
+} from './open-engraving-construction';
 
 /**
  * Junction rules (ADR 0030; CN-4 plan, section 2.5). Each places one part
@@ -32,7 +49,7 @@ export interface NeumeFrame {
 
 /** A part to join, with everything its junction may read or rule. */
 export interface Joining {
-  readonly part: EngravingPart;
+  readonly part: OpenEngravingPart;
   /** The part's index in its construction (at least 1). */
   readonly index: number;
   /** Whether no part follows it. */
@@ -48,10 +65,21 @@ export interface Joining {
 
 /**
  * The joined part's geometry. Preceding parts the junction rules are
- * replaced in, or edited in place within, `joining.built`.
+ * replaced in, or edited in place within, `joining.built`. A general
+ * junction (CN-5B-2) is given only its neighbours, never the neume frame.
  */
-export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
+export function joinPart(
+  junction: Junction | GeneralJunction,
+  joining: Joining,
+): NeumeGeometry {
   switch (junction) {
+    case 'diamond-tail':
+    case 'after-diamonds':
+    case 'unison-gap':
+    case 'rising-porrectus':
+    case 'adjacent-column':
+    case 'clear-gap':
+      return joinNeighbours(junction, joining);
     case 'repeated-head':
       return joinRepeatedHead(joining);
     case 'scandicus-adjacent-pes':
@@ -69,6 +97,27 @@ export function joinPart(junction: Junction, joining: Joining): NeumeGeometry {
   }
 }
 
+function joinNeighbours(
+  junction: GeneralJunction,
+  joining: Joining,
+): NeumeGeometry {
+  const { part, index, built, frame } = joining;
+  const previous = preceding(joining);
+  const { start } = part.notes;
+  const { previous: ruled, joined } = joinGeneral(junction, {
+    previous,
+    previousPositions: frame.positions.slice(
+      start - previous.notes.length,
+      start,
+    ),
+    part,
+    positions: partPositions(part, frame.positions),
+    bottomStaffY: frame.bottomStaffY,
+  });
+  built[index - 1] = ruled;
+  return joined;
+}
+
 function preceding({ built, index }: Joining): NeumeGeometry {
   const part = built[index - 1];
   if (!part) throw new Error('A junction needs a preceding part');
@@ -76,14 +125,14 @@ function preceding({ built, index }: Joining): NeumeGeometry {
 }
 
 /** Modern Vatican square heads: 12-unit heads with a 6-unit clear gap. */
-const repeatedHeadAdvance = 18;
+const repeatedHeadAdvance = squareColumn + clearGap;
 
 /**
  * The lyric anchor of repeated heads: the centre of all heads, not the
  * first (ADR 0022).
  */
 export function centreOfHeads(leftX: number, count: number): number {
-  return leftX + (12 + (count - 1) * repeatedHeadAdvance) / 2;
+  return leftX + (squareColumn + (count - 1) * repeatedHeadAdvance) / 2;
 }
 
 /**
@@ -109,13 +158,13 @@ function withRepeatedHeadBands(geometry: NeumeGeometry): NeumeGeometry {
     ...geometry,
     notes: geometry.notes.map((note) => ({
       ...note,
-      hitBounds: { ...note.hitBounds, x: note.x - 3, width: 18 },
+      hitBounds: { ...note.hitBounds, ...headBand(note) },
     })),
   };
 }
 
 /** The (1,1) Scandicus upper column: one head on, the first interval a step. */
-const scandicusStepColumn = 12;
+const scandicusStepColumn = squareColumn;
 
 /**
  * The (1,1) Scandicus: the approved Podatus one column after the Punctum,
@@ -149,7 +198,7 @@ function joinScandicusAdjacentPes(joining: Joining): NeumeGeometry {
 }
 
 /** Horizontal advance from one staircase column to the next. */
-const columnAdvance = 12;
+const columnAdvance = squareColumn;
 
 /**
  * The extended Scandicus staircase (ADR 0024): part `i` in column `i`, at
@@ -223,7 +272,7 @@ function joinSubpunctisTail(joining: Joining): NeumeGeometry {
     frame.bottomStaffY,
   );
   const centers = descendingDiamondCenters(first, apex, tail);
-  const cut = (12 + centers[0][0] - 7) / 2;
+  const cut = tailCut(centers[0][0]);
   const pes = preceding(joining);
   built[index - 1] = {
     ...pes,
@@ -246,7 +295,7 @@ function joinSubpunctisTail(joining: Joining): NeumeGeometry {
 }
 
 /** The Scandicus flexus Clivis: one head after the Podatus. */
-const flexusColumnOffset = 12;
+const flexusColumnOffset = squareColumn;
 
 /**
  * Scandicus flexus (ADR 0025): the approved Clivis one head after the
@@ -279,7 +328,7 @@ function joinFlexusColumn(joining: Joining): NeumeGeometry {
 }
 
 /** The Torculus resupinus Porrectus stroke: one head after the Punctum. */
-const resupinusStemOffset = 12;
+const resupinusStemOffset = squareColumn;
 
 /**
  * Torculus resupinus (ADR 0025, Liber p. 1002): the Porrectus one head
@@ -299,12 +348,11 @@ function joinResupinusStem(joining: Joining): NeumeGeometry {
   if (before === undefined || second === undefined)
     throw new Error('A resupinus stem follows a Punctum');
   const strokeX = frame.leftX + resupinusStemOffset;
-  const rise = (second - before) * engravingStaffStep;
   const porrectus = buildPorrectus(
     stroke,
     strokeX,
     frame.bottomStaffY,
-    rise + 6,
+    stemToUnderside(second, before),
   );
   const punctum = preceding(joining);
   built[index - 1] = {
@@ -321,9 +369,6 @@ function joinResupinusStem(joining: Joining): NeumeGeometry {
   };
 }
 
-/** Optical gap before the detached Climacus resupinus Punctum (Liber p. 361). */
-const resupinusGap = 6;
-
 /**
  * Climacus resupinus (ADR 0025, Liber pp. xxj, 361): a detached Punctum
  * after the Climacus's last diamond, at its centre plus the diamond's ink
@@ -339,13 +384,13 @@ function joinResupinusGap(joining: Joining): NeumeGeometry {
   const punctum = drawPart(
     part,
     partPositions(part, frame.positions),
-    last.anchorX + 7 + resupinusGap,
+    afterDiamondsLeft(last),
     frame.bottomStaffY,
   );
   return {
     ...punctum,
     notes: punctum.notes.map((geometry) =>
-      clipTarget(geometry, last.anchorX + 11, Infinity),
+      clipTarget(geometry, afterDiamondsCut(last), Infinity),
     ),
   };
 }
