@@ -101,3 +101,142 @@ The accidental guards still apply. A flat owned by a surviving outer B
 stays, with the same owner and every effective pitch unchanged. A flat
 owned by the deleted middle B is deleted with it, which is deliberate
 deletion, and undo restores it.
+
+## 2. The domain behind the switch
+
+What changed (domain model,
+[open groups](../../domain-model.md#open-groups-behind-the-activation-switch-cn-5b-4)):
+
+- `GroupNotes` is a non-empty readonly array. The figure views and their
+  per-kind tuples are unchanged. `groupOfFigure` still requires a figure of
+  one to five notes.
+- `validateGroup` returns a valid group with its figure, or with `null`
+  for an unnamed group, or a rejection. `isValidGroup` is its yes or no.
+  Named-figure validity is exactly as before.
+- The switch is `openGroupsActive` in `src/editor/domain/open-groups.ts`,
+  false. With it on, `technical-limit` comes first, above 255 notes. An
+  unnamed group then allows both episemata on any note, a mora on the
+  final note only, no form and no liquescence.
+- Command call sites that tested `.figure` for validity ask
+  `isValidGroup`. `mapGroupNotes` keeps an unnamed group unnamed. The
+  structural commands gain the `technical-limit` rejection.
+
+Only `neume.ts` imports the switch. `vite.config.ts`, `package.json` and
+the Pages workflow do not name it, and no production module reads an
+environment value (`open-groups.test.ts`). The built bundle contains no
+test substitution. No file under `src/editor/persistence/` changed.
+
+## 3. Verification gate results
+
+All on the implementation commits of this branch. Counts are asserted in
+the named tests.
+
+| Gate item                            | Evidence                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Geometry baseline, against `3623ba7` | `node scripts/verification/geometry-baseline.mjs 3623ba7 HEAD`: 295,090 cases, IDENTICAL                                                                                                                                                                                         |
+| Geometry baseline, against `cf2aa10` | `node scripts/verification/geometry-baseline.mjs cf2aa10 HEAD`: 295,090 cases, IDENTICAL                                                                                                                                                                                         |
+| Layout equivalence                   | `node scripts/verification/layout-baseline.mjs <ref> HEAD`: 58 cases, IDENTICAL against both                                                                                                                                                                                     |
+| Disabled-state command differential  | With the deletion rule still in place (commit `b7efc62`), all 3,394 base tests pass unchanged, every command family, supplemental, structural and deletion pin included. The only pin changes after it are the G-B cases of section 1                                            |
+| Enabled versus disabled differential | `open-domain-differential.test.ts`: 256,338 cases in 13 groups. Every disabled success is identical when enabled. Differences: 82,355 new successes and 2,134 changed rejections, all where the disabled rejection was for contour or length (section 4)                         |
+| The deletion change                  | Section 1                                                                                                                                                                                                                                                                        |
+| Surviving-note marks                 | `open-structural-edits.test.ts`, property test: 300 generated documents × 12 edits in each state; 0 marks lost on a surviving note; marks deliberately deleted with their note are counted apart (321 enabled, 322 disabled); undo and redo exact                                |
+| Accidentals and effective pitch      | The same property test (insert, delete, split, merge on named and unnamed groups, with flats on B), `relaxed-deletion.test.ts`, and the unchanged CN-2 accidental suites                                                                                                         |
+| Identity and history                 | The same property test checks group and note IDs per ADR 0029 for every command, and one undoable history entry per accepted edit                                                                                                                                                |
+| Technical limit                      | `open-structural-edits.test.ts`: insert 254→255 accepted and 255→256 refused unchanged; merge 200+55 accepted, and 200+56, 255+1 and 1+255 refused; paste of a 255-note group accepted and a 256-note snapshot refused; at 255, moving, marking, deleting and splitting all work |
+| Rhythmic signs                       | The preflight regressions (`sign-placement-totality.test.ts`) pass unchanged. Every enabled document of the property test lays out (every fourth step)                                                                                                                           |
+| Disabled-state ingress               | Section 5                                                                                                                                                                                                                                                                        |
+
+## 4. What the switch opens
+
+`open-domain-differential.test.ts` covers, in both states:
+
+- the T1 and T2 single-group sources (2,436) under every insert slot and
+  pitch, deletion, split, note and neume move, mark, form, mora scope,
+  liquescence and paste;
+- every pair of short groups for merge.
+
+| Family                    | Cases   | New successes | Changed rejections |
+| ------------------------- | ------- | ------------- | ------------------ |
+| insert (unmarked, 1–4)    | 55,174  | 48,300        | 0                  |
+| insert (unmarked, 5)      | 9,702   | 9,702         | 0                  |
+| insert (marked)           | 19,099  | 11,502        | 2,134              |
+| delete                    | 9,279   | 718           | 0                  |
+| merge                     | 13,225  | 12,133        | 0                  |
+| split                     | 6,843   | 0             | 0                  |
+| move note, move neume     | 25,866  | 0             | 0                  |
+| marks, forms, mora scopes | 109,842 | 0             | 0                  |
+| liquescence, paste        | 7,308   | 0             | 0                  |
+
+The 2,134 changed rejections are inserts into a group with a form, such as
+a quilismatic Podatus. The result is an unnamed group that would carry the
+form. Off, the rejection is `unsupported-contour`; on, it is
+`authored-notation`, because an unnamed group allows no form. Split, the
+pitch and mark edits, and paste open nothing. A part of a named figure is
+named, and those edits never reclassify.
+
+## 5. Disabled-state ingress
+
+`state/disabled-ingress.test.ts`, with the production switch (off). The
+paths were enumerated from the code, and each attempt is refused with the
+document unchanged:
+
+- **Structural commands.** Insert (an unnamed contour, a sixth note), merge
+  (seven notes), delete (survivors 1, 1, 2), and split (its parts stay
+  named).
+- **Pitch and mark edits.** A note move that would make 0, 0, 2, neume
+  moves, and a mora on a non-final note.
+- **Insertion.** `insertNeume` with an unnamed, six-note or 256-note group;
+  `insertFigure` with a figure tuple grown past five; palette insertion
+  with pitches that do not form the tool's figure.
+- **Paste.** A snapshot holding an unnamed or six-note group.
+- **Clef changes.** Clef melody preservation with a candidate that holds
+  an unnamed group.
+- **Note entry.** The Note entry tool, which its preview evaluates through
+  the same function: an unnamed append, and a sixth note.
+- **Files and storage.** File import, hydration, autosave recovery and
+  cross-tab updates: a mislabelled kind, six notes under a five-note kind,
+  and a kind-less group record are all refused by `decodeDocument`.
+  `BrowserDocument` keeps the fallback and asks for recovery. The writer
+  refuses an unnamed group.
+- **Bundled content.** The bundled examples and the initial document hold
+  named figures only, and persist at v10.
+- **Undo and redo.** They replay only documents these paths produced.
+
+The production preview check that the plan asks for is the existing step of
+`tests/e2e/incremental-note-entry.spec.ts` that expects “pitch cannot
+extend this figure”. It runs on the production build.
+
+## 6. Conflicts with the plan and current infrastructure
+
+Reported here rather than resolved by widening scope:
+
+1. **Which pins move.** The plan expected the G-B pin changes in
+   `command-family-pins` and `command-supplemental-pins`. Neither file runs
+   note deletion, so neither changes. The deletion pins are in
+   `deletion-normalization.test.ts` and the named tests of section 1.
+2. **Enabled builds in the browser.** The plan's section 2 describes an
+   enabled dev-fixture server and a second, enabled optimized Playwright
+   build. They are not built here. With the switch on, the editor surfaces
+   (labels, the note context toolbar, announcements, playback) still assume
+   a figure, which is CN-5B-5's work, and the CN-5B-4 gate is met by unit
+   evidence. The isolated enabled configuration is therefore the unit-test
+   module replacement alone. It cannot reach the Pages path: it lives in
+   test files that the build does not bundle (checked on `dist`), and no
+   build input names the switch. The browser-level enabled build is due
+   when an enabled surface first needs browser verification.
+3. **The disabled limit.** The technical limit applies only with the switch
+   on. With it off, any group of more than five notes is
+   `unsupported-contour`, which keeps disabled outcomes equal to the base.
+   It is still checked before classification, independently of it.
+
+## 7. Not changed
+
+- The CN-5B-5 editor surfaces and the CN-5B-7 note entry.
+- v11. No file under `src/editor/persistence/` changed, and the writer
+  still writes v10 in both states.
+- The withheld rules G11a, G12 and G13, and every timeout.
+- Issues #163, #183, #188 and #192.
+
+The preflight obligations carry forward to their gates: a
+vertical-episema counterexample, the prefix-accidental clearance at −15,
+and the visual review of distant horizontal episemata.

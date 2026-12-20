@@ -406,6 +406,13 @@ persistence behaviour ([record](../verification/cn-5b-4-rhythmic-signs/README.md
   stays a verification item, with no speculative change; distant
   horizontal episemata stay visual-review items under the preactivation
   gates. No engraving-driven domain restriction is introduced.
+- Implementation (2026-12-20, branch `feat/cn-5b-4-open-domain`), awaiting
+  review and gate G-B. The [record](../verification/cn-5b-4-open-domain/README.md)
+  lists the evidence and two departures from this section. First, the
+  deletion pins live in `deletion-normalization.test.ts`, not in the
+  command family and supplemental pins. Second, the enabled browser builds
+  of section 2 are deferred until a browser-visible enabled surface needs
+  them.
 
 - `GroupNotes` becomes a non-empty readonly array. The figure views and
   their per-kind tuples are unchanged.
