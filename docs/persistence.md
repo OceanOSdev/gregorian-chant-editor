@@ -360,19 +360,29 @@ schema and examples.
   profile, rule, fallback, break, cut or geometry. Any other field is
   unknown and rejects (`Expected fields: id, notes.`).
 - **Validation.** Each group passes `validateGroup` with the technical
-  limit. An empty list rejects (`A note group requires at least one note.`),
-  a longer group than 255 notes rejects with its own message (`A note group
-may hold at most 255 notes.`), and any other invalid group, an appearance
-  or mark it does not allow included, rejects with the contour message. An
+  limit. An empty list rejects (`A note group requires at least one note.`).
+  With open groups enabled, a group of more than 255 notes rejects with its
+  own message (`A note group may hold at most 255 notes.`); with them
+  disabled it forms no figure and rejects with the contour message, as
+  before. Any other invalid group, an appearance or mark it does not allow
+  included, rejects with the contour message. An
   unknown or `null` liquescence rejects (`Unknown liquescent appearance.`).
   The document-level checks (IDs, anchors, divisions, accidentals) are those
   of v10.
 - **Both activation states.** The v11 reader is in production from CN-5B-6
   (owner decision O5). With open groups disabled, `validateGroup` accepts
   only named figures, so a v11 file is accepted only when v10 represents it
-  exactly, and saving it again writes the same v10 bytes as its v10 form. A
-  v11 file with an unnamed or over-length group is refused like any invalid
-  document, and a cached one is kept for recovery, never overwritten. With
+  exactly, and saving it again writes the same v10 bytes as its v10 form.
+  The v10 writer must also be able to save it within the 1 MiB limit: the
+  reader builds the file's canonical v10 text, without decoding it again,
+  and refuses the file if that text is over 1,048,576 UTF-8 bytes
+  (`Document exceeds the 1 MiB limit when saved as version 10, the version
+this editor writes.`), even when the v11 file itself fits. A v11 file
+  with an unnamed or over-length group, or too large as v10, is refused
+  like any invalid document: an import leaves the score and the cache
+  unchanged, and a cached one is kept for recovery, never overwritten. The
+  check applies to v11 with open groups disabled only; v1 to v10 files,
+  whose canonical v10 text can also exceed the limit, are unchanged. With
   open groups enabled, any valid group is read.
 - **Staged writer** (owner decision O4). The version written is
   `currentSchemaVersion`, chosen by the activation state alone, never by the
