@@ -14,3 +14,6 @@ src/editor/examples/*.chant.json
 # Preserve the original compositional-neume audit byte-for-byte (checksum recorded
 # in its README).
 docs/verification/compositional-neume-architecture/architectural-audit-2026-12-09.md
+
+# Generated layout-timing samples, kept compact.
+docs/verification/cn-5b-layout-timing/*.json
