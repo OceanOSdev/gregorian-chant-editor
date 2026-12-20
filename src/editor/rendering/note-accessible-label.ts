@@ -2,9 +2,9 @@ import { noteFormLabels } from '../domain/note-forms';
 import {
   isCompoundDirectionalKind,
   type NoteAppearance,
-  type Neume,
 } from '../domain/chant-document';
-import { neumeDisplayName } from '../domain/neume';
+import type { GroupKind } from '../domain/mora';
+import { groupDisplayName, neumeDisplayName } from '../domain/neume';
 import {
   liquescentFigureNames,
   type LiquescentFigure,
@@ -12,12 +12,19 @@ import {
 
 const ordinals = ['first', 'second', 'third', 'fourth', 'fifth'] as const;
 
+/**
+ * A note's accessible name. A note of an unnamed group (`kind` null) is
+ * numbered within its group, which is named by its note count (CN-5A design,
+ * section 1.3); figure notes keep their ordinal or positional names.
+ */
 export function getNoteAccessibleLabel(
-  kind: Neume['kind'],
+  kind: GroupKind,
   noteIndex: number,
   noteCount = 0,
   figure?: LiquescentFigure,
 ): string {
+  if (kind === null)
+    return `Select note ${noteIndex + 1} of ${groupDisplayName(null, noteCount)}`;
   if (figure) {
     // ADR 0027: name the actual appearance and each constituent's order.
     const name = liquescentFigureNames[figure];
@@ -97,7 +104,7 @@ export const wholeNeumeSelectionInstruction =
   'Shift plus Enter or Space selects a whole neume or extends the musical selection. Shift plus Left or Right extends by neume.';
 
 export function getSelectedNeumeDescription(
-  kind: Neume['kind'],
+  kind: GroupKind,
   isSelected: boolean,
   noteCount = 0,
   figure?: LiquescentFigure,
@@ -106,7 +113,7 @@ export function getSelectedNeumeDescription(
     return null;
   }
 
-  return `Whole ${figure ? liquescentFigureNames[figure] : neumeDisplayName(kind, noteCount)} selected. Arrow Up or Arrow Down moves it. Delete or Backspace removes it.`;
+  return `Whole ${figure ? liquescentFigureNames[figure] : groupDisplayName(kind, noteCount)} selected. Arrow Up or Arrow Down moves it. Delete or Backspace removes it.`;
 }
 
 export function getNoteModifierDescription(

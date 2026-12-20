@@ -9,11 +9,19 @@ export interface MoraChoice {
 }
 
 /**
+ * A group's kind for the rule tables: its named figure's, or `null` for a
+ * valid group with no figure (an unnamed group, ADR 0031 decision 2).
+ */
+export type GroupKind = Neume['kind'] | null;
+
+/**
  * The supported notation profile, shared by controls, commands and decoding.
  * Choices depend on the actual tuple length as well as the kind (ADR 0024).
+ * An unnamed group (`null`) allows none or its final note (CN-5A design,
+ * section 4.2), the row `validateGroup` applies to it.
  */
 export function moraChoices(
-  kind: Neume['kind'],
+  kind: GroupKind,
   noteCount: number,
   liquescence?: NeumeLiquescence,
 ): readonly MoraChoice[] {
@@ -22,6 +30,7 @@ export function moraChoices(
   // note; the liquescent second note carries no mora in this product scope.
   if (liquescence && (kind === 'podatus' || kind === 'clivis'))
     return [none, { value: 'first', label: 'First note' }];
+  if (kind === null) return [none, { value: 'final', label: 'Final note' }];
   switch (kind) {
     case 'bistropha':
     case 'tristropha':
@@ -84,7 +93,7 @@ export function moraIndexes(
 }
 /** Resolve only the supported affected-note sets; counts are never coerced. */
 export function resolveMoraScope(
-  kind: Neume['kind'],
+  kind: GroupKind,
   values: readonly unknown[],
   liquescence?: NeumeLiquescence,
 ): MoraScope | null {

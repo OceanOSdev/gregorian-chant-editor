@@ -8,17 +8,24 @@ import {
   useState,
   type Ref,
 } from 'react';
-import type { ChantNote, Neume, NoteForm } from '../domain/chant-document';
+import type {
+  ChantNote,
+  Neume,
+  NoteForm,
+  NoteGroup,
+} from '../domain/chant-document';
 import {
   allowedNoteForms,
   isNoteForm,
   noteFormLabels,
 } from '../domain/note-forms';
-import { getMoraScope, moraChoices, type MoraScope } from '../domain/mora';
+import type { MoraScope } from '../domain/mora';
 import {
   allowsNotePatch,
-  groupOfFigure,
-  neumeAppearanceName,
+  groupAppearanceName,
+  groupMoraChoices,
+  groupMoraScope,
+  neumeFigure,
 } from '../domain/neume';
 import {
   isLiquescenceFor,
@@ -55,7 +62,11 @@ interface NoteContextToolbarProps {
   ref: Ref<NoteContextToolbarHandle>;
   /** A constituent, or null for whole-neume appearance editing (ADR 0027). */
   note: ChantNote | null;
-  neume: Neume;
+  /**
+   * The valid group the note belongs to, named or unnamed (CN-5B-5). Its
+   * figure, when it has one, is derived here.
+   */
+  neume: NoteGroup;
   /** Refresh browser geometry after semantic/font-driven reflow. */
   layout: ChantLayout;
   getNoteElement: () => SVGGElement | null;
@@ -98,10 +109,13 @@ export function NoteContextToolbar({
   const refreshPosition = useRef<(() => NoteToolbarPosition | null) | null>(
     null,
   );
-  const liquescence = neumeLiquescence(neume);
-  const moraOptions = moraChoices(neume.kind, neume.notes.length, liquescence);
-  const moraUnavailable = moraOptions.length === 1;
-  const neumeName = neumeAppearanceName(neume);
+  // Every rule below is the shared domain's, for the figure's row or the
+  // unnamed group's (`null`): forms, mora choices, marks and liquescence.
+  const named = neumeFigure(neume);
+  const liquescence = named ? neumeLiquescence(named) : undefined;
+  const moraOptions = groupMoraChoices(neume);
+  const moraUnavailable = moraOptions.length <= 1;
+  const neumeName = groupAppearanceName(neume);
   const moraHelpId = useId();
   const targetId = useId();
   const formHelpId = useId();
@@ -109,16 +123,23 @@ export function NoteContextToolbar({
   const noteIndex = note ? neume.notes.findIndex((n) => n.id === note.id) : -1;
   // Liquescent figures derive availability from the shared validity rules,
   // which judge the stored group.
-  const figure = liquescentFigure(neume);
-  const group = groupOfFigure(neume);
+  const figure = named && liquescentFigure(named);
+  const group = neume;
   const forms = note
-    ? allowedNoteForms(neume.kind, noteIndex, neume.notes.length).filter(
-        (form) => !figure || allowsNotePatch(group, noteIndex, { form }),
-      )
+    ? allowedNoteForms(
+        named?.kind ?? null,
+        noteIndex,
+        neume.notes.length,
+      ).filter((form) => !figure || allowsNotePatch(group, noteIndex, { form }))
     : [];
-  const markRestriction = note
-    ? liquescentNoteRestriction(neume, noteIndex)
-    : null;
+  const markRestriction =
+    note && named ? liquescentNoteRestriction(named, noteIndex) : null;
+  // An unnamed group's notes take no form and the group no liquescence, and
+  // its mora may mark only the final note (CN-5A design, section 4). Said
+  // plainly, as what this group offers, never as unsupported notation.
+  const unnamedHelp = named
+    ? null
+    : `This ${neumeName} has no alternate note forms or liquescence, and a mora may mark only its final note.`;
   const episemaBlocked =
     !!note &&
     !note.episema &&
@@ -367,7 +388,9 @@ export function NoteContextToolbar({
           ) : null}
           {!forms.length || markRestriction ? (
             <p id={formHelpId} className="note-context-toolbar__help">
-              {markRestriction ?? 'No alternate form for this note.'}
+              {markRestriction ??
+                unnamedHelp ??
+                'No alternate form for this note.'}
             </p>
           ) : null}
           <label>
@@ -381,8 +404,14 @@ export function NoteContextToolbar({
               aria-label="Mora scope"
               aria-disabled={moraUnavailable || undefined}
               disabled={moraUnavailable}
-              aria-describedby={moraUnavailable ? moraHelpId : undefined}
-              value={getMoraScope(neume) ?? 'none'}
+              aria-describedby={
+                moraUnavailable
+                  ? moraHelpId
+                  : unnamedHelp
+                    ? formHelpId
+                    : undefined
+              }
+              value={groupMoraScope(neume) ?? 'none'}
               onChange={(event) => {
                 const choice = moraOptions.find(
                   (c) => c.value === event.target.value,
@@ -440,9 +469,9 @@ export function NoteContextToolbar({
           </label>
         </>
       ) : null}
-      {isLiquescenceFor(neume.kind, 'diminutive') ? (
+      {named && isLiquescenceFor(named.kind, 'diminutive') ? (
         <NeumeAppearanceControl
-          neume={neume}
+          neume={named}
           liquescence={liquescence}
           helpId={appearanceHelpId}
           controlRef={note ? undefined : setFirstControl}

@@ -55,6 +55,68 @@ describe('the CN-5B activation switch', () => {
     expect(productionMatching(/import\.meta\.env|process\.env/)).toEqual([]);
   });
 
+  it('reaches a browser only through the Playwright launcher, into an ignored directory', () => {
+    // CN-5B-5: the enabled dev fixture and optimized build. The launcher
+    // alone substitutes the module; its enabled builds write below
+    // .playwright/, which Git ignores; no workflow and no application source
+    // names the substitution.
+    const files: Record<string, string> = import.meta.glob(
+      [
+        '/tests/e2e/support/vite-server.mjs',
+        '/playwright.config.ts',
+        '/.gitignore',
+        '/.github/workflows/*.yml',
+      ],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    const launcher = files['/tests/e2e/support/vite-server.mjs'];
+    expect(launcher).toMatch(/export const openGroupsActive = true;/);
+    expect(launcher).toMatch(/must write below \.playwright\//);
+    const config = files['/playwright.config.ts'];
+    const enabled = config
+      .split('\n')
+      .filter((line) => /command:.*--open-groups/.test(line));
+    expect(enabled).toHaveLength(2);
+    expect(config).toMatch(/openGroupsOut = '\.playwright\/open-groups-dist'/);
+    expect(files['/.gitignore']).toMatch(/^\.playwright\/$/m);
+    const workflows = Object.entries(files).filter(([path]) =>
+      path.startsWith('/.github/workflows/'),
+    );
+    expect(workflows.length).toBeGreaterThan(0);
+    // No workflow passes the launcher's substitution flag or builds the
+    // application itself with it enabled.
+    for (const [, text] of workflows) expect(text).not.toMatch(/--open-groups/);
+    expect(files['/.github/workflows/pages.yml']).not.toMatch(
+      /playwright|open-?groups/i,
+    );
+    // Hosted CI may select the isolated enabled test projects by name, and
+    // only through Playwright, so the config alone builds and serves them.
+    // The enabled output directory appears there only in the cleanup check
+    // and the failure artifacts are only reports and results.
+    const ci = files['/.github/workflows/ci.yml'];
+    const lines = ci.split('\n');
+    const naming = lines.filter((line) => /open-?groups/i.test(line));
+    expect(naming.length).toBeGreaterThan(0);
+    for (const line of naming)
+      expect(line).toMatch(
+        /^\s*#|npx playwright test --project=chromium-open-groups --project=firefox-open-groups|for project in chromium-open-groups firefox-open-groups|pgrep -af/,
+      );
+    expect(lines.filter((line) => /open-groups-dist/.test(line))).toEqual([
+      expect.stringMatching(/^\s*if pgrep -af /),
+    ]);
+    expect(ci).not.toMatch(/upload-pages-artifact|deploy-pages/);
+    for (const [path, text] of workflows)
+      if (path !== '/.github/workflows/ci.yml')
+        expect(text).not.toMatch(/open-?groups/i);
+    expect(
+      Object.entries(sources)
+        .filter(([, text]) =>
+          /openGroupsActive\s*(:\s*boolean\s*)?=\s*true/.test(text),
+        )
+        .map(([path]) => path),
+    ).toEqual([]);
+  });
+
   it('decides validity: unnamed groups are refused with it off, accepted with it on', async () => {
     const unnamed: NoteGroup = {
       id: 'g',

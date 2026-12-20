@@ -1,12 +1,20 @@
 import { classifyContour } from './classify-contour';
-import { hasValidNoteForms } from './note-forms';
-import { getMoraScope } from './mora';
+import { allowedNoteForms, hasValidNoteForms } from './note-forms';
+import {
+  getMoraScope,
+  moraChoices,
+  resolveMoraScope,
+  type GroupKind,
+  type MoraChoice,
+  type MoraScope,
+} from './mora';
 import { openGroupsActive } from './open-groups';
 import {
   hasValidLiquescence,
   isLiquescenceFor,
   liquescentFigure,
   liquescentFigureNames,
+  neumeLiquescence,
   type NeumeLiquescence,
 } from './liquescence';
 import {
@@ -410,24 +418,95 @@ export function isValidGroup(group: NoteGroup): boolean {
  * The authored appearance an unnamed group allows in the first version
  * (CN-5A design, sections 4.1 to 4.4): both episemata on any note, a mora
  * on the final note only, no note form and no liquescence (an own
- * `undefined` included, as for a figure that cannot carry it). Every slot
- * is indexed, so a missing note fails (array helpers skip holes; issue #163
- * pins that `isValidNeume` does not, and it is left as it is).
+ * `undefined` included, as for a figure that cannot carry it). The form and
+ * mora rules are the unnamed rows (`null`) of the shared tables
+ * (`allowedNoteForms`, `moraChoices`), which the editor's controls read too.
+ * Every slot is indexed, so a missing note fails (array helpers skip holes;
+ * issue #163 pins that `isValidNeume` does not, and it is left as it is).
  */
 function hasAllowedUnnamedAppearance(group: NoteGroup): boolean {
   if (Object.hasOwn(group, 'liquescence')) return false;
-  const last = group.notes.length - 1;
-  for (let index = 0; index <= last; index++) {
+  const count = group.notes.length;
+  for (let index = 0; index < count; index++) {
     const note: ChantNote | undefined = group.notes[index];
     if (
       !note ||
       !hasWellFormedMarks([note]) ||
-      'form' in note ||
-      (index !== last && 'mora' in note)
+      ('form' in note &&
+        !allowedNoteForms(null, index, count).some((f) => f === note.form))
     )
       return false;
   }
-  return true;
+  // Every mark is now 1 or absent, so this is exactly "final note or none".
+  return (
+    resolveMoraScope(
+      null,
+      group.notes.map((note) => note.mora),
+    ) !== null
+  );
+}
+
+/**
+ * The kind a group is described and ruled by: its figure's, or `null` for a
+ * group with no figure. For a valid group, `null` means an unnamed group
+ * (with the activation switch off, no valid group has it).
+ */
+export function groupKind(group: NoteGroup): GroupKind {
+  return neumeFigure(group)?.kind ?? null;
+}
+
+/**
+ * A group's descriptive name: the count-aware figure name, or for an
+ * unnamed group its note count (CN-5A design, section 1.3), never a figure
+ * name and never a fallback indication (ADR 0031 decision 8).
+ */
+export function groupDisplayName(kind: GroupKind, noteCount: number): string {
+  return kind ? neumeDisplayName(kind, noteCount) : `${noteCount}-note group`;
+}
+
+/**
+ * The derived appearance name of a group: its figure's
+ * (`neumeAppearanceName`), or the unnamed group's name.
+ */
+export function groupAppearanceName(group: NoteGroup): string {
+  const figure = neumeFigure(group);
+  return figure
+    ? neumeAppearanceName(figure)
+    : groupDisplayName(null, group.notes.length);
+}
+
+/**
+ * The mora choices of a group, from the shared table: its figure's row
+ * (with its liquescence), exactly as before CN-5B-5, or the unnamed row for
+ * a group that `validateGroup` accepts with no figure. Empty for any other
+ * group with no figure, so a control or command offers nothing on it.
+ */
+export function groupMoraChoices(group: NoteGroup): readonly MoraChoice[] {
+  const figure = neumeFigure(group);
+  if (figure)
+    return moraChoices(
+      figure.kind,
+      figure.notes.length,
+      neumeLiquescence(figure),
+    );
+  return isValidGroup(group) ? moraChoices(null, group.notes.length) : [];
+}
+
+/**
+ * The current mora scope of a group: its figure's (`getMoraScope`), or, for
+ * a group that `validateGroup` accepts with no figure, the unnamed row's.
+ * Null when the marks fit neither, so with the activation switch off a
+ * group with no figure has none, exactly as before CN-5B-5.
+ */
+export function groupMoraScope(group: NoteGroup): MoraScope | null {
+  const figure = neumeFigure(group);
+  if (figure) return getMoraScope(figure);
+  return isValidGroup(group)
+    ? resolveMoraScope(
+        null,
+        group.notes.map((note) => note.mora),
+      )
+    : null;
 }
 
 /**

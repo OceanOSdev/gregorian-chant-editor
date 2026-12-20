@@ -1,17 +1,12 @@
 import type { ChantDocument, ChantNote } from '../domain/chant-document';
-import {
-  getMoraScope,
-  moraChoices,
-  moraIndexes,
-  type MoraScope,
-} from '../domain/mora';
+import { moraIndexes, type MoraScope } from '../domain/mora';
 import {
   findNote,
+  groupMoraChoices,
+  groupMoraScope,
   isValidGroup,
   mapGroupNotes,
-  neumeFigure,
 } from '../domain/neume';
-import { neumeLiquescence } from '../domain/liquescence';
 
 export type NoteModifierEdit =
   | { kind: 'mora'; value: 0 | 1 }
@@ -56,18 +51,12 @@ export function updateMoraScope(
   scope: MoraScope,
 ): ChantDocument {
   const neume = document.neumes.find((n) => n.id === neumeId);
-  // The scope rules are figure rules: the figure is derived here, and a
-  // group without one has no scope to change.
-  const figure = neume && neumeFigure(neume);
+  // The scope rules are the figure's row, or the unnamed row for a valid
+  // group with no figure (CN-5B-5); any other group has no scope to change.
   if (
     !neume ||
-    !figure ||
-    !moraChoices(
-      figure.kind,
-      figure.notes.length,
-      neumeLiquescence(figure),
-    ).some((c) => c.value === scope) ||
-    getMoraScope(figure) === scope
+    !groupMoraChoices(neume).some((c) => c.value === scope) ||
+    groupMoraScope(neume) === scope
   )
     return document;
   const indexes = moraIndexes(scope, neume.notes.length);

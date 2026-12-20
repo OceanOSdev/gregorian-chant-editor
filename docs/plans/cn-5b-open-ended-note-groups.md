@@ -497,6 +497,11 @@ Verification gate:
 
 Behind the switch. Named figures behave as before.
 
+- Authorized by the owner with the final review of PR #201 (2026-12-20).
+  Implementation (2026-12-20) awaits independent review; the
+  [record](../verification/cn-5b-5-editor-surfaces/README.md) holds the
+  evidence and the reported deviations.
+
 - Accessible names: an unnamed group is described by its note count and
   its notes by number (design section 1.3).
 - The note context toolbar, accidental controls, selection, deletion and
@@ -506,7 +511,9 @@ Behind the switch. Named figures behave as before.
 - Playback accepts unnamed groups, with mora validity from the unnamed
   rule.
 - Keyboard navigation between notes and groups, and focus reveal, across
-  a group of any length.
+  a group of any length. The navigation contract is the existing Tab and
+  Shift+Tab note traversal; Arrow Up and Arrow Down keep their pitch-editing
+  behavior, and no key binding is added (owner decision, PR #202 review).
 - No fallback indication anywhere (ADR 0031 decision 8).
 
 Verification gate:
@@ -517,8 +524,10 @@ Verification gate:
 - Playback: note order and count equal the document’s for unnamed and
   long groups; mora lengthening applies to the final note.
 - Dev-fixture browser specs with the switch on: select, move, mark,
-  delete and undo on an unnamed group; arrow-key traversal of a 64-note
-  group keeps the focused note in view.
+  delete and undo on an unnamed group; uninterrupted Tab traversal through
+  all 64 notes of a 64-note group, then Shift+Tab back through all 64,
+  checks focus and keeps the focused note in view at every transition
+  (amended from “arrow-key traversal” by the owner decision above).
 - **The enabled browser configurations, deferred here from CN-5B-4**
   (owner decision 2 of the CN-5B-4 review). This milestone establishes
   the dev-fixture substitution and the isolated optimized build of

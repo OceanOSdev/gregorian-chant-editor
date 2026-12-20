@@ -205,23 +205,48 @@ The job:
    builds. On a cache miss it runs
    `npx playwright install --with-deps chromium firefox`; on a hit it runs
    `npx playwright install-deps chromium firefox` for the system libraries.
-3. Lists the selection and fails if either browser project has fewer than
+3. Starts a virtual audio device (PR #202 review): it installs PulseAudio,
+   starts the daemon, loads a null sink and makes it the default, and fails
+   unless the daemon runs and the null sink exists and is the default. Hosted
+   runners have no audio device, and without one Firefox never finishes
+   resuming an `AudioContext`, so playback stays at “starting”. The sink is CI
+   infrastructure only: the real Web Audio implementation runs, and no
+   application code changes. A later step stops the daemon and fails if it
+   is still running.
+4. Lists the selection and fails if either browser project has fewer than
    ten `@smoke` tests (the current selection, since M2.10B), so a project or
    a tagged test cannot be dropped silently. This is a count, not a check of
    which tests are tagged.
-4. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
---project=chromium --project=firefox --retries=0`). Both web servers start
-   as in local runs: the dev fixture and a fresh production build served by
-   `vite preview`.
-5. Runs whether the tests passed or failed, and fails if any process still
+5. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
+--project=chromium --project=firefox --retries=0`). Every configured web
+   server starts, as in local runs: the dev fixture, a fresh production build
+   served by `vite preview`, and the two enabled servers below.
+6. Lists the enabled test projects (CN-5B-5) and fails if either
+   `chromium-open-groups` or `firefox-open-groups` has fewer than the fifteen
+   current enabled tests, or if the selection reaches an ordinary project.
+   It runs unless the smoke step was skipped.
+7. Runs every enabled spec: `npx playwright test
+--project=chromium-open-groups --project=firefox-open-groups --retries=0`,
+   with its own report (`.playwright/report-enabled/`) and results
+   (`.playwright/test-results-enabled/`) directories, so a smoke failure's
+   artifacts are kept. The workflow only selects these isolated projects:
+   `playwright.config.ts` alone starts the enabled servers and builds into
+   `.playwright/open-groups-dist/`. No workflow passes the `--open-groups`
+   flag, builds the application enabled, or deploys anything enabled, and
+   `pages.yml` has no Playwright step (`open-groups.test.ts`). The
+   `package.json` smoke script is unchanged.
+8. Runs whether the tests passed or failed, and fails if any process still
    matches the expected Playwright command patterns: the web servers' private
-   `.playwright/` paths or a browser from the `ms-playwright` cache. This is
-   an additional safeguard that relies on those command lines, not an
+   `.playwright/` paths (the dev caches, the preview output and the enabled
+   build output) or a browser from the `ms-playwright` cache. This is an
+   additional safeguard that relies on those command lines, not an
    exhaustive guarantee that no test process survives. Playwright's own
    `webServer` teardown is what stops the servers.
-6. On failure, uploads the HTML report (`.playwright/report/`) and the failing
-   tests' traces and screenshots (`.playwright/test-results/`) as the
-   `e2e-smoke-report` artifact, kept for 14 days. Open the report with
+9. On failure, uploads the HTML reports (`.playwright/report/`,
+   `.playwright/report-enabled/`) and the failing tests' traces and
+   screenshots (`.playwright/test-results/`,
+   `.playwright/test-results-enabled/`) as the `e2e-smoke-report` artifact,
+   kept for 14 days. Open a report with
    `npx playwright show-report <dir>` and a trace with
    `npx playwright show-trace <trace.zip>`.
 
@@ -534,7 +559,10 @@ launcher and the dev fixture into `tests/e2e/` (see the
 [M2 plan](plans/playwright-m2-migration.md#milestones) and the
 [audio record](verification/audio-playback/README.md#m217-runner-retirement)).
 The legacy `audio-playback` smoke preset was intentionally retired with it;
-hosted E2E smoke still does not exercise audio.
+the hosted `@smoke` selection still does not exercise audio. Since PR #202
+the hosted enabled-browser step runs one playback spec (the enabled
+`unnamed-groups.spec.ts`), on the virtual audio device; the ordinary audio
+specs stay out of hosted CI until that device has a record of reliability.
 After M2.6 the legacy runner's `smoke` preset had no Firefox dev-fixture
 job: cross-browser interaction smoke coverage is the hosted
 [`@smoke` selection](#e2e-smoke-playwright). The runner was retired in M2.17.
@@ -622,7 +650,7 @@ npx playwright show-trace <trace.zip>             # failure trace
 
 ### Servers, isolation and output
 
-Playwright's `webServer` starts two servers for every invocation through the
+Playwright's `webServer` starts four servers for every invocation through the
 [`tests/e2e/support/vite-server.mjs`](../tests/e2e/support/vite-server.mjs)
 launcher (the repository's own `vite.config.ts`, loopback, the given port,
 strict: an occupied port fails the start instead of being retried; moved from
@@ -637,16 +665,44 @@ strict: an occupied port fails the start instead of being retried; moved from
   fixture fails its mount (CN-3b). There is no unchecked mounting path;
 - a fresh `vite build` into `.playwright/preview-dist/` served by
   **`vite preview`** at `http://127.0.0.1:4180`, so preview specs exercise
-  built assets, never the dev server or `dist/`.
+  built assets, never the dev server or `dist/`;
+- the two **enabled** configurations of the
+  [CN-5B plan, section 2](plans/cn-5b-open-ended-note-groups.md#2-sequencing-rule-and-the-activation-switch)
+  (CN-5B-5, owner decision O1). The launcher's `--open-groups` flag adds, in
+  the launcher alone, a plugin that serves
+  `src/editor/domain/open-groups.ts` with its constant true. A second dev
+  server at `http://127.0.0.1:5181` (its own dependency cache) and a second
+  optimized build into `.playwright/open-groups-dist/`, served at
+  `http://127.0.0.1:4181`. The launcher refuses an enabled build outside
+  `.playwright/`, and fails a build that never loads the module. The enabled
+  build also builds the test-only
+  [`tests/e2e/fixtures/open-groups-fixture.html`](../tests/e2e/fixtures/open-groups-fixture.html),
+  which mounts documents that may hold unnamed groups (v10 cannot express
+  them before CN-5B-6). It checks each one with the domain (`validateGroup`,
+  ID uniqueness, divisions, lyric anchors, accidentals) instead of the native
+  reader. It also reports `window.openGroupsProbe`, the loaded domain's own
+  answer on an unnamed group.
+
+The enabled specs live in `tests/e2e/open-groups/` and run only in the
+`chromium-open-groups` and `firefox-open-groups` projects. The ordinary
+`chromium` and `firefox` projects ignore that directory.
+`activation.spec.ts` checks each enabled configuration by its probe, not by
+its name. `open-groups-isolation.spec.ts` (ordinary projects, `@smoke`)
+checks two things: the production preview still refuses an unsupported
+contour, and the ordinary dev server's domain answers "disabled" and refuses
+an unnamed fixture. `npm run build`, `vite.config.ts`, `package.json` and the
+workflows have no path to the substitution (`open-groups.test.ts`). In the
+enabled fixture, autosave of an unnamed group fails visibly
+("Not saved: …"), as v10 requires; the specs assert it.
 
 Each spec selects its origin with `test.use({ baseURL })` from
 `tests/e2e/helpers/origins.ts`. `reuseExistingServer` is off: if anything
-already listens on either port, the run fails instead of testing it. Every
+already listens on any of these ports, the run fails instead of testing it. Every
 test gets a new browser context, so storage starts empty and owner data is
 never touched. Playwright stops both servers after the run, including after
-failures. Reports, traces, failure screenshots, the preview build and the Vite
-cache all go to the ignored `.playwright/` directory; nothing generated is
-committed.
+failures. Reports, traces, failure screenshots, the preview and enabled
+builds and the Vite caches all go to the ignored `.playwright/` directory;
+nothing generated is committed.
 
 ### Limits
 
@@ -655,7 +711,8 @@ M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B, M2.13, M2.14A and
 M2.14B, and the audio drivers (M2.15A and M2.15B crosswalks; removed in
 M2.17).
 Playwright is not part of the standard local gate. Hosted CI runs only the
-non-required [`@smoke` selection](#e2e-smoke-playwright). Like the retired
+non-required [`@smoke` selection](#e2e-smoke-playwright) and the enabled
+projects' specs. Like the retired
 drivers, it is headless: it does not establish foreground window focus, OS zoom, native
 popups such as the select list, an OS IME (Chromium's input-method
 composition is exercised through CDP) or spoken screen-reader output. WebKit,

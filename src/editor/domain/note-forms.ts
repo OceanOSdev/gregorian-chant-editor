@@ -1,4 +1,5 @@
 import type { Neume, NoteForm } from './chant-document';
+import type { GroupKind } from './mora';
 
 export function isNoteForm(value: unknown): value is NoteForm {
   return value === 'virga' || value === 'inclinatum' || value === 'quilisma';
@@ -15,9 +16,10 @@ export const noteFormLabels = {
  * The Stage 8B product profile; pitch ordering is checked by isValidNeume.
  * Cardinality-aware (ADR 0024): only the ordinary three-note Scandicus offers
  * a quilisma, so a longer group can never inherit three-note form geometry.
+ * An unnamed group (`null`) offers none (CN-5A design, section 4.3).
  */
 export function allowedNoteForms(
-  kind: Neume['kind'],
+  kind: GroupKind,
   index: number,
   noteCount: number,
 ): readonly NoteForm[] {

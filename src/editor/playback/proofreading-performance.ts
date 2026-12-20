@@ -4,8 +4,7 @@ import {
 } from '../domain/accidentals';
 import type { ChantDocument, DivisionKind } from '../domain/chant-document';
 import { deriveScoreOrder } from '../domain/divisions';
-import { getMoraScope } from '../domain/mora';
-import { neumeFigure } from '../domain/neume';
+import { groupMoraScope } from '../domain/neume';
 import {
   isPlayableMidiNote,
   playbackMidiNote,
@@ -76,9 +75,9 @@ export function interpretProofreadingPlayback(
     }
     if (item.type !== 'neume') continue;
     // Unsupported mora data (for example `mora: 2`) is rejected, never coerced.
-    // The mora rules are figure rules; a group without a figure is rejected.
-    const figure = neumeFigure(item.entity);
-    if (!figure || getMoraScope(figure) === null)
+    // The mora rules are the figure's row, or the unnamed row for a valid
+    // group with no figure (CN-5B-5); any other group is rejected.
+    if (groupMoraScope(item.entity) === null)
       return { ok: false, reason: 'invalid-score' };
     for (const note of item.entity.notes) {
       const pitch = pitches.get(note.id);
