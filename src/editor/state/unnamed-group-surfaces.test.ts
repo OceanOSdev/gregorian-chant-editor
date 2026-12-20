@@ -261,6 +261,7 @@ describe('CN-5B-5 session edits and announcements', () => {
     const document = documentOf([group('g', [0, 1, 1])]);
     const refused = edit(on, document, {
       noteMoveId: 'g2',
+      noteMoveDelta: -1,
       edit: (d: ChantDocument) => on.moveNoteVerticallyResult(d, 'g2', -1),
     });
     expect(refused.history.present).toBe(document);
@@ -271,6 +272,7 @@ describe('CN-5B-5 session edits and announcements', () => {
     const unnamed = documentOf([group('u', [0, 0, 1, 3])]);
     const moved = edit(on, unnamed, {
       noteMoveId: 'u3',
+      noteMoveDelta: 1,
       edit: (d: ChantDocument) => on.moveNoteVerticallyResult(d, 'u3', 1),
     });
     expect(moved.history.present.neumes[0].notes[3].staffPosition).toBe(4);
@@ -284,6 +286,7 @@ describe('CN-5B-5 session edits and announcements', () => {
     // Disabled: the group is not valid, so no unnamed-group reason is given.
     const offRefused = edit(off, document, {
       noteMoveId: 'g2',
+      noteMoveDelta: -1,
       edit: (d: ChantDocument) => off.moveNoteVerticallyResult(d, 'g2', -1),
     });
     expect(offRefused.history.present).toBe(document);
@@ -324,5 +327,75 @@ describe('CN-5B-5 session edits and announcements', () => {
       edit: (d: ChantDocument) => off.deleteNoteResult(d, 'm0'),
     });
     expect(offRefused.announcement.text).toBe('');
+  });
+  it('names a staff-range refusal of an unnamed-group move, not a named figure', () => {
+    // 0, 0, 1, max: raising the last note leaves the safe integers. The
+    // command refuses for that reason alone (lowering it is accepted).
+    const max = Number.MAX_SAFE_INTEGER;
+    const document = documentOf([group('g', [0, 0, 1, max])]);
+    expect(on.neumeFigure(document.neumes[0])).toBeNull();
+    expect(on.noteMoveRefusal(document, 'g3', 1)).toBe('staff-range');
+    expect(on.noteMoveRefusal(document, 'g3', -1)).toBeNull();
+    const refused = edit(on, document, {
+      noteMoveId: 'g3',
+      noteMoveDelta: 1,
+      edit: (d: ChantDocument) => on.moveNoteVerticallyResult(d, 'g3', 1),
+    });
+    expect(refused.history.present).toBe(document);
+    expect(refused.announcement.text).toBe(
+      'Edit rejected: the note is already at the furthest supported staff position in this direction.',
+    );
+    // The lower bound, likewise.
+    const low = documentOf([group('l', [-max, -max + 2, -max + 2, 0])]);
+    expect(on.neumeFigure(low.neumes[0])).toBeNull();
+    expect(on.noteMoveRefusal(low, 'l0', -1)).toBe('staff-range');
+    expect(
+      edit(on, low, {
+        noteMoveId: 'l0',
+        noteMoveDelta: -1,
+        edit: (d: ChantDocument) => on.moveNoteVerticallyResult(d, 'l0', -1),
+      }).announcement.text,
+    ).toBe(
+      'Edit rejected: the note is already at the furthest supported staff position in this direction.',
+    );
+  });
+
+  it('gives the general explanation when an unnamed-group move refusal has no known cause', () => {
+    const document = documentOf([group('g', [0, 1, 1])]);
+    // Without the direction, the cause is unknown: no named figure is claimed.
+    const undirected = edit(on, document, {
+      noteMoveId: 'g2',
+      edit: (d: ChantDocument) => on.moveNoteVerticallyResult(d, 'g2', -1),
+    });
+    expect(undirected.history.present).toBe(document);
+    expect(undirected.announcement.text).toBe(
+      'Edit rejected: this note cannot be moved in this direction.',
+    );
+    // A refusal the move command does not make (the edit returns its input
+    // for a move the command accepts) is not attributed to a named figure.
+    const unnamed = documentOf([group('u', [0, 0, 1, 3])]);
+    expect(on.noteMoveRefusal(unnamed, 'u3', 1)).toBeNull();
+    expect(
+      edit(on, unnamed, {
+        noteMoveId: 'u3',
+        noteMoveDelta: 1,
+        edit: (d: ChantDocument) => d,
+      }).announcement.text,
+    ).toBe('Edit rejected: this note cannot be moved in this direction.');
+  });
+
+  it('claims a refused deletion was caused by a mark only when the survivors reject one', () => {
+    // 0, 0, 1, 3: deleting the last note leaves 0, 0, 1, which the domain
+    // accepts. An edit that nevertheless returns the input gets the general
+    // explanation, not the mark explanation.
+    const document = documentOf([group('g', [0, 0, 1, 3])]);
+    const refused = edit(on, document, {
+      formDeletionNoteId: 'g3',
+      edit: (d: ChantDocument) => d,
+    });
+    expect(refused.history.present).toBe(document);
+    expect(refused.announcement.text).toBe(
+      'Edit rejected: this note cannot be deleted from the group. Delete the whole group instead.',
+    );
   });
 });

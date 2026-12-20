@@ -675,6 +675,7 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
       edit: (document) => moveNoteVerticallyResult(document, noteId, delta),
       focusNoteId: noteId,
       noteMoveId: noteId,
+      noteMoveDelta: delta,
     });
   }
 

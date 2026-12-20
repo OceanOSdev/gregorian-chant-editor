@@ -56,6 +56,7 @@ import {
 import { resolveScoreSlot } from '../interaction/resolve-score-slot';
 import {
   compoundDirectionalContours,
+  groupNotes,
   isCompoundDirectionalKind,
   type ChantDocument,
   type Clef,
@@ -64,6 +65,10 @@ import {
   type ScoreInsertionBoundary,
 } from '../domain/chant-document';
 import { reassignLyricSyllable } from '../commands/reassign-lyric-syllable';
+import {
+  noteMoveRefusal,
+  type StaffPositionDelta,
+} from '../commands/move-note';
 import {
   transitionLyrics,
   reconcileLyricEntry,
@@ -79,6 +84,7 @@ import {
   isValidGroup,
   neumeDisplayName,
   neumeFigure,
+  validateGroup,
 } from '../domain/neume';
 import { getGraphicalNeumeKind } from '../interaction/get-graphical-neume-kind';
 import {
@@ -327,6 +333,8 @@ export type EditorAction =
       focusNoteId?: string;
       /** Set only by single-note pitch moves, which repeated-note groups reject. */
       noteMoveId?: string;
+      /** The direction of that move, so a refusal can name its actual cause. */
+      noteMoveDelta?: StaffPositionDelta;
       clearSelection?: boolean;
     }
   | {
@@ -785,18 +793,31 @@ function reduceOrdinaryAction(
         const moving = findNote(state.history.present, action.noteMoveId);
         const moved = moving ? neumeFigure(moving.neume) : null;
         const kind = moved?.kind;
-        // An unnamed group refuses a move only where it would form a named
-        // figure: a move never reclassifies (`mapGroupNotes`).
+        // An unnamed group's refusal is announced by its actual cause, from
+        // the move command itself; without the direction it is not known.
         if (
           moving &&
           !moved &&
           result.rejection === null &&
           isValidGroup(moving.neume)
-        )
+        ) {
+          const refusal =
+            action.noteMoveDelta === undefined
+              ? null
+              : noteMoveRefusal(
+                  state.history.present,
+                  action.noteMoveId,
+                  action.noteMoveDelta,
+                );
           return announce(
             state,
-            'Edit rejected: moving this note would turn the group into a named neume. Select the whole group to move it.',
+            refusal === 'reclassification'
+              ? 'Edit rejected: moving this note would turn the group into a named neume. Select the whole group to move it.'
+              : refusal === 'staff-range'
+                ? 'Edit rejected: the note is already at the furthest supported staff position in this direction.'
+                : 'Edit rejected: this note cannot be moved in this direction.',
           );
+        }
         if (kind === 'bistropha' || kind === 'tristropha')
           return announce(
             state,
@@ -837,17 +858,28 @@ function reduceOrdinaryAction(
       const shortenedKind = shortened?.kind;
       if (
         history === state.history &&
+        action.formDeletionNoteId &&
         shortenedGroup &&
         !shortened &&
         result.rejection === null &&
         isValidGroup(shortenedGroup)
-      )
-        // Survivors of an unnamed group are a valid group by contour; only
-        // a surviving mark that the result does not allow can reject.
+      ) {
+        // The survivors' group names the cause. An unnamed group carries no
+        // note form or liquescence, so authored notation on the survivors is
+        // a mark; any other refusal gets the general explanation.
+        const deletedId = action.formDeletionNoteId;
+        const survivors = groupNotes(
+          shortenedGroup.notes.filter((note) => note.id !== deletedId),
+        );
         return announce(
           state,
-          'Edit rejected: a mark on a remaining note is not available on the shorter group. Remove it before deleting this note, or delete the whole group.',
+          survivors &&
+            validateGroup({ id: shortenedGroup.id, notes: survivors })
+              .rejection === 'authored-notation'
+            ? 'Edit rejected: a mark on a remaining note is not available on the shorter group. Remove it before deleting this note, or delete the whole group.'
+            : 'Edit rejected: this note cannot be deleted from the group. Delete the whole group instead.',
         );
+      }
       if (
         history === state.history &&
         shortened &&

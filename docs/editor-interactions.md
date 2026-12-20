@@ -98,8 +98,14 @@ selected”, an accidental “owned by note 3 of group 2” and a lyric anchor a
 “Group 2, 7-note group” ([CN-5A design, section 1.3](research/cn-5a/design.md#13-the-role-of-named-figures)).
 Named figures keep their names. A note move that would turn the group into a
 named figure is refused, with “moving this note would turn the group into a
-named neume” (a move never reclassifies). A note deletion that would leave a
-mark the shorter group does not allow is refused, with that reason. Whole-group
+named neume” (a move never reclassifies). A note move past the safe-integer
+staff range is refused, with “the note is already at the furthest supported
+staff position in this direction”. A note deletion that would leave a mark
+the shorter group does not allow is refused, with that reason. Each reason is
+given only when the move command or the survivors' validation reports that
+cause; otherwise the refusal is announced with a general explanation
+(“this note cannot be moved in this direction”, “this note cannot be deleted
+from the group”). Named-figure announcements are unchanged. Whole-group
 moves, deletion, history and Tab traversal with focus reveal are unchanged
 across a group of any length. There is no fallback indication
 ([ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md),
