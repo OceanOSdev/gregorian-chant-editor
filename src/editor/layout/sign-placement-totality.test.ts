@@ -5,13 +5,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import { staffPosition, type NoteAppearance } from '../domain/chant-document';
+import { resolveOpenEngraving } from './engraving/resolve-open-engraving';
 import {
+  bottomStaffY,
   checkSigns,
   contours,
   drawUnnamed,
   unnamed,
 } from './figure-optional-layout-test-support';
 import { buildNeumeGeometry } from './neume-geometry';
+import { addNoteModifiers } from './note-modifiers';
 
 const marksOf = (text: string): NoteAppearance[] =>
   text.split(' ').map((t) => ({
@@ -88,12 +91,64 @@ describe('horizontal episemata: outer rows (design section 4.1, refined)', () =>
     }
   });
 
+  it('never goes beyond row 6, the local bound of an unnamed construction', () => {
+    for (const [pitches, text] of lostBefore) {
+      const p = pitches.split(',').map(Number);
+      const plain = drawUnnamed(p);
+      const above = Math.min(plain.bounds.y - 16, bottomStaffY - 88);
+      const below = Math.max(
+        plain.bounds.y + plain.bounds.height + 14,
+        bottomStaffY + 16,
+      );
+      for (const s of drawUnnamed(p, marksOf(text)).ink.slice(plain.ink.length))
+        expect(
+          Math.max(above - s.bounds.y, s.bounds.y - below),
+        ).toBeLessThanOrEqual(36);
+    }
+  });
+
+  it('gives further rows to unnamed groups only', () => {
+    // The same crowded body, once as an unnamed group and once under a
+    // named kind: the named kind keeps its original candidates and fails
+    // loudly when they run out. No named figure reaches this in any sweep.
+    const [pitches, text] = lostBefore[0];
+    const p = pitches.split(',').map(Number);
+    const marks = marksOf(text);
+    const construction = resolveOpenEngraving({
+      positions: p.map(staffPosition),
+      appearance: p.map(() => ({})),
+    });
+    const body = drawUnnamed(p);
+    const signed = (kind: 'torculus' | null) =>
+      addNoteModifiers(body, marks, bottomStaffY, kind, construction);
+    expect(signed(null).ink.length - body.ink.length).toBe(3);
+    expect(() => signed('torculus')).toThrow(
+      'Invariant: no horizontal episema placement for note 3',
+    );
+  });
+
   it('is deterministic: the same group draws the same signs', () => {
     const [pitches, text] = lostBefore[8];
     const p = pitches.split(',').map(Number);
     expect(drawUnnamed(p, marksOf(text))).toEqual(
       drawUnnamed(p, marksOf(text)),
     );
+  });
+});
+
+describe('anchor columns of unnamed constructions (the local bound)', () => {
+  it('rise in note order, hold at most two notes and stand 10.5 apart', () => {
+    // Steps up to 3 reach every spacing plateau of the parts: 1, 2 and 3+.
+    for (const pitches of contours([2, 3, 4, 5], [-3, -2, -1, 0, 1, 2, 3])) {
+      if (!unnamed(pitches)) continue;
+      const xs = drawUnnamed(pitches).notes.map((n) => n.anchorX);
+      xs.slice(1).forEach((x, i) => {
+        const gap = x - xs[i];
+        if (gap !== 0) expect(gap, `${pitches}`).toBeGreaterThanOrEqual(10.5);
+        if (gap === 0 && i > 0)
+          expect(xs[i] - xs[i - 1], `${pitches}`).not.toBe(0);
+      });
+    }
   });
 });
 
