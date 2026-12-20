@@ -15,8 +15,9 @@ import {
  * to right as a sequence of melodic arcs, and each arc is drawn from the
  * existing elements by one rule. The rules, their sources and their
  * confidence are in docs/research/cn-5a/README.md, “Proposed engraving
- * rules”. A rule name ending in `?` has no source in the corpus: it is an
- * extrapolation, kept so that resolution is total.
+ * rules”. Where no sourced rule applies, the fallback `F` draws the notes
+ * with the plainest elements only (Punctum, Podatus, Clivis), so that
+ * resolution is total without inventing a construction.
  *
  * The result is flat: a list of parts over contiguous notes, never nested.
  */
@@ -33,8 +34,9 @@ export const grammarRules = {
   G9: 'An even ascent that then falls two or more notes ends in a diamond tail',
   G10: 'An odd ascent that then falls two or more notes ends in a stemmed head and diamonds',
   G11: 'A Porrectus that then falls two or more notes takes a diamond tail',
-  'G12?': 'A longer ascent that falls one note ends in a Clivis',
-  'G13?': 'Down, up, down is a Porrectus flexus',
+  G12: 'Four ascending notes that fall one note are a Podatus and a Torculus',
+  G13: 'Down, up, down, up is a Clivis and a Porrectus',
+  F: 'Fallback, no source: ascending pairs are Podatus, descending pairs Clivis, a note left over a Punctum',
 } as const;
 
 export type GrammarRule = keyof typeof grammarRules;
@@ -42,6 +44,7 @@ export type GrammarRule = keyof typeof grammarRules;
 function resolveSegment(
   segment: readonly Position[],
   forms: ReadonlyMap<number, 'vi' | 'q'>,
+  asFirstReviewed: boolean,
 ): Part[] {
   if (forms.size === 0) {
     const figure = figureParts(segment);
@@ -52,8 +55,8 @@ function resolveSegment(
     type: PartType,
     start: number,
     count: number,
-    rule: GrammarRule,
-  ) => parts.push({ type, start, count, rule });
+    rule?: GrammarRule,
+  ) => parts.push({ type, start, count, ...(rule ? { rule } : {}) });
   /** The step from note `index` to the next, or a break. */
   const step = (index: number): '+' | '-' | null => {
     const from = segment[index];
@@ -80,6 +83,12 @@ function resolveSegment(
     if (count === 1) emit('pu', next, 1, opening(next) ?? 'G6');
   };
 
+  const fallbackAscent = (start: number, count: number) => {
+    if (count % 2 === 1) emit('pu', start, 1, 'F');
+    for (let next = start + (count % 2); next < start + count; next += 2)
+      emit('pes', next, 2, 'F');
+  };
+
   let index = 0;
   while (index < segment.length) {
     const form = forms.get(index);
@@ -97,8 +106,16 @@ function resolveSegment(
         index += down + 1;
       } else if (down === 1 && step(index + 1) === '+') {
         const after = run(index + 2, '-');
-        if (after === 1) {
-          emit('pf', index, 4, 'G13?');
+        if (after === 1 && asFirstReviewed) {
+          emit('pf', index, 4);
+          index += 4;
+        } else if (after === 1 && step(index + 3) === '+') {
+          emit('cl', index, 2, 'G13');
+          emit('por', index + 2, 3, 'G13');
+          index += 5;
+        } else if (after === 1) {
+          emit('cl', index, 2, 'F');
+          emit('cl', index + 2, 2, 'F');
           index += 4;
         } else {
           emit('por', index, 3, 'G5');
@@ -126,9 +143,17 @@ function resolveSegment(
       } else if (up === 1) {
         emit('tor', index, 3, 'G7');
         index += 3;
-      } else {
+      } else if (asFirstReviewed) {
         staircase(index, up);
-        emit('cl', apex, 2, 'G12?');
+        emit('cl', apex, 2);
+        index += up + 2;
+      } else if (up === 3) {
+        emit('pes', index, 2, 'G12');
+        emit('tor', index + 2, 3, 'G12');
+        index += 5;
+      } else {
+        fallbackAscent(index, up);
+        emit('cl', apex, 2, 'F');
         index += up + 2;
       }
     } else if ((up + 1) % 2 === 0) {
@@ -148,5 +173,17 @@ function resolveSegment(
 
 export const grammar: Strategy = (positions, constraints) =>
   resolvePerSegment(positions, constraints, (segment, forms) => ({
-    parts: resolveSegment(segment, forms),
+    parts: resolveSegment(segment, forms, false),
+  }));
+
+/**
+ * The grammar as it stood at the first review (`d0ef900`), before rules G12
+ * and G13 were drawn from the examples added afterwards: its two unsourced
+ * rules drew a longer ascent that falls one note as a staircase and a
+ * Clivis, and down–up–down as a Porrectus flexus. Kept only to show how the
+ * earlier rules fared on examples they had not seen.
+ */
+export const grammarAsFirstReviewed: Strategy = (positions, constraints) =>
+  resolvePerSegment(positions, constraints, (segment, forms) => ({
+    parts: resolveSegment(segment, forms, true),
   }));

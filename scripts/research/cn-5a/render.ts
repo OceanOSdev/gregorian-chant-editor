@@ -1,4 +1,5 @@
 import { staffPosition } from '../../../src/editor/domain/chant-document';
+import { intraSyllableInkGap } from '../../../src/editor/layout/horizontal-system-composition';
 import { buildVirga } from '../../../src/editor/layout/neumes/authored-forms';
 import { buildClimacus } from '../../../src/editor/layout/neumes/climacus';
 import { buildPorrectusFlexus } from '../../../src/editor/layout/neumes/compound-directional';
@@ -35,6 +36,12 @@ import type { CutSize, Part, Position } from './model';
 export type ExperimentalJunction =
   /** New: authored neumatic cut, 12 (small) or 24 (large) units of space. */
   | 'cut'
+  /**
+   * A boundary between two figures that strategy 1 or 2 chose: the two are
+   * separate neumes of one syllable, spaced by production's ink gap for
+   * those (ADR 0026), never joined.
+   */
+  | 'figure'
   /** `repeated-head` restated: the next head 18 units after the last head. */
   | 'unison'
   /** `resupinus-gap` restated: last diamond centre + 7 + 6. */
@@ -146,6 +153,7 @@ export function placeParts(
   positions: readonly Position[],
   cuts: ReadonlyMap<number, CutSize>,
   bottomStaffY: number,
+  figureStarts: readonly number[] = [],
 ): PlacedPart[] {
   const placed: PlacedPart[] = [];
   for (const part of parts) {
@@ -166,8 +174,9 @@ export function placeParts(
     const afterDiamonds =
       before.part.type === 'tail' || before.part.type === 'cli';
     const cut = cuts.get(part.start);
+    const figure = figureStarts.includes(part.start);
     if (part.type === 'tail') {
-      if (cut || afterDiamonds)
+      if (cut || figure || afterDiamonds)
         throw new Error('A diamond tail follows a square part directly');
       placed.push({
         part,
@@ -187,6 +196,9 @@ export function placeParts(
     if (cut) {
       junction = 'cut';
       x = right + cutSpace[cut];
+    } else if (figure) {
+      junction = 'figure';
+      x = right + intraSyllableInkGap;
     } else if (afterDiamonds) {
       junction = 'after-diamonds';
       x = last.anchorX + 7 + 6;
@@ -232,11 +244,15 @@ export interface RenderRow {
   readonly label: string;
   readonly parts: readonly Part[];
   readonly cuts: ReadonlyMap<number, CutSize>;
+  /** Figure boundaries the strategy itself spaces apart (strategies 1, 2). */
+  readonly figureStarts?: readonly number[];
 }
 
 /**
  * One SVG: a staff per row, the group drawn on it, and a tick under the
- * start of each part (longer where an authored cut precedes it).
+ * start of each part: long and red at the first note and at a given cut,
+ * medium and blue where the strategy itself starts a separately spaced
+ * figure, short and grey at a boundary inside a construction.
  */
 export function renderRows(
   title: string,
@@ -253,7 +269,13 @@ export function renderRows(
   const body = rows.map((row, index) => {
     const top = 34 + index * rowHeight;
     const bottomStaffY = top + 78 + 3 * staffGap;
-    const placed = placeParts(row.parts, positions, row.cuts, bottomStaffY);
+    const placed = placeParts(
+      row.parts,
+      positions,
+      row.cuts,
+      bottomStaffY,
+      row.figureStarts,
+    );
     for (const part of placed)
       if (part.substituted) substituted.add(part.substituted);
     const ink = placed.flatMap((part) => part.ink);
@@ -263,7 +285,8 @@ export function renderRows(
       .map((part) => {
         const x = getInkBounds(part.ink).x;
         const long = part.junction === 'cut' || part.junction === null;
-        return `<line x1="${x}" x2="${x}" y1="${bottomStaffY + 52}" y2="${bottomStaffY + (long ? 68 : 60)}" stroke="${long ? '#b00020' : '#5a6b7b'}" stroke-width="1.5"/>`;
+        const figure = part.junction === 'figure';
+        return `<line x1="${x}" x2="${x}" y1="${bottomStaffY + 52}" y2="${bottomStaffY + (long ? 68 : figure ? 64 : 60)}" stroke="${long ? '#b00020' : figure ? '#1f5fbf' : '#5a6b7b'}" stroke-width="1.5"/>`;
       })
       .join('');
     return { top, bottomStaffY, ink: ink.map(inkSvg).join(''), ticks, row };

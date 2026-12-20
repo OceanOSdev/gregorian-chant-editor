@@ -30,12 +30,18 @@ export interface CorpusExample {
   readonly modifiers?: string;
   /** Another example with the same pitches and a different engraving. */
   readonly alternativeOf?: string;
+  /** Why the example would benefit from independent musical review. */
+  readonly review?: string;
 }
 
 const am2005 =
   'Antiphonale Monasticum (Solesmes, 2005) I, pp. 542–543, as reproduced in the Gregorio structure document';
 const vatican1908 =
   'Graduale Sacrosanctae Romanae Ecclesiae (Typis Vaticanis, 1908), p. 203';
+const vatican = (page: number) =>
+  `Graduale Sacrosanctae Romanae Ecclesiae (Typis Vaticanis, 1908), p. ${page}`;
+const dominican = (page: number) =>
+  `Graduale juxta ritum Sacri Ordinis Praedicatorum (Suarez, 1950), p. ${page}, GregoBase page scan (480 px wide)`;
 
 export const corpus: readonly CorpusExample[] = [
   {
@@ -228,6 +234,118 @@ export const corpus: readonly CorpusExample[] = [
     gabc: 'giGFE/gvFE/fe',
     confidence: 'high',
     uncertainty: 'None noted.',
+    modifiers:
+      'Liber Usualis (1961), p. 779: a vertical episema under the first diamond of the tail and a mora dot after its last diamond, both on interior notes of the syllable; a mora dot after the last note.',
+  },
+  {
+    id: 'VA-1',
+    title: 'Alleluia Te gloriosus, jubilus, six ascending notes',
+    source: `${vatican(523)}, system 1 (GregoBase chant 3537)`,
+    features: ['purely ascending element of six notes'],
+    reference: 'pes:cd pes:ef pes:gh',
+    gabc: 'cd!ef!gh',
+    confidence: 'high',
+    uncertainty:
+      'The element follows a quarter bar and is followed by a virga on the same pitch, so both ends are certain. Five of the six purely ascending elements of six or more notes in the GregoBase export are this formula: one melodic formula, not several independent witnesses.',
+  },
+  {
+    id: 'VA-2',
+    title: 'Offertory Illumina, “ne-”, four ascending notes and one down',
+    source: `${vatican(282)}, system 3 (GregoBase chant 1594)`,
+    features: ['longer ascent followed by one descending note'],
+    reference: 'pes:ef tor:ghg',
+    gabc: 'ef!ghg',
+    confidence: 'high',
+    uncertainty: 'A whole syllable; none noted.',
+  },
+  {
+    id: 'VA-3',
+    title:
+      'Gradual Tenuisti, “(gló)-ri-”, Clivis then stemmed head and diamonds',
+    source: `${vatican(154)}, system 3 (GregoBase chant 1398)`,
+    features: [
+      'down, up, then a descent: drawn as Clivis + Climacus, not Porrectus + diamonds',
+      'authored virga inside an element',
+    ],
+    reference: 'cl:fd cli:gfe',
+    gabc: 'fdgvFE',
+    confidence: 'high',
+    uncertainty:
+      'A whole syllable. The third note is above the first; whether that is why the print does not use a Porrectus is not established.',
+    review:
+      'When does a down–up–descent take a Porrectus with diamonds and when a Clivis and a Climacus? The transcriptions suggest the Vatican books use both.',
+  },
+  {
+    id: 'VA-4',
+    title: 'Gradual Tenuisti, “(glóri)-a”, three ascending notes and a tail',
+    source: `${vatican(154)}, system 3 (GregoBase chant 1398)`,
+    features: ['odd-length ascent with a descending tail'],
+    reference: 'pes:eg cli:hfd',
+    gabc: 'eg!hvFD',
+    confidence: 'high',
+    uncertainty: 'The element is followed by a quarter bar; none noted.',
+  },
+  {
+    id: 'VA-5',
+    title: 'Alleluia Dominus in Sina, “du-”, opening of the melisma',
+    source: `${vatican(243)}, system 6 (GregoBase chant 1399)`,
+    features: [
+      'Porrectus followed by descending diamonds',
+      'accidental between two elements of one syllable',
+      'a square note directly after diamonds',
+    ],
+    reference: 'por:hfh tail:ge // pes:fh tail:fd // cli:gfe pu:f',
+    gabc: 'hfhGE//fhFD//gvFEf',
+    confidence: 'medium',
+    uncertainty:
+      'Shapes are certain. Cut sizes follow GregoBase and were not measured; the third cut holds the flat sign, so its width cannot be read as a cut size.',
+    modifiers:
+      'A flat is printed in the space before the last Climacus, whose first note it alters. The accidental takes its own width between the two elements.',
+    review:
+      'Whether an accidental inside a syllable always coincides with a neumatic cut, or can also stand inside an element.',
+  },
+  {
+    id: 'VA-6',
+    title: 'Gradual Sciant gentes, “stí-”, down, up, down, up',
+    source: `${vatican(63)}, system 1 (GregoBase chant 1784)`,
+    features: ['a down–up–down contour embedded in a longer element'],
+    reference: 'cl:hg por:hfg',
+    gabc: 'hg!hfg',
+    confidence: 'medium',
+    uncertainty:
+      'The Clivis and the Porrectus touch; no space separates them. Read at the top edge of the page image.',
+    review:
+      'The one print example of a down–up–down contour inside a longer element, and it is not drawn with a Porrectus flexus. More examples are needed before any default is chosen.',
+  },
+  {
+    id: 'OP-1',
+    title: 'Tract De profundis, verse 1, Porrectus with diamonds (Dominican)',
+    source: `${dominican(58)} (GregoBase chant 4725)`,
+    features: [
+      'Porrectus followed by descending diamonds',
+      'second printed tradition',
+    ],
+    reference: 'pes:df / por:hgh tail:fe',
+    gabc: 'df/hghFE',
+    confidence: 'medium',
+    uncertainty:
+      'Read from a low-resolution scan, enlarged. The shapes are legible; the cut size is not.',
+  },
+  {
+    id: 'OP-2',
+    title: 'Officium Misereris omnium, “(pœnitén)-ti-” (Dominican)',
+    source: `${dominican(70)} (GregoBase chant 4279)`,
+    features: [
+      'odd-length ascent with a descending tail',
+      'second printed tradition',
+    ],
+    reference: 'pu:h pes:ij tail:ih',
+    gabc: 'h!ijIH',
+    confidence: 'low',
+    uncertainty:
+      'Read from a low-resolution scan, enlarged. A Punctum, a Podatus and two diamonds are visible; a stem on the top note cannot be excluded at this resolution.',
+    review:
+      'The Dominican print appears to draw three ascending notes and a tail without a virga, where the Vatican print (VA-4) uses a Podatus and a Climacus. A reading from the printed book would settle it.',
   },
 ];
 
