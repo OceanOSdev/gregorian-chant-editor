@@ -21,6 +21,7 @@ import {
   undoDocumentEdit,
 } from '../state/document-history';
 import {
+  figureOrNull,
   getNeumeBoundaryCenterX,
   layoutChant,
   type NoteLayout,
@@ -841,17 +842,21 @@ describe('layoutChant figure invariant (CN-3d, plan 4.4, O2; CN-5B-3)', () => {
       'bad-2',
       'bad-3',
     ]);
-    // A missing note fails loudly too; score order meets it first.
+    // A missing note fails loudly too. In a document, score order meets it
+    // first (its own TypeError); the figure invariant names it as well.
     const missing = [
       { id: 'bad-1', staffPosition: staffPosition(1) },
       undefined,
     ] as unknown as ChantNote[]; // A hole only a cast lets through.
+    const bad = uncheckedGroup('neume-bad', missing);
     expect(() =>
-      layoutChant({
-        ...valid,
-        neumes: [...valid.neumes, uncheckedGroup('neume-bad', missing)],
-      }),
-    ).toThrow();
+      layoutChant({ ...valid, neumes: [...valid.neumes, bad] }),
+    ).toThrow(TypeError);
+    expect(() => figureOrNull(bad, 1)).toThrow(
+      new Error(
+        'Neume neume-bad at index 1 has no current figure (notes: bad-1, (missing)).',
+      ),
+    );
     expect(() =>
       layoutChant({ ...valid, neumes: [uncheckedGroup('neume-empty', [])] }),
     ).toThrow(

@@ -5,16 +5,24 @@
  */
 import { describe, expect, it } from 'vitest';
 import { lyricGraphemes } from '../domain/lyric-alignment';
+import { uncheckedGroup } from '../domain/neume-test-support';
 import { neumeSelectionBounds } from '../rendering/neume-selection-bounds';
-import { staffEndX } from './staff-metrics';
+import { staffEndX, staffStartX } from './staff-metrics';
 import { layoutChant, type ChantLayout } from './layout-chant';
 import type { MeasureLyricText } from './lyric-text-metrics';
-import { getInkBounds } from './neume-geometry';
+import {
+  getInkBounds,
+  interNeumeInkGap,
+  type LayoutBounds,
+} from './neume-geometry';
 import {
   documentOf,
+  everyMark,
   unnamed,
   walk,
 } from './figure-optional-layout-test-support';
+import { ordinaryNoteWidthAllowance } from './group-containment';
+import { offStaffCanvasMargin } from './system-vertical-layout';
 
 /** The deterministic grapheme measurer of `layout/lyric-spacing.test.ts`. */
 const measure: MeasureLyricText = (text) => {
@@ -124,36 +132,220 @@ describe('documents with groups that have no figure', () => {
 });
 
 describe('oversized groups, first measurement (CN-5B plan, CN-5B-3)', () => {
-  it.each([46, 64, 128, 255])(
-    'one group of %i notes lays out, terminates and places every note',
-    (length) => {
-      const pitches = walk(length, length);
-      const layout = layoutChant(documentOf([pitches]), measure);
+  const lengths = [46, 64, 128, 255] as const;
+  /** Representative contours of `length` notes, each with no figure. */
+  const contoursOf = (length: number): [string, number[]][] => [
+    ['stepwise walk', walk(length, length)],
+    ['wide leaps', walk(length + 1, length, 7, -10, 20)],
+    [
+      'repeated pitches',
+      Array.from({ length }, (_, i) => [4, 4, 4, 5, 5, 3, 3, 2][i % 8] ?? 4),
+    ],
+    // A Porrectus part on every third note, each first interval 9 positions.
+    [
+      'wide constructions',
+      Array.from({ length }, (_, i) => [7, -2, 0][i % 3] ?? 0),
+    ],
+  ];
+  const cases = lengths.flatMap((length) =>
+    contoursOf(length).flatMap(([name, pitches]) => [
+      { length, name, pitches, marked: false },
+      { length, name, pitches, marked: true },
+    ]),
+  );
+
+  /** One group, with both episemata on every note and a final mora. */
+  const documentWith = (pitches: readonly number[], marked: boolean) => {
+    const document = documentOf([pitches]);
+    if (!marked) return document;
+    return {
+      ...document,
+      neumes: document.neumes.map((neume) => {
+        const marks = everyMark(neume.notes.length);
+        return uncheckedGroup(
+          neume.id,
+          neume.notes.map((note, i) => ({ ...note, ...marks[i] })),
+        );
+      }),
+    };
+  };
+
+  const right = (bounds: { x: number; width: number }) =>
+    bounds.x + bounds.width;
+
+  it.each(cases)(
+    'contains one group of $length notes ($name, marked: $marked) in the canvas, staff, slots and targets',
+    ({ length, pitches, marked }) => {
+      expect(unnamed(pitches)).toBe(true);
+      const layout = layoutChant(documentWith(pitches, marked), measure);
       expectEveryNote(layout, [pitches]);
-      expect(neumesOf(layout)).toHaveLength(1);
+      const [system] = layout.systems;
+      const neume = system?.neumes[0];
+      if (!system || !neume || layout.systems.length !== 1)
+        throw new Error('one system holding the group');
+      // The group's ordinary width is within its length-aware allowance.
+      expect(neume.bounds.width).toBeLessThanOrEqual(
+        length * ordinaryNoteWidthAllowance,
+      );
+      expect(right(neume.bounds)).toBeGreaterThan(staffEndX);
+      const inCanvas = (bounds: LayoutBounds, label: string) => {
+        expect(bounds.x, label).toBeGreaterThanOrEqual(layout.x);
+        expect(right(bounds), label).toBeLessThanOrEqual(right(layout));
+        expect(bounds.y, label).toBeGreaterThanOrEqual(layout.y);
+        expect(bounds.y + bounds.height, label).toBeLessThanOrEqual(
+          layout.y + layout.height,
+        );
+      };
+      // All ink (body, ledgers, signs) and every pointer target.
+      inCanvas(neume.bounds, 'bounds');
+      inCanvas(getInkBounds(neume.ink), 'ink');
+      inCanvas(neumeSelectionBounds(neume), 'selection');
+      inCanvas(
+        {
+          x: neume.bounds.x - 7,
+          y: neume.bounds.y - 7,
+          width: neume.bounds.width + 14,
+          height: neume.bounds.height + 14,
+        },
+        'neume pointer area',
+      );
+      neume.notes.forEach((note, n) => {
+        if (note.hitBounds) inCanvas(note.hitBounds, `note ${n} target`);
+        if (marked) expect(note.modifierBounds, `note ${n}`).toBeDefined();
+      });
+      // The staff runs under every note and past the group.
+      for (const line of system.staffLines) {
+        expect(line.x1).toBe(staffStartX);
+        expect(line.x2).toBeGreaterThan(right(neume.bounds));
+        expect(line.x2 + 12).toBeLessThanOrEqual(right(layout));
+      }
+      // Insertion slots at the group's own boundaries, on the staff.
+      const [before, after] = system.slots;
+      if (!before || !after || system.slots.length !== 2)
+        throw new Error('two slots');
+      expect(before.x).toBeLessThan(neume.bounds.x);
+      expect(after.x).toBeGreaterThan(right(neume.bounds));
+      expect(after.x).toBeLessThanOrEqual((system.staffLines[0]?.x2 ?? 0) - 3);
+      expect(after.hitRight).toBe(system.staffLines[0]?.x2);
     },
   );
 
-  it.each([46, 64])(
-    'the canvas contains all ink of one group of %i notes',
+  it('places trailing divisions, clef changes, custodes and hyphens after a long group', () => {
+    const long = walk(128, 128);
+    const groups = [[2, 4], long, [3, 2]];
+    const base = documentOf(groups);
+    const document = {
+      ...base,
+      divisions: [{ id: 'bar', kind: 'maior' as const, beforeNeumeId: 'g2' }],
+      clefChanges: [
+        {
+          id: 'clef',
+          clef: { type: 'f' as const, staffLine: 3 as const },
+          beforeNeumeId: 'g2',
+          beforeDivisionId: null,
+        },
+      ],
+      // The word continues onto the next system: an outgoing hyphen.
+      syllables: base.syllables.map((syllable, s) =>
+        s === 2
+          ? { ...syllable, boundaryBefore: 'continuation' as const }
+          : syllable,
+      ),
+    };
+    const layout = layoutChant(document, measure);
+    expectEveryNote(layout, groups);
+    const system = layout.systems.find((s) =>
+      s.neumes.some((neume) => neume.neumeId === 'g1'),
+    );
+    const neume = system?.neumes[0];
+    if (!system || !neume) throw new Error('no system');
+    expect(system.neumes).toHaveLength(1);
+    const groupRight = right(neume.bounds);
+    const x2 = system.staffLines[0]?.x2 ?? 0;
+    const events = [
+      ...system.divisions,
+      ...system.clefChanges,
+      ...system.custodes,
+    ];
+    expect(system.divisions).toHaveLength(1);
+    expect(system.clefChanges).toHaveLength(1);
+    expect(system.custodes.filter((c) => c.outgoing)).toHaveLength(1);
+    for (const event of events) {
+      expect(event.bounds.x).toBeGreaterThan(groupRight);
+      expect(right(event.bounds)).toBeLessThan(x2);
+      expect(right(event.bounds)).toBeLessThanOrEqual(right(layout));
+    }
+    const hyphen = system.hyphens.find((h) => h.outgoing);
+    if (!hyphen) throw new Error('no outgoing hyphen');
+    expect(hyphen.x).toBeGreaterThan(groupRight);
+    expect(hyphen.x).toBeLessThan(right(layout));
+    // Slots either side of the bar and the clef lie after the group.
+    for (const slot of system.slots.slice(1)) {
+      expect(slot.x).toBeGreaterThan(groupRight);
+      expect(slot.x).toBeLessThanOrEqual(x2 - 3);
+    }
+  });
+
+  it('keeps normal systems at their wrapping width beside an oversized group', () => {
+    const shortGroups = Array.from({ length: 24 }, (_, g) =>
+      g % 2 ? [3, 2, 1] : [2, 4],
+    );
+    const groups = [
+      ...shortGroups.slice(0, 12),
+      walk(255, 255),
+      ...shortGroups.slice(12),
+    ];
+    const withLong = layoutChant(documentOf(groups), measure);
+    const without = layoutChant(documentOf(shortGroups), measure);
+    expectEveryNote(withLong, groups);
+    const normal = withLong.systems.filter(
+      (system) => !system.neumes.some((neume) => neume.neumeId === 'g12'),
+    );
+    expect(normal.length).toBeGreaterThan(1);
+    for (const system of normal) {
+      for (const line of system.staffLines) expect(line.x2).toBe(staffEndX);
+      for (const neume of system.neumes)
+        expect(right(neume.bounds)).toBeLessThanOrEqual(staffEndX);
+    }
+    // The systems before the long group are those of the same document
+    // without it.
+    const first = withLong.systems[0];
+    expect(first?.neumes.map((neume) => neume.bounds)).toEqual(
+      without.systems[0]?.neumes.map((neume) => neume.bounds),
+    );
+    expect(without.width).toBe(720);
+  });
+
+  it.each([46, 255])(
+    'bounds canvas growth from extreme intervals in one group of %i notes',
     (length) => {
-      const layout = layoutChant(documentOf([walk(length, length)]), measure);
-      for (const neume of neumesOf(layout)) {
-        const ink = getInkBounds(neume.ink);
-        expect(layout.x).toBeLessThanOrEqual(ink.x);
-        expect(layout.x + layout.width).toBeGreaterThanOrEqual(
-          ink.x + ink.width,
-        );
-        expect(layout.y).toBeLessThanOrEqual(ink.y);
-        expect(layout.y + layout.height).toBeGreaterThanOrEqual(
-          ink.y + ink.height,
-        );
-      }
+      // Every Porrectus part's first interval reaches 10^12 positions, and
+      // one note the largest safe pitch: interval-proportional ribbons make
+      // the group ~10^13 units wide.
+      const far = 1e12;
+      const pitches = Array.from({ length }, (_, i) => [far, 0, 1][i % 3] ?? 0);
+      pitches[length - 1] = Number.MAX_SAFE_INTEGER;
+      expect(unnamed(pitches)).toBe(true);
+      const layout = layoutChant(documentOf([pitches]), measure);
+      expectEveryNote(layout, [pitches]);
+      const system = layout.systems[0];
+      const neume = system?.neumes[0];
+      if (!system || !neume) throw new Error('no group');
+      expect(neume.bounds.width).toBeGreaterThan(1e13);
+      const allowance = neume.bounds.x + length * ordinaryNoteWidthAllowance;
+      // Linear in the note count, independent of the intervals.
+      expect(right(layout)).toBeLessThanOrEqual(
+        allowance + offStaffCanvasMargin,
+      );
+      expect(layout.x).toBeGreaterThanOrEqual(-offStaffCanvasMargin);
+      for (const line of system.staffLines)
+        expect(line.x2).toBe(allowance + interNeumeInkGap);
+      for (const slot of system.slots)
+        expect(slot.x).toBeLessThanOrEqual(right(layout));
+      // Vertically, the Stage 11A band.
+      expect(system.height).toBeLessThanOrEqual(
+        220 + 2 * offStaffCanvasMargin + 80,
+      );
     },
   );
-  // 128 and 255 notes: the canvas need not contain all ink. The Stage 11A
-  // canvas safeguard bounds horizontal growth at the score width plus
-  // `offStaffCanvasMargin` (720 + 1,200 units); these groups' ink is wider
-  // (this 128-note walk reaches 1,980, the 255-note walk 3,726.5). Reported as
-  // an unmet gate in the CN-5B-3 PR, with options; not changed here.
 });

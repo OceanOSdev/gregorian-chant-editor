@@ -328,8 +328,10 @@ function systemHasLyricRow(
  * names the group, its index and its notes, and no note is omitted
  * silently. Validity beyond that is geometry's to check, as before: the
  * single resolution entry point rejects anything else it cannot draw.
+ * Exported for its invariant test: a document with a missing note is
+ * rejected first by score order, before layout reaches this check.
  */
-function figureOrNull(group: NoteGroup, index: number): Neume | null {
+export function figureOrNull(group: NoteGroup, index: number): Neume | null {
   const figure = neumeFigure(group);
   if (figure) return figure;
   const notes: readonly (ChantNote | undefined)[] = group.notes;

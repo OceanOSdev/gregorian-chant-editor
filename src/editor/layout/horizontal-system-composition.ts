@@ -1,6 +1,7 @@
 import type { AccidentalSpec } from './accidental-geometry';
 import type { ClefChangeLayout } from './chant-layout-types';
 import { buildClefGeometry } from './clef-geometry';
+import { isContainedOversize } from './group-containment';
 import { clefOffset } from '../domain/clef';
 import {
   buildCustosGeometry,
@@ -309,11 +310,17 @@ export function composeSystemsHorizontally({
    * event that does not fit. A clef at the start of a later system becomes
    * that system's leading clef; a mid-system clef that changes the next
    * neume's pitch context is preceded by an anticipated custos.
+   *
+   * `afterLongGroup`: the events follow a long group whose own ink already
+   * passes the boundary within its allowance (`isContainedOversize`). They
+   * stay on its system, as after an oversized lyric, so a division or clef
+   * ends the group's system instead of opening one without music.
    */
   function appendEvents(
     items: readonly BoundaryEvent[],
     left: number,
     nextIndex: number,
+    afterLongGroup = false,
   ) {
     let anticipated = false;
     for (const item of items) {
@@ -331,6 +338,7 @@ export function composeSystemsHorizontally({
         (previousLyricRight ?? -Infinity) > usableRightBoundary;
       if (
         !oversizedLyric &&
+        !afterLongGroup &&
         hasItems() &&
         left + width + guideWidth + outgoingWidth(nextIndex) >
           usableRightBoundary
@@ -598,6 +606,7 @@ export function composeSystemsHorizontally({
       eventsAfter,
       phraseRight(geometry) + divisionGap,
       inputIndex + 1,
+      isContainedOversize(geometry, usableRightBoundary),
     );
     if (isolatedOversize && hasItems()) finishSystem();
   }
