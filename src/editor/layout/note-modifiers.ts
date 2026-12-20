@@ -55,6 +55,12 @@ function signRefinement(
   };
 }
 
+/**
+ * Step between the outer horizontal-episema rows, as between the distances
+ * from the note: a 2-unit stroke and twice the 2-unit clearance of `clear`.
+ */
+const outerEpisemaRowStep = 6;
+
 /** The kinds that have a sign refinement below. */
 const refinedKinds = [
   'podatus',
@@ -99,40 +105,46 @@ export function addNoteModifiers(
       return bounds.y < lineY + 1 && bounds.y + bounds.height > lineY - 1;
     });
   // Prefer above, then below. Keep separate strokes rather than imply an unsafe bridge.
+  // Each row is a pair (above, below), tried in order: five distances from
+  // the note, then the outer rows beyond the body (design section 4.1).
+  const outerAbove = Math.min(geometry.bounds.y - 16, bottomStaffY - 88);
+  const outerBelow = Math.max(
+    geometry.bounds.y + geometry.bounds.height + 14,
+    bottomStaffY + 16,
+  );
   geometry.notes.forEach((note, index) => {
     if (!modifiers[index]?.episema) return;
-    for (const distance of [16, 22, 28, 34, 40, Infinity]) {
-      const candidates = [
-        {
-          x: note.anchorX - 6,
-          y:
-            distance === Infinity
-              ? Math.min(geometry.bounds.y - 16, bottomStaffY - 88)
-              : note.anchorY - distance,
-          width: 12,
-          height: 2,
-        },
-        {
-          x: note.anchorX - 6,
-          y:
-            distance === Infinity
-              ? Math.max(
-                  geometry.bounds.y + geometry.bounds.height + 14,
-                  bottomStaffY + 16,
-                )
-              : note.anchorY + distance - 2,
-          width: 12,
-          height: 2,
-        },
-      ];
-      const bounds = candidates.find(clear);
+    const rows: (readonly [number, number])[] = [16, 22, 28, 34, 40].map(
+      (distance) => [note.anchorY - distance, note.anchorY + distance - 2],
+    );
+    // The outer pair, then further pairs outward (CN-5B-4 preflight; design
+    // section 4.1 as refined): reached only when every earlier row fails.
+    // No outer row can meet the body, a ledger or a staff line (all lie
+    // within `geometry.bounds` or the staff, at least 14 units away), so only
+    // the episemata already placed can block one. Under `clear`'s 2-unit
+    // clearance a 2-unit episema blocks a row whose top lies within 4 units
+    // of its own, so it blocks at most two rows of a 6-unit ladder (the step
+    // of the distances above), and among 2N + 1 rows above some row is free
+    // of the N episemata placed so far.
+    for (let k = 0; k <= 2 * signs.length; k++)
+      rows.push([
+        outerAbove - outerEpisemaRowStep * k,
+        outerBelow + outerEpisemaRowStep * k,
+      ]);
+    for (const [above, below] of rows) {
+      const bounds = [above, below]
+        .map((y) => ({ x: note.anchorX - 6, y, width: 12, height: 2 }))
+        .find(clear);
       if (bounds) {
         const sign: InkShape = { kind: 'rect', bounds, radius: 0 };
         signs.push(sign);
         noteSigns[index].push(sign);
-        break;
+        return;
       }
     }
+    throw new Error(
+      `Invariant: no horizontal episema placement for note ${index}`,
+    );
   });
   const marked = geometry.notes.flatMap((_, index) =>
     modifiers[index]?.mora ? [index] : [],
@@ -154,6 +166,17 @@ export function addNoteModifiers(
     signs.push(sign);
     noteSigns[index].push(sign);
   };
+  // Invariants, not validity rules (CN-5B-4 preflight): no named figure's
+  // mora scope marks more than two notes, and an unnamed group marks only
+  // its final note (design section 4.2). A mark is never dropped silently.
+  if (marked.length > 2)
+    throw new Error(
+      `Invariant: ${marked.length} mora marks in one group; at most two are placed`,
+    );
+  // Mora columns cannot run out: the largest candidate lies at least 3 units
+  // right of the body's ink and of every sign placed so far, beyond `clear`'s
+  // 2-unit clearance, and `row` puts each dot on a space, 12 units from any
+  // staff line or ledger stroke. The throws below guard that argument.
   if (marked.length === 2) {
     // Gregorio's auctum duplex: sort the two affected pitches, put an
     // adjacent lower line's dot below, and paint both in one trailing column.
@@ -169,8 +192,9 @@ export function addNoteModifiers(
       .filter((x) => x >= right + 3)
       .sort((a, b) => a - b);
     const x = columns.find((x) => rows.every((y) => clear(dot(x, y))));
-    if (x !== undefined)
-      marked.forEach((index, i) => append(index, dot(x, rows[i])));
+    if (x === undefined)
+      throw new Error('Invariant: no mora column for the marked pair');
+    marked.forEach((index, i) => append(index, dot(x, rows[i])));
   } else if (marked.length === 1) {
     const index = marked[0];
     const note = geometry.notes[index];
@@ -215,7 +239,9 @@ export function addNoteModifiers(
           )
         : clear(bounds);
     const x = columns.find((x) => singleClear(dot(x, y)));
-    if (x !== undefined) append(index, dot(x, y));
+    if (x === undefined)
+      throw new Error(`Invariant: no mora column for note ${index}`);
+    append(index, dot(x, y));
   }
   // Resolve vertical signs last so horizontal episemata and mora retain their
   // established geometry. Compound occupied boxes include empty apertures;
