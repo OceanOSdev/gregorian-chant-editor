@@ -191,3 +191,40 @@ node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-r
 - **Hosted.** `.github/workflows/layout-timing.yml` runs the same script on
   a hosted runner when dispatched by hand, and uploads both files. It is
   never triggered by pushes or pull requests.
+
+### Diagnostics: `compare.mjs` and `profile-firefox.mjs`
+
+Two tools for investigating a timing result. Neither replaces
+`measure.mjs`, and no budget is judged from them. Their results are
+diagnostic evidence
+([CN-5B-3 Firefox investigation](../../docs/verification/cn-5b-layout-timing/README.md#firefox-pater-noster-investigation-local-diagnostic)).
+
+```sh
+node scripts/verification/layout-timing/compare.mjs \
+  --side <label>=<ref> --side <label>=<ref> [--side …] \
+  --case <example file> [--case …] [--mode fresh|steady] [--rounds 8] \
+  [--browsers chromium,firefox|none] [--minify true|false] [--out <dir>]
+
+node scripts/verification/layout-timing/profile-firefox.mjs \
+  --side <label>=<ref> [--side …] --case <example file> \
+  [--warmups 400] [--calls 3000] [--out <dir>]
+```
+
+- **`compare.mjs`** times two or more sides of chosen bundled examples in
+  one session. Each side is built as `measure.mjs` builds it. A ref named
+  under two labels is built twice, as an A/A control of measurement
+  variability. Every round covers every case, and the side order rotates
+  by one each round.
+  - `fresh` runs the accepted series (`seriesOf`: 5 warm-ups, 30 timed
+    calls) on a fresh page per series.
+  - `steady` times 400 consecutive calls on a fresh page. It reports
+    calls 1–5, 6–35 and 201–400 separately, to tell warm-up and JIT
+    behavior from sustained cost.
+  - Every pair of sides gets the `measure.mjs` verdict rule.
+    `--minify false` builds without minification.
+- **`profile-firefox.mjs`** is instrumented. It builds each side
+  unminified and starts Firefox with the Gecko profiler (0.2 ms, JS
+  frames). On one page per side it runs the warm-ups, then the calls. It
+  writes the raw `profile.json` and a table of samples per function and
+  side. Profiler overhead and the unminified build change the timings,
+  so report them apart from uninstrumented measurements.

@@ -854,7 +854,9 @@ and consult the owning record for feature-specific assertions and manual checks.
     layout of every bundled example and committed fixture (v1 to v10, with
     v6 to v8 derived as in the persistence pins), unmeasured and measured.
     `scripts/verification/layout-timing/` measures layout time by the
-    protocol of the CN-5B plan, section 5.
+    protocol of the CN-5B plan, section 5. Its diagnostic tools
+    (`compare.mjs`, `profile-firefox.mjs`) investigate a result; budgets
+    are judged only by `measure.mjs`.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
