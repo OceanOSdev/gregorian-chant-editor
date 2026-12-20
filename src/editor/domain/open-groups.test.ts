@@ -83,9 +83,31 @@ describe('the CN-5B activation switch', () => {
       path.startsWith('/.github/workflows/'),
     );
     expect(workflows.length).toBeGreaterThan(0);
-    for (const [, text] of workflows)
-      expect(text).not.toMatch(/--open-groups|open-groups-dist/);
-    expect(files['/.github/workflows/pages.yml']).not.toMatch(/playwright/i);
+    // No workflow passes the launcher's substitution flag or builds the
+    // application itself with it enabled.
+    for (const [, text] of workflows) expect(text).not.toMatch(/--open-groups/);
+    expect(files['/.github/workflows/pages.yml']).not.toMatch(
+      /playwright|open-?groups/i,
+    );
+    // Hosted CI may select the isolated enabled test projects by name, and
+    // only through Playwright, so the config alone builds and serves them.
+    // The enabled output directory appears there only in the cleanup check
+    // and the failure artifacts are only reports and results.
+    const ci = files['/.github/workflows/ci.yml'];
+    const lines = ci.split('\n');
+    const naming = lines.filter((line) => /open-?groups/i.test(line));
+    expect(naming.length).toBeGreaterThan(0);
+    for (const line of naming)
+      expect(line).toMatch(
+        /^\s*#|npx playwright test --project=chromium-open-groups --project=firefox-open-groups|for project in chromium-open-groups firefox-open-groups|pgrep -af/,
+      );
+    expect(lines.filter((line) => /open-groups-dist/.test(line))).toEqual([
+      expect.stringMatching(/^\s*if pgrep -af /),
+    ]);
+    expect(ci).not.toMatch(/upload-pages-artifact|deploy-pages/);
+    for (const [path, text] of workflows)
+      if (path !== '/.github/workflows/ci.yml')
+        expect(text).not.toMatch(/open-?groups/i);
     expect(
       Object.entries(sources)
         .filter(([, text]) =>
