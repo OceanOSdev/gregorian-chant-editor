@@ -252,6 +252,7 @@ unchanged; CN-4b routes production geometry through it. See the
 would complete the open-ended provisions ADR 0029 deferred: a group is one
 neumatic element of any length, validity no longer requires a named figure,
 and resolution is total, by the approved constructions, a reviewed default
-grammar and a conservative fallback. It is **not accepted** and nothing
-implements it. See the
+grammar and a conservative fallback. It would also amend one clause of
+ADR 0022 (deletion that leaves a repeated-note group). It is **not
+accepted** and nothing implements it. See the
 [CN-5A.3 design proposal](../research/cn-5a/design.md).

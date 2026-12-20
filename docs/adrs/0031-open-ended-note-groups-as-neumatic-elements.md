@@ -4,14 +4,24 @@ Date: 2026-12-19
 
 ## Status
 
-Proposed (CN-5A.3). Not accepted and not implemented. Nothing in production
-changes with this record.
+Proposed (CN-5A.3, second revision). Not accepted and not implemented.
+Nothing in production changes with this record. The architecture was
+accepted in principle at the review of the first revision; this revision
+records the owner decisions made there. It stays Proposed until final
+approval.
 
-If accepted, it would complete the open-ended provisions that
-[ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) deferred and
-extend [ADR 0030](0030-resolve-neume-engraving-as-explicit-constructions.md)'s
-resolver beyond the current figures. Both stay Accepted. The details, the
-evidence for each choice and the open points are in the
+If accepted, it would:
+
+- complete the open-ended provisions that
+  [ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) deferred
+  and extend
+  [ADR 0030](0030-resolve-neume-engraving-as-explicit-constructions.md)’s
+  resolver beyond the current figures. Both stay Accepted;
+- amend one clause of
+  [ADR 0022](0022-explicit-repeated-note-neumes.md) (decision 5 below).
+  The rest of ADR 0022 stands.
+
+The details, the evidence for each choice and the open points are in the
 [design proposal](../research/cn-5a/design.md); this record states the
 decisions only.
 
@@ -61,13 +71,16 @@ record works from:
 
 ## Decision
 
-Proposed, for owner review:
+Proposed. Items the owner decided at the review of the first revision are
+marked “decided”.
 
-1. **Domain.** A note group is a non-empty ordered sequence of notes with a
-   stable ID. It has no musical maximum length. A documented technical
-   limit on notes per group may exist as a resource bound.
-2. **Three separate questions.** Semantic validity, figure classification
-   and engraving resolution are separate functions.
+1. **Domain** (decided). A note group is a non-empty ordered sequence of
+   notes with a stable ID. It has no musical maximum length. A technical
+   limit on notes per group exists as a resource bound, provisionally 255,
+   to be verified for practicality before it is final. It is never
+   presented as a rule of notation.
+2. **Three separate questions** (decided). Semantic validity, figure
+   classification and engraving resolution are separate functions.
    - _Validity_ checks structure and authored appearance. It no longer
      requires a figure.
    - _Classification_ stays the current closed vocabulary and may answer
@@ -77,46 +90,86 @@ Proposed, for owner review:
    authoring shortcuts, accessible names, the figure-specific rule tables
    and the approved constructions. They are not extended into a larger
    taxonomy.
-4. **Boundaries are authored.** Note entry appends to the active group
-   until the user starts a new one. Insert, delete, split and merge no
-   longer reject a result for having no named figure. Their identity,
-   anchor and accidental rules (ADR 0029, CN-2) are unchanged.
-5. **Resolution order.** A group that is a valid current figure, authored
-   variants included, resolves exactly as ADR 0030 resolves it today. Any
-   other group resolves by the adopted rules of the
-   [default engraving grammar](../research/cn-5a/design.md#2-default-engraving-grammar),
-   and where no adopted rule applies, by the conservative fallback. The
-   result is one flat `EngravingConstruction`.
-6. **Rule standing is explicit.** Every grammar rule is classed as an
-   existing approved construction, a source-supported generalization, an
-   edition-dependent convention, a weakly supported hypothesis or a
-   fallback. Only the first two classes, and edition-dependent conventions
-   where the Vatican and Solesmes practice is established, are defaults.
-   Hypotheses are not defaults until reviewed. Adopting a rule is a
-   statement about the construction, not about its exact geometry, which
-   is approved separately.
-7. **Junctions.** The seven existing junctions are kept unchanged and keep
-   serving the current figures. Constructions of other groups use a small
-   closed set of general junctions defined on the geometry of the
-   preceding part, not on the whole figure. A general junction may replace
-   an existing one only after proven exact equivalence.
-8. **Authored appearance.** Authored information is never silently
-   discarded. In the first version an unnamed group may carry horizontal
-   and vertical episemata on any note and a mora on its final note. Forms,
-   liquescence and other mora positions stay limited to the figures that
-   allow them today; an edit that would leave such a mark where it is not
-   yet supported is rejected with a reason and changes nothing.
-9. **Accidentals.** ADR 0021 is unchanged: a sign is placed before the
-   group that owns it. With a group as one element, that is the placement
-   the sources show between two elements of a syllable.
-10. **Layout.** A group remains the atom of wrapping in the first version.
-    A group wider than a system follows the existing isolated-oversize
-    behaviour. Breaking a group at a part boundary is designed as a later
-    derived, non-persisted layout step, not adopted now.
-11. **Persistence.** A group that is not a current figure cannot be
-    written in native v10, so a new native version is required before such
-    groups can be saved. Every v1 to v10 document keeps loading unchanged.
-    Constructions, profiles and breaks are never stored.
+4. **Boundaries are authored** (decided). Note entry appends to the
+   active group until the user starts a new one. Insert, delete, split
+   and merge no longer reject a result for having no named figure. Their
+   identity, anchor and accidental rules (ADR 0029, CN-2) are unchanged.
+5. **Deletion may leave a repeated-note group** (decided; amends
+   ADR 0022). ADR 0022 says “Existing Torculus/Porrectus equal-outer-note
+   deletion stays”, meaning that deleting the middle note is rejected
+   because a directional figure must not become a repeated-note one. That
+   rejection is removed. The deletion succeeds when the surviving notes
+   are a valid group and every other invariant holds; the group and the
+   survivors keep their IDs, order and marks. It is still rejected when a
+   surviving note carries a mark the result does not allow. Every
+   deletion that succeeds today has the same outcome.
+6. **Resolution is a deterministic procedure** (decided in substance). A
+   group that is a valid current figure, authored variants included,
+   resolves exactly as ADR 0030 resolves it today. Any other group
+   resolves by the
+   [procedure of the design proposal](../research/cn-5a/design.md#2-default-engraving-grammar):
+   a left-to-right reading in which exactly one rule applies at each
+   position. The result is one flat `EngravingConstruction` that covers
+   every note once. The procedure never starts a part below the part
+   before it, except a diamond tail.
+7. **Evidence and disposition are separate.** Every rule has an evidence
+   class (existing approved construction, source-supported
+   generalization, edition-dependent convention, weakly supported, no
+   source) and, separately, a release disposition (adopt, continuation,
+   provisional, plain fallback). Decided dispositions:
+   - The odd ascent that falls two or more notes takes the Vatican and
+     Solesmes convention. The Dominican form is documented and not drawn.
+   - The five-note ascent inside a longer group continues our approved
+     five-note construction. It is a documented continuation, not a
+     historically confirmed generalization.
+   - Rules G11a, G12 and G13 are provisional and withheld until reviewed.
+     A provisional rule’s agreement with the examples it was written from
+     is not validation.
+   - Where no adopted rule applies, a conservative plain fallback of
+     Podatus, Clivis and Punctum draws the notes.
+   - Three ascending notes stay the fitted Scandicus as a whole group and
+     are a Punctum and a Podatus inside a longer one. This is an accepted
+     compatibility seam; existing figures are not redrawn.
+     Adopting a rule is a statement about the construction, not about its
+     exact geometry, which is approved separately.
+8. **No fallback warning in the score** (decided). The engraved score
+   does not mark fallback constructions. Internal diagnostics and
+   development tooling may identify them. A user-facing diagnostic is
+   deferred.
+9. **Junctions** (decided). The seven existing junctions are kept
+   unchanged and keep serving the current figures. Constructions of other
+   groups use a small closed set of general junctions defined on the
+   geometry of the preceding part, selected by a total function. The two
+   families coexist temporarily. They share geometry primitives; no
+   arithmetic is duplicated and no permanent parallel implementation is
+   introduced. A general junction replaces an existing one only with an
+   equivalence proof, and consolidation is not forced where the rules
+   really differ. A combination no junction is defined for takes an
+   explicit plain placement and never throws for a valid group.
+10. **Authored appearance** (decided). Authored information is never
+    silently discarded and never drawn as an approximation. In the first
+    release an unnamed group may carry horizontal and vertical episemata
+    on any note and a mora on its final note. Forms and liquescence stay
+    limited to the figures that allow them today, and every existing
+    valid decorated figure is preserved. An edit that would leave a mark
+    on a surviving note where it is not supported is rejected with a
+    reason and changes nothing. Deleting a note deliberately deletes what
+    belongs to it. Wider authored-form support is a priority for CN-6.
+11. **Accidentals.** ADR 0021 is unchanged: a sign is placed before the
+    group that owns it. With a group as one element, that is the placement
+    the sources show between two elements of a syllable.
+12. **Layout** (decided, conditionally). A group remains the atom of
+    wrapping in the first release, on the condition that oversized groups
+    are demonstrated usable. A group wider than a system follows the
+    existing isolated-oversize behaviour. Breaking a group at a part
+    boundary is designed as a later derived, non-persisted layout step,
+    not adopted now.
+13. **Persistence** (decided). A new native version, v11, is required
+    before unnamed groups can be saved. The writer always writes v11;
+    there is no content-dependent choice of version. The v1 to v10
+    readers stay strict and unchanged, including their rejection of
+    records that are invalid today. Constructions, profiles, rule names
+    and breaks are never stored.
 
 ## Consequences
 
@@ -126,29 +179,39 @@ Proposed, for owner review:
   figure, and elements longer than five notes can be written.
 - Existing documents keep their appearance: their groups are current
   figures and take the unchanged path.
-- The engraving defaults are a reviewed table with stated evidence, and a
-  weak rule cannot become a default by accident.
+- The engraving defaults are a reviewed table and a deterministic
+  procedure, and a weak rule cannot become a default by accident.
 - The proof obligation for existing geometry is small, because the
-  approved junction code is not touched.
+  approved junction code is not changed in behaviour.
+- A usable release does not wait for the musical review of the
+  provisional rules.
 
 ### Negative
 
 - Two junction families coexist until an equivalence proof allows merging.
 - Uncut input is drawn as one long element. It will not resemble the print
-  until the user authors the cuts, and it can exceed a system.
-- The first version refuses some edits on decorated figures in order not
+  until the user authors the cuts, and it can exceed a system: about 45
+  notes fill one, and a group at the provisional limit is over five wide.
+- With the provisional rules withheld, the first release reproduces fewer
+  printed constructions than the research grammar did.
+- The first release refuses some edits on decorated figures in order not
   to discard or misplace their marks.
-- Promoting a hypothesis to a default later changes how groups drawn by
-  the fallback look. Changing an adopted default would need the
-  version-aware mechanism ADR 0029 anticipates, which does not exist.
-- Documents containing unnamed groups will not load in older builds.
+- Promoting a provisional rule later changes how affected groups look.
+  Changing an adopted default would need the version-aware mechanism
+  ADR 0029 anticipates, which does not exist.
+- Every document saved by the new build stops loading in older builds,
+  including documents with no unnamed group.
 
 ## Deferred
 
-Not decided by this record: authored forms and explicit square or diamond
-choices in unnamed groups, a standalone quilisma head, alternative
-constructions chosen per group, liquescence on longer groups, accidentals
-inside a group, authored cut sizes, breaking a group across systems, the
-exact native v11 shape, and GABC interchange. The
+Not decided by this record: the review of rules G11a, G12 and G13 and of
+the general junction drawings
+([review appendix](../research/cn-5a/musical-review.md)); the final value
+of the technical limit; a user-facing fallback indication; authored forms
+and explicit square or diamond choices in unnamed groups; a standalone
+quilisma head; alternative constructions chosen per group; liquescence on
+longer groups; accidentals inside a group; authored cut sizes; breaking a
+group across systems; the exact native v11 shape; and GABC interchange.
+The
 [design proposal](../research/cn-5a/design.md#9-uncertainties-and-owner-decisions)
-lists the owner decisions still needed.
+lists the decisions made and those still open.

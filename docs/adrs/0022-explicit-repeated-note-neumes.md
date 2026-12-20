@@ -11,6 +11,11 @@ was owner-accepted on 2026-11-13 (PR #74). Acceptance rests on automated
 Chromium/Firefox verification and a qualitative reference comparison.
 Foreground owner interaction and screen-reader testing were not performed.
 
+Proposed [ADR 0031](0031-open-ended-note-groups-as-neumatic-elements.md)
+would amend one clause of the decision below: the retained rejection of
+Torculus and Porrectus middle-note deletion with equal outer notes. It is
+not accepted or implemented, and until it is this record stands as written.
+
 ## Context
 
 Stage 9A adds modern square-notation Bistropha (Distropha) and Tristropha.
