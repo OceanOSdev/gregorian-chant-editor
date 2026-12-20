@@ -8,7 +8,11 @@ import {
   type NeumeGeometry,
 } from './shared';
 import { buildPunctum } from './punctum';
-import { buildDiamondTail, descendingDiamondCenters } from './diamonds';
+import {
+  buildDiamondTail,
+  descendingDiamondCenters,
+  tailCut,
+} from './diamonds';
 
 export function buildClimacus(
   positions: readonly StaffPosition[],
@@ -24,8 +28,8 @@ export function buildClimacus(
   let ink: readonly InkShape[];
   const lyricAnchorX = x + firstHeadHalfWidth('climacus');
   const tail = positions.slice(1);
-  if (tail.length < 2 || tail.length > 4)
-    throw new Error('A Climacus has three, four or five pitches');
+  // No upper limit: the diamond spacing serves any descent (CN-5B-2).
+  if (tail.length < 2) throw new Error('A Climacus has at least three pitches');
   const bounds = (dx: number, dy: number, width: number, height: number) => ({
     x: x + dx,
     y: y + dy,
@@ -43,7 +47,7 @@ export function buildClimacus(
     12,
     33,
   );
-  const cut = (12 + centers[0][0] - 7) / 2;
+  const cut = tailCut(centers[0][0]);
   notes = [firstHead, ...buildDiamondTail(centers, cut, x, y, move, shape)];
   ink = [virga, ...notes.slice(1).map((n) => n.head)];
   firstHead.hitBounds = bounds(-6, -12, cut + 6, 45);

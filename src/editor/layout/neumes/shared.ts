@@ -77,6 +77,19 @@ export function semanticGeometryKind(kind: GeometryKind): Neume['kind'] {
 }
 
 export const engravingStaffStep = 12;
+
+/**
+ * The square-notation column: the width of a square head and of a Podatus
+ * or Clivis column, and the horizontal step between joined columns.
+ */
+export const squareColumn = 12;
+
+/**
+ * The gap between detached square heads (ADR 0022) and before the
+ * Punctum after diamonds (ADR 0025). Shared by every junction that places
+ * a part apart from the one before it.
+ */
+export const clearGap = 6;
 export const interNeumeInkGap = 33;
 
 export function firstHeadHalfWidth(kind: GeometryKind): number {

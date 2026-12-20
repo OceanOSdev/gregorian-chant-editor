@@ -11,7 +11,7 @@ import {
   type LayoutBounds,
   type NeumeGeometry,
 } from './neumes/shared';
-import type { EngravingConstruction } from './engraving/engraving-construction';
+import type { OpenEngravingConstruction } from './engraving/open-engraving-construction';
 import { verticalObstacles } from './engraving/construction-obstacles';
 import { geometryBounds, ledgerStrokesNear } from './ledger-lines';
 
@@ -30,7 +30,7 @@ export function addNoteModifiers(
   modifiers: readonly NoteModifiers[],
   bottomStaffY: number,
   geometryKind: GeometryKind,
-  construction: EngravingConstruction,
+  construction: OpenEngravingConstruction,
 ): NeumeGeometry {
   if (!modifiers.some((n) => n.mora || n.episema || n.verticalEpisema))
     return geometry;

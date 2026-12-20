@@ -11,7 +11,10 @@ import {
   type NeumeGeometry,
 } from './shared';
 
-/** The approved Clivis left stem below its first head, by interval. */
+/**
+ * The approved descending left stem below a first head, by interval: the
+ * Clivis's, and the Porrectus's by its first interval.
+ */
 export function clivisStemLength(distance: number): number {
   // Δ>5 retains the Δ4–5 plateau as a documented project extrapolation.
   return distance <= 2 ? 27 : distance === 3 ? 39 : 45;

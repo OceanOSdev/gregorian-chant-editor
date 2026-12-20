@@ -2,11 +2,27 @@ import type { StaffPosition } from '../../domain/chant-document';
 import {
   engravingStaffStep,
   note,
+  squareColumn,
   type InkShape,
   type NoteGeometry,
 } from './shared';
 
 export type Point = readonly [number, number];
+
+/** Horizontal half-width of a diamond's ink. */
+export const diamondHalfWidth = 7;
+
+/** Horizontal half-width of a diamond's padded pointer polygon. */
+export const diamondTargetHalfWidth = 11;
+
+/**
+ * The pointer cut before a descending tail: halfway between the square
+ * column's right edge and the first diamond's left point, in the column's
+ * local frame.
+ */
+export function tailCut(firstCenterX: number): number {
+  return (squareColumn + firstCenterX - diamondHalfWidth) / 2;
+}
 
 /** Clip padded diamonds to their shared ownership half-plane. */
 function clipHitPolygon(
@@ -84,9 +100,9 @@ export function buildDiamondTail(
     note(
       shape(
         `M${move(cx - 7, cy)} L${move(cx - 1, cy - 10)} L${move(cx + 7, cy - 1)} L${move(cx + 1, cy + 10)} Z`,
-        cx - 7,
+        cx - diamondHalfWidth,
         cy - 10,
-        14,
+        2 * diamondHalfWidth,
         20,
       ),
       x + cx,
@@ -103,9 +119,9 @@ export function buildDiamondTail(
   centers.forEach(([cx, cy], index) => {
     let polygon: Point[] = clipHitPolygon(
       [
-        [cx - 11, cy],
+        [cx - diamondTargetHalfWidth, cy],
         [cx - 1, cy - 16],
-        [cx + 11, cy - 1],
+        [cx + diamondTargetHalfWidth, cy - 1],
         [cx + 1, cy + 16],
       ],
       1,
