@@ -299,38 +299,41 @@ async function measureLibrary(library) {
   const browsers = {};
   for (const name of browserNames) {
     const browser = await launch(name);
-    const context = await browser.newContext();
-    let isolated = true;
-    const results = await collectLibrary(async (testCase) => {
-      const page = await context.newPage();
-      try {
-        await page.goto(library.page);
-        const measured = await page.evaluate(
-          async ({ moduleUrl, testCase, options }) => {
-            const { quantities } =
-              await import('/__timing__/long-group-timing/quantities.mjs');
-            const api = await import(moduleUrl);
-            return {
-              isolated: globalThis.crossOriginIsolated,
-              samples: quantities[testCase.quantity](
-                api,
-                testCase.length,
-                options.warmups,
-                options.repetitions,
-                () => performance.now(),
-              ),
-            };
-          },
-          { moduleUrl: library.module, testCase, options: protocol },
-        );
-        isolated &&= measured.isolated;
-        return measured.samples;
-      } finally {
-        await page.close();
-      }
-    });
-    browsers[name] = { version: browser.version(), isolated, results };
-    await browser.close();
+    try {
+      const context = await browser.newContext();
+      let isolated = true;
+      const results = await collectLibrary(async (testCase) => {
+        const page = await context.newPage();
+        try {
+          await page.goto(library.page);
+          const measured = await page.evaluate(
+            async ({ moduleUrl, testCase, options }) => {
+              const { quantities } =
+                await import('/__timing__/long-group-timing/quantities.mjs');
+              const api = await import(moduleUrl);
+              return {
+                isolated: globalThis.crossOriginIsolated,
+                samples: quantities[testCase.quantity](
+                  api,
+                  testCase.length,
+                  options.warmups,
+                  options.repetitions,
+                  () => performance.now(),
+                ),
+              };
+            },
+            { moduleUrl: library.module, testCase, options: protocol },
+          );
+          isolated &&= measured.isolated;
+          return measured.samples;
+        } finally {
+          await page.close();
+        }
+      });
+      browsers[name] = { version: browser.version(), isolated, results };
+    } finally {
+      await browser.close();
+    }
   }
   return { node, browsers };
 }
@@ -481,7 +484,18 @@ async function session(page, origin, source, pointer) {
   );
   await page.reload();
   await page.getByRole('region', { name: 'Document' }).waitFor();
-  await page.locator(`[data-note-id="${anchorNoteId}"]`).first().click();
+  const anchor = page.locator(`[data-note-id="${anchorNoteId}"]`).first();
+  // Firefox's scrollIntoView does not scroll the score viewport for an SVG
+  // group, so centre that container explicitly (as the e2e revealCentered).
+  await anchor.evaluate((element) => {
+    element.scrollIntoView({ block: 'center', inline: 'center' });
+    const viewport = element.closest('.score-viewport');
+    if (!viewport) return;
+    const box = element.getBoundingClientRect();
+    const frame = viewport.getBoundingClientRect();
+    viewport.scrollLeft += box.x + box.width / 2 - (frame.x + frame.width / 2);
+  });
+  await anchor.click();
   await page.getByRole('button', { name: 'Note entry', exact: true }).click();
   await page.getByRole('group', { name: 'Note entry score' }).waitFor();
   await page.evaluate(installProbe);
@@ -552,31 +566,45 @@ async function measureApplication(application, source) {
   const results = {};
   for (const name of browserNames) {
     const browser = await launch(name);
-    const sessions = [];
-    const total = protocol.warmupSessions + protocol.sessions;
-    const perSeries = protocol.sessions / protocol.rounds;
-    for (let s = 0; s < total; s++) {
-      const measured = s - protocol.warmupSessions;
-      // Pointer series in the first session of each series.
-      const pointer = measured >= 0 && measured % perSeries === 0;
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 1100 },
-      });
-      const page = await context.newPage();
-      try {
-        const result = await session(page, application.origin, source, pointer);
-        if (measured >= 0)
-          sessions.push({
-            series: Math.floor(measured / perSeries),
-            ...result,
-          });
-        console.error(`${name}: session ${s + 1}/${total}`);
-      } finally {
-        await context.close();
+    try {
+      const sessions = [];
+      const total = protocol.warmupSessions + protocol.sessions;
+      const perSeries = protocol.sessions / protocol.rounds;
+      for (let s = 0; s < total; s++) {
+        const measured = s - protocol.warmupSessions;
+        // Pointer series in the first session of each series.
+        const pointer = measured >= 0 && measured % perSeries === 0;
+        const context = await browser.newContext({
+          viewport: { width: 1440, height: 1100 },
+        });
+        const page = await context.newPage();
+        try {
+          const result = await session(
+            page,
+            application.origin,
+            source,
+            pointer,
+          );
+          if (measured >= 0)
+            sessions.push({
+              series: Math.floor(measured / perSeries),
+              ...result,
+            });
+          console.error(`${name}: session ${s + 1}/${total}`);
+        } finally {
+          await context.close();
+        }
       }
+      results[name] = { version: browser.version(), sessions };
+    } finally {
+      await browser.close();
     }
-    results[name] = { version: browser.version(), sessions };
-    await browser.close();
+    // Keep each browser's samples as soon as it finishes.
+    await mkdir(options.out, { recursive: true });
+    await writeFile(
+      join(options.out, 'application-samples.partial.json'),
+      JSON.stringify(results, null, 1),
+    );
   }
   return results;
 }
