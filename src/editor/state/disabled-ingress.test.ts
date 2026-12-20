@@ -308,10 +308,10 @@ describe('CN-5B-4 disabled-state ingress', () => {
   });
 
   it('file import, hydration, autosave recovery and cross-tab updates refuse unnamed or long groups', () => {
-    const text = (neume: unknown) =>
+    const text = (neume: unknown, version = 10) =>
       JSON.stringify({
         format: 'gregorian-chant-editor',
-        version: 10,
+        version,
         document: {
           ...JSON.parse(encodeDocument(base)).document,
           neumes: [neume],
@@ -332,8 +332,19 @@ describe('CN-5B-4 disabled-state ingress', () => {
         kind: 'scandicus',
         notes: wireNotes([0, 1, 2, 3, 4, 5]),
       }),
-      // A kind-less group record, as a later format might write it.
+      // A kind-less group record under v10.
       text({ id: 'w', notes: wireNotes([0, 0, 1]) }),
+      // CN-5B-6: native v11, read in production, refuses with the switch off
+      // an unnamed group, a six-note group and a group over the limit.
+      text({ id: 'w', notes: wireNotes([0, 0, 1]) }, 11),
+      text({ id: 'w', notes: wireNotes([0, 1, 2, 3, 4, 5]) }, 11),
+      text(
+        {
+          id: 'w',
+          notes: wireNotes(Array.from({ length: 256 }, (_, i) => i % 3)),
+        },
+        11,
+      ),
     ];
     for (const attempt of attempts) {
       // File import (`DocumentControls`) and bundled examples decode here.
@@ -409,7 +420,10 @@ describe('CN-5B-4 disabled-state ingress', () => {
     }
   });
 
-  it('the reader refuses the same files with the switch on: persistence is v10 only', async () => {
+  it('the legacy reader refuses the same files with the switch on', async () => {
+    // CN-5B-6 replaced this test's former writer expectation (the enabled
+    // writer refused an unnamed group while persistence was v10 only): the
+    // enabled writer now writes v11 (`native-v11.test.ts`).
     const enabled = await inSwitchState(
       true,
       () => import('../persistence/native-document'),
@@ -433,7 +447,7 @@ describe('CN-5B-4 disabled-state ingress', () => {
     });
     expect(() => enabled.decodeDocument(sixNoteFile)).toThrow();
     expect(() =>
-      enabled.encodeDocument({ ...base, neumes: [...base.neumes, unnamed()] }),
+      enabled.decodeDocument(sixNoteFile.replace('"scandicus"', '"climacus"')),
     ).toThrow();
   });
 });
