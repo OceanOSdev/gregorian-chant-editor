@@ -263,16 +263,19 @@ for (const [name, origin] of [
             box.bottom <= window.innerHeight + 1
           );
         });
+      // One programmatic entry, then keyboard only: Tab through all 64 notes
+      // and Shift+Tab back through all 64, checking focus and viewport
+      // containment at every transition (owner decision, PR #202 review).
       await noteButton(page, 'h0').focus();
       await frames(page);
+      expect(await inView('h0'), 'note 1').toBe(true);
       for (let index = 1; index < 64; index++) {
         await page.keyboard.press('Tab');
         await expect(noteButton(page, `h${index}`)).toBeFocused();
         await frames(page);
         expect(await inView(`h${index}`), `note ${index + 1}`).toBe(true);
       }
-      for (let index = 62; index >= 0; index -= 7) {
-        await noteButton(page, `h${index + 1}`).focus();
+      for (let index = 62; index >= 0; index--) {
         await page.keyboard.press('Shift+Tab');
         await expect(noteButton(page, `h${index}`)).toBeFocused();
         await frames(page);
