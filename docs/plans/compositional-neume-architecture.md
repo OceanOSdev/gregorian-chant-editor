@@ -19,9 +19,10 @@ vertical-episema obstacles from construction facts. The CN-4 closeout
 [CN-5A.3 design](../research/cn-5a/design.md) and
 [ADR 0031](../adrs/0031-open-ended-note-groups-as-neumatic-elements.md) are
 accepted (PR #194). The
-[CN-5B implementation plan](cn-5b-open-ended-note-groups.md) is proposed
-and in review. CN-5B is not started; each later milestone needs its own
-authorization.
+[CN-5B implementation plan](cn-5b-open-ended-note-groups.md) is accepted
+(PR #195). CN-5B-1, open-ended construction resolution, is implemented and
+in review; production does not import it. Each later milestone needs its
+own authorization.
 
 Decision record:
 [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),

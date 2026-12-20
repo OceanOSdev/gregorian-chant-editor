@@ -748,6 +748,17 @@ and consult the owning record for feature-specific assertions and manual checks.
   `buildNeumeGeometry`. CN-4c restates its out-of-contract case (a composite
   draws only its resolved parts) and adds, in `engraving-inventory.test.ts`,
   a check of the pinned junction table against executed constructions.
+  CN-5B-1 adds the open resolver's tests, which leave the CN-4 files
+  unedited. `resolve-group-engraving.test.ts` shows the single entry point
+  returns exactly `resolveEngraving`'s construction for every CN-4 inventory
+  case. `resolve-open-engraving.test.ts` covers each procedure row at its
+  boundaries, totality by case analysis over the capped cursor states, the
+  bounded enumerations (19,531 short contours, with their 74 pinned junction
+  combinations; 11,204 wide-interval groups), seeded and generated long
+  groups up to 1,000 notes with generated marks, the input contract and
+  junction selection. `open-engraving-test-support.ts` asserts the
+  invariants (tiling, junctions, no descending join, no clear gap,
+  repetition and transposition) on every resolution those tests perform.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

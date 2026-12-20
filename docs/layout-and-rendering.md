@@ -118,6 +118,21 @@ The engraving layer keeps three responsibilities apart:
 - **Obstacle derivation** (`construction-obstacles.ts`) reads a construction
   and its built geometry, for sign placement.
 
+Open resolution (CN-5B-1;
+[ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)) is
+part of resolution but is not yet imported by production.
+`resolve-open-engraving.ts` implements the procedure of
+[CN-5A.3 design section 2.3](research/cn-5a/design.md#23-the-resolution-procedure)
+for a group that is not a named figure, with G11a, G12 and G13 withheld,
+and selects each part's general junction (design section 3.4).
+`resolve-group-engraving.ts` is the single entry point: a named figure goes
+to `resolveEngraving` unchanged (rule G0), any other group to the open
+procedure. Both return the wider type of `open-engraving-construction.ts`,
+which admits every approved construction plus the closed `GeneralJunction`
+set and the one `unnamed-group` profile; the approved types are unchanged.
+Per-part rule provenance is a derived diagnostic, never rendered or stored.
+General junctions have no geometry until CN-5B-2.
+
 Nothing in `layout/engraving/` imports sign placement or this façade.
 Construction profiles stay inside `layout/engraving/` and its tests: they
 are never persisted, rendered or exposed in the DOM.
