@@ -2,12 +2,13 @@
 
 Branch: `docs/cn-5b-implementation-plan` (this plan and status lines only)
 Target: `master`, baseline `3623ba7` (ADR 0031 accepted, PR #194)
-Status: **proposed (CN-5A.4), second revision, in review.** Planning
-only. Nothing here is implemented, and CN-5B does not start until the
-owner approves this plan and authorizes its first milestone. The
-decomposition and ordering were accepted in principle at the review of
-`3e7c0d1`; this revision records decisions O1 to O4
-([section 9](#9-owner-decisions)) and six refinements.
+Status: **accepted** (owner, 2026-12-19, PR #195 at `da526b4`; gate G-A).
+CN-5B-1 is authorized; each later milestone needs its own authorization.
+The decomposition and ordering were accepted in principle at the review of
+`3e7c0d1`; the second revision records decisions O1 to O4 and six
+refinements, and acceptance adds decisions O5 and O6
+([section 9](#9-owner-decisions)). The contract below is unchanged by
+acceptance.
 
 Governing contracts:
 [ADR 0031](../adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
@@ -852,7 +853,18 @@ Made at the review of `3e7c0d1`:
   production at CN-5B-8.** Until then production writes v10; the choice
   depends only on the activation state.
 
-Still open: final approval of this plan (G-A).
+Made at the review of `da526b4`, with the plan's final approval (G-A):
+
+- **O5. The v11 reader in production from CN-5B-6: accepted**, with the
+  v10 writer retained until CN-5B-8. Any v11 document accepted in the
+  disabled state must remain fully representable in v10, with no semantic
+  loss when it is subsequently saved.
+- **O6. Retirement of the v10 writer pins at CN-5B-8: accepted**, under
+  gate G-E, each pin reviewed individually. Legacy reader pins remain
+  unchanged.
+
+Still open: none of the plan's own decisions. The owner gates G-B to G-F
+of section 6 remain.
 
 ## 10. Delivery
 
