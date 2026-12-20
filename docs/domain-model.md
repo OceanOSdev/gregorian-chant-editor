@@ -171,35 +171,49 @@ Deleting an individual note normalizes the owning neume:
 - deleting the first Torculus note produces a Clivis;
 - deleting the third Torculus note produces a Podatus;
 - deleting the middle Torculus note produces a Podatus when the outer notes
-  ascend, a Clivis when they descend, or no edit when they are equal because
-  the survivors cannot form a supported two-note neume.
+  ascend, a Clivis when they descend, and a Bistropha when they are equal.
 
 A three-note Climacus becomes Clivis after deletion of any constituent. For Porrectus,
 deleting the first note produces Podatus, and deleting the third produces
 Clivis. Deleting the middle produces Podatus when the outer notes ascend,
-Clivis when they descend, or no edit when they are equal, matching Torculus.
+Clivis when they descend, and a Bistropha when they are equal, matching
+Torculus.
+
+The equal-outer result is a Bistropha since CN-5B-4
+([ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
+decision 5, amending ADR 0022). Before, the deletion was rejected because a
+directional figure was not allowed to become a repeated-note one. The
+Bistropha is an ordinary valid group, so the deletion still obeys every
+other rule. The group keeps its ID, and the survivors keep their IDs, order
+and marks. A survivor's mark that a Bistropha does not allow still rejects
+the deletion, unchanged; the case that arises is a mora on the final note.
+The mark is never dropped to make the deletion succeed.
 
 Normalization preserves the neume ID, its lyric anchor, and the IDs of
 surviving notes. Stable identity therefore remains valid for surviving
 selection and history references.
 
 Since CN-1b, `normalizeNeumeAfterNoteDeletion` derives these results rather
-than encoding each one. `classifyContour` names the survivors' figure. One
-editing policy rejects any reduction of a directional figure to a
-repeated-note one, which is the equal-outer rule above. `isValidNeume` then
-accepts or rejects the rebuilt figure (since CN-3d, the group `{ id, notes }`
-through `validateGroup`). The rules are unchanged
+than encoding each one. `classifyContour` names the survivors' figure.
+`isValidNeume` then accepts or rejects the rebuilt figure (since CN-3d, the
+group `{ id, notes }` through `validateGroup`). Until CN-5B-4 one editing
+policy also rejected any reduction of a directional figure to a
+repeated-note one. That policy was the former equal-outer rule, and
+ADR 0031 decision 5 removed it. Every other rule is unchanged
 (see the
-[CN-1b evidence](verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification)).
+[CN-1b evidence](verification/compositional-neume-architecture/README.md#cn-1b-deletion-normalization-through-classification)
+and the [CN-5B-4 record](verification/cn-5b-4-open-domain/README.md)).
 
 ## Structural note groups (CN-2)
 
 The CN-2 commands regroup notes as a group with no appearance and validate
 it with `validateGroup` (CN-3a.4; formerly `neumeOfContour` and
-`isValidNeume`). No notes, more than five or a missing slot have no current
-figure (`unsupported-contour`); otherwise `validateGroup` classifies the
-contour and decides validity, and each command applies its own editing
-policy around it. Deletion normalization builds the survivors' group the
+`isValidNeume`). No notes or a missing slot have no contour
+(`unsupported-contour`). Otherwise `validateGroup` decides validity, named
+or not ([open groups](#open-groups-behind-the-activation-switch-cn-5b-4)), and
+each command applies its own editing policy around it. With the activation
+switch off, which it is in production, a group of more than five notes or
+with no named figure is `unsupported-contour`, as before. Deletion normalization builds the survivors' group the
 same way after its own policy.
 
 The [structural neume commands](commands-and-history.md#structural-neume-commands-cn-2)
@@ -226,28 +240,32 @@ the 14 kinds, their contours and the native v10 format are unchanged. No
 open-ended group, contour or construction is introduced.
 
 - `ChantDocument.neumes` is `NoteGroup[]`. `NoteGroup` is
-  `{ id, notes, liquescence? }` with a readonly bounded `GroupNotes` tuple of
-  one to five notes and `readonly kind?: never`. The last member makes an
+  `{ id, notes, liquescence? }` with `GroupNotes`, a readonly non-empty
+  array of notes (one to five until CN-5B-4), and `readonly kind?: never`. The last member makes an
   ordinary kind-bearing `Neume` unassignable to a group at compile time. It
   does not prove that no own `kind` exists at run time (an own
   `kind: undefined` type-checks), so every producer builds a group
   explicitly from `id`, `notes` and an own `liquescence`, never by spreading
   a figure, and the encoder rejects any own `kind`
   ([persistence](persistence.md#reader-and-writer-stages-cn-3)). Readonly is
-  shallow: the notes stay mutable and shared. `groupNotes` builds the tuple,
-  or returns `null` for no notes, more than five or a missing slot.
+  shallow: the notes stay mutable and shared. `groupNotes` builds the array,
+  or returns `null` for no notes or a missing slot. It checks cardinality
+  only, so neither a five-note bound nor the technical limit.
 - `neumeFigure(group)` classifies and builds the typed figure, with the
   group's own appearance; it does not validate. It is the only source of a
   figure. `groupOfFigure(figure)` drops the kind and keeps an own
   `liquescence`, an own `undefined` included. Both build a fresh tuple over
   the same note objects.
-- `validateGroup(group)` decides group validity on its own merits: the
-  figure, or `unsupported-contour` or `authored-notation`. `figureAs(kind,
+- `validateGroup(group)` decides group validity on its own merits. It
+  returns a valid group with its figure, or with none for an unnamed
+  group, or one of `technical-limit`, `unsupported-contour` or
+  `authored-notation`. `isValidGroup` is its yes or no. `figureAs(kind,
 group)` also requires a named kind. Over the dense typed domain,
   `figureAs(f.kind, groupOfFigure(f))` accepts exactly when `isValidNeume(f)`
   does, which `validateGroup` alone does not.
 - `mapGroupNotes` maps notes one to one and returns `null` instead of
-  reclassifying, or, before mapping, for a group with no figure. It builds
+  reclassifying, or, before mapping, for a group outside the domain by
+  contour or length. An unnamed group stays unnamed. It builds
   its result explicitly (`id`, the mapped notes, an own `liquescence`), so
   no other key is ever carried. Its result is a candidate for
   `validateGroup`. `withAppearance` sets an appearance only where the figure
@@ -257,7 +275,7 @@ group)` also requires a named kind. Over the dense typed domain,
 (`transposeNeume`), a clef change, note forms, note modifiers, mora scopes,
 `allowsNotePatch`, copy and paste map a stored group with
 `mapGroupNotes(group, map)` and accept the candidate only when
-`validateGroup` does. The mapping keeps the contour's classification, so
+`isValidGroup` does. The mapping keeps the contour's classification, so
 none of them reclassifies. `transposeNeume` takes and returns a group, or
 `null` (never the untransposed group), and its callers reject. The clipboard
 template is a group. Through CN-3c these paths also checked the stored kind
@@ -278,9 +296,9 @@ slots is rejected before conversion. Palette entry also rejects a pitch
 count other than the tool's own (`entryNoteCount`).
 
 **Reclassifying construction.** Deletion normalization takes and returns a
-group: its before kind is `classifyContour(notes)`, its result is
-`{ id, notes }`, and a group with no classification is returned unchanged,
-checked before survivors are counted, so even a deletion that would leave
+group. Its result is `{ id, notes }`, and a group outside the domain by
+contour or length is returned unchanged. That is checked before survivors
+are counted, so even a deletion that would leave
 no survivor (duplicate note IDs) keeps it.
 The CN-2 commands classify, apply their policy, then build a group with no
 appearance and validate it with `validateGroup`; see
@@ -303,6 +321,53 @@ contracts and evidence are in the CN-3a.1 to CN-3a.4 records
 [CN-3a.4](verification/compositional-neume-architecture/README.md#cn-3a4-reclassifying-commands-and-helper-removal))
 and the
 [CN-3d record](verification/compositional-neume-architecture/README.md#cn-3d-representation-switch).
+
+## Open groups behind the activation switch (CN-5B-4)
+
+[ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
+separates three questions. Is the group valid? Is it a named figure? How
+is it drawn? CN-5B-4 implements the first behind a temporary activation
+switch ([CN-5B plan](plans/cn-5b-open-ended-note-groups.md#2-sequencing-rule-and-the-activation-switch),
+owner decision O1).
+
+- **The switch.** `openGroupsActive` in `domain/open-groups.ts` is a
+  compile-time constant, false in production until CN-5B-8, which deletes
+  it. Only `validateGroup` reads it. Nothing reaches it at run time: no
+  toggle, URL parameter, stored preference or environment variable. Tests
+  replace the module (`open-groups-test-support.ts`), and
+  `open-groups.test.ts` checks the source value and its only importer.
+- **Off (production).** Validity is exactly the named validity above. Any
+  group of more than five notes or with no named figure is
+  `unsupported-contour`, and every command, reader and ingress path behaves
+  as before CN-5B-4, apart from the relaxed deletion. The
+  [CN-5B-4 record](verification/cn-5b-4-open-domain/README.md) has the
+  ingress evidence.
+- **On.** A group of more than `groupNoteLimit` (255) notes is
+  `technical-limit` first, whatever its notes. This is a resource bound,
+  never a rule of notation. A named figure is validated exactly as with the
+  switch off. Any other group is valid when its appearance is allowed
+  ([CN-5A design](research/cn-5a/design.md#4-authored-appearance-and-accidentals)):
+  - both episemata on any note;
+  - a mora on the final note only;
+  - no note form;
+  - no liquescence, an own `undefined` included.
+
+  Otherwise it is `authored-notation`. `unsupported-contour` is returned
+  only for a group with no notes.
+
+- **Empty groups, both states.** `GroupNotes` is non-empty, so only a cast
+  produces a group with no notes. `validateGroup` rejects it first as
+  `unsupported-contour`, so it is never valid, `mapGroupNotes` returns
+  `null` without calling the mapper, and deletion returns it unchanged.
+
+- **Named figures** stay derived views (`neumeFigure`, `classifyContour`).
+  An unnamed group has none, and its figure is `null`.
+
+Commands that tested a figure for validity ask `isValidGroup`. Commands
+that need a figure's rules still derive the figure: mora scopes, liquescence
+and the named insertion tools. For an unnamed group those commands change
+nothing. Their editor surfaces are CN-5B-5's. Persistence is unchanged.
+The v10 reader and writer accept named figures only, in either state.
 
 ## Validation boundaries
 
@@ -498,8 +563,9 @@ Constituent deletion is decided from the surviving contour, not tuple length:
   adjacent survivors).
 
 Normalization keeps the neume ID, surviving note objects, order and marks,
-lyric and structural anchors; a surviving invalid modifier rejects. Existing
-Torculus/Porrectus equal-outer-note policies are unchanged. Individual moves
+lyric and structural anchors; a surviving invalid modifier rejects. This
+stage left the Torculus/Porrectus equal-outer-note policies unchanged (since
+changed by CN-5B-4, above). Individual moves
 must keep the contour valid; whole-neume moves transpose every note.
 
 Every constituent supports independent horizontal and vertical episemata

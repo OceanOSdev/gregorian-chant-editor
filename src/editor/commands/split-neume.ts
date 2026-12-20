@@ -44,12 +44,12 @@ export function splitNeumeResult(
 
   const leftPart = regroup(neume.id, neume.notes.slice(0, boundary));
   const rightPart = regroup(rightNeumeId, neume.notes.slice(boundary));
-  // Either part's contour decides first, then either part's notation.
-  if (
-    leftPart.rejection === 'unsupported-contour' ||
-    rightPart.rejection === 'unsupported-contour'
-  )
-    return reject('unsupported-contour');
+  // Either part's contour decides first, then either part's notation. The
+  // parts are shorter than the input, so neither exceeds the technical limit
+  // unless the input already did.
+  const rejections = [leftPart.rejection, rightPart.rejection];
+  for (const rejection of ['unsupported-contour', 'technical-limit'] as const)
+    if (rejections.includes(rejection)) return reject(rejection);
   const left = leftPart.group;
   const right = rightPart.group;
   if (!left || !right) return reject('authored-notation');

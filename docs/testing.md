@@ -320,7 +320,8 @@ pending owner deployment until the site can actually be tested.
 ## Climacus and Porrectus regressions
 
 The domain, command, and layout suites cover strict contours, stable survivor
-identities, Porrectus equal-outer-pitch deletion rejection, movement validation,
+identities, Porrectus equal-outer-pitch deletion to a Bistropha (rejected
+before CN-5B-4, and still rejected with a final mora), movement validation,
 atomic history, approved ribbon/diamond geometry, first-note lyric anchors, and
 preview/commit parity across reflow. Tool mapping and accessibility matrices
 include both kinds. Verify their toolbar and graphical entry, keyboard editing,
@@ -690,7 +691,8 @@ and consult the owning record for feature-specific assertions and manual checks.
   `insert-note-in-neume.test.ts`, `split-neume.test.ts`,
   `merge-neumes.test.ts`, `structural-neume-accidentals.test.ts` and
   `structural-neume-contracts.test.ts` (bounded inventories T1–T6 with
-  asserted case counts, the inverse contract with X1 and X2, history,
+  asserted case counts, the inverse contract with X2 and the retired X1
+  counted, history,
   selection, test-only persistence and the bundled-example sweep); CN-3a.1
   `note-group.test.ts` (seam contracts over the dense T1/T2 domain, tuple
   ownership, sparse arrays and type tests), the deletion outcome digest in
@@ -863,6 +865,35 @@ and consult the owning record for feature-specific assertions and manual checks.
     diagnostic audit `scripts/verification/sign-placement/`
     ([record](verification/cn-5b-4-rhythmic-signs/README.md)), not part of
     `npm test`.
+  - **Open domain behind the switch** (CN-5B-4,
+    [record](verification/cn-5b-4-open-domain/README.md)). Suites whose
+    behaviour depends on the activation switch load their modules in both
+    states with `inSwitchState` (`domain/open-groups-test-support.ts`),
+    which replaces the switch module, then checks the loaded graph: its
+    switch value, and its own `validateGroup` on a probe.
+    - `open-groups.test.ts` checks that the switch is false in source,
+      that only the domain reads it, and that no build input reaches it.
+    - `open-group-validity.test.ts` covers the validity rules in both
+      states.
+    - `open-domain-differential.test.ts` compares the command outcomes
+      with the switch off and on.
+    - `relaxed-deletion.test.ts` covers the deletion change exhaustively.
+    - `open-structural-edits.test.ts` covers the 255-note boundary and
+      runs the generated-edit property test.
+    - `state/disabled-ingress.test.ts` checks that every ingress path is
+      closed with the switch off. It also pins the production files that
+      write groups or decode a document, so a new path fails until it is
+      reviewed.
+
+    `scripts/verification/deletion-outcome-diff.mjs` classifies the
+    deletion outcome changes of gate G-B between two revisions
+    ([tools](../scripts/verification/README.md)).
+
+    The disabled state is also held by the unchanged pins. The production
+    preview check that an unsupported contour is still refused is the
+    “pitch cannot extend this figure” step of
+    `tests/e2e/incremental-note-entry.spec.ts`, which runs on the
+    production build.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and

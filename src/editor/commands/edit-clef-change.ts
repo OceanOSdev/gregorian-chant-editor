@@ -12,7 +12,7 @@ import {
   resolveScoreBoundary,
 } from '../domain/divisions';
 import { isValidClef, clefOffset } from '../domain/clef';
-import { validateGroup } from '../domain/neume';
+import { isValidGroup } from '../domain/neume';
 import { transposeNeume } from './move-neume';
 import {
   hasValidAccidentals,
@@ -52,7 +52,7 @@ export function hasValidClefCandidate(document: ChantDocument): boolean {
     effectiveOffsets(document) !== null &&
     document.neumes.every(
       (n) =>
-        validateGroup(n).figure !== null &&
+        isValidGroup(n) &&
         n.notes.every((note) => Number.isSafeInteger(note.staffPosition)),
     )
   );
@@ -69,7 +69,7 @@ export function preserveClefMelodyResult(
   const old = effectiveOffsets(before),
     next = effectiveOffsets(candidate);
   if (!old || !next) return { document: null, reason: 'invalid-candidate' };
-  if (candidate.neumes.some((n) => !validateGroup(n).figure))
+  if (candidate.neumes.some((n) => !isValidGroup(n)))
     return { document: null, reason: 'invalid-candidate' };
   const deltas = candidate.neumes.map((n) =>
     old.has(n.id) ? (old.get(n.id) ?? 0) - (next.get(n.id) ?? 0) : 0,

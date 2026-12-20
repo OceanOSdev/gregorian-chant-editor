@@ -269,12 +269,30 @@ describe('Torculus deletion normalization', () => {
     expect(normalized?.notes).toEqual([neume.notes[0], neume.notes[2]]);
   });
 
-  it('returns the exact Torculus when equal outer notes are unrepresentable', () => {
+  // ADR 0031 decision 5 (CN-5B-4, gate G-B): formerly returned the exact
+  // Torculus.
+  it('normalizes equal outer notes to a Bistropha', () => {
     const neume = fixtureNeume(
       'torculus',
       'neume-torculus',
       torculus(2, 5, 2).notes,
     );
+    const normalized = normalizeNeumeAfterNoteDeletion(
+      neume,
+      'note-torculus-2',
+    );
+
+    expect(kindOf(normalized)).toBe('bistropha');
+    expect(normalized?.notes).toEqual([neume.notes[0], neume.notes[2]]);
+  });
+
+  it('returns the exact Torculus when equal outer notes would keep a final mora', () => {
+    const [first, second, third] = torculus(2, 5, 2).notes;
+    const neume = fixtureNeume('torculus', 'neume-torculus', [
+      first,
+      second,
+      { ...third, mora: 1 },
+    ]);
 
     expect(normalizeNeumeAfterNoteDeletion(neume, 'note-torculus-2')).toBe(
       neume,

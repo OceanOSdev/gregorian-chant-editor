@@ -341,12 +341,39 @@ for (const { kind, pitches, tight, invalid } of cases) {
   });
 }
 
-it('rejects equal-outer-pitch Porrectus middle deletion without changing document, history, or selection', () => {
+// ADR 0031 decision 5 (CN-5B-4, gate G-B): formerly rejected.
+it('equal-outer-pitch Porrectus middle deletion leaves a Bistropha; history and selection follow', () => {
   const document = documentWith([
     fixtureNeume('porrectus', 'porrectus', [
       { id: 'first', staffPosition: staffPosition(3) },
       { id: 'second', staffPosition: staffPosition(0) },
       { id: 'third', staffPosition: staffPosition(3) },
+    ]),
+  ]);
+  const [first, , third] = document.neumes[0].notes;
+  const history = applyDocumentEdit(
+    createDocumentHistory(document),
+    (current) => deleteNote(current, 'second'),
+  );
+  expect(history.present.neumes).toEqual([
+    { id: 'porrectus', notes: [first, third] },
+  ]);
+  expect(kindOf(history.present.neumes[0])).toBe('bistropha');
+  expect(undoDocumentEdit(history).present).toBe(document);
+  // The deleted note's selection is cleared; a survivor's stays.
+  expect(reconcileSelection(history.present, selectNote('second'))).toEqual({
+    kind: 'none',
+  });
+  const survivor = selectNote('third');
+  expect(reconcileSelection(history.present, survivor)).toBe(survivor);
+});
+
+it('rejects equal-outer-pitch Porrectus middle deletion with a final mora, without changing document, history, or selection', () => {
+  const document = documentWith([
+    fixtureNeume('porrectus', 'porrectus', [
+      { id: 'first', staffPosition: staffPosition(3) },
+      { id: 'second', staffPosition: staffPosition(0) },
+      { id: 'third', staffPosition: staffPosition(3), mora: 1 },
     ]),
   ]);
   const history = createDocumentHistory(document);

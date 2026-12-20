@@ -37,7 +37,13 @@ export type StructuralEditRejection =
   | 'structural-boundary'
   /** A participating neume is liquescent (D4). */
   | 'liquescence'
-  /** No current kind has the resulting contour. */
+  /**
+   * A resulting group would exceed the technical limit on notes per group
+   * (`groupNoteLimit`). A resource bound, not a rule of notation; only
+   * possible with the activation switch on.
+   */
+  | 'technical-limit'
+  /** No current kind has the resulting contour (activation switch off). */
   | 'unsupported-contour'
   /** A form or mora that the resulting group does not allow. */
   | 'authored-notation'
@@ -83,10 +89,11 @@ export type RegroupResult =
   | { group: null; rejection: GroupRejection };
 
 /**
- * A regrouped neume, or why it is not valid (CN-3a.4, CN-3d): the notes
- * become the group `{ id, notes }` with no appearance, and `validateGroup`
- * classifies and validates it. No notes, more than five or a missing slot
- * have no current figure (`unsupported-contour`), as before.
+ * A regrouped neume, or why it is not valid (CN-3a.4, CN-3d, CN-5B-4): the
+ * notes become the group `{ id, notes }` with no appearance, and
+ * `validateGroup` validates it, named or not. No notes or a missing slot
+ * have no contour (`unsupported-contour`), as before; with the activation
+ * switch off, so has any group of more than five notes.
  */
 export function regroup(
   id: string,

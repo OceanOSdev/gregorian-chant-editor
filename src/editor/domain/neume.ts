@@ -1,6 +1,7 @@
 import { classifyContour } from './classify-contour';
 import { hasValidNoteForms } from './note-forms';
 import { getMoraScope } from './mora';
+import { openGroupsActive } from './open-groups';
 import {
   hasValidLiquescence,
   isLiquescenceFor,
@@ -18,6 +19,7 @@ import {
   type ChantDocument,
   type ChantNote,
   type ClivisNeume,
+  groupNoteLimit,
   groupNotes,
   type GroupNotes,
   type Neume,
@@ -72,16 +74,7 @@ export function countNotes(neumes: readonly NoteGroup[]): number {
  * semantic interfaces express each supported neume with a tuple.
  */
 export function isValidNeume(neume: Neume): boolean {
-  if (
-    neume.notes.some(
-      (note) =>
-        !note ||
-        ('mora' in note && note.mora !== 1) ||
-        ('episema' in note && note.episema !== true) ||
-        ('verticalEpisema' in note && note.verticalEpisema !== true),
-    )
-  )
-    return false;
+  if (!hasWellFormedMarks(neume.notes)) return false;
   if (!hasValidNoteForms(neume)) return false;
   if (!hasValidLiquescence(neume)) return false;
   if (getMoraScope(neume) === null) return false;
@@ -183,6 +176,20 @@ export function isValidNeume(neume: Neume): boolean {
 }
 
 /**
+ * Every note is present and each mark it has holds its one allowed value.
+ * Shared by named figures (`isValidNeume`) and unnamed groups.
+ */
+function hasWellFormedMarks(notes: readonly (ChantNote | undefined)[]) {
+  return !notes.some(
+    (note) =>
+      !note ||
+      ('mora' in note && note.mora !== 1) ||
+      ('episema' in note && note.episema !== true) ||
+      ('verticalEpisema' in note && note.verticalEpisema !== true),
+  );
+}
+
+/**
  * Exactly four notes whose adjacent steps strictly follow the kind's contour
  * (ADR 0025). Nonadjacent pitches are unconstrained, as for Torculus and
  * Porrectus. Every slot is indexed so holes in malformed arrays fail.
@@ -252,43 +259,22 @@ function neumeOfKind(
 // `NoteGroup`s; a figure is derived by `neumeFigure` and never stored.
 
 /**
- * A fresh tuple of the same length over the mapped notes, mapped in order.
- * The length discriminates the tuple union, so this is total over inputs
- * that satisfy the bounded-tuple invariant (one to five slots). A figure's
- * mutable tuple is accepted as one, but it can break that invariant at run
- * time without a cast (`push`, `splice`), so the invariant error stays.
+ * A fresh array of the same length over the mapped notes, mapped in order
+ * and by index, so a missing slot of a malformed figure stays a missing
+ * value rather than shortening the result (issue #163). A figure's mutable
+ * tuple is accepted as group notes, but it can be emptied at run time
+ * without a cast (`splice`), so the invariant error stays.
  */
-function ownTuple(
-  notes: GroupNotes,
+function ownNotes(
+  notes: readonly ChantNote[],
   map: (note: ChantNote, index: number) => ChantNote = (note) => note,
 ): GroupNotes {
-  switch (notes.length) {
-    case 1:
-      return [map(notes[0], 0)];
-    case 2:
-      return [map(notes[0], 0), map(notes[1], 1)];
-    case 3:
-      return [map(notes[0], 0), map(notes[1], 1), map(notes[2], 2)];
-    case 4:
-      return [
-        map(notes[0], 0),
-        map(notes[1], 1),
-        map(notes[2], 2),
-        map(notes[3], 3),
-      ];
-    case 5:
-      return [
-        map(notes[0], 0),
-        map(notes[1], 1),
-        map(notes[2], 2),
-        map(notes[3], 3),
-        map(notes[4], 4),
-      ];
-    default:
-      // A tuple that broke the bounded-tuple invariant at run time: a
-      // figure tuple grown or emptied in place, or a value behind a cast.
-      throw new RangeError('A note group has one to five notes');
-  }
+  const [first, ...rest] = Array.from(notes, (note, index) => map(note, index));
+  if (!notes.length)
+    // Notes that broke the non-empty invariant at run time: a figure tuple
+    // emptied in place, or a value behind a cast.
+    throw new RangeError('A note group has at least one note');
+  return [first, ...rest];
 }
 
 /**
@@ -335,13 +321,14 @@ export function neumeFigure(group: NoteGroup): Neume | null {
 
 /**
  * Whether a figure's tuple satisfies the bounded-tuple invariant that
- * `groupOfFigure` requires: one to five slots. A producer that converts a
+ * `groupOfFigure` requires: one to five slots, the bound of every named
+ * figure (groups themselves have no such bound, ADR 0031). A producer that converts a
  * caller's figure (the typed insertion wrappers) checks it first, so a
  * figure tuple outside it (grown or emptied in place with ordinary array
  * methods, or behind a cast) is rejected by the producer's usual contract
  * instead of throwing. Group paths need no such check: a group's readonly
- * tuple cannot leave the bound without a cast, and `mapGroupNotes` and
- * `validateGroup` classify first, which rejects any other length (O14).
+ * notes cannot leave the non-empty bound without a cast, and
+ * `mapGroupNotes` and `validateGroup` check contour and length first (O14).
  */
 export function hasGroupCardinality(figure: Neume): boolean {
   return figure.notes.length >= 1 && figure.notes.length <= 5;
@@ -357,32 +344,90 @@ export function hasGroupCardinality(figure: Neume): boolean {
  * about it (use `figureAs` for that).
  */
 export function groupOfFigure(figure: Neume): NoteGroup {
-  const group = { id: figure.id, notes: ownTuple(figure.notes) };
+  if (!hasGroupCardinality(figure))
+    throw new RangeError('A named figure has one to five notes');
+  const group = { id: figure.id, notes: ownNotes(figure.notes) };
   return Object.hasOwn(figure, 'liquescence') && 'liquescence' in figure
     ? { ...group, liquescence: figure.liquescence }
     : group;
 }
 
-export type GroupRejection = 'unsupported-contour' | 'authored-notation';
+export type GroupRejection =
+  'technical-limit' | 'unsupported-contour' | 'authored-notation';
 
+/**
+ * A valid group, with its figure when it has one (an unnamed group has
+ * none, ADR 0031 decision 2), or why it is not valid.
+ */
 export type GroupValidation =
-  | { figure: Neume; rejection: null }
+  | { figure: Neume | null; rejection: null }
   | { figure: null; rejection: GroupRejection };
 
 /**
- * The one group-level validity check: the group's figure when the group is
- * valid on its own merits, or why it has none. `unsupported-contour` when
- * no current figure has its contour; `authored-notation` when its appearance
- * does not fit that figure or `isValidNeume` rejects the figure. It knows no
+ * The one group-level validity check: whether the group is valid on its own
+ * merits, with its figure when it has one, or why it is not. It knows no
  * intended or stored kind (use `figureAs`) and checks no IDs.
+ *
+ * With the activation switch off (`openGroupsActive`), exactly the named
+ * validity of CN-3: `unsupported-contour` when no current figure has the
+ * contour (more than five notes included); `authored-notation` when the
+ * appearance does not fit that figure or `isValidNeume` rejects it.
+ *
+ * With it on (CN-5B-4): `technical-limit` above `groupNoteLimit` notes,
+ * before any classification; a named figure is validated exactly as above;
+ * any other contour is a valid unnamed group when its authored appearance
+ * is allowed (CN-5A design, section 4), else `authored-notation`.
+ * `unsupported-contour` is returned only for a group with no notes.
+ *
+ * In both states a group with no notes, which `GroupNotes` excludes and
+ * only a cast can produce, has no contour and is `unsupported-contour`, so
+ * it is never valid and never inside the domain (`hasAdmittedContour`).
  */
 export function validateGroup(group: NoteGroup): GroupValidation {
+  if (!group.notes.length)
+    return { figure: null, rejection: 'unsupported-contour' };
+  if (openGroupsActive && group.notes.length > groupNoteLimit)
+    return { figure: null, rejection: 'technical-limit' };
   const kind = classifyContour(group.notes);
-  if (!kind) return { figure: null, rejection: 'unsupported-contour' };
+  if (!kind)
+    return !openGroupsActive
+      ? { figure: null, rejection: 'unsupported-contour' }
+      : hasAllowedUnnamedAppearance(group)
+        ? { figure: null, rejection: null }
+        : { figure: null, rejection: 'authored-notation' };
   const figure = figureOfKind(group, kind);
   return figure && isValidNeume(figure)
     ? { figure, rejection: null }
     : { figure: null, rejection: 'authored-notation' };
+}
+
+/** Whether `validateGroup` accepts the group, named or not. */
+export function isValidGroup(group: NoteGroup): boolean {
+  return validateGroup(group).rejection === null;
+}
+
+/**
+ * The authored appearance an unnamed group allows in the first version
+ * (CN-5A design, sections 4.1 to 4.4): both episemata on any note, a mora
+ * on the final note only, no note form and no liquescence (an own
+ * `undefined` included, as for a figure that cannot carry it). Every slot
+ * is indexed, so a missing note fails (array helpers skip holes; issue #163
+ * pins that `isValidNeume` does not, and it is left as it is).
+ */
+function hasAllowedUnnamedAppearance(group: NoteGroup): boolean {
+  if (Object.hasOwn(group, 'liquescence')) return false;
+  const last = group.notes.length - 1;
+  for (let index = 0; index <= last; index++) {
+    const note: ChantNote | undefined = group.notes[index];
+    if (
+      !note ||
+      !hasWellFormedMarks([note]) ||
+      'form' in note ||
+      (index !== last && 'mora' in note)
+    )
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -399,10 +444,14 @@ export function figureAs(kind: Neume['kind'], group: NoteGroup): Neume | null {
 
 /**
  * A one-to-one note mapping that keeps the group's ID, cardinality,
- * appearance and figure, over a fresh tuple. Null when the group has no
- * figure, without calling `map` (so `map` never sees a missing slot), or
- * when the mapped notes would classify differently: it never reclassifies.
- * Otherwise `map` is called once per note, in order. The result is built
+ * appearance and classification, over a fresh array. Null when the group is
+ * not one the domain admits by contour and length (`validateGroup` would
+ * reject it for `unsupported-contour` or `technical-limit`), without calling
+ * `map` (so `map` never sees a missing slot), or when the mapped notes would
+ * classify differently: it never reclassifies, and an unnamed group stays
+ * unnamed. With the activation switch off every admitted group has a
+ * figure, exactly as before CN-5B-4. Otherwise `map` is called once per
+ * note, in order. The result is built
  * explicitly from the ID, the mapped tuple and an own `liquescence` (an own
  * `undefined` stays own, to be rejected by `validateGroup`), so no other
  * own property, a stray `kind` included, is carried over (O13). The result
@@ -412,57 +461,62 @@ export function mapGroupNotes(
   group: NoteGroup,
   map: (note: ChantNote, index: number) => ChantNote,
 ): NoteGroup | null {
+  if (!hasAdmittedContour(group)) return null;
   const kind = classifyContour(group.notes);
-  if (!kind) return null;
-  const notes = ownTuple(group.notes, map);
+  const notes = ownNotes(group.notes, map);
   if (classifyContour(notes) !== kind) return null;
   return Object.hasOwn(group, 'liquescence')
     ? { id: group.id, notes, liquescence: group.liquescence }
     : { id: group.id, notes };
 }
 
-const isRepeatedNoteKind = (kind: Neume['kind']) =>
-  kind === 'bistropha' || kind === 'tristropha';
+/**
+ * Whether the group's notes and length are inside the domain, whatever its
+ * marks: every slot present (array helpers skip holes, so each is indexed),
+ * and a named figure, or, with the activation switch on, an unnamed group
+ * within the technical limit. With the switch off this is exactly "has a
+ * figure", as before CN-5B-4, since `classifyContour` rejects a missing slot.
+ */
+function hasAdmittedContour(group: NoteGroup): boolean {
+  for (let index = 0; index < group.notes.length; index++)
+    if (!group.notes[index]) return false;
+  const { rejection } = validateGroup(group);
+  return rejection !== 'unsupported-contour' && rejection !== 'technical-limit';
+}
 
 /**
- * Deletes one note and names the survivors' figure (ADR 0029, CN-1b).
- * `classifyContour` names the figures, this function applies editing policy,
- * and `validateGroup` validates the survivors' group (CN-3a.4, CN-3d):
+ * Deletes one note and returns the survivors' group (ADR 0029, CN-1b), as
+ * amended by ADR 0031 decision 5. `validateGroup` validates the survivors'
+ * group (CN-3a.4, CN-3d):
  *
  * - An unknown note ID changes nothing. Deleting a Punctum's note removes the
  *   neume (`null`).
  * - The result is the group `{ id, notes }`: the neume ID and the surviving
  *   note objects in order, built explicitly, so no neume-level field carries
  *   over: a liquescent pair's survivor is an ordinary Punctum (ADR 0027 D5).
- * - The before figure is `classifyContour` of the input's notes, which does
- *   not depend on its appearance, as the stored kind did not. An input with
- *   no figure is outside the valid domain and is returned unchanged.
- * - A directional figure never reduces to a repeated-note one, so equal
- *   outer notes left by a Torculus or Porrectus reject the deletion.
- * - An unsupported contour, or a surviving form or mark that the result does
- *   not allow, rejects the deletion. Rejection returns the input itself.
- *
- * Equivalent to the pre-CN-1b branch-by-branch implementation over valid
- * neumes (`deletion-normalization.test.ts`).
+ * - An input outside the domain by contour or length is returned unchanged.
+ * - Survivors that form a valid group are the result, whatever the input's
+ *   figure: equal outer notes left by a Torculus or Porrectus are a
+ *   Bistropha (ADR 0031 decision 5 removed the directional-to-repeated
+ *   rejection).
+ * - Survivors that are not a valid group reject the deletion: a contour the
+ *   domain does not admit, or a surviving form or mark that the result does
+ *   not allow. Nothing is dropped to make it succeed. Rejection returns the
+ *   input itself.
  */
 export function normalizeNeumeAfterNoteDeletion(
   neume: NoteGroup,
   noteId: string,
 ): NoteGroup | null {
   if (!neume.notes.some((note) => note.id === noteId)) return neume;
-  // A group with no recognised contour is outside the valid domain and is
-  // returned unchanged (CN-3 plan, 4.1), before any survivor is considered:
-  // even a deletion that leaves no survivor (duplicate IDs) never removes it.
-  const before = classifyContour(neume.notes);
-  if (!before) return neume;
-  const survivors = neume.notes.filter((note) => note.id !== noteId);
-  if (!survivors.length) return null;
-  const kind = classifyContour(survivors);
-  if (!kind || (isRepeatedNoteKind(kind) && !isRepeatedNoteKind(before)))
-    return neume;
-  const notes = groupNotes(survivors);
-  const group: NoteGroup | null = notes && { id: neume.id, notes };
-  return group && validateGroup(group).figure ? group : neume;
+  // A group outside the domain is returned unchanged (CN-3 plan, 4.1), before
+  // any survivor is considered: even a deletion that leaves no survivor
+  // (duplicate IDs) never removes it.
+  if (!hasAdmittedContour(neume)) return neume;
+  const notes = groupNotes(neume.notes.filter((note) => note.id !== noteId));
+  if (!notes) return null;
+  const group: NoteGroup = { id: neume.id, notes };
+  return isValidGroup(group) ? group : neume;
 }
 /**
  * Lowercase descriptive name derived from the actual count: Pes subpunctis
@@ -504,5 +558,5 @@ export function allowsNotePatch(
   const candidate = mapGroupNotes(neume, (note, index) =>
     index === noteIndex ? { ...note, ...patch } : note,
   );
-  return Boolean(candidate && validateGroup(candidate).figure);
+  return Boolean(candidate && isValidGroup(candidate));
 }

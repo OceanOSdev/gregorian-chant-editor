@@ -1,0 +1,135 @@
+# CN-5B-4 gate G-B: output of
+#   node scripts/verification/deletion-outcome-diff.mjs cf2aa10 e51e888
+# Generated; do not edit.
+Deletion outcomes cf2aa10 (cf2aa10d032e9152d7e42034dfa8f8bb56aff3f0, 143909 lines) vs e51e888 (e51e88816891c6c73ae2275befa8446c062b6a8a, 143909 lines)
+
+143909 lines compared: 143099 identical, 810 authorized changes, 0 unexplained.
+
+Authorized changes by kind:
+  porrectus  405
+  torculus  405
+
+By kind and pitches (outer, middle, outer):
+  porrectus -1,-4,-1  1
+  porrectus 0,-1,0  1
+  porrectus 0,-4,0  1
+  porrectus 1,-1,1  1
+  porrectus 1,-4,1  1
+  porrectus 1,0,1  65
+  porrectus 10,-1,10  1
+  porrectus 10,-4,10  1
+  porrectus 10,0,10  1
+  porrectus 10,1,10  1
+  porrectus 10,3,10  1
+  porrectus 10,6,10  1
+  porrectus 2,0,2  64
+  porrectus 2,1,2  64
+  porrectus 3,-1,3  1
+  porrectus 3,-4,3  1
+  porrectus 3,0,3  1
+  porrectus 3,1,3  1
+  porrectus 4,0,4  64
+  porrectus 4,1,4  64
+  porrectus 4,2,4  64
+  porrectus 6,-1,6  1
+  porrectus 6,-4,6  1
+  porrectus 6,0,6  1
+  porrectus 6,1,6  1
+  porrectus 6,3,6  1
+  torculus -1,0,-1  1
+  torculus -1,1,-1  1
+  torculus -1,10,-1  1
+  torculus -1,3,-1  1
+  torculus -1,6,-1  1
+  torculus -4,-1,-4  1
+  torculus -4,0,-4  1
+  torculus -4,1,-4  1
+  torculus -4,10,-4  1
+  torculus -4,3,-4  1
+  torculus -4,6,-4  1
+  torculus 0,1,0  65
+  torculus 0,10,0  1
+  torculus 0,2,0  64
+  torculus 0,3,0  1
+  torculus 0,4,0  64
+  torculus 0,6,0  1
+  torculus 1,10,1  1
+  torculus 1,2,1  64
+  torculus 1,3,1  1
+  torculus 1,4,1  64
+  torculus 1,6,1  1
+  torculus 2,4,2  64
+  torculus 3,10,3  1
+  torculus 3,6,3  1
+  torculus 6,10,6  1
+
+By the marks of the first, deleted and final notes:
+  episema / episema / episema  12
+  episema / episema / episema+verticalEpisema  12
+  episema / episema / none  12
+  episema / episema / verticalEpisema  12
+  episema / episema+verticalEpisema / episema  12
+  episema / episema+verticalEpisema / episema+verticalEpisema  12
+  episema / episema+verticalEpisema / none  12
+  episema / episema+verticalEpisema / verticalEpisema  12
+  episema / none / episema  12
+  episema / none / episema+verticalEpisema  12
+  episema / none / none  12
+  episema / none / verticalEpisema  12
+  episema / verticalEpisema / episema  12
+  episema / verticalEpisema / episema+verticalEpisema  12
+  episema / verticalEpisema / none  12
+  episema / verticalEpisema / verticalEpisema  12
+  episema+verticalEpisema / episema / episema  12
+  episema+verticalEpisema / episema / episema+verticalEpisema  12
+  episema+verticalEpisema / episema / none  12
+  episema+verticalEpisema / episema / verticalEpisema  12
+  episema+verticalEpisema / episema+verticalEpisema / episema  12
+  episema+verticalEpisema / episema+verticalEpisema / episema+verticalEpisema  12
+  episema+verticalEpisema / episema+verticalEpisema / none  12
+  episema+verticalEpisema / episema+verticalEpisema / verticalEpisema  12
+  episema+verticalEpisema / none / episema  12
+  episema+verticalEpisema / none / episema+verticalEpisema  12
+  episema+verticalEpisema / none / none  12
+  episema+verticalEpisema / none / verticalEpisema  12
+  episema+verticalEpisema / verticalEpisema / episema  12
+  episema+verticalEpisema / verticalEpisema / episema+verticalEpisema  12
+  episema+verticalEpisema / verticalEpisema / none  12
+  episema+verticalEpisema / verticalEpisema / verticalEpisema  12
+  none / episema / episema  12
+  none / episema / episema+verticalEpisema  12
+  none / episema / none  12
+  none / episema / verticalEpisema  12
+  none / episema+verticalEpisema / episema  12
+  none / episema+verticalEpisema / episema+verticalEpisema  12
+  none / episema+verticalEpisema / none  12
+  none / episema+verticalEpisema / verticalEpisema  12
+  none / none / episema  12
+  none / none / episema+verticalEpisema  12
+  none / none / none  54
+  none / none / verticalEpisema  12
+  none / verticalEpisema / episema  12
+  none / verticalEpisema / episema+verticalEpisema  12
+  none / verticalEpisema / none  12
+  none / verticalEpisema / verticalEpisema  12
+  verticalEpisema / episema / episema  12
+  verticalEpisema / episema / episema+verticalEpisema  12
+  verticalEpisema / episema / none  12
+  verticalEpisema / episema / verticalEpisema  12
+  verticalEpisema / episema+verticalEpisema / episema  12
+  verticalEpisema / episema+verticalEpisema / episema+verticalEpisema  12
+  verticalEpisema / episema+verticalEpisema / none  12
+  verticalEpisema / episema+verticalEpisema / verticalEpisema  12
+  verticalEpisema / none / episema  12
+  verticalEpisema / none / episema+verticalEpisema  12
+  verticalEpisema / none / none  12
+  verticalEpisema / none / verticalEpisema  12
+  verticalEpisema / verticalEpisema / episema  12
+  verticalEpisema / verticalEpisema / episema+verticalEpisema  12
+  verticalEpisema / verticalEpisema / none  12
+  verticalEpisema / verticalEpisema / verticalEpisema  12
+
+Equal-outer middle deletions still refused: 1620, each with a final mora.
+
+Result: AUTHORIZED
+# exit 0

@@ -3,6 +3,7 @@ import {
   resolveEffectivePitches,
 } from '../domain/accidentals';
 import {
+  groupNoteLimit,
   staffPosition,
   type ChantAccidental,
   type ChantDivision,
@@ -22,7 +23,12 @@ import {
   type ScoreItem,
 } from '../domain/divisions';
 import { hasValidLyricAnchors } from '../domain/lyrics';
-import { findNote, mapGroupNotes, validateGroup } from '../domain/neume';
+import {
+  findNote,
+  isValidGroup,
+  mapGroupNotes,
+  validateGroup,
+} from '../domain/neume';
 import { resolveNeumeRange, type EditorSelection } from '../state/selection';
 
 /** Position of a copied note inside the snapshot: neume ordinal, then constituent. */
@@ -131,7 +137,7 @@ export function copyMusicalPassage(
       ...note,
       id: '',
     }));
-    if (!template || !validateGroup(template).figure)
+    if (!template || !isValidGroup(template))
       return { clipboard: null, rejection: 'invalid-source' };
     events.push({
       type: 'neume',
@@ -190,6 +196,8 @@ export type PasteRejection =
   | { kind: 'invalid-target' }
   | { kind: 'invalid-ids' }
   | { kind: 'unsafe-pitch' }
+  /** A pasted group would exceed the technical limit (switch on only). */
+  | { kind: 'technical-limit' }
   | { kind: 'invalid-music' }
   | { kind: 'invalid-placement' }
   | { kind: 'copied-pitch-conflict'; conflict: PitchConflict }
@@ -308,7 +316,11 @@ export function pasteMusicalPassage(
     // The template's classification is kept (`mapGroupNotes`): pitches that
     // would form another figure are rejected, never pasted as it.
     const neume = mapped && { ...mapped, id: neumeId };
-    if (!neume || !validateGroup(neume).figure)
+    // The domain's own limit check: it answers `technical-limit` only with
+    // the activation switch on, so the disabled state is unchanged.
+    if (!neume && validateGroup(template).rejection === 'technical-limit')
+      return reject({ kind: 'technical-limit' });
+    if (!neume || !isValidGroup(neume))
       return reject({ kind: 'invalid-music' });
     noteIds.push(local);
     neumes.push(neume);
@@ -422,6 +434,8 @@ export function pasteRejectionMessage(rejection: PasteRejection): string {
       return 'Cannot paste: try again.';
     case 'unsafe-pitch':
       return 'Cannot paste: the copied pitches cannot be represented under this clef.';
+    case 'technical-limit':
+      return `Cannot paste: a neume would exceed the editor's technical limit of ${groupNoteLimit} notes.`;
     case 'invalid-music':
       return 'Cannot paste: the result would not be a valid score.';
     case 'invalid-placement':

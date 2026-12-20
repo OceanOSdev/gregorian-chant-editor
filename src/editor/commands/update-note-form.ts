@@ -3,7 +3,7 @@ import type {
   ChantNote,
   NoteForm,
 } from '../domain/chant-document';
-import { findNote, mapGroupNotes, validateGroup } from '../domain/neume';
+import { findNote, isValidGroup, mapGroupNotes } from '../domain/neume';
 import { isNoteForm } from '../domain/note-forms';
 
 /** Omission is the canonical contextual/default form. */
@@ -27,7 +27,7 @@ export function updateNoteForm(
   const replace = (n: ChantNote) => (n.id === noteId ? note : n);
   const neume = located.neume;
   const updated = mapGroupNotes(neume, replace);
-  if (!updated || !validateGroup(updated).figure) return document;
+  if (!updated || !isValidGroup(updated)) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),

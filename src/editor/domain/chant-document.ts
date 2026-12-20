@@ -251,39 +251,35 @@ export type Neume =
   | PorrectusNeume;
 
 /**
- * One to five notes in semantic order: the cardinality bound of the current
- * vocabulary (ADR 0029; CN-3 plan, 3.1). Not tied to a figure. Readonly, so a
- * group's tuple cannot be grown, shrunk or index-assigned through this view
- * without a cast. The readonly is shallow and compile-time only: the notes
- * stay mutable and shared, nothing is frozen, and a mutable alias (such as a
- * figure's tuple) could still change length; the seam's conversions build
- * fresh tuples so that they create no such alias.
+ * The notes of a group in semantic order: non-empty, with no musical maximum
+ * (ADR 0031 decision 1; ADR 0029). Not tied to a figure; the figure views
+ * keep their per-kind tuples. Readonly, so a group's notes cannot be grown,
+ * shrunk or index-assigned through this view without a cast. The readonly is
+ * shallow and compile-time only: the notes stay mutable and shared, nothing
+ * is frozen, and a mutable alias (such as a figure's tuple) could still
+ * change length; the seam's conversions build fresh arrays so that they
+ * create no such alias.
  */
-export type GroupNotes =
-  | readonly [ChantNote]
-  | readonly [ChantNote, ChantNote]
-  | readonly [ChantNote, ChantNote, ChantNote]
-  | readonly [ChantNote, ChantNote, ChantNote, ChantNote]
-  | readonly [ChantNote, ChantNote, ChantNote, ChantNote, ChantNote];
+export type GroupNotes = readonly [ChantNote, ...ChantNote[]];
 
 /**
- * A fresh bounded tuple over exactly these notes, in order, or null for no
- * notes, more than five, or a missing slot. Cardinality only: no contour,
- * form or mark is checked.
+ * The technical limit on notes per group (ADR 0031 decision 1; CN-5A
+ * design, section 5.4): a resource bound, provisionally 255, never a rule of
+ * notation. `validateGroup` enforces it before classification.
+ */
+export const groupNoteLimit = 255;
+
+/**
+ * A fresh non-empty array over exactly these notes, in order, or null for no
+ * notes or a missing slot. Cardinality only: no contour, form, mark or
+ * technical limit is checked.
  */
 export function groupNotes(notes: readonly ChantNote[]): GroupNotes | null {
-  const [a, b, c, d, e, ...rest] = notes;
-  if (!a || rest.length) return null;
-  const tuple: GroupNotes = !b
-    ? [a]
-    : !c
-      ? [a, b]
-      : !d
-        ? [a, b, c]
-        : !e
-          ? [a, b, c, d]
-          : [a, b, c, d, e];
-  return tuple.length === notes.length ? tuple : null;
+  const [first, ...rest] = notes;
+  // Index every slot: array iteration helpers skip holes.
+  for (let index = 0; index < notes.length; index++)
+    if (!notes[index]) return null;
+  return first ? [first, ...rest] : null;
 }
 
 /**

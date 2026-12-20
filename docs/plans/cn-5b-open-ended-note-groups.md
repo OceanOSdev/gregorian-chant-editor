@@ -97,6 +97,11 @@ time. It is a compile-time constant in one module.
   Performance and oversized-group acceptance run against this build, not
   only against the development server (section 5).
 
+Both browser configurations are established in CN-5B-5, the first
+milestone with enabled editor surfaces to drive (owner decision 2 of the
+CN-5B-4 review). Until then the enabled state is reached by unit tests
+only.
+
 The substitution is passed programmatically by the test server script.
 It is not an environment variable and not an option of the application’s
 Vite configuration or of any `package.json` script.
@@ -406,6 +411,25 @@ persistence behaviour ([record](../verification/cn-5b-4-rhythmic-signs/README.md
   stays a verification item, with no speculative change; distant
   horizontal episemata stay visual-review items under the preactivation
   gates. No engraving-driven domain restriction is introduced.
+- Implementation (2026-12-20, PR #201), awaiting independent review and
+  gate G-B. The [record](../verification/cn-5b-4-open-domain/README.md)
+  holds the evidence.
+- Owner decisions on the three deviations reported by the implementation
+  (preliminary review of PR #201, 2026-12-20), accepted and written into
+  this plan:
+  1. The G-B pins are the deletion outcome digest in
+     `deletion-normalization.test.ts` and the affected named tests, not
+     `command-family-pins` and `command-supplemental-pins`, which run no
+     note deletion (verification gate below).
+  2. The enabled browser configurations of section 2 (the dev-fixture
+     specs and the isolated optimized build) are deferred to CN-5B-5,
+     which must establish both without affecting the production
+     deployment (CN-5B-5 below). The CN-5B-4 enabled evidence is unit
+     level.
+  3. With the switch off, every group outside the named vocabulary, a
+     group of more than five notes included, keeps today's
+     `unsupported-contour` rejection. The distinct `technical-limit`
+     rejection applies only with the switch on.
 
 - `GroupNotes` becomes a non-empty readonly array. The figure views and
   their per-kind tuples are unchanged.
@@ -431,9 +455,11 @@ Verification gate:
 - Command-outcome differential with the switch off: for every case of
   the existing command family and supplemental inventories, the outcome
   equals the base outcome, except the deletion cases, which are listed
-  exhaustively. `command-family-pins` and `command-supplemental-pins`
-  change only in those cases; the change is shown case by case and is an
-  owner-reviewed pin update under gate G-B.
+  exhaustively. Neither `command-family-pins` nor
+  `command-supplemental-pins` runs note deletion, so neither changes. The
+  deletion pins are the outcome digest of `deletion-normalization.test.ts`
+  and the named deletion tests (owner decision 1 above). Their change is
+  shown case by case and is an owner-reviewed pin update under gate G-B.
 - The deletion change: every Torculus and Porrectus with equal outer
   notes, with every mark combination. It succeeds exactly when the
   result is a valid Bistropha, keeps the group ID and the survivors’ IDs,
@@ -493,6 +519,13 @@ Verification gate:
 - Dev-fixture browser specs with the switch on: select, move, mark,
   delete and undo on an unnamed group; arrow-key traversal of a 64-note
   group keeps the focused note in view.
+- **The enabled browser configurations, deferred here from CN-5B-4**
+  (owner decision 2 of the CN-5B-4 review). This milestone establishes
+  the dev-fixture substitution and the isolated optimized build of
+  section 2, with its own ignored output directory and port. The
+  safeguards of section 2 must hold: no `dist` output, no path from
+  `npm run build` or the Pages workflow, and the production preview
+  still refusing an unsupported contour.
 
 ### CN-5B-6: Native v11 and clipboard
 

@@ -164,6 +164,31 @@ identical, 1 if any differs, 2 on a usage or setup error. It takes about
 10 seconds. The draft-v2 `porrectus-mora` fixture is rejected by the reader
 in every revision, so it is compared as an identical rejection.
 
+## `deletion-outcome-diff.mjs`
+
+Shows exactly how a change alters note-deletion outcomes, for an
+owner-reviewed deletion pin change such as CN-5B-4 gate G-B. Each
+revision runs the outcome-digest test of
+`src/editor/domain/deletion-normalization.test.ts` with
+`OUTCOME_LINES=all`. The tool compares all 143,909 outcome lines by case
+index. Every difference is checked against ADR 0031 decision 5: an
+equal-outer Torculus or Porrectus middle deletion, refused before, that
+now leaves the Bistropha of its two unchanged survivors under the same
+group ID. The tool also checks that every such deletion still refused has
+a mora on its final note.
+
+```sh
+node scripts/verification/deletion-outcome-diff.mjs <baseline-ref> [<candidate-ref>]
+```
+
+The output classifies the changed cases by kind, by pitches and by the
+marks on the three notes. It uses the same disposable worktrees and the
+same rules for committed revisions as `geometry-baseline.mjs`. Exit codes:
+0 if every line is identical or every difference is authorized, 1 if any
+difference is unexplained, 2 on a usage or setup error. Its checks encode
+decision 5. A later deletion change would need its own oracle. It takes about
+5 seconds.
+
 ## `layout-timing/`
 
 Layout timing by the protocol of the

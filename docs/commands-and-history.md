@@ -66,14 +66,16 @@ objects remain shared.
 Individual-note deletion delegates to the domain normalization contract:
 Punctum disappears, two-note neumes become Punctum, and Scandicus becomes
 Podatus. Torculus becomes Clivis or Podatus according to the surviving
-contour; deleting its middle note is rejected when equal outer notes cannot
-form either two-note kind. Rejection returns the exact document and creates
-no history entry. The owning neume ID and surviving note IDs remain
-unchanged for accepted normalization. Climacus normalizes to Clivis after
-deletion of any note. Porrectus normalizes to Podatus or Clivis according to
-survivor order; equal outer pitches reject middle-note deletion with the
-same no-op behavior as Torculus. Whole-neume deletion removes the complete
-semantic unit.
+contour. Deleting its middle note leaves a Bistropha when the outer notes are
+equal (since CN-5B-4, ADR 0031 decision 5; before, that deletion was
+rejected). Rejection returns the exact document and creates no history
+entry: for example, a final mora on equal outer notes rejects, because a
+Bistropha carries no mora. The owning neume ID and surviving note IDs
+remain unchanged for accepted normalization, and so do their marks.
+Climacus normalizes to Clivis after deletion of any note. Porrectus
+normalizes to Podatus or Clivis according to survivor order, and to a
+Bistropha when the outer pitches are equal, as for Torculus. Whole-neume
+deletion removes the complete semantic unit.
 
 See the [domain model](domain-model.md#deletion-and-normalization) for exact
 normalization rules.
@@ -472,6 +474,9 @@ accidental validation, and `resolveEffectivePitches` must match the captured
 degree and alteration of every pasted note and the prior degree and alteration
 of every existing note (by stable ID). Otherwise it returns a typed rejection
 that the session turns into a short message; the session keeps state identity.
+With the activation switch on (CN-5B-4), a pasted group over the technical
+limit is `technical-limit`, after `unsafe-pitch` and before `invalid-music`;
+paste derives it from `validateGroup` and does not read the switch.
 Success is one `applyDocumentEdit`. The clipboard is session state outside
 `DocumentHistory`; `usePersistedSession` passes it to the new session on
 document replacement and reload, so it never enters history, the native
@@ -526,8 +531,13 @@ contract, its examples and the accepted decisions D1–D8.
   merges neumes.
 
 Each command regroups through `validateGroup` (CN-3a.4; formerly
-`neumeOfContour` and `isValidNeume`) and requires a valid figure for every
-resulting group, so explicit repeated-note results are allowed (D1)
+`neumeOfContour` and `isValidNeume`) and requires every resulting group to
+be valid. With the activation switch off, that means a valid named figure,
+as before. With it on (CN-5B-4, not in production), an unnamed group within
+the technical limit also qualifies, and a result over 255 notes is rejected
+with `technical-limit`
+([domain model](domain-model.md#open-groups-behind-the-activation-switch-cn-5b-4)).
+Explicit repeated-note results are allowed (D1)
 and existing forms, mora and episemata are never altered. Liquescent
 participants reject (D4). Merge rejects when a syllable, division or clef
 change is anchored on the right neume. Fresh IDs come from the caller, which
@@ -543,15 +553,17 @@ invalid reject (D5).
 
 Rejections, in precedence order: `invalid-document`, `missing-target`,
 `invalid-position`, `invalid-id`, `unsafe-pitch`, `not-adjacent`,
-`structural-boundary`, `liquescence`, `unsupported-contour`,
-`authored-notation`, `accidental-ownership-transfer`,
+`structural-boundary`, `liquescence`, `technical-limit` (switch on only),
+`unsupported-contour` (switch off only), `authored-notation`, `accidental-ownership-transfer`,
 `accidental-ownership-conflict`, `accidental-placement`, `accidental-pitch`.
 
 Undo and redo restore exact snapshots through `applyDocumentEdit`.
-`mergeNeumes(splitNeume(d))` restores `d`. `splitNeume(mergeNeumes(d))` and
-`deleteNote(insertNoteInNeume(d))` restore `d` except for two named
-asymmetries (plan, section 6): X2, where a merge moved an owner, and X1, a
-Bistropha middle insertion whose deletion the repeated-note policy rejects.
+`mergeNeumes(splitNeume(d))` and `deleteNote(insertNoteInNeume(d))` restore
+`d`. `splitNeume(mergeNeumes(d))` restores `d` except for one named asymmetry
+(plan, section 6): X2, where a merge moved an owner. A second asymmetry, X1,
+was retired at CN-5B-4. It was a Bistropha middle insertion whose deletion
+the repeated-note policy rejected; ADR 0031 decision 5 removed that policy,
+so the deletion now restores the Bistropha.
 Note entry invokes the append result with a stable group ID and a fresh
 note ID. The first pitch of a group uses ordinary `insertNeume` at an explicit
 score boundary. Each accepted pitch is one document edit. Preview, cursor

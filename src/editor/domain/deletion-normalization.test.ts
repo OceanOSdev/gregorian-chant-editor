@@ -473,6 +473,8 @@ const expectedTransitions = [
   'porrectus-flexus/4 -> porrectus/3',
   'porrectus-flexus/4 -> torculus/3',
   'porrectus-flexus/4 -> unchanged',
+  // ADR 0031 decision 5 (CN-5B-4, gate G-B): equal outer notes.
+  'porrectus/3 -> bistropha/2',
   'porrectus/3 -> clivis/2',
   'porrectus/3 -> podatus/2',
   'porrectus/3 -> unchanged',
@@ -488,6 +490,8 @@ const expectedTransitions = [
   'torculus-resupinus/4 -> scandicus/3',
   'torculus-resupinus/4 -> torculus/3',
   'torculus-resupinus/4 -> unchanged',
+  // ADR 0031 decision 5 (CN-5B-4, gate G-B): equal outer notes.
+  'torculus/3 -> bistropha/2',
   'torculus/3 -> clivis/2',
   'torculus/3 -> podatus/2',
   'torculus/3 -> unchanged',
@@ -616,22 +620,57 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     noteId: string;
     expected: 'unchanged' | 'removed' | { kind: Kind; ids: string[] };
   }[] = [
+    // ADR 0031 decision 5 (CN-5B-4, gate G-B): these two were rejections.
     {
-      name: 'equal-outer Torculus middle deletion rejects',
+      name: 'equal-outer Torculus middle deletion leaves a Bistropha',
       neume: {
         id: 'g',
         kind: 'torculus',
         notes: [n('a', 0), n('b', 2), n('c', 0)],
       },
       noteId: 'b',
-      expected: 'unchanged',
+      expected: { kind: 'bistropha', ids: ['a', 'c'] },
     },
     {
-      name: 'equal-outer Porrectus middle deletion rejects',
+      name: 'equal-outer Porrectus middle deletion leaves a Bistropha',
       neume: {
         id: 'g',
         kind: 'porrectus',
         notes: [n('a', 2), n('b', 0), n('c', 2)],
+      },
+      noteId: 'b',
+      expected: { kind: 'bistropha', ids: ['a', 'c'] },
+    },
+    {
+      name: 'equal-outer Torculus middle deletion keeps its episemata',
+      neume: {
+        id: 'g',
+        kind: 'torculus',
+        notes: [
+          n('a', 0, { episema: true }),
+          n('b', 2, { episema: true, verticalEpisema: true }),
+          n('c', 0, { verticalEpisema: true }),
+        ],
+      },
+      noteId: 'b',
+      expected: { kind: 'bistropha', ids: ['a', 'c'] },
+    },
+    {
+      name: 'equal-outer Torculus with a final mora still rejects (no mora on a Bistropha)',
+      neume: {
+        id: 'g',
+        kind: 'torculus',
+        notes: [n('a', 0), n('b', 2), n('c', 0, { mora: 1 })],
+      },
+      noteId: 'b',
+      expected: 'unchanged',
+    },
+    {
+      name: 'equal-outer Porrectus with a final mora still rejects (no mora on a Bistropha)',
+      neume: {
+        id: 'g',
+        kind: 'porrectus',
+        notes: [n('a', 2), n('b', 0), n('c', 2, { mora: 1 })],
       },
       noteId: 'b',
       expected: 'unchanged',
@@ -958,6 +997,14 @@ const expectedMalformedRobustness = [
 // the frozen reference, which wrote the same line for every case at every
 // commit from CN-3a.1 to CN-3d. The digest is permanent; the reference is
 // retired in CN-3e (O4), and the pinned values are the ones it certified.
+//
+// CN-5B-4 (ADR 0031 decision 5, owner gate G-B) changed exactly three
+// entries: `porrectus/3`, `torculus/3` and `total`. In each of the two
+// groups 405 cases moved from `unchanged` to `normalized`: the deletion of
+// the middle note of an equal-outer Torculus or Porrectus with no mora,
+// which now leaves a Bistropha of the same group and survivors. Every other
+// line is identical; the case-by-case record is
+// docs/verification/cn-5b-4-open-domain/README.md.
 
 /** One SHA-256 and the outcome counts per source variant, and in total. */
 const pinnedDeletionOutcomes: Record<string, OutcomePin> = {
@@ -1014,8 +1061,8 @@ const pinnedDeletionOutcomes: Record<string, OutcomePin> = {
     counts: { unchanged: 3154, normalized: 5676 },
   },
   'porrectus/3': {
-    digest: 'b71f77593c9cefb3ec74c19bab9459181231d0f37e6faca6e475fcd7514b28f7',
-    counts: { unchanged: 4176, normalized: 7668 },
+    digest: 'e50f5ed5e0fff110886129861dc6bf7742d7f07183c2eda77dbfe496960ffad3',
+    counts: { unchanged: 3771, normalized: 8073 },
   },
   'punctum/1': {
     digest: '9611f07d33052dfbec4fedec60b73c57e74dfc83d4d1c5c68bcfe2e62fef7165',
@@ -1042,12 +1089,12 @@ const pinnedDeletionOutcomes: Record<string, OutcomePin> = {
     counts: { unchanged: 4178, normalized: 7212 },
   },
   'torculus/3': {
-    digest: '87182a8416b2254316c9adb211c97990a64062beeadd137040448401fa3f6efc',
-    counts: { unchanged: 4176, normalized: 7668 },
+    digest: '5e2025cc05a026d0a8aea906911ae99095f815ed01100d16b625b0f90a8efd32',
+    counts: { unchanged: 3771, normalized: 8073 },
   },
   total: {
-    digest: 'f57052a96d00b26341e9431933ad29b1ab14cebdc38097821d8922c48a0ded1e',
-    counts: { unchanged: 38570, removed: 138, normalized: 105201 },
+    digest: '8b2b7a94e8400e48219fcc87a2b3dd80da90c2fa16e9aeceeeb9dd00f0d6fff9',
+    counts: { unchanged: 37760, removed: 138, normalized: 106011 },
   },
   'tristropha/3': {
     digest: 'b879cf6ea4a54fae61ef8d27fce84402121d98475f58ab83b12a70344e6e7b28',
@@ -1115,11 +1162,18 @@ function deletionPostconditions(
     result.notes.some((note, index) => note !== survivors[index])
   )
     fail('surviving note identity or order');
-  // A directional figure never reduces through equal survivors, checked from
-  // signatures, not from classifyContour.
+  // A directional figure reduces through equal survivors only as ADR 0031
+  // decision 5 allows: the middle note of a Torculus or Porrectus with equal
+  // outer notes, leaving a Bistropha. Checked from signatures, not from
+  // classifyContour.
   if (
     !signatureOf(positionsOf(neume)).includes('=') &&
-    signatureOf(positionsOf(result)).includes('=')
+    signatureOf(positionsOf(result)).includes('=') &&
+    !(
+      (neume.kind === 'torculus' || neume.kind === 'porrectus') &&
+      noteId === neume.notes[1].id &&
+      signatureOf(positionsOf(result)) === '='
+    )
   )
     fail('a directional figure became a repeated-note one');
   return failures;
