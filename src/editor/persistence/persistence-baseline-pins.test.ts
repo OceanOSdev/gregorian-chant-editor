@@ -400,6 +400,7 @@ const readerCases: [string, (e: Envelope) => void][] = [
   ['envelope: unknown field', (e) => Object.assign(e, { extra: 1 })],
   ['envelope: foreign format', (e) => (e.format = 'other')],
   ['envelope: version 11', (e) => (e.version = 11)],
+  ['envelope: version 12', (e) => (e.version = 12)],
   ['envelope: version "10"', (e) => (e.version = '10')],
   // Document shape and header fields.
   ['document: missing title', (e) => delete e.document.title],
@@ -922,8 +923,12 @@ const readerPins = [
   'valid base → ok',
   'envelope: unknown field → Error: Expected fields: format, version, document.',
   'envelope: foreign format → Error: This is not a Gregorian Chant Editor file.',
-  'envelope: version 11 → Error: Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10.',
-  'envelope: version "10" → Error: Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10.',
+  // CN-5B-6 (owner-authorized exception, gate G-C): v11 is read, so this
+  // v10-shaped document relabelled v11 is rejected by the strict v11 group
+  // shape, and the supported-version diagnostic includes 11.
+  'envelope: version 11 → Error: Expected fields: id, notes.',
+  'envelope: version 12 → Error: Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.',
+  'envelope: version "10" → Error: Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.',
   'document: missing title → Error: Expected fields: title, lyricLanguage, clef, neumes, syllables, divisions, clefChanges, accidentals.',
   'document: unknown field → Error: Expected fields: title, lyricLanguage, clef, neumes, syllables, divisions, clefChanges, accidentals.',
   'document: v4 with accidentals → Error: Expected fields: title, lyricLanguage, clef, neumes, syllables, divisions, clefChanges.',

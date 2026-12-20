@@ -172,8 +172,14 @@ describe('native v10 liquescent appearance (ADR 0027)', () => {
       );
       expect(() => decodeDocument(bytes)).toThrow();
     }
+    // CN-5B-6 (owner-authorized exception, gate G-C): v11 stores no kind, so
+    // this kind-bearing record is rejected by the strict v11 group shape; an
+    // unsupported version is now 12.
     expect(() => decodeDocument(envelope(one(appearances[0]), 11))).toThrow(
-      'This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10.',
+      'Expected fields: id, notes.',
+    );
+    expect(() => decodeDocument(envelope(one(appearances[0]), 12))).toThrow(
+      'This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.',
     );
   });
 
