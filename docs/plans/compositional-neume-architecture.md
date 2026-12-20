@@ -18,7 +18,9 @@ vertical-episema obstacles from construction facts. The CN-4 closeout
 (CN-4e) is merged (PR #191). The CN-5A research is merged (PR #193); the
 [CN-5A.3 design](../research/cn-5a/design.md) and
 [ADR 0031](../adrs/0031-open-ended-note-groups-as-neumatic-elements.md) are
-accepted (PR #194). CN-5B is not started; each later milestone needs its own
+accepted (PR #194). The
+[CN-5B implementation plan](cn-5b-open-ended-note-groups.md) is proposed
+and in review. CN-5B is not started; each later milestone needs its own
 authorization.
 
 Decision record:
