@@ -5,7 +5,7 @@ import {
   type ChantNote,
   type NoteGroup,
 } from '../domain/chant-document';
-import { findNeume, mapGroupNotes, validateGroup } from '../domain/neume';
+import { findNeume, isValidGroup, mapGroupNotes } from '../domain/neume';
 
 function moveNote(note: ChantNote, delta: number): ChantNote {
   return {
@@ -62,7 +62,7 @@ export function transposeNeume(
   delta: number,
 ): NoteGroup | null {
   const moved = mapGroupNotes(neume, (note) => moveNote(note, delta));
-  return moved && validateGroup(moved).figure ? moved : null;
+  return moved && isValidGroup(moved) ? moved : null;
 }
 
 export function moveNeumeVerticallyResult(

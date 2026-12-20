@@ -1,6 +1,6 @@
 import { reconcileAccidentalsResult } from '../domain/accidentals';
 import { staffPosition, type ChantDocument } from '../domain/chant-document';
-import { findNote, mapGroupNotes, validateGroup } from '../domain/neume';
+import { findNote, isValidGroup, mapGroupNotes } from '../domain/neume';
 
 export type StaffPositionDelta = -1 | 1;
 
@@ -27,7 +27,7 @@ function moveNoteVerticallyCandidate(
     index === locatedNote.noteIndex ? movedNote : note,
   );
 
-  if (!movedNeume || !validateGroup(movedNeume).figure) {
+  if (!movedNeume || !isValidGroup(movedNeume)) {
     return document;
   }
 

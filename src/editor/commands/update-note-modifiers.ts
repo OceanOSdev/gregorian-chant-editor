@@ -7,9 +7,9 @@ import {
 } from '../domain/mora';
 import {
   findNote,
+  isValidGroup,
   mapGroupNotes,
   neumeFigure,
-  validateGroup,
 } from '../domain/neume';
 import { neumeLiquescence } from '../domain/liquescence';
 
@@ -42,7 +42,7 @@ export function updateNoteModifiers(
   const replace = (n: ChantNote) => (n.id === noteId ? note : n);
   const neume = located.neume;
   const updated = mapGroupNotes(neume, replace);
-  if (!updated || !validateGroup(updated).figure) return document;
+  if (!updated || !isValidGroup(updated)) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),
@@ -80,7 +80,7 @@ export function updateMoraScope(
     return result;
   };
   const updated = mapGroupNotes(neume, replace);
-  if (!updated || !validateGroup(updated).figure) return document;
+  if (!updated || !isValidGroup(updated)) return document;
   return {
     ...document,
     neumes: document.neumes.map((n) => (n === neume ? updated : n)),

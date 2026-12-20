@@ -125,7 +125,11 @@ describe('CN-3a.1 seam contracts over the dense typed domain', () => {
 
   it('contract 1, group validity on its own merits: validateGroup agrees with the kind isValidNeume accepts', () => {
     const failures: string[] = [];
-    const rejections = { 'unsupported-contour': 0, 'authored-notation': 0 };
+    const rejections = {
+      'technical-limit': 0,
+      'unsupported-contour': 0,
+      'authored-notation': 0,
+    };
     let accepted = 0;
     for (const notes of lists)
       for (const appearance of appearances) {
@@ -146,10 +150,12 @@ describe('CN-3a.1 seam contracts over the dense typed domain', () => {
         };
         const result = validateGroup(deepFreeze(group));
         if (valid.length > 1) failures.push(`several kinds: ${label}`);
-        if (result.figure) {
+        if (!result.rejection) {
           accepted++;
-          if (result.figure.kind !== valid[0])
-            failures.push(`kind ${result.figure.kind} ≠ ${valid[0]}: ${label}`);
+          if (result.figure?.kind !== valid[0])
+            failures.push(
+              `kind ${result.figure?.kind} ≠ ${valid[0]}: ${label}`,
+            );
         } else {
           rejections[result.rejection]++;
           if (valid.length) failures.push(`rejected valid: ${label}`);
@@ -172,7 +178,11 @@ describe('CN-3a.1 seam contracts over the dense typed domain', () => {
     // authored notation; unsupported contours are named cases below.
     expect({ accepted, rejections }).toEqual({
       accepted: 2_523,
-      rejections: { 'unsupported-contour': 0, 'authored-notation': 7_221 },
+      rejections: {
+        'technical-limit': 0,
+        'unsupported-contour': 0,
+        'authored-notation': 7_221,
+      },
     });
   });
 
@@ -440,7 +450,7 @@ describe('CN-3a.1 named seam cases', () => {
     expect(() => groupOfFigure(punctum)).toThrow(RangeError);
   });
 
-  it('groupNotes builds the bounded tuple over exactly the given notes', () => {
+  it('groupNotes builds a fresh non-empty array over exactly the given notes', () => {
     const notes = [n('a', 0), n('b', 1), n('c', 2), n('d', 3), n('e', 4)];
     for (let length = 1; length <= 5; length++) {
       const input = notes.slice(0, length);
@@ -450,7 +460,11 @@ describe('CN-3a.1 named seam cases', () => {
       expect(tuple && sameNotes(tuple, input)).toBe(true);
     }
     expect(groupNotes([])).toBeNull();
-    expect(groupNotes([...notes, n('f', 5)])).toBeNull();
+    // Cardinality only: no five-note bound and no technical limit (CN-5B-4).
+    const six = [...notes, n('f', 5)];
+    expect(groupNotes(six)).toEqual(six);
+    const long = Array.from({ length: 256 }, (_, i) => n(`l${i}`, i % 9));
+    expect(groupNotes(long)).toEqual(long);
     const withHole = new Array<ChantNote>(3);
     withHole[0] = notes[0];
     withHole[2] = notes[2];
@@ -611,7 +625,7 @@ describe('CN-3a.1 NoteGroup types (checked by tsc -b under the app settings)', (
       group.notes = [note];
       // @ts-expect-error The group's properties are readonly.
       group.id = 'h';
-      // @ts-expect-error Six notes are not a group.
+      // Six notes are group notes: groups have no five-note bound (CN-5B-4).
       const six: GroupNotes = [note, note, note, note, note, note];
       // @ts-expect-error No notes are not a group.
       const none: GroupNotes = [];

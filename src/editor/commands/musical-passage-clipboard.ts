@@ -22,7 +22,7 @@ import {
   type ScoreItem,
 } from '../domain/divisions';
 import { hasValidLyricAnchors } from '../domain/lyrics';
-import { findNote, mapGroupNotes, validateGroup } from '../domain/neume';
+import { findNote, isValidGroup, mapGroupNotes } from '../domain/neume';
 import { resolveNeumeRange, type EditorSelection } from '../state/selection';
 
 /** Position of a copied note inside the snapshot: neume ordinal, then constituent. */
@@ -131,7 +131,7 @@ export function copyMusicalPassage(
       ...note,
       id: '',
     }));
-    if (!template || !validateGroup(template).figure)
+    if (!template || !isValidGroup(template))
       return { clipboard: null, rejection: 'invalid-source' };
     events.push({
       type: 'neume',
@@ -308,7 +308,7 @@ export function pasteMusicalPassage(
     // The template's classification is kept (`mapGroupNotes`): pitches that
     // would form another figure are rejected, never pasted as it.
     const neume = mapped && { ...mapped, id: neumeId };
-    if (!neume || !validateGroup(neume).figure)
+    if (!neume || !isValidGroup(neume))
       return reject({ kind: 'invalid-music' });
     noteIds.push(local);
     neumes.push(neume);
