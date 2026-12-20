@@ -151,13 +151,18 @@ Not a test, and not part of any gate run by CI.
 ```sh
 node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-ref>] \
   [--out <dir>] [--rounds 4] [--warmups 5] [--repetitions 30] \
-  [--browsers chromium,firefox|none]
+  [--browsers chromium,firefox|none] [--build optimized|development]
 ```
 
-- **Builds.** Each revision is built, in its own worktree, into one
-  optimized ES module with `vite build` (minified, es2022). The entry is
+- **Builds.** Each revision is prepared in its own worktree from the entry
   [`entry.ts`](layout-timing/entry.ts), which uses only names every
   compared revision has.
+  - `optimized` (the default): one ES module built with `vite build`
+    (minified, es2022). The plan's budgets apply to this build.
+  - `development`: the revision's source served unbundled by a Vite
+    development server, as `npm run dev` serves it. Node loads it through
+    the same server's SSR transform. Context only, reported apart from
+    optimized results and never the sole evidence (plan section 5.3).
 - **What is timed.** One `layoutChant` call on a prepared (decoded)
   document, with a deterministic lyric measurer, from the call to its
   return. The cases are every bundled example, on both revisions, and one
@@ -171,13 +176,18 @@ node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-r
     minimum, sample count and spread between the series medians.
   - A difference no larger than the spread is "not distinguishable". The
     budget is a median no more than 10% slower.
-- **Runners.** Node, then Chromium and Firefox through Playwright, each on
-  one fresh page served with cross-origin isolation, so that both
-  browsers' timers are fine-grained. Firefox runs with
-  `privacy.reduceTimerPrecision` off.
+- **Runners.** Node, in one process with the series alternating in it.
+  Then Chromium and Firefox through Playwright, with a fresh page for
+  every series, as plan section 5.3 asks. Each page loads only its own
+  side's module, runs one series and closes. Pages are served with
+  cross-origin isolation, so that both browsers' timers are fine-grained,
+  and Firefox runs with `privacy.reduceTimerPrecision` off. A fresh page
+  starts with a cold JIT, so the 5 warm-up calls weigh more than on a
+  shared page; compare spreads only between runs of the same protocol.
 - **Output.** `samples.json` (every raw sample, with the environment:
-  commits, Node, OS, CPU, Playwright and browser versions) and
-  `summary.md`.
+  commits, build, protocol, Node, OS, CPU, Playwright and browser
+  versions, the number of pages and whether every page was cross-origin
+  isolated) and `summary.md`.
 - **Hosted.** `.github/workflows/layout-timing.yml` runs the same script on
   a hosted runner when dispatched by hand, and uploads both files. It is
   never triggered by pushes or pull requests.

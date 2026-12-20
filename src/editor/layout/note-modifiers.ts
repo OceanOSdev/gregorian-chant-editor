@@ -266,8 +266,9 @@ export function addNoteModifiers(
     // no ordinary candidate fits may a tick sit left of the neume's ink.
     // Every placement that the ordinary rule finds is unchanged. A group
     // with no figure is a compound of parts and takes the same fallback
-    // (CN-5B-3, a proposed amendment to design section 4.1): without it,
-    // both episemata on every note of some crowded groups find no place.
+    // (CN-5B-3; design section 4.1 as amended, approved by the owner):
+    // without it, both episemata on every note of some crowded groups find
+    // no place.
     const bounds =
       candidates.find((candidate) => placeable(candidate, false)) ??
       (kind === null ||

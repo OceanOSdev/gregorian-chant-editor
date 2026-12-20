@@ -167,7 +167,7 @@ describe('rhythmic signs on groups with no figure (design section 4.1)', () => {
   });
 });
 
-describe('the left-of-ink fallback for groups with no figure (proposed amendment)', () => {
+describe('the left-of-ink fallback for groups with no figure (design section 4.1, as amended)', () => {
   /** Ticks placed left of the body's ink: only the fallback puts them there. */
   const leftOfInk = (
     pitches: readonly number[],

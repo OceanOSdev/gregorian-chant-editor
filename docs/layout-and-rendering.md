@@ -194,16 +194,51 @@ to the layout result:
   figure. A group wider than a system follows the isolated-oversize
   behaviour. A system's first group with no figure is placed by its first
   head, whose half-width is 6 (`firstHeadHalfWidth(null)`).
+- **Long groups** (`layout/group-containment.ts`). A group's ordinary
+  width grows with its note count. Only interval-proportional geometry,
+  a Porrectus ribbon at 8 units per staff position of its first interval,
+  can make it arbitrarily wide. Each group is therefore allowed
+  `ordinaryNoteWidthAllowance` = 64 units per note, pooled across the
+  group. That is more than twice the widest per-note advance measured
+  for ordinary contours (about 29 units, with leaps of 13 positions).
+  Ink within the allowance (`containedInkRight`) is contained:
+  - **Canvas.** The system's horizontal extent reaches the contained ink,
+    and the Stage 11A margin applies beyond it
+    ([canvas containment](#canvas-containment-and-extreme-pitches-owner-accepted)).
+  - **Staff.** The staff of that system runs past the contained ink by
+    `interNeumeInkGap`. The insertion slot after the group then lies at
+    its actual boundary, and pointer slot resolution and the note-entry
+    preview reach it.
+  - **Trailing events.** A division or clef change after a group whose
+    own ink passes the system boundary within its allowance
+    (`isContainedOversize`) stays on the group's system, as after an
+    oversized lyric. It no longer opens a system without music. The
+    outgoing custos and hyphen follow it there.
+  - **Isolation.** Other systems keep their wrapping width and their
+    staff ends at 656. The canvas is one viewBox, so a long group widens
+    it for the whole score, which scrolls horizontally like any
+    exceptional canvas.
+  - **Named figures.** No named figure is affected: at most five notes
+    give at most 320 units, which never passes the score width.
+  - **Extreme intervals.** A group widened beyond its allowance keeps the
+    Stage 11A behaviour. Its ink is clipped past the allowance plus the
+    margin, its trailing events wrap as before, and its canvas stays
+    within the group's left edge, plus 64 units per note, plus 1,200.
 - **Sign placement** (design section 4.1). A note of an unnamed group
   takes the kind-keyed refinements of its part where the part is the
   element or construction they were written for: Podatus, Clivis,
   Torculus, Climacus or Porrectus, indexed within the part. Any other part
   (a Punctum, a diamond tail) takes the general rule.
-- **Proposed amendment, awaiting the owner.** A group with no figure also
-  takes the left-of-ink vertical-episema fallback of compound figures.
-  Like them, it uses it only when no ordinary candidate fits. Without it,
-  both episemata on every note of 62 of the 3,779 unnamed groups of up to
-  six notes (steps −2..+2) find no place, and layout throws.
+- **Left-of-ink fallback** (design section 4.1 as amended; owner,
+  2026-12-20, at the review of PR #198 at `8bcfa05`). A group with no
+  figure also takes the left-of-ink vertical-episema fallback of compound
+  figures and the five-note Scandicus. Like them, it uses it only when no
+  ordinary candidate fits. Without it, both episemata on every note of 62
+  of the 3,779 unnamed groups of up to six notes (steps −2..+2) find no
+  place, and layout throws. Named figures' sign placement is unchanged.
+  The enumerations are supporting evidence, not proof of total placement
+  for every long marked group; that obligation stands before the domain
+  opens.
 
 Nothing in `layout/engraving/` imports sign placement or this façade.
 Construction profiles stay inside `layout/engraving/` and its tests: they
@@ -840,7 +875,8 @@ unchanged. Clefs do not categorically block same-word compaction: measured event
 ink supplies clearance, while ADR 0013 remains the division-only exception.
 Lyrics, word boundaries and hyphen rules retain their existing semantics.
 
-Oversized staff extension includes division, authored-clef and custos bounds;
+Oversized staff extension includes division, authored-clef and custos bounds,
+and a long group's contained ink (CN-5B-3, `containedInkRight`);
 the exceptional canvas includes the full extended staff. The same extended
 region is used for pointer hit testing, keeping slots beyond normal x=656 reachable.
 Caret positions keep their four-unit caps plus clearance outside custos bounds,
@@ -982,6 +1018,16 @@ overflow. Allowed pitches, the native v10 format, effective
 pitches, history and clipboard are unchanged. Stage 11B measures vertical
 extents only after clamping them to this band, so a distant pitch cannot
 allocate an arbitrarily tall system (at most about 2,700 units).
+
+**Length-aware horizontal extent (CN-5B-3).** A system's horizontal
+extent before the margin is the text-derived extent, widened to the
+contained ink of its groups (`containedInkRight`, 64 units per note;
+see the CN-5B-3 long groups under
+[neume geometry](#neume-geometry)). A long group's ordinary ink is
+therefore drawn whole, while extreme intervals still grow the canvas by
+an amount linear in the note count and independent of pitch. No named
+figure reaches past the score width with it, so existing documents keep
+their canvases exactly.
 
 What is clipped:
 

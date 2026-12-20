@@ -808,7 +808,9 @@ and consult the owning record for feature-specific assertions and manual checks.
   `figure-optional-layout-test-support.ts`. Every earlier test passes
   unedited except one, the `layoutChant` figure invariant in
   `layout-chant.test.ts`: by the plan, a group with no figure now lays out,
-  and a malformed group still throws.
+  and a malformed group still throws. A document with a missing note is
+  rejected first by score order, so the test also asserts
+  `figureOrNull`'s own message for that group.
   - **Signs.** Production `buildNeumeGeometry` with no figure key places
     both episemata on every note and a final mora, and each note position
     in turn. This covers every unnamed group of up to five notes, two
@@ -816,9 +818,9 @@ and consult the owning record for feature-specific assertions and manual checks.
     Punctum, Clivis or Porrectus, wide-interval walks, and groups of 46 to
     255 notes. Every requested sign must be placed on its own note, with
     none lost, and none may touch body ink, a ledger stroke or another
-    sign. Marks never move the body. Two tests bound the proposed
-    left-of-ink fallback: it is used by exactly 62 of 3,779 groups, and
-    never for one marked note.
+    sign. Marks never move the body. Two tests bound the approved
+    left-of-ink fallback (design section 4.1, as amended): it is used by
+    exactly 62 of 3,779 groups, and never for one marked note.
   - **Ledgers.** Runs across many parts, above and below the staff, are
     exactly those the notes' pitch columns need.
   - **Accidentals.** A sign before groups of 2 to 255 notes leaves the
@@ -829,9 +831,24 @@ and consult the owning record for feature-specific assertions and manual checks.
     Custodes anticipate the next group's first pitch, there is one
     insertion slot per boundary, and lyrics sit at the first part's
     anchor. A group wider than a system is isolated on its own system.
-    Groups of 46, 64, 128 and 255 notes lay out and place every note. The
-    canvas contains all ink at 46 and 64 notes; at 128 and 255 notes the
-    Stage 11A canvas safeguard clips it (an unmet gate, reported).
+  - **Long groups.** Single groups of 46, 64, 128 and 255 notes are laid
+    out in four contours: a stepwise walk, wide leaps, repeated pitches
+    and a Porrectus part on every third note. Each is tested unmarked and
+    with both episemata on every note and a final mora.
+    - The canvas contains every note's ink, bounds, selection outline,
+      neume pointer area and note targets.
+    - The staff runs past the group.
+    - The insertion slots lie at the group's own boundaries, on the staff.
+    - Each group's width is within its allowance.
+  - **Around a long group.** A division, clef change, custos and outgoing
+    hyphen follow a 128-note group on its system, inside the staff and the
+    canvas. Normal systems beside a 255-note group keep staff ends at 656
+    and the neume positions of the same document without it.
+  - **Extreme intervals.** Groups of 46 and 255 notes whose Porrectus
+    parts reach 10^12 positions, and one note the largest safe pitch, are
+    about 10^13 units wide. Their canvas stays within the group's left
+    edge, plus 64 units per note, plus 1,200 units, and their system
+    stays within the Stage 11A vertical band.
   - **Equivalence across revisions.**
     `scripts/verification/layout-baseline.mjs` compares the serialized
     layout of every bundled example and committed fixture (v1 to v10, with
