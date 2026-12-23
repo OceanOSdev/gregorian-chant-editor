@@ -97,6 +97,14 @@ interface NoteContextToolbarProps {
     onMerge: () => void;
     /** The split button has focus or hover, for the decorative boundary. */
     onSplitPreview: (active: boolean) => void;
+    /**
+     * Insert note before / after (plan, PR 2): always present; unavailable
+     * only for a pitch-independent rejection, given as the reason.
+     */
+    insertion: {
+      unavailable: string | null;
+      onInsert: (placement: 'before' | 'after') => void;
+    };
   };
 }
 
@@ -141,6 +149,7 @@ export function NoteContextToolbar({
   const groupLabelId = useId();
   const splitHelpId = useId();
   const mergeHelpId = useId();
+  const insertHelpId = useId();
   const noteIndex = note ? neume.notes.findIndex((n) => n.id === note.id) : -1;
   // Liquescent figures derive availability from the shared validity rules,
   // which judge the stored group.
@@ -502,9 +511,7 @@ export function NoteContextToolbar({
           onChange={onLiquescenceChange}
         />
       ) : null}
-      {note &&
-      structure &&
-      (structure.availability.split || structure.availability.merge) ? (
+      {note && structure ? (
         <div
           className="note-context-toolbar__structure"
           role="group"
@@ -554,6 +561,24 @@ export function NoteContextToolbar({
                 </p>
               ) : null}
             </>
+          ) : null}
+          {(['before', 'after'] as const).map((placement) => (
+            <button
+              key={placement}
+              type="button"
+              aria-disabled={structure.insertion.unavailable ? true : undefined}
+              aria-describedby={
+                structure.insertion.unavailable ? insertHelpId : undefined
+              }
+              onClick={() => structure.insertion.onInsert(placement)}
+            >
+              Insert note {placement}
+            </button>
+          ))}
+          {structure.insertion.unavailable ? (
+            <p id={insertHelpId} className="note-context-toolbar__help">
+              {structure.insertion.unavailable}
+            </p>
           ) : null}
         </div>
       ) : null}
