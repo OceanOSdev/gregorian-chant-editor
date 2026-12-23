@@ -368,3 +368,26 @@ technical limit at each width. Everything else is asserted by
 node scripts/verification/long-group-usability/play-through.mjs [<ref>] \
   [--out <dir>] [--browsers chromium,firefox]
 ```
+
+## `structural-availability-cost/`
+
+The cost of one split-and-merge availability dry run, required by the
+[structural editing controls plan](../../docs/plans/structural-editing-controls.md),
+section 5.1: measured and recorded, never budgeted. Not a test, and not part
+of any gate run by CI.
+
+```sh
+node scripts/verification/structural-availability-cost/measure.mjs \
+  [--out <dir>] [--browsers chromium,firefox|none] \
+  [--rounds 4] [--warmups 5] [--repetitions 30]
+```
+
+It builds the working tree once, optimized, with open groups enabled by its
+own module substitution, into a temporary directory, never `dist/`. The one
+quantity ([`quantity.mjs`](structural-availability-cost/quantity.mjs)) is an
+uncached `computeStructuralEditAvailability` (both dry runs) for the middle
+note of a long group of 46, 128 or 255 notes in the CN-5B-7 long-group
+document ([`long-group.mjs`](long-group-timing/long-group.mjs)), in Node and
+in Chromium and Firefox, a fresh page per series, every length once per
+round, with the layout-timing protocol's series. It writes `samples.json`
+(every raw sample, with the environment) and `summary.md`.
