@@ -1,34 +1,40 @@
 # Structural editing controls: split, merge and mid-group insertion
 
-**Status:** interaction design for review. Not implemented. This milestone was
-authorized after CN-5B-7, under owner decision
-[O7](cn-5b-open-ended-note-groups.md), as design and planning only. The
-controls are not implemented until this design is approved. Nothing here
-begins CN-5B-8, activates open groups in production or changes the
-engraving, the persistence schema or the accidental semantics.
+**Status:** the interaction design is accepted in principle. Owner
+decisions D1–D4 and the two-PR decomposition are approved (section 8).
+This revision records the refinements the owner asked for at the review of
+PR #206. It awaits final design review. **Implementation is not authorized
+until this revised design is approved.**
+
+This milestone was authorized after CN-5B-7, under owner decision
+[O7](cn-5b-open-ended-note-groups.md). Nothing here:
+
+- begins CN-5B-8;
+- activates open groups;
+- changes persistence or the accidental semantics;
+- optimizes performance;
+- enables withheld engraving rules.
 
 ## 1. Goal and scope
 
 The goal is to expose three existing pure commands through editor
-interactions, before CN-5B-8 activation:
+interactions, before CN-5B-8:
 
-- `splitNeumeResult`
-- `mergeNeumesResult`
-- `insertNoteInNeumeResult` before an existing note
+- `splitNeumeResult`;
+- `mergeNeumesResult`;
+- `insertNoteInNeumeResult` at a position inside a group.
 
-The commands, their rejections and their identity rules are not changed. The
-interaction adds no musical validity rule of its own. Whether an operation is
-allowed is always the command's answer, under whichever domain contract
-(disabled or enabled) is in force.
+The commands, their rejections and their identity rules are unchanged.
+Whether an operation is allowed is always the command's answer, under
+whichever domain contract is in force (section 6). The interaction adds no
+musical validity rule of its own.
 
 Out of scope:
 
-- range deletion;
+- range editing of any kind (decision D3);
 - merging more than two groups in one action;
-- user-defined cut styles or engraving partitions;
-- new shortcuts beyond those in section 3.4, and those need the owner's
-  approval;
-- any change to how named neumes are edited today (section 6.2).
+- engraving partitions;
+- any change to ordinary Note entry or to existing named-neume editing.
 
 ## 2. Audit of the current implementation
 
@@ -40,33 +46,39 @@ command returns `{ document, rejection }`. A rejection returns the input
 document itself, so history and autosave skip it. The caller supplies fresh
 IDs, and each command checks them with `isFreshId`.
 
-- **Split** `(document, neumeId, rightFirstNoteId, rightNeumeId)`:
-  - the left part keeps the neume ID, and the right part takes the fresh ID;
-  - nothing is anchored on the right part, so it stays with the original
-    syllable;
-  - every note object and every accidental owner is kept;
-  - it rejects `invalid-position` at the first note.
-- **Merge** `(document, leftNeumeId, rightNeumeId)`:
-  - the operands must be adjacent (`not-adjacent`);
-  - nothing may be anchored on the right operand: a syllable, a division or a
-    clef change (`structural-boundary`);
-  - an accidental may move only to its canonical owner;
-  - the result may reject `technical-limit`.
-- **Insert** `(document, neumeId, beforeNoteId | null, note)`:
-  - `null` means at the end, which is exactly what Note entry uses to append;
-  - the new note is `{ id, staffPosition }`, and every owner is kept.
-- **Shared rejections:**
-  - liquescence (`liquescence`);
-  - authored notation that the new group cannot keep
-    (`authored-notation`);
-  - an accidental change (`accidental-*`);
-  - the contour, which is `unsupported-contour` with open groups inactive.
-- **Undo and redo:** `merge(split(d))` restores `d`, and so does deleting an
-  inserted note.
+**Split:** `(document, neumeId, rightFirstNoteId, rightNeumeId)`.
 
-Today the only caller is Note entry, for appends, through `evaluateNoteEntry`
-(`src/editor/interaction/incremental-note-entry.ts`). Split and merge have no
-caller outside tests and the enabled-browser fixture page.
+- The left part keeps the neume ID, and the right part takes the fresh ID.
+- Nothing is anchored on the right part, so it belongs to the original
+  syllable.
+- Every note object and every accidental owner is kept.
+- At the first note it rejects with `invalid-position`.
+
+**Merge:** `(document, leftNeumeId, rightNeumeId)`.
+
+- The two groups must be adjacent (`not-adjacent`).
+- Nothing may be anchored on the right group: no syllable, division or clef
+  change (`structural-boundary`). The code does not say which kind of anchor.
+- An accidental may move only to its canonical owner.
+- The result may reject with `technical-limit`.
+
+**Insert:** `(document, neumeId, beforeNoteId | null, note)`.
+
+- A `null` boundary means the end of the group, which is how Note entry
+  appends today.
+- Its rejections come in a fixed order. `invalid-document`, `missing-target`
+  and `invalid-id` are decided before the pitch is used. `unsafe-pitch` is
+  next. Then come `liquescence` and, from regrouping, `technical-limit` (the
+  length alone), `unsupported-contour`, `authored-notation` and the
+  `accidental-*` codes.
+
+**Undo and redo.** `merge(split(d))` restores `d`, and so does deleting an
+inserted note.
+
+**Callers.** Note entry is the only caller: it appends through
+`evaluateNoteEntry` (`src/editor/interaction/incremental-note-entry.ts`).
+Split and merge are used only in tests and in the enabled-browser fixture
+page.
 
 ### 2.2 Selection
 
@@ -76,492 +88,540 @@ can be:
 
 - one note;
 - one whole neume, by Shift+click or Shift+Enter;
-- a contiguous range with an anchor and an endpoint, extended with
-  Shift+Left/Right;
-- or a syllable, division, clef or accidental.
+- a contiguous range;
+- a syllable, division, clef or accidental.
 
-Membership resolves in `document.neumes` order. Reconciliation after any
-document change works by stable ID: a surviving note keeps its selection.
-Undo and redo never restore selection from history.
-
-Range selection already disables single-note editing and insertion. Copy and
-paste are its only commands.
+After a document change, reconciliation keeps the selection of any note
+whose ID survives. Undo and redo never restore selection from history. A
+range allows only copy and paste.
 
 ### 2.3 Context toolbars
 
-`NoteContextToolbar` is the **Selected note properties** panel. It is
-portaled, with fixed positioning, and wraps on narrow viewports.
+`NoteContextToolbar` is portaled, with fixed positioning, and wraps on narrow
+viewports. It stops the propagation of every key. Rejection feedback is a
+single `role="alert"` reason (`noteFormError`, announced again by sequence).
+It has two variants:
 
-- It holds Form, Written accidental, Mora scope, both episemata and Close.
-- It opens for a selected note in Select mode. Tab from the note enters it,
-  and Escape or Close returns focus to the note.
-- It stops propagation of every key, so notation shortcuts cannot reach the
-  music behind it.
-- Its rejection feedback is one `role="alert"` reason (`noteFormError`,
-  re-announced by sequence).
+- **Selected note properties,** for a selected note in Select mode. Its tab
+  order is:
+  1. Form;
+  2. Written accidental (B notes only);
+  3. Mora scope;
+  4. Horizontal episema;
+  5. Vertical episema;
+  6. Appearance (only for named figures with diminutive liquescence);
+  7. Close.
 
-There is no panel for a whole-neume or range selection. A range shows a
-compact count and an Escape hint.
+  Tab from the note enters the panel, and Escape or Close returns focus to the
+  note.
+
+- **Selected neume properties,** for a whole-neume selection of a figure with
+  an Appearance control. It holds Appearance and Close.
+
+A range has no panel; it shows only a count and an Escape hint.
 
 ### 2.4 Keyboard
 
 The [precedence table](../editor-interactions.md#keyboard-event-precedence)
-and `editor-shortcuts.ts` own the keys. On a focused note, `NeumeControl`
-handles:
+and `editor-shortcuts.ts` own the keyboard map. On a focused note,
+`NeumeControl` handles:
 
-- Enter/Space and Shift+Enter/Space, to select;
-- Up/Down, to move the pitch;
-- Shift+Left/Right, to extend a range;
-- Delete/Backspace;
-- Tab into the properties panel.
+- Enter or Space, with or without Shift (selection);
+- Up and Down (pitch);
+- Shift+Left and Shift+Right (range);
+- Delete and Backspace;
+- Tab.
 
-At document level the editor already uses:
+At document level the bound keys are:
 
-- L and Shift+L (Lyrics);
-- I and T (notation);
+- L and Shift+L;
+- I and T;
 - Escape;
-- Ctrl/Cmd+C, V, Z and Shift+Z, and Ctrl+Y.
+- Ctrl or Cmd with C, V, Z or Shift+Z, and Ctrl+Y.
 
-Note entry owns its arrows, Enter variants and L while its score is focused.
-No other unmodified letter is bound on a note.
+Note entry owns its arrows, its Enter variants and L while its score is
+focused. Pitch arrows and deletion act only when the focused note, or its
+whole neume, is selected. Otherwise they do nothing.
 
-### 2.5 Note entry and its preview
+### 2.5 Note entry
 
-- **Session state.** `NoteEntry` holds:
-  - `groupId`, the active append target, or `null` before the first pitch;
-  - a score boundary for starting a group;
-  - the pitch, `nextGroup` and `feedback`.
-- **Admission.** `evaluateNoteEntry` admits through
-  `insertNoteInNeumeResult(…, null, …)`. It maps each rejection code to one
-  message, including the technical-limit message.
-- **Preview.** The preview draws the candidate group through the layout's own
-  `groupGeometryInput`, so preview geometry equals committed geometry.
-- **Commit.** Each accepted pitch is one document edit and selects the new
-  note. It requests `placement` focus on the score surface.
-- **No history.** Previews, cursor moves, New group and rejected pitches
-  create no history entry.
-- **Exit.** Escape or Select returns to Select. Pressing Escape on the
-  placement surface first re-enables note editing and focuses the selected
-  note.
+The state, `NoteEntry`, has these fields:
 
-### 2.6 History and IDs
+- `authority`: an object replaced on a mode change, a failed first
+  placement or an unrelated edit;
+- `groupId`: the append target, or `null` before the first pitch;
+- a start boundary;
+- the pitch;
+- `nextGroup`;
+- `feedback`.
 
-- `applyDocumentEdit` makes one entry per changed document and none when a
-  rejection returns the input document.
-- Fresh IDs are allocated at the interaction boundary, in `ChantEditor`'s
-  event handling, never in reducers.
-- The session's generic `edit` and `engraving-edit` actions already carry
-  `{ document, rejection }` results and a visible rejection reason.
+**Queued input.** Every placement carries the entry it was shown from.
+`resolveEntryActivation` resolves the target again on the reducer's latest
+document and accepts it only if it is the same target. Queued keyboard
+accepts keep their chosen pitch.
 
-### 2.7 The activation switch
+**Admission.** `evaluateNoteEntry` maps each rejection to a fixed message,
+including the technical-limit message. These messages stay exactly as they
+are.
 
-Outside the domain, `openGroupsActive` has exactly one consumer: the writer
-selection in `persistence/native-document.ts`. The editor surface reads no
-switch, and Note entry reaches it only through `validateGroup` (CN-5B-7). The
-controls below keep that rule.
+**Preview.** The preview is drawn through the layout's own
+`groupGeometryInput`.
 
-## 3. Recommended interactions
+**Commit.** Each accepted pitch is one document edit. It selects the new
+note and requests `placement` focus.
 
-The design rests on one principle: every structural action is anchored to one
-selected note and to the boundary just before it. Split creates that boundary
-inside a group. Merge removes it when it is the boundary between two groups.
-Insertion opens a caret at it. One selected note always gives one unambiguous
-boundary. This is the same target that selection, focus and the properties
-panel already use, so no new selection kind is needed.
+**History.** Undo and redo keep Note entry available at a recovered slot, in
+the ready state. The next fresh pitch starts a group.
 
-### 3.1 Split: **Split before this note**
+**Lyrics handoff.** L opens Lyrics for the active group, and
+`return-to-note-entry` comes back.
 
-- **Where.** A new **Group** row in the Selected note properties panel. Its
-  button reads "Split group before note N".
-- **Effect.** The panel's existing target line names the result: "Note 3 of
-  7-note group: split into 2 + 5 notes". The boundary is shown in the score
-  only while the button has focus or hover: a dashed vertical caret in the gap
-  before the selected note, drawn like the placement caret, pointer-inert and
+### 2.6 History, IDs and the activation switch
+
+`applyDocumentEdit` makes one entry per changed document. Fresh IDs are
+allocated in `ChantEditor`'s event handling. The only consumer of
+`openGroupsActive` outside the domain is the persistence writer. The editor
+surface reads no switch.
+
+## 3. Interactions
+
+Every structural action is anchored to one selected note and the boundary
+just before it. No new selection kind is needed.
+
+### 3.1 Split and merge in the Group row
+
+A **Group** row is added to Selected note properties, after Appearance and
+before Close. It is not added to Selected neume properties. Its controls are:
+
+| Control                        | Present when                                   | Command                                     |
+| ------------------------------ | ---------------------------------------------- | ------------------------------------------- |
+| **Split group before note N**  | The selected note is not its group's first     | `splitNeumeResult(doc, group, note, fresh)` |
+| **Merge with previous group**  | The selected note's group has a previous group | `mergeNeumesResult(doc, previous, group)`   |
+| **Insert note before / after** | Always (section 3.3)                           | Arms Note entry insertion                   |
+
+The rules for the two edits:
+
+- **Both on one note.** An interior note of any group after the first offers
+  both Split and Merge. The first note of such a group offers only Merge.
+  Interior notes of the first group offer only Split.
+- **Availability.** A control that is present is enabled exactly when the
+  dry-run command accepts (section 5).
+- **Focus preview.** While Split has focus or hover, a decorative caret marks
+  the gap before the selected note. It is dashed, pointer-inert and
   `aria-hidden`.
-- **Commit.** It calls `splitNeumeResult(document, groupId, noteId, freshId)`.
-- **Afterwards:**
-  - the selected note keeps its selection; it is now the first note of the
-    right part;
-  - focus returns to it;
-  - the announcement is "Group split: 2 and 5 notes." Named figures speak
-    their names, for example "Split into Podatus and Punctum."
-- **On the first note.** Splitting is meaningless there, so the button is not
-  shown. The merge action takes its place (section 3.2).
+- **Afterwards.** The selected note survives with its ID, so its selection
+  persists and focus returns to it. One action is one history entry.
+- **Announcements.** "Group split: 2 and 5 notes." "Groups merged: 7 notes."
+  Named figures are announced by their names.
 
-Alternatives considered:
+**S and J shortcuts (D2).** On a focused note that is itself selected, in
+Select mode, S splits and J joins (merges). Each has the same availability
+and selected-note scope as its control.
 
-- **A split tool or mode that splits wherever you click.** Rejected. It adds a
-  modal state, makes a misclick a structural edit, and has no keyboard
-  equivalent that is better than the selected note.
-- **Splitting after the selected note.** Rejected. "Before" matches the
-  command's own `rightFirstNoteId`, Note entry's caret convention and merge's
-  symmetry below. "After the last note" would be a no-op that needs its own
-  explanation.
+- A focused note that is not selected does nothing, following the
+  command-scope rule for the pitch arrows.
+- The keys must be unmodified and not autorepeated, outside editable targets
+  and composition. They are ignored inside the panel, which stops
+  propagation.
+- A refused or absent operation gives its own reason (section 5.3) and
+  changes nothing. **S never falls back to merge, and J never falls back to
+  split.**
+- The precedence table gains a row at layer 4 (`NeumeControl`).
 
-### 3.2 Merge: **Merge with previous group**
+**Split and merge are inverses.** Split before note N, then Merge with
+previous group on the still-selected note N, restores the document exactly.
 
-- **Where.** The same Group row, whenever the selected note's group has a
-  previous group. The button reads "Merge with previous group". It is shown
-  for any note of the group, and it replaces the split button on the group's
-  first note. When the command would refuse, for example because a syllable,
-  division or clef begins at this group, the button is shown disabled with the
-  reason (section 5).
-- **Commit.** It calls `mergeNeumesResult(document, previousId, groupId)`.
-- **Afterwards:**
-  - the selected note survives with its ID, so its selection and focus
-    persist;
-  - the left group's ID is kept;
-  - the announcement is "Groups merged: 7 notes."
-- **Inverse of split.** Split before note N, then Merge with previous group on
-  the same still-selected note N, restores the document exactly. That is the
-  commands' own `merge(split(d)) = d`, and it is one key or button away.
+**Alternatives considered.**
 
-Alternatives considered:
+- A split tool or mode, which would add modal state and make a misclick a
+  structural edit.
+- Splitting after the note, which conflicts with the command's own
+  `rightFirstNoteId`.
+- A merge of a two-group range (D3: not in this milestone).
+- Merge with next group, which breaks the inverse pairing.
+- Implicit merging, which is excluded.
 
-- **Select exactly two adjacent groups, a range of two, then Merge.** This
-  fits the range model: the members are adjacent by construction, and
-  Shift+click and Shift+Left/Right already build the range. But it needs a
-  whole-group range of exactly two members, and ranges of more than two would
-  leave the action unavailable. It adds a first editing command to a selection
-  kind that is deliberately copy-only today, and it offers no matching split.
-  **Not recommended for the first slice.** It is listed as a possible later
-  addition (section 8, D3).
-- **Merge with next group.** This duplicates the previous-group action one
-  group over, and it breaks the inverse pairing with split. Not recommended.
-- **Implicit merging by Note entry.** Excluded by the owner's constraints:
-  Note entry never merges or starts groups on its own.
+### 3.2 Insertion boundary
 
-### 3.3 Insert: **Insert before / Insert after**, as a Note entry caret
+Insertion reuses Note entry (D4). Its target is the group, named by stable
+identity:
 
-- **Where.** In the Group row, **Insert note before** and **Insert note
-  after**.
-- **Effect.** Either button arms Note entry with an insertion caret:
-  - before: `{ groupId, beforeNoteId: selected }`;
-  - after: `{ groupId, beforeNoteId: the next note, or null at the end }`.
-- **Reuse.** This generalizes Note entry's append target rather than adding a
-  second pitch-entry subsystem. Today's append is the caret at the group's end
-  (`beforeNoteId: null`), and admission stays `insertNoteInNeumeResult`
-  without change.
+```ts
+{
+  kind: 'insert';
+  groupId: string;
+  beforeNoteId: string | null;
+}
+```
 
-The lifecycle follows ordinary Note entry:
+`null` is the group's end. Ordinary Note entry's `append` target is
+unchanged. Insertion is a separate state of the same tool, not a
+reinterpretation of append, so ordinary Note entry behaves exactly as it does
+today.
 
-- **Start.** Arming puts focus on the score's Note entry surface. That is the
-  existing `note-entry` focus request.
-  - The pitch starts at the anchor note's pitch.
-  - The panel closes.
-  - The status reads "Inserting into the 7-note group before note 3. Up and
-    Down choose the pitch, Enter places it, Escape ends."
-- **Preview.**
-  - Up and Down, or the pointer's height over the group's staff, choose the
-    pitch.
-  - The candidate group is drawn with the note at the caret, through the same
-    `groupGeometryInput` path, so the preview equals the committed result.
-  - The insertion caret is the existing dashed caret, placed between the two
-    notes.
-  - A rejected candidate shows no ghost, and the existing feedback line gives
-    the reason.
-- **Commit.** Enter or click inserts one note, as one history entry.
-  - The new note is selected, as with appends.
-  - The caret moves to just after the new note, so several notes can be
-    inserted in order, like typing at a text caret.
-  - In a 255-note group the commit is refused with the technical-limit
-    message.
-- **Cancel or end.** Escape or Select leaves Note entry with the last inserted
-  note selected and focused. That is the existing exit, with no extra Escape
-  press. When nothing was inserted, the anchor note stays selected.
-- **With continuous entry.** While the caret is inside a group:
-  - Shift+Enter and **New group** are unavailable, with a visible reason
-    ("Move the caret to the end of the group to start a new one."), so
-    insertion never splits or starts a group implicitly;
-  - Left and Right move the caret one note through the group;
-  - Right past the last note gives the ordinary append target (`null`), so
-    from there everything behaves exactly as Note entry does today;
-  - Left from the first position stays put, a silent no-op, because insertion
-    never leaves the group.
-- **Pointer.** Pointer position chooses only the pitch while inserting. It
-  does not move the caret horizontally, because today clicking over a group
-  appends to it, and that named-neume behavior must not change (section 6.2).
-- **History.** Undo or redo during insertion follow Note entry's existing
-  rule: Note entry stays available, the transient target clears, and the next
-  pitch starts from a recovered slot.
+**Continuity.** After a successful insertion the boundary keeps the same
+`beforeNoteId`, the right-hand anchor. The next insertion therefore lands
+between the new note and that anchor, so a run of notes is entered in order.
+At the end (`null`) every insertion goes after the previous one.
 
-Alternatives considered:
+- "Insert note before N" starts at `beforeNoteId: N`.
+- "Insert note after N" starts at the following note's ID, or at `null` when N
+  is the last note.
 
-- **A dialog asking for a pitch name.** Rejected. It is a second pitch-entry
-  subsystem with its own validation surface, and it cannot preview the
-  engraved result.
-- **One-shot insertion, ending after one note.** Simpler, but a filled-in run
-  of notes would need one start per note. It remains available as a smaller
-  first slice if the owner prefers (section 8, D4).
-- **Pointer-placed caret by note midpoints.** This would change what clicking
-  over an existing group does in Note entry today. Not without separate
-  approval.
+### 3.3 Insertion lifecycle and input paths
 
-### 3.4 Keyboard access and shortcut audit
+**Start.** **Insert note before** and **Insert note after** arm Note entry
+insertion. Focus moves to the Note entry surface through the existing
+`note-entry` request, and the panel closes. The pitch starts at the anchor
+note's pitch. The status reads: "Inserting into the 7-note group before note 3. Up and Down choose the pitch, Enter places it, Escape ends."
 
-Every action is reachable without new shortcuts. Select the note, press Tab
-into the panel, then Tab to the Group row. The panel's tab order becomes:
+**Preview.** Up and Down, or the pointer's height, choose the pitch. The
+actual candidate is evaluated by the existing preview and admission path,
+through `insertNoteInNeumeResult` at the boundary and through
+`groupGeometryInput`. An admissible candidate is drawn as it will be
+committed. A rejected one shows no ghost and gives its reason (section 5.3).
+The caret is the existing dashed caret, between two notes.
 
-1. Form, Mora scope and both episemata;
-2. the Group buttons;
-3. Close.
+**Commit.** Enter or a click inserts one note, as one history entry. The new
+note is selected, and the boundary keeps its anchor.
 
-Retrospective cutting of a long melisma, the CN-5B-8 BD-1 exercise of 32
-notes split at printed cuts, would then need several Tabs per cut. So two
-shortcuts on a focused, selected note are proposed for owner approval:
+**Input paths while inserting.**
 
-- **S:** Split group before this note.
-- **J:** Join, meaning Merge with previous group.
+| Input                                                                                              | Behavior while inserting                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enter, click                                                                                       | Insert at the boundary, if the candidate is admitted.                                                                                                                                                                                                                                                 |
+| Up, Down, pointer height                                                                           | Choose the pitch. The pointer never moves the boundary.                                                                                                                                                                                                                                               |
+| Left, Right                                                                                        | Move the boundary one note within the group, from before the first note to the end (`null`), clamped silently at both ends. Insertion never leaves the group.                                                                                                                                         |
+| Shift+Enter, Shift+click, **New group**                                                            | Refused, with no edit and the boundary unchanged. New group is `aria-disabled`, with the reason "Inserting into a group. Press Escape to end insertion before starting a new group." The same reason is given for Shift+Enter and Shift+click. **No path creates or splits a group while inserting.** |
+| Pointer outside the group's system                                                                 | No candidate, and a click does nothing.                                                                                                                                                                                                                                                               |
+| Escape, Select, arming any palette tool, entering Lyrics from the action bar, document replacement | End insertion. One Escape exits to Select with the last inserted note selected and focused, or the anchor note if nothing was inserted. Arming Note entry from the palette afterwards starts ordinary Note entry, never insertion.                                                                    |
+| L, Shift+L (lyrics handoff)                                                                        | As in ordinary Note entry, for the group being inserted into. `return-to-note-entry` restores the insertion boundary under the recovery rule below.                                                                                                                                                   |
+| Undo, Redo                                                                                         | Recovery rule below.                                                                                                                                                                                                                                                                                  |
+| An unrelated edit (from a toolbar or another control)                                              | Replaces the authority. It ends insertion through the recovery rule.                                                                                                                                                                                                                                  |
 
-The audit:
+**Recovery rule.** After undo, redo, the lyrics return or any document
+change, the boundary is kept only when all of these hold in the new
+document:
 
-- Neither key is bound in the editor today, at note, document or Note entry
-  level.
-- Neither has a browser default on a non-editable target, unlike `/`, which is
-  Firefox's Quick Find.
-- Both follow the existing rules for letter shortcuts:
-  - unmodified only;
-  - never repeated while held;
-  - never in editable targets or composition;
-  - only when the focused note itself is selected, the command-scope rule
-    for pitch arrows and deletion.
-- Screen-reader browse modes intercept single letters exactly as they already
-  do for L, I and T.
+- `groupId` exists;
+- it is a valid group;
+- `beforeNoteId` is `null`, or is a note of that group.
 
-Insertion keeps the panel buttons only. No shortcut is proposed for it, and I
-remains contextual Insert. If the owner prefers no new shortcuts, the panel
-alone is complete (section 8, D2).
+The pitch and the boundary are then unambiguous. Insertion continues, and
+Note entry's authority is renewed.
+
+Otherwise insertion ends in Select mode, with "Insertion ended: the
+insertion point no longer exists." It ends with the anchor note selected if
+it survives, or with no selection. It never turns into a start-group state,
+so the next Enter cannot start a group.
+
+**Stale targets and queued input.** Each Enter or click carries the boundary
+and pitch it was shown with, as Note entry's `shown` entry already does. The
+reducer resolves the boundary again on its latest document. It commits only
+when the same `groupId` and `beforeNoteId` are still valid and the pitch is
+the one shown, and queued keyboard accepts keep their pitch. A stale
+placement makes no edit. When the boundary is gone, it gives the recovery
+rule's message and ends insertion. When the boundary is valid but differs,
+it is silent, as for Note entry today. The command is always run again at
+commit, so a shown candidate is never an authorization in itself.
+
+**Alternatives considered.**
+
+- A pitch dialog, which would be a second entry subsystem.
+- One-shot insertion (D4 approved continuity instead).
+- A pointer-placed boundary, which would change what clicking over a group
+  does today.
 
 ## 4. Contracts
 
-### 4.1 Selection
+**Selection.**
 
-- **Split:** the selected note keeps its selection.
-- **Merge:** the selected note keeps its selection.
-- **Insertion:** the inserted note becomes the selection.
-- **Everything else** goes through ordinary reconciliation by stable ID.
-- **The actions never act on a range,** a whole-neume selection or a
-  non-note selection. The Group row exists only in the note panel. A focused
-  but unselected note does nothing, following the command-scope table.
+- Split and merge keep the selected note.
+- Insertion selects each inserted note.
+- Nothing acts on a range, a whole neume or a non-note selection.
 
-### 4.2 Focus
+**Focus.**
 
-- Split and merge request `note` focus on the selected note, because the
-  panel button is replaced by the result's controls. Reflow and reparenting
-  use the existing restoration by ID. The reveal stays minimal, with no
-  centring.
-- Insertion moves focus to the Note entry surface on start and keeps it there
-  through commits. Exit focuses the selected note.
+- Split and merge request focus on the selected note, restored by ID across
+  reflow. The reveal is minimal.
+- Insertion keeps focus on the Note entry surface, and its exit focuses the
+  selected note.
 
-### 4.3 Preview
+**Preview.**
 
-- **Split:** the boundary caret appears only on focus or hover of its button.
-  It is decorative.
-- **Merge:** no preview. The announcement and the redrawn group are the
-  feedback.
-- **Insertion:** the full Note entry preview, which already matches the
-  committed geometry.
+- Split shows its decorative boundary caret.
+- Merge has none.
+- Insertion has the full Note entry preview.
 
-### 4.4 Cancellation
+**Cancellation.** Split and merge are immediate, and Undo is the remedy. One
+Escape ends insertion, and no new modal state is added.
 
-- Split and merge are immediate actions. There is nothing to cancel, and Undo
-  is the remedy.
-- Insertion ends with the one Escape that already ends Note entry. No
-  operation adds a modal state that Escape must leave first.
+**History.**
 
-### 4.5 History
+- Each success is exactly one `applyDocumentEdit` entry.
+- A rejection or a stale placement leaves the document and history unchanged,
+  with the redo branch intact.
+- Previews, boundary movement, arming and availability add nothing.
 
-- Each successful split, merge or insertion is exactly one
-  `applyDocumentEdit` entry, so one Undo removes it.
-- A rejection returns the input document: no history entry, no autosave, and
-  the redo branch intact.
-- Preview, caret movement and arming add no history entry.
+**Identity.**
 
-### 4.6 Identity
-
-- Split's right part takes an ID allocated in `ChantEditor`'s event handler
-  (`crypto.randomUUID`, as for insertion).
-- An inserted note's ID is allocated the same way Note entry allocates its
-  IDs.
+- The right part's group ID and each inserted note ID are allocated in
+  `ChantEditor`'s event handler.
 - Note IDs, marks, accidental identity, placement and meaning, and lyric
-  anchors are exactly what the commands produce. The UI never rewrites them.
+  anchors are exactly what the commands produce.
 
-## 5. Rejection and availability
+## 5. Availability and rejection
 
-**Single source.** A new pure module, `state/structural-edit-availability.ts`,
-dry-runs the command for the current selection and maps the result to:
+### 5.1 Split and merge: dry runs
 
-- shown or hidden;
-- enabled, or disabled with a reason;
-- the announcement.
+Their operands are fully known, so availability is the actual command, run
+on the current document with a placeholder fresh ID that passes
+`isFreshId`. The result is computed by a pure
+`structuralEditAvailability(document, noteId)` in the state layer. It is
+memoized on the document object, which is immutable, and the selected note
+ID. Pointer movement, focus changes and unrelated renders do not repeat it.
 
-The module calls the same commands, with placeholder fresh IDs that it checks
-with `isFreshId`, so a button is never enabled for an edit the command would
-refuse, or the other way round. It holds no musical rule.
+**Availability is not authorization.** The session actions carry the note ID
+and the group IDs that were shown:
 
-The message table moves out of `evaluateNoteEntry` into this module, so Note
-entry and the new controls share one phrasing per rejection code.
+- `split-group { noteId, groupId, rightGroupId }`;
+- `merge-with-previous { noteId, groupId, previousGroupId }`.
 
-On a 255-note group a dry run is expected to cost about the same as one
-command evaluation in Note entry. PR 1 measures it; this design does not claim
-it, and it sets no new budget.
+The reducer runs the command again on its latest document. If the note is no
+longer in `groupId`, or the previous group is no longer `previousGroupId`,
+the action is refused as stale, with the general message, and nothing
+changes.
 
-**Disabled buttons** use `aria-disabled`, not `disabled`, so they stay in the
-tab order. Each carries its reason as its description and in the panel's help
-line. Activating one anyway gives the same reason in the panel's existing
-`role="alert"`. A shortcut on a refused action announces the reason and
-changes nothing.
+**Cost.** PR 1 measures the cost of a dry run at 46, 128 and 255 notes and
+records it. No budget is introduced, and this is not an optimization task.
 
-Reasons, by command rejection:
+### 5.2 Insertion: pitch-independent availability only
 
-| Rejection                              | Message                                                                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `structural-boundary` (merge)          | "A syllable, division or clef begins at this group. Move its lyric first to merge." (The lyric-move control is linked.)  |
-| No previous group                      | Merge button hidden.                                                                                                     |
-| `technical-limit`                      | "The merged group would exceed the editor's technical limit of 255 notes." Insertion uses Note entry's existing wording. |
-| `liquescence`                          | "A liquescent neume cannot be split, merged or extended."                                                                |
-| `authored-notation`                    | "This note's form or marks would not be valid in the new group."                                                         |
-| `accidental-*`                         | "This would change a written accidental or its meaning."                                                                 |
-| `unsupported-contour` (switch off)     | "The notes on one side would not form a supported neume."                                                                |
-| `invalid-position` (split, first note) | Not reachable, because merge replaces split there.                                                                       |
+**Insert note before / after** is never disabled merely because a candidate
+pitch, including the starting one, is rejected. Actual candidates are judged
+by the preview and admission path (section 3.3).
+
+The buttons are disabled only for the rejections the command reaches without
+using the pitch:
+
+- `missing-target` and `invalid-document`, decided before the pitch;
+- `liquescence`, decided before regrouping;
+- `technical-limit`, decided by the group's length.
+
+A pure helper, `insertionUnavailability(document, groupId)`, finds these. It
+dry-runs the command at the anchor's own pitch, which is always safe, and
+reports only those codes. Every other rejection leaves the buttons enabled.
+A unit test pins this classification: for each reported code, the
+rejection is the same at every sampled pitch, and the helper never reports a
+pitch-dependent code.
+
+### 5.3 Messages
+
+The messages reuse the commands' rejection vocabulary. The wording follows
+the operation, and nothing names the selected note as the owner of a mark
+unless the command says so (it never does). **Ordinary Note entry's messages
+are unchanged.** Insertion has its own wording, because its remedies differ:
+it offers no "New group".
+
+| Rejection                                                        | Split                                                                  | Merge                                                                                                                                                                                                                                                                   | Insertion (a candidate or the button)                                                                                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `structural-boundary`                                            | —                                                                      | Read from the document only to explain the command's refusal: "A syllable begins at this group." / "A division separates this group from the previous one." / "A clef change separates this group from the previous one." Several may be named. No remedy is suggested. | —                                                                                                                                           |
+| `technical-limit`                                                | —                                                                      | "The merged group would exceed the editor's technical limit of 255 notes."                                                                                                                                                                                              | "This group has reached the editor's technical limit of 255 notes." (button)                                                                |
+| `liquescence`                                                    | "A liquescent neume cannot be split."                                  | "A liquescent neume cannot be merged."                                                                                                                                                                                                                                  | "A note cannot be inserted into a liquescent neume." (button)                                                                               |
+| `unsupported-contour` (switch off)                               | "Splitting here would leave notes that do not form a supported neume." | "Together, these groups would not form a supported neume."                                                                                                                                                                                                              | "That pitch here would not form a supported neume. Try another pitch or position."                                                          |
+| `authored-notation`                                              | "A form or mark in this group would not be valid after the split."     | "A form or mark in these groups would not be valid in the merged group."                                                                                                                                                                                                | "The existing notation does not allow a note here. Try another pitch or position."                                                          |
+| `accidental-*`                                                   | "Splitting here would change a written accidental or its meaning."     | "Merging would change a written accidental or its meaning."                                                                                                                                                                                                             | "That pitch would change a written accidental or its meaning. Try another pitch."                                                           |
+| `unsafe-pitch`                                                   | —                                                                      | —                                                                                                                                                                                                                                                                       | "That pitch is beyond the supported staff range."                                                                                           |
+| Stale action, `missing-target`, `invalid-*`, anything unexpected | "This group cannot be split here."                                     | "These groups cannot be merged."                                                                                                                                                                                                                                        | "Insertion ended: the insertion point no longer exists." when the boundary is gone. Otherwise "This note could not be inserted. Try again." |
+
+**Shortcut feedback.**
+
+- S on a first note: "This is the first note of its group, so there is
+  nothing to split before it."
+- J with no previous group: "This group has no previous group to merge with."
+- S or J on an operation that is present but refused: that operation's
+  reason from the table.
+
+**Accessible feedback.**
+
+- A disabled control is `aria-disabled`, not `disabled`. It stays in the tab
+  order with its reason as its description.
+- If the control is activated anyway, its reason appears in the panel's
+  `role="alert"`.
+- A shortcut refusal goes to the panel's alert when the panel is open, and
+  to the polite announcement region otherwise. It is never announced in
+  both, which is the existing single-announcement rule for engraving edits.
+- An insertion candidate's reason appears in Note entry's existing feedback
+  line.
 
 ## 6. Staging under the domain contract
 
-### 6.1 No new switch consumer
+The controls read no switch (D1). With the switch off, as in production,
+they act wherever every resulting group is a named figure. For example, a
+Torculus splits into a Podatus and a Punctum, and two Puncta merge into a
+Podatus. Elsewhere they give the `unsupported-contour` reason. With the
+switch on, unnamed groups qualify within the technical limit.
 
-The controls read no switch. The domain decides, exactly as Note entry does
-since CN-5B-7:
+Production exposure for named figures is approved (D1). Every other
+existing interaction is unchanged:
 
-- **Switch off (production):** the controls split, merge and insert only where
-  every resulting group is a named figure. For example, a Torculus splits into
-  a Podatus and a Punctum, and two Puncta merge into a Podatus or Clivis.
-  Elsewhere they give the `unsupported-contour` reason.
-- **Switch on (enabled builds):** unnamed groups qualify within the technical
-  limit.
+- note moves, deletion and forms;
+- the existing panel fields;
+- ordinary Note entry, including clicks over a group.
 
-### 6.2 Production exposure
+## 7. Implementation decomposition (approved)
 
-This is the owner's decision (section 8, D1). Because the controls are
-domain-driven, merging them before CN-5B-8, as O7 requires, makes them
-**visible in production for named figures**. That is a new user-visible
-capability, though no existing interaction changes.
-
-The alternatives each need something else:
-
-- hiding them in production needs an editor-surface switch consumer, which the
-  owner has forbidden;
-- holding the merge until CN-5B-8 conflicts with O7's "reviewed and merged
-  before CN-5B-8".
-
-The recommendation is to expose them, with existing named-neume editing
-unchanged in every other respect:
-
-- note moves, deletion, forms, the properties fields and clicking over a group
-  in Note entry all stay as they are;
-- the only change is the added Group row and, if approved, S and J.
-
-## 7. Implementation decomposition
-
-There are two PRs, each with its own owning-guide updates in
-`editor-interactions.md`, `commands-and-history.md` and `testing.md`.
-Commands-and-history's "Split and merge remain pure commands without editor
-controls" is replaced.
+There are two PRs. Each updates its owning guides (`editor-interactions.md`,
+including the precedence table and the panel tab order;
+`commands-and-history.md`, replacing "Split and merge remain pure commands
+without editor controls"; `testing.md`).
 
 **PR 1: split and merge.**
 
-1. `structural-edit-availability.ts`: dry-run availability, reasons and the
-   shared message table. Note entry's messages move here unchanged, pinned by
-   their existing tests.
-2. Session actions `split-group { noteId, rightGroupId }` and
-   `merge-with-previous { noteId }`. Each calls its command through the
-   existing edit path, sets selection and focus as in section 4, and announces
-   or rejects.
-3. The `NoteContextToolbar` Group row, the decorative boundary caret, and, if
-   D2 is approved, S and J in `NeumeControl`, with the precedence table
-   updated.
+1. `structural-edit-availability.ts`: memoized dry runs and the split and
+   merge messages.
+2. The session actions `split-group` and `merge-with-previous`, with stale
+   checks, selection, focus and announcements.
+3. The Group row, the decorative caret, and S and J in `NeumeControl`, with
+   the precedence table updated.
+4. The dry-run cost measurement.
 
-**PR 2: mid-group insertion.**
+**PR 2: insertion.**
 
-4. Generalize `EntryTarget`'s `append` into `insert { groupId, beforeNoteId }`,
-   where `null` is today's append. Then:
-   - the caret moves with Left and Right inside the group;
-   - Shift and New group are unavailable inside;
-   - the preview goes through `groupGeometryInput` with the candidate at the
-     caret.
-5. **Insert note before/after** in the Group row, arming Note entry with the
-   caret, and the start, commit and exit focus and announcements.
+1. The `insert` entry target and its boundary movement.
+2. The input-path rules of section 3.3.
+3. The recovery rule.
+4. The stale-placement checks.
+5. The insertion messages.
+6. `insertionUnavailability`.
+7. **Insert note before** and **Insert note after** in the Group row.
 
-## 8. Owner decisions requested
+## 8. Owner decisions (review of PR #206)
 
-- **D1. Production exposure.** Expose the controls in production for named
-  figures (recommended, section 6.2), or another course.
-- **D2. Shortcuts.** Approve S and J on a focused, selected note (recommended),
-  or panel only.
-- **D3. Merge entry.** Merge with previous group only (recommended), or also a
-  two-group range action.
-- **D4. Insertion continuity.** The caret continues after each insertion
-  (recommended), or one-shot insertion.
+- **D1. Approved:** production exposure under the named-figure domain
+  contract. No additional switch consumer.
+- **D2. Approved:** S (split) and J (join) on a focused, selected note,
+  subject to the keyboard precedence and event-scope safeguards.
+- **D3. Approved:** Merge with previous group only. No range-selection
+  editing in this milestone.
+- **D4. Approved:** continuous insertion, reusing Note entry.
+- **The two-PR decomposition is approved.**
+- **Refinements this revision makes,** in the sections shown:
+  - insertion availability (5.2);
+  - the stable-identity boundary and its continuity (3.2);
+  - the input paths, recovery and stale-input safeguards (3.3);
+  - operation-sensitive messages (5.3);
+  - Group row presence and the S and J scope (3.1);
+  - the tab order (2.3);
+  - memoized dry runs revalidated at commit (5.1).
 
 ## 9. Acceptance criteria
 
 ### 9.1 Unit tests (plain TypeScript, both switch states)
 
-- **Availability is exactly the command's verdict.** For every note of a
-  fixture set, the availability answer equals the command result, enabled
-  exactly when the command accepts. The fixtures cover:
+**Split and merge availability.**
+
+- For every note of a fixture set, availability equals the command's own
+  verdict.
+- The fixtures:
   - named figures;
   - unnamed groups at 46, 128 and 255 notes;
   - a liquescent pair;
   - a placed flat spanning groups;
-  - a syllable, division or clef at the boundary.
-- **Session actions.** One history entry on success, and an identical document
-  and history (redo intact) on rejection. Selection and focus requests follow
-  section 4, and the announcements are exact.
-- **Identity.** Note IDs and marks are kept, the right part is unanchored, the
-  accidental identity, placement and meaning are kept, and split then merge
-  equals the original.
-- **Insertion caret.**
-  - The preview geometry equals the committed geometry at the first, middle
-    and last positions.
-  - The caret moves and clamps as specified.
-  - Shift and New group are unavailable inside a group.
-  - At 255 notes the insertion is refused unchanged, with no candidate.
-  - Undo and redo leave Note entry recoverable.
-- **Shared messages.** Note entry's existing message tests pass unchanged.
+  - a syllable, a division and a clef change at the boundary.
+- Memoization: an unrelated session change, such as hover or focus, reuses
+  the result, and a document change recomputes it.
+
+**Presence.**
+
+- The first note has no Split.
+- The first group has no Merge.
+- An interior note of a later group has both.
+
+**Session actions.**
+
+- One history entry per success.
+- On a rejection or a stale action, the document and history are identical
+  and the redo branch is intact.
+- Selection, focus and announcements are as specified.
+- S and J never fall back to the other operation.
+
+**Identity.**
+
+- Note IDs and marks are kept, and the right part is unanchored.
+- The accidental's identity, placement and meaning are kept.
+- Split then merge equals the original document.
+
+**Messages.**
+
+- Each operation's message is pinned for each rejection.
+- `structural-boundary` names syllable, division or clef correctly and
+  suggests no lyric remedy for a division or clef.
+- **Ordinary Note entry's existing message tests pass unchanged.**
+
+**Pitch-dependent insertion availability.**
+
+- `insertionUnavailability` reports only pitch-independent codes, the same
+  at every sampled pitch.
+- The buttons stay enabled when the starting pitch is rejected.
+
+**Repeated insertion.** Several insertions before the same stable anchor land
+in order, with the anchor unchanged.
+
+**Undo and redo during insertion.**
+
+- The boundary is kept when it is valid.
+- It exits to Select with the message when it is not.
+- It never turns into a start-group state.
+
+**Stale target.** A queued or shown placement whose group or anchor has
+changed makes no edit, and the expected message or silence follows.
+
+**Routes for starting a new group.** Shift+Enter, Shift+click, New group, and
+Left or Right at both ends are all refused or clamped while inserting. Mode
+changes and the lyrics handoff and return follow the table.
+
+**Preview.** Preview geometry equals committed geometry at the first, middle
+and last boundaries. At 255 notes the buttons are disabled with the limit
+reason.
 
 ### 9.2 Browser tests (Playwright, Chromium and Firefox)
 
-Production-build specs, with named figures:
+**Production build, named figures.**
 
-- split and merge from the panel by pointer and by keyboard;
-- S and J, if approved;
-- rejection reasons visible and announced;
-- focus on the selected note after each action;
-- one Undo per action;
-- the Group row usable at 320 pixels.
+- Split and merge by pointer, by panel keyboard and by S and J.
+- S and J scope: an unselected focused note does nothing, the keys inside the
+  panel and in text inputs are ignored, and autorepeat is ignored.
+- Disabled controls are focusable and give their reason, and refusals are
+  announced exactly once.
+- Focus is on the selected note after each action, and one Undo undoes it.
+- At 320 and 390 pixels, every Group-row control is reachable by Tab and by
+  touch and operable, and the panel is not clipped.
+- The tab order matches section 2.3, with the Group row before Close.
 
-Enabled-project specs, extending `long-groups.spec.ts` with the user
-interaction, beside the existing O7 command-result tests:
+**Enabled projects** (`long-groups.spec.ts`, beside the existing O7
+command-result tests).
 
-- split and merge of 46-, 128- and 255-note groups at the first, middle and
-  last positions;
-- insertion before and after at those positions;
-- the 255-note refusal;
-- reach, selection, playback and save and reload of each result;
-- screenshots at 1440, 390 and 320 pixels.
+- Split and merge of 46-, 128- and 255-note groups, at the first, middle and
+  last positions.
+- Continuous insertion before and after at those positions, including
+  repeated insertion before one anchor.
+- Undo and redo mid-insertion.
+- The 255-note refusal.
+- Reach, selection, playback, and save and reload of each result.
+- Screenshots at 1440, 390 and 320 pixels.
 
-**Unchanged behavior:** the existing named-neume and Note entry specs pass
-unmodified.
+**Unchanged behavior.** The existing Note entry, named-neume and
+properties-panel specs pass unmodified.
 
 ## 10. Integration with CN-5B-8
 
-- **CN-5B-8's browser specs** ("split and merge of unnamed groups; … undo and
-  redo of each") will use these controls on the activated build.
-- **The transcription acceptance** row "Explicit boundaries, retrospective
-  split, merge" (BD-1 entered uncut, then split at the printed cuts, and
-  merged back) is performed with them, by the user, in the running
-  application, as section 4 of the CN-5B plan requires.
-- **The CN-5B-7 O7 command-result browser tests** remain as regression
-  evidence.
-- **Still in force:** the rhythmic-sign and visual acceptance obligations, and
-  CN-5B-8's own gates.
+CN-5B-8's browser specs for "split and merge of unnamed groups; … undo and
+redo of each" use these controls on the activated build. Its transcription
+row "Explicit boundaries, retrospective split, merge" (BD-1 entered uncut,
+then split at the printed cuts and merged back) is performed with them, in
+the running application.
+
+The CN-5B-7 O7 command-result tests remain as regression evidence. The
+rhythmic-sign and visual acceptance obligations, and every CN-5B-8 gate,
+remain in force.
