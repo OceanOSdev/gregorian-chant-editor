@@ -476,22 +476,14 @@ const stage = (text) =>
     `${((performance.now() - started) / 1000).toFixed(1)} s ${text}`,
   );
 
-async function session(page, origin, source, pointer) {
-  stage('session');
-  await page.goto(origin + '/');
-  await page.evaluate(
-    ([key, value]) => localStorage.setItem(key, value),
-    [storageKey, source],
-  );
-  await page.reload();
-  await page.getByRole('region', { name: 'Document' }).waitFor();
-  const anchor = page.locator(`[data-note-id="${anchorNoteId}"]`).first();
-  // Firefox's scrollIntoView does not scroll the score viewport for an SVG
-  // group, so centre that container explicitly (as the e2e revealCentered).
-  // Firefox's scrollIntoView neither scrolls the score viewport for an SVG
-  // group nor centres it vertically in the window, so both are centred
-  // explicitly (as the long-group usability audit does). Untimed setup.
-  await anchor.evaluate((element) => {
+/**
+ * Untimed setup: centres an element in the score viewport and in the window
+ * below the sticky toolbar. Firefox's scrollIntoView neither scrolls the
+ * score viewport for an SVG group nor centres it vertically, so both are
+ * centred explicitly, as the long-group usability audit does.
+ */
+const centreOnScreen = (locator) =>
+  locator.evaluate((element) => {
     element.scrollIntoView({ block: 'center', inline: 'center' });
     const viewport = element.closest('.score-viewport');
     if (viewport) {
@@ -514,6 +506,36 @@ async function session(page, origin, source, pointer) {
       );
     }
   });
+
+/** A timed probe's result; a probe that never resolves fails the run. */
+const probeResult = (page) =>
+  Promise.race([
+    page.evaluate(() => window.__cn5b7.result),
+    new Promise((_, reject) =>
+      setTimeout(
+        () => reject(new Error('A timing probe did not resolve in 10 s.')),
+        10_000,
+      ),
+    ),
+  ]);
+
+async function session(page, origin, source, pointer) {
+  stage('session');
+  await page.goto(origin + '/');
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [storageKey, source],
+  );
+  await page.reload();
+  await page.getByRole('region', { name: 'Document' }).waitFor();
+  // The note's pointer target, as the e2e clickNote helper clicks: Firefox
+  // reports the note's outer group outside the viewport even when centred.
+  const anchor = page
+    .locator(`[data-note-id="${anchorNoteId}"] .score__note-hit-target`)
+    .first();
+  // Firefox's scrollIntoView does not scroll the score viewport for an SVG
+  // group, so centre that container explicitly (as the e2e revealCentered).
+  await centreOnScreen(anchor);
   await anchor.click();
   await page.getByRole('button', { name: 'Note entry', exact: true }).click();
   await page.getByRole('group', { name: 'Note entry score' }).waitFor();
@@ -543,7 +565,7 @@ async function session(page, origin, source, pointer) {
     }
     await page.evaluate((n) => window.__cn5b7.arm('append', n), length);
     await page.keyboard.press('Enter');
-    append[length] = await page.evaluate(() => window.__cn5b7.result);
+    append[length] = await probeResult(page);
     pitches.push(wanted);
     if (length % 32 === 0) stage(`${length} notes`);
   }
@@ -560,17 +582,20 @@ async function session(page, origin, source, pointer) {
 
 /** Warm-ups, then timed moves alternating between two pitches. */
 async function pointerSeries(page, pitches, current) {
-  await page
-    .locator('[data-entry-target="true"] [data-note-id]')
-    .last()
-    .scrollIntoViewIfNeeded();
+  await centreOnScreen(
+    page
+      .locator(
+        '[data-entry-target="true"] [data-note-id] .score__note-hit-target',
+      )
+      .last(),
+  );
   const { x, ys } = await page.evaluate(pointerTargets, { pitches, current });
   const samples = [];
   for (let i = 0; i < protocol.warmups + protocol.repetitions; i++) {
     const point = { x: x + (i % 2), y: ys[i % 2] };
     await page.evaluate((p) => window.__cn5b7.arm('pointer', 0, p), point);
     await page.mouse.move(point.x, point.y);
-    const result = await page.evaluate(() => window.__cn5b7.result);
+    const result = await probeResult(page);
     if (i >= protocol.warmups) samples.push(result);
   }
   // Leave the score, so the keyboard drives the preview again.
