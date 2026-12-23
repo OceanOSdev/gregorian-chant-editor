@@ -4,6 +4,8 @@
 `85491b9`). Owner decisions D1–D4 and the two-PR decomposition are
 reaffirmed (section 8). **PR 1 (split and merge) is authorized for
 implementation.** PR 2 (mid-group insertion) is not yet authorized.
+PR 1 is implemented and awaits independent review; its evidence is the
+[verification record](../verification/structural-editing-controls/README.md).
 
 This milestone was authorized after CN-5B-7, under owner decision
 [O7](cn-5b-open-ended-note-groups.md). Nothing here:
