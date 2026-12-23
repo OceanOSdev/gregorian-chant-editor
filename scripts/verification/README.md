@@ -217,8 +217,11 @@ node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-r
 - **Protocol** ([`protocol.mjs`](layout-timing/protocol.mjs), shared by
   every runner).
   - Each series discards at least 5 warm-up calls, then records at least 30.
-  - Baseline and candidate series alternate (A, B, A, B) for `--rounds`
-    rounds.
+  - Baseline and candidate series alternate for `--rounds` rounds, the
+    order counterbalanced between rounds: A, B in odd rounds, B, A in even
+    ones (owner decision at the PR #199 merge). The number of rounds must
+    be even, and `samples.json` records each round's order. Series taken
+    before CN-5B-7 used a fixed A, B order and are not reinterpreted.
   - The summary reports, in milliseconds, the median, 95th percentile,
     minimum, sample count and spread between the series medians.
   - A difference no larger than the spread is "not distinguishable". The
@@ -275,3 +278,93 @@ node scripts/verification/layout-timing/profile-firefox.mjs \
   writes the raw `profile.json` and a table of samples per function and
   side. Profiler overhead and the unminified build change the timings,
   so report them apart from uninstrumented measurements.
+
+## `long-group-timing/`
+
+The CN-5B-7 long-group measurements of the
+[CN-5B plan](../../docs/plans/cn-5b-open-ended-note-groups.md#cn-5b-7-note-entry-and-long-group-evaluation-behind-the-switch),
+section 5.2, on the candidate only: no earlier revision appends to an
+unnamed group. Not a test, and not part of any gate run by CI.
+
+```sh
+node scripts/verification/long-group-timing/measure.mjs [<ref>] \
+  [--out <dir>] [--build optimized|development] \
+  [--browsers chromium,firefox|none] [--parts library,application] \
+  [--rounds 4] [--warmups 5] [--repetitions 30] \
+  [--sessions 32] [--warmup-sessions 1] [--resume <dir>]
+```
+
+- **Build.** The revision is checked out in a disposable worktree and
+  built with open groups enabled by a module substitution of this script
+  alone, as the Playwright launcher does, into a temporary directory,
+  never `dist/`. `optimized` (the default) or `development`, reported
+  apart.
+- **Documents** ([`long-group.mjs`](long-group-timing/long-group.mjs)).
+  Dies Irae, the largest bundled example (457 groups, 613 notes), with
+  one group of 8, 32, 46, 64, 128 or 255 notes after group 228, mid-score.
+  The pitch walk never writes a B, so no accidental rule applies.
+- **Library quantities** ([`quantities.mjs`](long-group-timing/quantities.mjs)),
+  in Node and in Chromium and Firefox, a fresh page per series, every case
+  once per round: one `layoutChant` call; one candidate preview
+  (`previewNoteEntry`, which resolves the placement, evaluates the
+  candidate and builds its geometry) for the note that brings the group
+  to the stated length; and, as a diagnostic, one `resolveGroupEngraving`
+  of a 255, 500 and 1,000-note contour with no document.
+- **Application quantities**, in Chromium and Firefox, a fresh browser
+  context per session. Each session selects the anchor note, arms Note
+  entry and enters 255 notes with the keyboard. Every Enter is timed from
+  the key event's timestamp to a task posted from the first animation
+  frame that finds the new note in the DOM, that is, after that frame's
+  rendering steps. At each measured length, the first session of each
+  series also times pointer moves over the group's staff, alternating
+  between two pitches that differ from the keyboard pitch, from the
+  pointer event to the frame showing the moved preview. A counter added to
+  `renderNoteEntryPreview` in the measured build only gives the preview
+  computations per move. Each session ends by checking that a 256th note
+  is refused. Note entry cannot resume an existing group (undo resets it),
+  so each session yields one append sample per length. The appends
+  before a measured length in the same page are its warm-up, and the
+  first session is discarded.
+- **Resuming.** Each browser's application sessions are saved to
+  `application-samples.partial.json` when it finishes. After a run fails
+  part-way, `--resume <its out dir>`, with the same revision, keeps its
+  library samples and every finished browser unchanged and measures only
+  the rest; `samples.json` records what was resumed. It is for a failed
+  run, never for replacing completed measurements.
+- **Short-group diagnostic**
+  ([`short-group-append.mjs`](long-group-timing/short-group-append.mjs);
+  authorized at the CN-5B-7 G-D stop). Ordinary appends through Note
+  entry, three-note climacus groups, at a baseline and a candidate
+  revision (default `cd50087` and `HEAD`), both optimized with open groups
+  enabled and the preview counter, served side by side, in Dies Irae with
+  filler groups so that the appends happen at the document sizes of the
+  long-group samples at 8, 64, 128 and 255 notes. Same boundary as the
+  long-group appends; warm-up appends, then timed ones, a fresh context per
+  series, AB/BA rounds; `--long <samples.json>` adds the long-group samples
+  beside them. Diagnostic only.
+- **Protocol (owner decision O9).** The application quantities are
+  required on the optimized build only; on the development build the
+  library quantities suffice (`--parts library`).
+- **Output.** `samples.json` and `library-samples.json` (every raw
+  sample, with the environment) and `summary.md`: median, 95th
+  percentile, minimum, n, series and spread between series medians, the
+  share above 16 and 50 ms, and preview computations per move.
+
+## `long-group-usability/`
+
+`play-through.mjs` records what the 30 s Playwright test timeout cannot
+hold. It builds the revision with open groups enabled, as above, and for
+Chromium and Firefox, at 1440, 390 and 320 CSS pixels wide, with groups
+of 46, 128 and 255 notes, plays the whole score from the beginning at the
+default speed to its natural end. It records each note that carried the
+sounding cue and whether it was wholly in view in some frame while it
+sounded. It saves screenshots of representative states: the opening view,
+a selected note, the whole group selected, mid-playback and the last note
+focused (Chromium; Firefox the opening view), and Note entry at the
+technical limit at each width. Everything else is asserted by
+`tests/e2e/open-groups/long-groups.spec.ts`.
+
+```sh
+node scripts/verification/long-group-usability/play-through.mjs [<ref>] \
+  [--out <dir>] [--browsers chromium,firefox]
+```

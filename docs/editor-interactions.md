@@ -313,6 +313,20 @@ different slot. The full candidate figure appears at the target and the
 start caret identifies the boundary. Unsupported extensions and a sixth note
 leave the active group available for another pitch or an explicit start.
 
+With open groups active (behind the activation switch until CN-5B-8; CN-5B
+plan, CN-5B-7), Note entry admits exactly what the group domain admits: an
+append succeeds whenever the group stays valid, named or unnamed, so a group
+grows past five notes and through contours no figure has, and the preview
+draws the candidate as the layout will. The remaining refusals are authored
+notation, the accidental rules, an unsafe pitch and the technical limit of
+255 notes. Each leaves the document unchanged and the group active, says why
+("This group has reached the editor's technical limit of 255 notes." at the
+limit) and shows no candidate. Shift and **New group** remain the only ways
+to start another group; nothing starts one, drops a mark or moves an
+accidental to make an append succeed. The tool reads no switch of its own:
+the five-note and unsupported-contour messages answer the domain's own
+rejection, which a non-empty group receives only with open groups inactive.
+
 The preview names its input source. Moving the pointer shows its slot and
 pitch. Pressing a cursor arrow returns the preview to the keyboard cursor,
 and Enter always uses that cursor. Shift changes the next action of the shown

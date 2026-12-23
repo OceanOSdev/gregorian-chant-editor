@@ -609,6 +609,15 @@ Verification gate:
 
 Two parts in one milestone, because the second needs the first.
 
+- Authorized by the owner with the final review of PR #203 (2026-12-20).
+  Implementation (2026-12-22); the G-D architectural and performance
+  decisions are recorded (O10), and final merge authorization awaits the
+  final independent review. The
+  [record](../verification/cn-5b-7-long-groups/README.md) holds the
+  evidence, including the Firefox append budget breach and the
+  inconclusive layout comparison, both accepted at G-D, and the
+  short-group diagnostic the owner authorized after them.
+
 **Note entry.** The Note entry tool appends without contour or length
 rejection when the switch is on, keeps Shift and **New group** as the
 only ways to start a group, drops the messages that advised starting a
@@ -641,6 +650,12 @@ optimized build:
 - **Keyboard and assistive names:** traversal end to end; each note
   announces its number in the group.
 
+**Structural edits (O7).** Split, merge and mid-group insertion have no
+editor control, so in this milestone they are verified as commands, and
+the browser exercises below use the documents they produce. Where the
+lists below say "split and merge" or "inserting a note", the browser part
+means those documents, not a user interaction.
+
 **At the limit.** The 255-note exercises never require a 256th note.
 Supported operations and correctly rejected ones are checked separately:
 
@@ -664,6 +679,11 @@ writing.
 ### CN-5B-8: Activation and transcription acceptance
 
 **This is the milestone at which open-ended note entry reaches users.**
+
+It does not begin before the separately authorized milestone that
+designs and implements the split, merge and mid-group insertion controls
+(owner decision O7) is reviewed and merged. Its browser acceptance of
+split and merge below is not waived.
 
 - The switch is set and removed, with every branch on it, the
   substituted module, the second optimized build and the fixture wiring.
@@ -969,6 +989,47 @@ Made at the review of `da526b4`, with the plan's final approval (G-A):
 - **O6. Retirement of the v10 writer pins at CN-5B-8: accepted**, under
   gate G-E, each pin reviewed individually. Legacy reader pins remain
   unchanged.
+
+Made at the CN-5B-6 closeout (PR #203 merged as `cd50087`), for CN-5B-7:
+
+- **O7. Structural editing verification in CN-5B-7: option B.** Split,
+  merge and mid-group insertion have no editor control: they exist as
+  commands only. CN-5B-7 verifies them at the command level, at the
+  required lengths and editing positions, for identity, authored marks,
+  accidentals, history and the technical-limit boundaries. The documents
+  they produce are verified in the enabled browser configurations for
+  rendering, selection, reachability, playback and persistence, as
+  applicable. The record keeps command evidence apart from browser
+  interaction evidence and claims no user-facing interaction where no
+  control exists. Split, merge and mid-group insertion controls remain
+  intended user-facing capabilities: their interaction design and
+  implementation are a separately authorized and reviewed milestone
+  before CN-5B-8 activation, and they are not implemented in CN-5B-7.
+  CN-5B-8's browser acceptance obligations for split and merge stay in
+  force.
+- **O8. Enabled activation probe.** The one authorized assertion change
+  of CN-5B-7: the enabled build's Note entry probe now expects the third
+  note appended to the same group, with no unsupported-contour message;
+  the production preview keeps its two notes and that message. No other
+  pin or assertion change is authorized.
+- **O9. CN-5B-7 measurement protocol refinement.** Library-level timings
+  are measured on both the development and the optimized build; the
+  complete application-level timings (the pointer interaction to the
+  painted preview and the append to the painted layout) on the optimized
+  build only, with 32 measured sessions per browser. Development-build
+  application timings are not required for G-D acceptance. Measurements
+  stay manually invoked, never in ordinary CI.
+- **O10. Gate G-D decisions** (review of PR #204; the
+  [record](../verification/cn-5b-7-long-groups/README.md#owner-decisions-at-g-d)
+  holds them in full). Whole-group wrapping and 255 notes as the final
+  technical limit are approved for this release. The Firefox append
+  breach (126.2 ms median at 255 notes against 100 ms) is accepted as an
+  explicit exception, the budget unchanged and not met, with the findings
+  in issue #205; performance work, beginning with profiling and
+  attribution, is not a pre-activation requirement. The inconclusive
+  layout comparison is accepted as residual uncertainty and the pointer
+  latency for this release, without a retroactive budget. The full
+  long-group matrix runs in ordinary hosted enabled-browser verification.
 
 Still open: none of the plan's own decisions. The owner gates G-B to G-F
 of section 6 remain.

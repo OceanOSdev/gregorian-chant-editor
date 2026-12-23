@@ -1,0 +1,1748 @@
+{
+  "stats": {
+    "startTime": "2026-12-23T01:02:18.269Z",
+    "duration": 111954.06599999999,
+    "expected": 248,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 905
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 2378
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1622
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 3721
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2840
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 5925
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 2488
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 5740
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 1340
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 3060
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 23",
+      "status": "passed",
+      "ms": 1355
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 23",
+      "status": "passed",
+      "ms": 3827
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 45",
+      "status": "passed",
+      "ms": 1283
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 45",
+      "status": "passed",
+      "ms": 3530
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1667
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1861
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "Tab reaches notes 1 to 46 forward, revealing each",
+      "status": "passed",
+      "ms": 2908
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "Tab reaches notes 1 to 46 forward, revealing each",
+      "status": "passed",
+      "ms": 3707
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 46 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 3200
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 46 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 3892
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5786
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 1440 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 7243
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 704
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 2902
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1324
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 2460
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2669
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 5138
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 2218
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 4103
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 1078
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 2116
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 64",
+      "status": "passed",
+      "ms": 954
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 64",
+      "status": "passed",
+      "ms": 2138
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 1125
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 2107
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1136
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2726
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 3879
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 4830
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 4403
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 4709
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Tab reaches notes 65 to 128 forward, revealing each",
+      "status": "passed",
+      "ms": 3978
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Tab reaches notes 65 to 128 forward, revealing each",
+      "status": "passed",
+      "ms": 4983
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 128 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 3985
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 128 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 5293
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5939
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 1440 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 7305
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 748
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 1513
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1524
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 3041
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 3093
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 5666
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 2183
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 5111
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 1171
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 2229
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 1395
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 2237
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 254",
+      "status": "passed",
+      "ms": 1308
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "draws, reaches and selects the parts split at 254",
+      "status": "passed",
+      "ms": 1916
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1393
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2643
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 4832
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 5033
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 4928
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 5186
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 65 to 129 forward, revealing each",
+      "status": "passed",
+      "ms": 5016
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 65 to 129 forward, revealing each",
+      "status": "passed",
+      "ms": 5451
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 129 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 4976
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 129 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 6004
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 129 to 193 forward, revealing each",
+      "status": "passed",
+      "ms": 4899
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 129 to 193 forward, revealing each",
+      "status": "passed",
+      "ms": 5667
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 193 to 129 backward, revealing each",
+      "status": "passed",
+      "ms": 4737
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 193 to 129 backward, revealing each",
+      "status": "passed",
+      "ms": 6032
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 193 to 255 forward, revealing each",
+      "status": "passed",
+      "ms": 4470
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Tab reaches notes 193 to 255 forward, revealing each",
+      "status": "passed",
+      "ms": 5834
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 255 to 193 backward, revealing each",
+      "status": "passed",
+      "ms": 4646
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "Shift+Tab reaches notes 255 to 193 backward, revealing each",
+      "status": "passed",
+      "ms": 6195
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5977
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 1440 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 8118
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 611
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 1689
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1134
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 2781
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2342
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 4598
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 1860
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 3986
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 970
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 2087
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 23",
+      "status": "passed",
+      "ms": 963
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 23",
+      "status": "passed",
+      "ms": 1932
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 45",
+      "status": "passed",
+      "ms": 1145
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 45",
+      "status": "passed",
+      "ms": 2113
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 955
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2123
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "Tab reaches notes 1 to 46 forward, revealing each",
+      "status": "passed",
+      "ms": 2707
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "Tab reaches notes 1 to 46 forward, revealing each",
+      "status": "passed",
+      "ms": 3576
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "Shift+Tab reaches notes 46 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 2710
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "Shift+Tab reaches notes 46 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 4635
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5713
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 390 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 6832
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 601
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 1254
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1274
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 2312
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2603
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 4371
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 2041
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 3631
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 929
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 1704
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 64",
+      "status": "passed",
+      "ms": 940
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 64",
+      "status": "passed",
+      "ms": 1930
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 917
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 2084
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1325
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2342
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 3849
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 4811
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 3867
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 5044
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Tab reaches notes 65 to 128 forward, revealing each",
+      "status": "passed",
+      "ms": 3835
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Tab reaches notes 65 to 128 forward, revealing each",
+      "status": "passed",
+      "ms": 4664
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Shift+Tab reaches notes 128 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 3881
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "Shift+Tab reaches notes 128 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 4751
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5620
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 390 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 7156
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 654
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 1404
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1260
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 2863
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2954
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 5438
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 2203
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 4294
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 1031
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 2058
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 1091
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 2007
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 254",
+      "status": "passed",
+      "ms": 1049
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "draws, reaches and selects the parts split at 254",
+      "status": "passed",
+      "ms": 2862
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1194
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2264
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 4030
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 5531
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 4116
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 5248
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 65 to 129 forward, revealing each",
+      "status": "passed",
+      "ms": 4043
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 65 to 129 forward, revealing each",
+      "status": "passed",
+      "ms": 6080
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 129 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 4040
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 129 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 6079
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 129 to 193 forward, revealing each",
+      "status": "passed",
+      "ms": 3974
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 129 to 193 forward, revealing each",
+      "status": "passed",
+      "ms": 5156
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 193 to 129 backward, revealing each",
+      "status": "passed",
+      "ms": 4050
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 193 to 129 backward, revealing each",
+      "status": "passed",
+      "ms": 5304
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 193 to 255 forward, revealing each",
+      "status": "passed",
+      "ms": 3892
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Tab reaches notes 193 to 255 forward, revealing each",
+      "status": "passed",
+      "ms": 5068
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 255 to 193 backward, revealing each",
+      "status": "passed",
+      "ms": 4022
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "Shift+Tab reaches notes 255 to 193 backward, revealing each",
+      "status": "passed",
+      "ms": 5327
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5841
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 390 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 8537
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 468
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 1297
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1150
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 2314
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2021
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 4062
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 1656
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 3315
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 929
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 2747
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 23",
+      "status": "passed",
+      "ms": 904
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 23",
+      "status": "passed",
+      "ms": 1926
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 45",
+      "status": "passed",
+      "ms": 922
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 45",
+      "status": "passed",
+      "ms": 1976
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1037
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2591
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "Tab reaches notes 1 to 46 forward, revealing each",
+      "status": "passed",
+      "ms": 2471
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "Tab reaches notes 1 to 46 forward, revealing each",
+      "status": "passed",
+      "ms": 3699
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "Shift+Tab reaches notes 46 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 2547
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "Shift+Tab reaches notes 46 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 3868
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5496
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "46-note group at 320 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 6881
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 531
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 1274
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1085
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 2146
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2076
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 4203
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 1913
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 3292
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 815
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 1901
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 64",
+      "status": "passed",
+      "ms": 878
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 64",
+      "status": "passed",
+      "ms": 1591
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 894
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 2056
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 933
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2181
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 3689
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 4799
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 3769
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 4884
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Tab reaches notes 65 to 128 forward, revealing each",
+      "status": "passed",
+      "ms": 3534
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Tab reaches notes 65 to 128 forward, revealing each",
+      "status": "passed",
+      "ms": 4792
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Shift+Tab reaches notes 128 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 3764
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "Shift+Tab reaches notes 128 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 4845
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 5513
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "128-note group at 320 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 6879
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 573
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and numbers every note",
+      "status": "passed",
+      "ms": 1581
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 1257
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "selects by pointer and keyboard; the outline contains the group",
+      "status": "passed",
+      "ms": 2700
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 2591
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "moves and deletes at both ends and the middle",
+      "status": "passed",
+      "ms": 5241
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 2179
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "sets and clears marks at both ends and the middle",
+      "status": "passed",
+      "ms": 4388
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 973
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 1",
+      "status": "passed",
+      "ms": 2230
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 1130
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 127",
+      "status": "passed",
+      "ms": 2043
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 254",
+      "status": "passed",
+      "ms": 1166
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "draws, reaches and selects the parts split at 254",
+      "status": "passed",
+      "ms": 2251
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 1663
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "saves and reloads an equal document",
+      "status": "passed",
+      "ms": 2467
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 4101
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 1 to 65 forward, revealing each",
+      "status": "passed",
+      "ms": 5467
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 4231
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 65 to 1 backward, revealing each",
+      "status": "passed",
+      "ms": 5677
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 65 to 129 forward, revealing each",
+      "status": "passed",
+      "ms": 4204
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 65 to 129 forward, revealing each",
+      "status": "passed",
+      "ms": 5476
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 129 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 4142
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 129 to 65 backward, revealing each",
+      "status": "passed",
+      "ms": 5636
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 129 to 193 forward, revealing each",
+      "status": "passed",
+      "ms": 4157
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 129 to 193 forward, revealing each",
+      "status": "passed",
+      "ms": 5225
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 193 to 129 backward, revealing each",
+      "status": "passed",
+      "ms": 3978
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 193 to 129 backward, revealing each",
+      "status": "passed",
+      "ms": 5647
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 193 to 255 forward, revealing each",
+      "status": "passed",
+      "ms": 3806
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Tab reaches notes 193 to 255 forward, revealing each",
+      "status": "passed",
+      "ms": 5269
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 255 to 193 backward, revealing each",
+      "status": "passed",
+      "ms": 3892
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "Shift+Tab reaches notes 255 to 193 backward, revealing each",
+      "status": "passed",
+      "ms": 5485
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 6075
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "255-note group at 320 px",
+      "title": "schedules every note and plays the tail to its end, following it",
+      "status": "passed",
+      "ms": 7193
+    },
+    {
+      "project": "chromium-open-groups",
+      "suite": "the technical limit through Note entry",
+      "title": "accepts the 255th note, then refuses unchanged with no candidate",
+      "status": "passed",
+      "ms": 2207
+    },
+    {
+      "project": "firefox-open-groups",
+      "suite": "the technical limit through Note entry",
+      "title": "accepts the 255th note, then refuses unchanged with no candidate",
+      "status": "passed",
+      "ms": 2502
+    }
+  ]
+}

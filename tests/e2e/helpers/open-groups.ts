@@ -5,10 +5,36 @@ import { expect, type Page } from '@playwright/test';
 // domain, and reports the loaded domain's actual activation state.
 const fixturePath = '/tests/e2e/fixtures/open-groups-fixture.html';
 
+/** A structural command's result: the document, or the input refused. */
+export interface StructuralResult<Document = unknown> {
+  document: Document;
+  rejection: string | null;
+}
+
 declare global {
   interface Window {
     mountOpenGroupsFixture?: (document: unknown) => void;
     openGroupsProbe?: string;
+    /** CN-5B-7: the loaded build's split, merge and insertion commands. */
+    openGroupsCommands?: {
+      splitNeumeResult: (
+        document: unknown,
+        neumeId: string,
+        rightFirstNoteId: string,
+        rightNeumeId: string,
+      ) => StructuralResult;
+      mergeNeumesResult: (
+        document: unknown,
+        leftNeumeId: string,
+        rightNeumeId: string,
+      ) => StructuralResult;
+      insertNoteInNeumeResult: (
+        document: unknown,
+        neumeId: string,
+        beforeNoteId: string | null,
+        note: { id: string; staffPosition: number },
+      ) => StructuralResult;
+    };
   }
 }
 

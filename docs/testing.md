@@ -222,8 +222,9 @@ The job:
    server starts, as in local runs: the dev fixture, a fresh production build
    served by `vite preview`, and the two enabled servers below.
 6. Lists the enabled test projects (CN-5B-5) and fails if either
-   `chromium-open-groups` or `firefox-open-groups` has fewer than the twenty-three
-   current enabled tests, or if the selection reaches an ordinary project.
+   `chromium-open-groups` or `firefox-open-groups` has fewer than its full
+   inventory of 165 enabled tests (the complete long-group matrix included,
+   CN-5B-7), or if the selection reaches an ordinary project.
    It runs unless the smoke step was skipped.
 7. Runs every enabled spec: `npx playwright test
 --project=chromium-open-groups --project=firefox-open-groups --retries=0`,
@@ -700,7 +701,25 @@ both enabled configurations through hydration and recovery, autosave across
 reload, export and import, cross-tab protection and the clipboard.
 `native-v11-reader.spec.ts` (ordinary projects) checks that the production
 preview reads a v11 file of named figures, saves it as v10, and refuses one
-with an unnamed group.
+with an unnamed group. `long-groups.spec.ts` (CN-5B-7, optimized build only)
+exercises groups of 46, 128 and 255 notes at 1440, 390 and 320 CSS pixels
+wide in the real application, the full matrix in every run, hosted CI
+included (owner decision 5 at G-D); `CHANT_LONG_GROUP_MATRIX=reduced` takes
+only 255 notes at 320 pixels, for focused local development. Each case
+checks drawing, reach and numbering of every note, pointer and keyboard
+selection, moves, marks and deletion at both ends and the middle, save and
+reload, Tab and Shift+Tab between every pair of neighbouring notes (in
+chunks of at most 64 steps per test), the complete playback schedule and a
+played tail with follow-along, and Note entry at the technical limit. For
+split, merge and insertion, which have no editor control (owner decision
+O7), the fixture page runs the loaded build's real commands
+(`window.openGroupsCommands`) on the fixture of
+`long-group-structural-edits.test.ts`; each result is checked for equality
+with the expected document (note IDs and marks, the placed flat, lyric
+anchors) and then mounted, drawn, reached and selected. No user-facing
+split, merge or insertion is claimed. The uninterrupted play-through and the
+screenshots are `scripts/verification/long-group-usability/`, since a whole
+255-note score plays longer than the test timeout, which is not raised.
 
 Each spec selects its origin with `test.use({ baseURL })` from
 `tests/e2e/helpers/origins.ts`. `reuseExistingServer` is off: if anything
@@ -922,7 +941,9 @@ and consult the owning record for feature-specific assertions and manual checks.
     `scripts/verification/layout-timing/` measures layout time by the
     protocol of the CN-5B plan, section 5. Its diagnostic tools
     (`compare.mjs`, `profile-firefox.mjs`) investigate a result; budgets
-    are judged only by `measure.mjs`.
+    are judged only by `measure.mjs`. `scripts/verification/long-group-timing/`
+    (CN-5B-7) measures layout, candidate preview, pointer interaction and
+    append latency for long groups in a Dies Irae-sized document.
   - **Rhythmic-sign totality** (CN-5B-4 preflight).
     `sign-placement-totality.test.ts` keeps every recorded loss case of
     the preflight, and the mora invariants. The broad sweeps are the
@@ -944,6 +965,14 @@ and consult the owning record for feature-specific assertions and manual checks.
     - `relaxed-deletion.test.ts` covers the deletion change exhaustively.
     - `open-structural-edits.test.ts` covers the 255-note boundary and
       runs the generated-edit property test.
+    - `long-group-structural-edits.test.ts` (CN-5B-7) edits 46, 128 and
+      255-note groups at both ends and the middle: insertion, deletion,
+      movement, marks, split and merge, with identity, a placed flat
+      spanning the group, effective pitches, history and the limit.
+    - `state/continuous-note-entry.test.ts` (CN-5B-7) runs the Note entry
+      tool in both states: the CN-5A restriction with the switch off;
+      continuous entry, preview and commit agreement, marks, accidentals,
+      history and the 254, 255 and 256-note boundary with it on.
     - `state/disabled-ingress.test.ts` checks that every ingress path is
       closed with the switch off. It also pins the production files that
       write groups or decode a document, so a new path fails until it is
