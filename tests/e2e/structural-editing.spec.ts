@@ -74,10 +74,19 @@ test('the Group row: presence by position, tab order and reasons', async ({
   page,
 }) => {
   await open(page);
-  // The first note of the first group: no Group row at all.
+  // The first note of the first group: no Split and no Merge; since PR 2
+  // the Group row holds only the two insertion controls.
   await clickNote(page, 't-0');
   await expect(panel(page)).toBeVisible();
-  await expect(groupRow(page)).toHaveCount(0);
+  await expect(groupRow(page)).toHaveCount(1);
+  await expect(groupRow(page).getByRole('button')).toHaveText([
+    'Insert note before',
+    'Insert note after',
+  ]);
+  await expect(panel(page).getByRole('button', { name: /^Split/ })).toHaveCount(
+    0,
+  );
+  await expect(mergeButton(page)).toHaveCount(0);
 
   // An interior note of the first group: Split only, after the existing
   // fields and before Close in the tab order.
@@ -101,9 +110,11 @@ test('the Group row: presence by position, tab order and reasons', async ({
     order.push(name);
     if (name === 'Close note properties') break;
   }
-  expect(order.slice(-3)).toEqual([
+  expect(order.slice(-5)).toEqual([
     'Vertical episema',
     'Split group before note 2',
+    'Insert note before',
+    'Insert note after',
     'Close note properties',
   ]);
 
