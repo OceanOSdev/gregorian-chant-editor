@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openGroupsBuildOrigin } from '../helpers/origins.ts';
+import {
+  mountGroups,
+  openOpenGroupsFixture,
+  type StructuralResult,
+} from '../helpers/open-groups.ts';
 import { clickNote, note, property } from '../helpers/palette.ts';
 import {
   cachedText,
@@ -17,14 +22,17 @@ import {
 
 // CN-5B-7 long-group usability (CN-5B plan, CN-5B-7 "Evaluation"), on the
 // enabled optimized build only, at 1440, 390 and 320 CSS pixels wide, for
-// groups of 46, 128 and 255 notes, in the real application page (the full
-// matrix on request; see `cases` below).
+// groups of 46, 128 and 255 notes, in the real application page (see
+// `cases` below).
 //
 // Split, merge and mid-group insertion have no editor control (owner
 // decision O7): their editing is verified as commands in
-// src/editor/commands/long-group-structural-edits.test.ts. Here the
-// documents they produce are rendered, selected, reached and saved; no test
-// here claims a user-facing split, merge or insertion.
+// src/editor/commands/long-group-structural-edits.test.ts. Here the real
+// commands of the loaded build run on that test's fixture in the fixture
+// page, and the documents they actually produce are checked for equality
+// with the expected results, then mounted in the real editor, rendered,
+// reached and selected; no test here claims a user-facing split, merge or
+// insertion.
 //
 // Playback at the fastest speed takes about 68 s for 255 notes, beyond the
 // 30 s test timeout, which is not raised. These tests check the complete
@@ -79,12 +87,107 @@ function file(groups: Group[]) {
 }
 const long = (length: number) =>
   file([{ id: 'L', notes: notesOf('L', 0, length) }]);
-/** The documents `splitNeume(…, 'L', 'L<at>', 'R')` produces. */
-const split = (length: number, at: number) =>
-  file([
-    { id: 'L', notes: notesOf('L', 0, at) },
-    { id: 'R', notes: notesOf('L', at, length) },
-  ]);
+interface StructuralNote {
+  id: string;
+  staffPosition: number;
+  episema?: true;
+  verticalEpisema?: true;
+}
+interface StructuralDocument {
+  neumes: { id: string; notes: StructuralNote[] }[];
+  syllables: unknown[];
+  accidentals: unknown[];
+  [field: string]: unknown;
+}
+
+/**
+ * The O7 fixture of long-group-structural-edits.test.ts: `pre | g | owner`
+ * under the C clef on line 3, group `g` with authored episemata, a flat
+ * owned by the B in `owner` and placed above `pre` (ADR 0021), so its span
+ * crosses `g`, and a syllable on each group.
+ */
+function structural(length: number): StructuralDocument {
+  const g = Array.from({ length }, (_, i): StructuralNote => ({
+    id: `g${i}`,
+    staffPosition: i % 3,
+    ...(i % 5 === 0 ? { episema: true as const } : {}),
+    ...(i % 7 === 3 ? { verticalEpisema: true as const } : {}),
+  }));
+  return {
+    title: 'Structural results',
+    lyricLanguage: 'la',
+    clef: { type: 'c', staffLine: 3 },
+    neumes: [
+      { id: 'pre', notes: [{ id: 'pre0', staffPosition: 1 }] },
+      { id: 'g', notes: g },
+      { id: 'owner', notes: [{ id: 'owner0', staffPosition: 3 }] },
+    ],
+    syllables: (
+      [
+        ['pre', 'Al', 'word'],
+        ['g', 'le', 'continuation'],
+        ['owner', 'lu', 'continuation'],
+      ] as const
+    ).map(([startsAtNeumeId, text, boundaryBefore], index) => ({
+      id: `s${index}`,
+      text,
+      startsAtNeumeId,
+      boundaryBefore,
+    })),
+    divisions: [],
+    clefChanges: [],
+    accidentals: [
+      {
+        id: 'flat',
+        kind: 'flat',
+        ownerNoteId: 'owner0',
+        placement: { kind: 'above-note', noteId: 'pre0' },
+      },
+    ],
+  };
+}
+
+/** The loaded build's own commands, in the fixture page. */
+const splitResult = (page: Page, document: StructuralDocument, at: number) =>
+  page.evaluate(
+    ([doc, index]) => {
+      const commands = window.openGroupsCommands;
+      if (!commands) throw new Error('The fixture exposes no commands.');
+      return commands.splitNeumeResult(doc, 'g', `g${index}`, 'h');
+    },
+    [document, at] as const,
+  ) as Promise<StructuralResult<StructuralDocument>>;
+const mergeResult = (page: Page, document: StructuralDocument) =>
+  page.evaluate((doc) => {
+    const commands = window.openGroupsCommands;
+    if (!commands) throw new Error('The fixture exposes no commands.');
+    return commands.mergeNeumesResult(doc, 'g', 'h');
+  }, document) as Promise<StructuralResult<StructuralDocument>>;
+const insertResult = (page: Page, document: StructuralDocument, at: number) =>
+  page.evaluate(
+    ([doc, index]) => {
+      const commands = window.openGroupsCommands;
+      if (!commands) throw new Error('The fixture exposes no commands.');
+      return commands.insertNoteInNeumeResult(doc, 'g', `g${index}`, {
+        id: 'new',
+        staffPosition: 1,
+      });
+    },
+    [document, at] as const,
+  ) as Promise<StructuralResult<StructuralDocument>>;
+
+/** The score draws the document's three lyrics, and the flat. */
+async function expectAnchorsAndSign(page: Page) {
+  await expect(page.locator('.score__lyric[data-syllable-id]')).toHaveCount(3);
+  expect(
+    await page
+      .locator('.score__lyric[data-syllable-id]')
+      .evaluateAll((elements) =>
+        elements.map((element) => element.getAttribute('data-syllable-id')),
+      ),
+  ).toEqual(['s0', 's1', 's2']);
+  await expect(page.locator('[data-accidental-id="flat"]')).not.toHaveCount(0);
+}
 
 const groupNotes = (page: Page, id: string) =>
   page.locator(`[data-neume-id="${id}"] [data-note-id]`);
@@ -220,16 +323,15 @@ const viewports = [
 ];
 const lengths = [46, 128, 255];
 
-// Ordinary runs take the matrix's hardest case, 255 notes at 320 px, to
-// keep the hosted E2E job short (its scope is an owner decision at G-D);
-// CHANT_LONG_GROUP_MATRIX=full runs every width and length (the CN-5B-7
-// evidence run, docs/verification/cn-5b-7-long-groups/).
+// Every run, hosted CI included, takes the full matrix (owner decision 5 at
+// G-D). CHANT_LONG_GROUP_MATRIX=reduced, for focused local development
+// only, takes its hardest case, 255 notes at 320 px.
 const cases =
-  process.env.CHANT_LONG_GROUP_MATRIX === 'full'
-    ? viewports.flatMap((viewport) =>
+  process.env.CHANT_LONG_GROUP_MATRIX === 'reduced'
+    ? [{ viewport: viewports[2], length: 255 }]
+    : viewports.flatMap((viewport) =>
         lengths.map((length) => ({ viewport, length })),
-      )
-    : [{ viewport: viewports[2], length: 255 }];
+      );
 
 /** Index pairs covering 0 … length − 1, each at most 64 steps, overlapping. */
 function chunks(length: number) {
@@ -361,19 +463,92 @@ for (const { viewport, length } of cases)
       );
     });
 
-    // Split off the first note, at the middle, and off the last note.
-    // Merging the two parts gives back the original group (command
-    // evidence), which the first test of this group audits.
+    // The documents the real commands produce, on the O7 fixture: split off
+    // the first note, at the middle and off the last note; merge the parts
+    // back; insert before the first, middle and last notes.
     for (const at of [1, middle, length - 1])
-      test(`draws, reaches and selects the parts split at ${at}`, async ({
+      test(`the split command's result at ${at}: drawn, reached, selected`, async ({
         page,
       }) => {
-        await open(page, split(length, at));
-        expect(await auditInPage(page, 'L', at)).toEqual([]);
-        expect(await auditInPage(page, 'R', length - at)).toEqual([]);
-        await clickNote(page, `L${at - 1}`);
-        await clickNote(page, `L${at}`);
+        await openOpenGroupsFixture(page);
+        const before = structural(length);
+        const { document, rejection } = await splitResult(page, before, at);
+        expect(rejection).toBeNull();
+        // The command's result, exactly: the notes (IDs and marks) divided
+        // at the join, the right part unanchored, so belonging to the
+        // original syllable, and the placed flat unchanged.
+        const [pre, g, owner] = before.neumes;
+        expect(document.neumes).toEqual([
+          pre,
+          { id: 'g', notes: g.notes.slice(0, at) },
+          { id: 'h', notes: g.notes.slice(at) },
+          owner,
+        ]);
+        expect(document.syllables).toEqual(before.syllables);
+        expect(document.accidentals).toEqual(before.accidentals);
+        await mountGroups(page, document);
+        expect(await auditInPage(page, 'g', at)).toEqual([]);
+        expect(await auditInPage(page, 'h', length - at)).toEqual([]);
+        await clickNote(page, `g${at - 1}`);
+        await clickNote(page, `g${at}`);
+        await expectAnchorsAndSign(page);
       });
+
+    test("the merge command's result: the original document, drawn and reached", async ({
+      page,
+    }) => {
+      await openOpenGroupsFixture(page);
+      const before = structural(length);
+      for (const at of [1, middle, length - 1]) {
+        const parts = await splitResult(page, before, at);
+        expect(parts.rejection).toBeNull();
+        const merged = await mergeResult(page, parts.document);
+        expect(merged.rejection).toBeNull();
+        expect(merged.document).toEqual(before);
+      }
+      // Every join merges back to the same document: mounted once.
+      await mountGroups(page, before);
+      expect(await auditInPage(page, 'g', length)).toEqual([]);
+      await expectAnchorsAndSign(page);
+    });
+
+    test("the insertion command's result before the first, middle and last notes", async ({
+      page,
+    }) => {
+      await openOpenGroupsFixture(page);
+      const before = structural(length);
+      const [pre, g, owner] = before.neumes;
+      for (const at of positions) {
+        const { document, rejection } = await insertResult(page, before, at);
+        if (length === 255) {
+          // Refused unchanged at the technical limit.
+          expect(rejection).toBe('technical-limit');
+          expect(document).toEqual(before);
+          continue;
+        }
+        expect(rejection).toBeNull();
+        expect(document.neumes).toEqual([
+          pre,
+          {
+            id: 'g',
+            notes: [
+              ...g.notes.slice(0, at),
+              { id: 'new', staffPosition: 1 },
+              ...g.notes.slice(at),
+            ],
+          },
+          owner,
+        ]);
+        expect(document.syllables).toEqual(before.syllables);
+        expect(document.accidentals).toEqual(before.accidentals);
+        await mountGroups(page, document);
+        expect(await auditInPage(page, 'g', length + 1)).toEqual([]);
+        await expect(noteButton(page, 'new')).toHaveAccessibleName(
+          `Select note ${at + 1} of ${length + 1}-note group`,
+        );
+        await expectAnchorsAndSign(page);
+      }
+    });
 
     test('saves and reloads an equal document', async ({ page }) => {
       await open(page, long(length));

@@ -22,6 +22,11 @@
       // with `validateGroup`, IDs for uniqueness, and the document with the
       // domain's division, lyric-anchor and accidental checks. Anything
       // invalid throws, so the test that mounts it fails.
+      //
+      // CN-5B-7 (owner decision O7): `window.openGroupsCommands` exposes the
+      // real split, merge and insertion commands of the loaded build, so a
+      // spec mounts the documents those commands actually produce rather
+      // than hand-written approximations. No editor control is involved.
       import React from 'react';
       import { createRoot } from 'react-dom/client';
       import { ChantEditor } from '../../../src/editor/components/ChantEditor.tsx';
@@ -38,6 +43,15 @@
         semanticIds,
       } from '../../../src/editor/domain/divisions.ts';
       import { hasValidLyricAnchors } from '../../../src/editor/domain/lyrics.ts';
+      import { splitNeumeResult } from '../../../src/editor/commands/split-neume.ts';
+      import { mergeNeumesResult } from '../../../src/editor/commands/merge-neumes.ts';
+      import { insertNoteInNeumeResult } from '../../../src/editor/commands/insert-note-in-neume.ts';
+
+      window.openGroupsCommands = {
+        splitNeumeResult,
+        mergeNeumesResult,
+        insertNoteInNeumeResult,
+      };
 
       const probe = validateGroup({
         id: 'probe',
