@@ -331,6 +331,17 @@ node scripts/verification/long-group-timing/measure.mjs [<ref>] \
   library samples and every finished browser unchanged and measures only
   the rest; `samples.json` records what was resumed. It is for a failed
   run, never for replacing completed measurements.
+- **Short-group diagnostic**
+  ([`short-group-append.mjs`](long-group-timing/short-group-append.mjs);
+  authorized at the CN-5B-7 G-D stop). Ordinary appends through Note
+  entry, three-note climacus groups, at a baseline and a candidate
+  revision (default `cd50087` and `HEAD`), both optimized with open groups
+  enabled and the preview counter, served side by side, in Dies Irae with
+  filler groups so that the appends happen at the document sizes of the
+  long-group samples at 8, 64, 128 and 255 notes. Same boundary as the
+  long-group appends; warm-up appends, then timed ones, a fresh context per
+  series, AB/BA rounds; `--long <samples.json>` adds the long-group samples
+  beside them. Diagnostic only.
 - **Protocol (owner decision O9).** The application quantities are
   required on the optimized build only; on the development build the
   library quantities suffice (`--parts library`).
