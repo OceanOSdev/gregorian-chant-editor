@@ -1,11 +1,13 @@
 import { scoreViewportTop } from '../rendering/sticky-visibility';
 import { createPortal } from 'react-dom';
 import {
+  useEffect,
   useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
   type Ref,
 } from 'react';
 import type {
@@ -513,8 +515,7 @@ export function NoteContextToolbar({
           </span>
           {structure.availability.split ? (
             <>
-              <button
-                type="button"
+              <SplitButton
                 aria-disabled={
                   structure.availability.split.reason ? true : undefined
                 }
@@ -522,13 +523,10 @@ export function NoteContextToolbar({
                   structure.availability.split.reason ? splitHelpId : undefined
                 }
                 onClick={structure.onSplit}
-                onFocus={() => structure.onSplitPreview(true)}
-                onBlur={() => structure.onSplitPreview(false)}
-                onPointerEnter={() => structure.onSplitPreview(true)}
-                onPointerLeave={() => structure.onSplitPreview(false)}
+                onPreview={structure.onSplitPreview}
               >
                 Split group before note {noteIndex + 1}
-              </button>
+              </SplitButton>
               {structure.availability.split.reason ? (
                 <p id={splitHelpId} className="note-context-toolbar__help">
                   {structure.availability.split.reason}
@@ -664,5 +662,49 @@ function NeumeAppearanceControl({
       </label>
       {help}
     </>
+  );
+}
+
+/**
+ * The Split button, which owns its boundary preview: shown while the button
+ * has focus or hover, or both, and withdrawn whenever neither holds, and when
+ * the button unmounts (the panel closed, the selection or mode changed, or
+ * Split no longer applies). The preview never outlives the button, so no
+ * stale report can bring it back.
+ */
+function SplitButton({
+  onPreview,
+  children,
+  ...props
+}: {
+  onPreview: (active: boolean) => void;
+  onClick: () => void;
+  'aria-disabled'?: true;
+  'aria-describedby'?: string;
+  children: ReactNode;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const report = useRef(onPreview);
+  useLayoutEffect(() => {
+    report.current = onPreview;
+  });
+  const active = focused || hovered;
+  useEffect(() => {
+    if (!active) return;
+    report.current(true);
+    return () => report.current(false);
+  }, [active]);
+  return (
+    <button
+      type="button"
+      {...props}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      {children}
+    </button>
   );
 }

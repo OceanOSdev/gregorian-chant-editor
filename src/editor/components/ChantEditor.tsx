@@ -1422,7 +1422,13 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                           'alert',
                         ),
                       onSplitPreview: (active) =>
-                        setSplitPreviewNoteId(active ? selectedNote.id : null),
+                        setSplitPreviewNoteId((current) =>
+                          active
+                            ? selectedNote.id
+                            : current === selectedNote.id
+                              ? null
+                              : current,
+                        ),
                     }
                   : undefined
               }
