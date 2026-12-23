@@ -569,4 +569,15 @@ note ID. The first pitch of a group uses ordinary `insertNeume` at an explicit
 score boundary. Each accepted pitch is one document edit. Preview, cursor
 movement, toggling New group and rejected pitches create no history entry.
 Undo and redo restore semantic snapshots and clear the transient append
-target. Split and merge remain pure commands without editor controls.
+target.
+
+Split and merge have editor controls (structural editing controls plan, PR
+1; [interactions](editor-interactions.md#structural-editing-split-and-merge)).
+The `structural-edit` session action carries the operands as shown and is
+revalidated by `resolveStructuralEdit` against the latest document, selection
+and mode, then the command itself decides; each success is one
+`applyDocumentEdit` entry, and a refusal leaves the document, history and
+redo branch unchanged. Availability (`structuralEditAvailability`) is the
+same commands, dry-run and memoized on the document object and note, and
+never authorizes an edit. Mid-group insertion remains a command without an
+editor control.

@@ -223,8 +223,9 @@ The job:
    served by `vite preview`, and the two enabled servers below.
 6. Lists the enabled test projects (CN-5B-5) and fails if either
    `chromium-open-groups` or `firefox-open-groups` has fewer than its full
-   inventory of 165 enabled tests (the complete long-group matrix included,
-   CN-5B-7), or if the selection reaches an ordinary project.
+   inventory of 192 enabled tests (the complete long-group matrix included,
+   CN-5B-7, with the split and merge controls on every case, structural
+   editing controls PR 1), or if the selection reaches an ordinary project.
    It runs unless the smoke step was skipped.
 7. Runs every enabled spec: `npx playwright test
 --project=chromium-open-groups --project=firefox-open-groups --retries=0`,
@@ -699,7 +700,14 @@ v11 (CN-5B-6): `unnamed-groups.spec.ts` asserts the autosaved v11 bytes of
 an edit, and `persistence.spec.ts` drives the real application at `/` in
 both enabled configurations through hydration and recovery, autosave across
 reload, export and import, cross-tab protection and the clipboard.
-`native-v11-reader.spec.ts` (ordinary projects) checks that the production
+`structural-editing.spec.ts` (ordinary projects) drives split and merge on
+named figures in the production preview: the Group row's presence and tab
+order, pointer, panel keyboard and S and J operation with one Undo each,
+focus on the selected note, save and reload, the S and J scope (an
+unselected focused note, Shift, autorepeat, the panel and a text input),
+refusals explained once in the panel alert or the status region, and the row
+at 320 and 390 pixels by touch and keyboard. `native-v11-reader.spec.ts`
+(ordinary projects) checks that the production
 preview reads a v11 file of named figures, saves it as v10, and refuses one
 with an unnamed group. `long-groups.spec.ts` (CN-5B-7, optimized build only)
 exercises groups of 46, 128 and 255 notes at 1440, 390 and 320 CSS pixels
@@ -710,14 +718,19 @@ checks drawing, reach and numbering of every note, pointer and keyboard
 selection, moves, marks and deletion at both ends and the middle, save and
 reload, Tab and Shift+Tab between every pair of neighbouring notes (in
 chunks of at most 64 steps per test), the complete playback schedule and a
-played tail with follow-along, and Note entry at the technical limit. For
-split, merge and insertion, which have no editor control (owner decision
-O7), the fixture page runs the loaded build's real commands
-(`window.openGroupsCommands`) on the fixture of
+played tail with follow-along, and Note entry at the technical limit. The
+fixture page also runs the loaded build's real split, merge and insertion
+commands (`window.openGroupsCommands`) on the fixture of
 `long-group-structural-edits.test.ts`; each result is checked for equality
 with the expected document (note IDs and marks, the placed flat, lyric
-anchors) and then mounted, drawn, reached and selected. No user-facing
-split, merge or insertion is claimed. The uninterrupted play-through and the
+anchors) and then mounted, drawn, reached and selected. Since structural
+editing controls PR 1, each case also splits and merges through the Group
+row and S and J at the first, middle and last joins (each part drawn,
+reached and numbered, the note selected and focused, the merge restoring the
+document), saves, reloads and schedules a split result, and merges with the
+previous group or shows the reason it cannot (a syllable on the group, or
+the technical limit at 255 notes). Mid-group insertion has no editor control
+yet (PR 2). The uninterrupted play-through and the
 screenshots are `scripts/verification/long-group-usability/`, since a whole
 255-note score plays longer than the test timeout, which is not raised.
 
