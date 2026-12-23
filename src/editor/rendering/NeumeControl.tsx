@@ -40,6 +40,8 @@ export interface NoteActions {
   onDeleteNeume: (neumeId: string) => void;
   /** Moves focus to nearby note properties; false when none opened. */
   onFocusNoteModifiers?: () => boolean;
+  /** S splits before, J merges with the previous group (focused, selected note). */
+  onStructuralShortcut?: (noteId: string, operation: 'split' | 'merge') => void;
 }
 
 /** Edit intents of a committed written accidental. */
@@ -457,6 +459,25 @@ function NoteControl({
         note.noteId,
         event.key === 'ArrowLeft' ? -1 : 1,
       );
+      return;
+    }
+    // S and J act only on the focused note itself, while it is selected;
+    // unmodified (no Shift) and never repeated while held. Neither falls back
+    // to the other operation.
+    const structuralKey = event.key.toLowerCase();
+    if (
+      isNoteSelected &&
+      actions.onStructuralShortcut &&
+      !event.shiftKey &&
+      (structuralKey === 's' || structuralKey === 'j')
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat)
+        actions.onStructuralShortcut(
+          note.noteId,
+          structuralKey === 's' ? 'split' : 'merge',
+        );
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {

@@ -96,6 +96,8 @@ import { SyllableControls } from './SyllableControls';
 import { type ChantDocument } from '../domain/chant-document';
 import { getGraphicalNeumeKind } from '../interaction/get-graphical-neume-kind';
 import { allocateInsertionIds } from '../interaction/allocate-insertion-ids';
+import { splitBoundaryCaret } from '../rendering/split-boundary-caret';
+import { structuralEditAvailability } from '../state/structural-edit-availability';
 import { allocatePasteIds } from '../interaction/clipboard-shortcuts';
 import { copyableNeumeIndexes } from '../commands/musical-passage-clipboard';
 import {
@@ -370,6 +372,59 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
   useLayoutEffect(() => {
     if (lyricsOpen) noteToolbar.current?.dismiss();
   }, [lyricsOpen]);
+  // Split and merge from the selected note (structural editing controls
+  // plan): command-backed availability, memoized on the document and note,
+  // so hover, focus and pointer movement reuse it.
+  const structureAvailability =
+    noteToolbarAvailable && selectedNoteId
+      ? structuralEditAvailability(history.present, selectedNoteId)
+      : null;
+  const [splitPreviewNoteId, setSplitPreviewNoteId] = useState<string | null>(
+    null,
+  );
+  const splitBoundary =
+    structureAvailability?.split && splitPreviewNoteId === selectedNoteId
+      ? splitBoundaryCaret(layout, splitPreviewNoteId)
+      : null;
+  /** Requests carry the operands as shown; the reducer revalidates them. */
+  function requestStructuralEdit(
+    noteId: string,
+    operation: 'split' | 'merge',
+    feedback: 'alert' | 'announce',
+  ) {
+    const located = findNote(history.present, noteId);
+    if (!located) return;
+    const groupId = located.neume.id;
+    dispatch({
+      type: 'structural-edit',
+      feedback,
+      request:
+        operation === 'split'
+          ? {
+              operation,
+              noteId,
+              groupId,
+              rightGroupId: crypto.randomUUID(),
+            }
+          : {
+              operation,
+              noteId,
+              groupId,
+              previousGroupId:
+                history.present.neumes[located.neumeIndex - 1]?.id ?? null,
+            },
+    });
+  }
+  function handleStructuralShortcut(
+    noteId: string,
+    operation: 'split' | 'merge',
+  ) {
+    requestStructuralEdit(
+      noteId,
+      operation,
+      noteToolbar.current?.isOpen() ? 'alert' : 'announce',
+    );
+  }
   function changeWrittenAccidental(kind: 'flat' | 'natural' | undefined) {
     if (!selectedNote) return;
     const id = crypto.randomUUID();
@@ -1312,6 +1367,8 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               }
               onPlaceNeume={handlePlaceNeume}
               onMoveNote={handleMoveNote}
+              onStructuralShortcut={handleStructuralShortcut}
+              splitBoundary={splitBoundary}
               onMoveNeume={handleMoveNeume}
               onDeleteNote={handleDeleteNote}
               onDeleteNeume={handleDeleteNeume}
@@ -1348,6 +1405,27 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                 if (selectedNoteFigure)
                   changeLiquescence(selectedNoteFigure, liquescence);
               }}
+              structure={
+                structureAvailability
+                  ? {
+                      availability: structureAvailability,
+                      onSplit: () =>
+                        requestStructuralEdit(
+                          selectedNote.id,
+                          'split',
+                          'alert',
+                        ),
+                      onMerge: () =>
+                        requestStructuralEdit(
+                          selectedNote.id,
+                          'merge',
+                          'alert',
+                        ),
+                      onSplitPreview: (active) =>
+                        setSplitPreviewNoteId(active ? selectedNote.id : null),
+                    }
+                  : undefined
+              }
             />
           ) : neumeToolbarAvailable && selectedWholeNeume ? (
             <NoteContextToolbar

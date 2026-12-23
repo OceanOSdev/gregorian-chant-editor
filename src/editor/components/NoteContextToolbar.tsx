@@ -43,6 +43,7 @@ import {
   type NoteToolbarPosition,
 } from '../interaction/position-note-toolbar';
 import type { ChantLayout } from '../layout/layout-chant';
+import type { StructuralEditAvailability } from '../state/structural-edit-availability';
 import { focusAndReveal } from '../rendering/focus-visibility';
 import './NoteContextToolbar.css';
 
@@ -51,6 +52,8 @@ export interface NoteContextToolbarHandle {
   /** Close without moving focus, for a mode that has already placed it. */
   dismiss: () => void;
   focus: () => boolean;
+  /** Whether the panel is showing, so a shortcut's refusal uses its alert. */
+  isOpen: () => boolean;
 }
 
 interface NoteContextToolbarProps {
@@ -81,6 +84,18 @@ interface NoteContextToolbarProps {
   ) => void;
   onHistory: (direction: 'undo' | 'redo') => void;
   onLiquescenceChange: (liquescence: NeumeLiquescence | undefined) => void;
+  /**
+   * The Group row's split and merge (structural editing controls plan,
+   * section 3.1), from the command-backed availability. Single-note panel
+   * only.
+   */
+  structure?: {
+    availability: StructuralEditAvailability;
+    onSplit: () => void;
+    onMerge: () => void;
+    /** The split button has focus or hover, for the decorative boundary. */
+    onSplitPreview: (active: boolean) => void;
+  };
 }
 
 export function NoteContextToolbar({
@@ -97,6 +112,7 @@ export function NoteContextToolbar({
   onEpisemaChange,
   onHistory,
   onLiquescenceChange,
+  structure,
 }: NoteContextToolbarProps) {
   const [open, setOpen] = useState(true);
   const [position, setPosition] = useState<NoteToolbarPosition | null>(null);
@@ -120,6 +136,9 @@ export function NoteContextToolbar({
   const targetId = useId();
   const formHelpId = useId();
   const appearanceHelpId = useId();
+  const groupLabelId = useId();
+  const splitHelpId = useId();
+  const mergeHelpId = useId();
   const noteIndex = note ? neume.notes.findIndex((n) => n.id === note.id) : -1;
   // Liquescent figures derive availability from the shared validity rules,
   // which judge the stored group.
@@ -156,6 +175,9 @@ export function NoteContextToolbar({
     dismiss() {
       setOpen(false);
       focusRequested.current = false;
+    },
+    isOpen() {
+      return open;
     },
     focus() {
       const element = getNoteElement();
@@ -477,6 +499,65 @@ export function NoteContextToolbar({
           controlRef={note ? undefined : setFirstControl}
           onChange={onLiquescenceChange}
         />
+      ) : null}
+      {note &&
+      structure &&
+      (structure.availability.split || structure.availability.merge) ? (
+        <div
+          className="note-context-toolbar__structure"
+          role="group"
+          aria-labelledby={groupLabelId}
+        >
+          <span id={groupLabelId} className="note-context-toolbar__heading">
+            Group
+          </span>
+          {structure.availability.split ? (
+            <>
+              <button
+                type="button"
+                aria-disabled={
+                  structure.availability.split.reason ? true : undefined
+                }
+                aria-describedby={
+                  structure.availability.split.reason ? splitHelpId : undefined
+                }
+                onClick={structure.onSplit}
+                onFocus={() => structure.onSplitPreview(true)}
+                onBlur={() => structure.onSplitPreview(false)}
+                onPointerEnter={() => structure.onSplitPreview(true)}
+                onPointerLeave={() => structure.onSplitPreview(false)}
+              >
+                Split group before note {noteIndex + 1}
+              </button>
+              {structure.availability.split.reason ? (
+                <p id={splitHelpId} className="note-context-toolbar__help">
+                  {structure.availability.split.reason}
+                </p>
+              ) : null}
+            </>
+          ) : null}
+          {structure.availability.merge ? (
+            <>
+              <button
+                type="button"
+                aria-disabled={
+                  structure.availability.merge.reason ? true : undefined
+                }
+                aria-describedby={
+                  structure.availability.merge.reason ? mergeHelpId : undefined
+                }
+                onClick={structure.onMerge}
+              >
+                Merge with previous group
+              </button>
+              {structure.availability.merge.reason ? (
+                <p id={mergeHelpId} className="note-context-toolbar__help">
+                  {structure.availability.merge.reason}
+                </p>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       ) : null}
       <button
         type="button"

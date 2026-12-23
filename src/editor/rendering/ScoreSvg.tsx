@@ -58,6 +58,7 @@ import {
 } from './NeumeControl';
 import { clampToBand, renderBandFor } from './render-band';
 import { clientToSvgPoint, paintedScreenMatrix } from './client-to-svg-point';
+import type { SplitBoundaryCaret } from './split-boundary-caret';
 
 export interface SvgPoint {
   x: number;
@@ -137,6 +138,10 @@ interface ScoreSvgProps {
   ) => void;
   onDeleteNote: (noteId: string) => void;
   onDeleteNeume: (neumeId: string) => void;
+  /** S or J on a focused, selected note (structural editing controls). */
+  onStructuralShortcut?: (noteId: string, operation: 'split' | 'merge') => void;
+  /** The decorative split boundary, before this note, from committed layout. */
+  splitBoundary?: SplitBoundaryCaret | null;
   onClearSelection: () => void;
   onSelectSyllable: (id: string) => void;
   onEditSyllable: (id: string, replacement?: string) => void;
@@ -188,6 +193,8 @@ export function ScoreSvg({
   onMoveNeume,
   onDeleteNote,
   onDeleteNeume,
+  onStructuralShortcut,
+  splitBoundary,
   onClearSelection,
   onSelectSyllable,
   onEditSyllable,
@@ -416,6 +423,7 @@ export function ScoreSvg({
     onDeleteNote,
     onDeleteNeume,
     onFocusNoteModifiers,
+    onStructuralShortcut,
   };
   const accidentalActions: WrittenAccidentalActions = {
     onSelectAccidental,
@@ -1048,6 +1056,21 @@ export function ScoreSvg({
               Insertion: system {placementPreview.caret.systemIndex + 1}
             </text>
           ) : null}
+        </g>
+      ) : null}
+      {splitBoundary ? (
+        <g
+          className="score__placement-caret score__split-boundary"
+          pointerEvents="none"
+          aria-hidden="true"
+        >
+          <line
+            x1={splitBoundary.x}
+            x2={splitBoundary.x}
+            y1={splitBoundary.top}
+            y2={splitBoundary.bottom}
+          />
+          <path d={`M${splitBoundary.x - 4},${splitBoundary.top} h8`} />
         </g>
       ) : null}
     </svg>
