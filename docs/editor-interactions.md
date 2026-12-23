@@ -682,17 +682,18 @@ semantics. A command must not silently fall back from a focused score entity to
 a different selected entity. Selection requirements still authorize particular
 edits; focus alone does not authorize every operation.
 
-| Command/context                            | Target rule                                                                                                                      |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| L on a focused note                        | Insert at its owning neume, or cursor-edit the syllable anchored there.                                                          |
-| L on a focused engraved syllable           | Cursor-edit that syllable, independent of selection.                                                                             |
-| Lyric Enter / Delete / Backspace           | Edit/delete that focused lyric, as already defined.                                                                              |
-| Lyric replacement / continuation           | Require the focused lyric itself to be selected.                                                                                 |
-| Note pitch arrows / note or neume deletion | Require selection of the focused note or its owning whole neume; otherwise do nothing. Do not redirect to a different selection. |
-| Contextual Insert / I                      | Selection-based insertion, with the existing end-of-document fallback.                                                           |
-| T / palette activation                     | Navigate to the remembered tool / activate the focused palette button.                                                           |
-| Undo / Redo                                | Document history, resolving dirty drafts first.                                                                                  |
-| Ctrl/Cmd+C, Ctrl/Cmd+V in the editor       | Copy the selected whole neume/passage; paste after the selection or at the end. Native text targets keep the browser clipboard.  |
+| Command/context                            | Target rule                                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| L on a focused note                        | Insert at its owning neume, or cursor-edit the syllable anchored there.                                                              |
+| L on a focused engraved syllable           | Cursor-edit that syllable, independent of selection.                                                                                 |
+| Lyric Enter / Delete / Backspace           | Edit/delete that focused lyric, as already defined.                                                                                  |
+| Lyric replacement / continuation           | Require the focused lyric itself to be selected.                                                                                     |
+| Note pitch arrows / note or neume deletion | Require selection of the focused note or its owning whole neume; otherwise do nothing. Do not redirect to a different selection.     |
+| S / J on a note                            | Split before, or merge with the previous group from, the focused note only while that note itself is selected; otherwise do nothing. |
+| Contextual Insert / I                      | Selection-based insertion, with the existing end-of-document fallback.                                                               |
+| T / palette activation                     | Navigate to the remembered tool / activate the focused palette button.                                                               |
+| Undo / Redo                                | Document history, resolving dirty drafts first.                                                                                      |
+| Ctrl/Cmd+C, Ctrl/Cmd+V in the editor       | Copy the selected whole neume/passage; paste after the selection or at the end. Native text targets keep the browser clipboard.      |
 
 Unmodified L is reserved for Lyrics activation on score controls, including a
 selected engraved lyric. Shift+L can still begin uppercase replacement; native
@@ -753,6 +754,7 @@ Shared-key resolution, first owner wins:
 | Left/Right             | Lyric move → browse (3). Accidental placement on a note → move between eligible notes (4). Clef or Note entry on the score → choose a slot, or browse groups while choosing a lyric anchor (4). Shift+Left/Right on a note → extend the selection (4). Palette → move between tools (4). Existing-syllable strip → move between syllables (4).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Ctrl/Cmd+Z, Ctrl+Y     | Focus in a contextual toolbar → its history callback (4), also from its own selects, without checking availability; Y or Shift redoes, including Cmd+Y. Otherwise (5), only when history is available: Ctrl/Cmd+Shift+Z or Ctrl+Y redoes, Cmd+Y does not, and editable targets keep native undo. Held repeats repeat in both.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Ctrl/Cmd+C, Ctrl/Cmd+V | Document bubble (5) inside the clipboard scope. A held repeat is claimed but not repeated. A native text selection keeps native copy. Editable targets and targets outside the editor keep the browser clipboard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| S, J                   | Focused, selected note (4): split before the note, merge its group with the previous one. Unmodified, nonrepeating; inside the note properties panel and in editable targets they reach no shortcut. See [structural editing](#structural-editing-split-and-merge).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | L, I, T                | Note entry score (4): L opens Lyrics, Shift+L chooses the anchor, and I is unavailable. Document bubble (5): L on the score outside placement and I/T on the score or a `[data-notation-shortcuts]` region use unmodified nonrepeating keys. A focused lyric's own handler declines L so this layer receives it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 The playback listener and all three `ChantEditor` listeners decline composing
@@ -1224,7 +1226,10 @@ the selected note’s bounds; offscreen notes hide it unless controls hold focus
 
 Selection leaves score focus in place. Tab from the selected note opens or
 reopens the first enabled field: Form when authorable, otherwise Mora scope.
-Tab continues through the remaining enabled fields and Close; Shift+Tab from
+Tab continues through the remaining enabled fields (Written accidental on a
+B, Mora scope, both episemata, and Appearance where the figure has one), the
+Group row's split and merge buttons when present
+([structural editing](#structural-editing-split-and-merge)), and Close; Shift+Tab from
 the first field returns to the note. Tab from Close continues to the next score
 control when present. Escape/Close preserves committed edits and returns focus
 to the same note. Reselecting also reopens it. Successful Lyrics activation,
@@ -1239,6 +1244,77 @@ do not escape the panel. Ctrl/Cmd+Z and Redo use existing semantic history.
 Placement and pending history/lyric-move/clef workflows retain their guards.
 Only browser presentation state is added; semantics, history and native v4 are
 unchanged. ADR 0020 is Accepted (owner-approved 2026-11-10). See [current owner-feedback verification](verification/vertical-episemata/consolidation-and-weight.md).
+
+## Structural editing: split and merge
+
+The [structural editing controls plan](plans/structural-editing-controls.md)
+(PR 1) exposes the existing `splitNeumeResult` and `mergeNeumesResult`
+through one selected note and the boundary just before it. Mid-group
+insertion has no control yet (PR 2).
+
+**Group row.** Selected note properties, and only that single-note panel,
+end with a **Group** row before Close:
+
+- **Split group before note N**, unless the note is its group's first;
+- **Merge with previous group**, whenever the note's group has a previous
+  group, from any of its notes.
+
+An interior note of a later group shows both; a group's first note shows
+only Merge; the first group's interior notes show only Split; the first note
+of the first group has no Group row. Selected neume properties has none.
+
+**Availability is the command.** Each present button is enabled exactly when
+its command, dry-run on the current document, accepts
+(`state/structural-edit-availability.ts`). The result is memoized on the
+immutable document object and the selected note, so hover, focus and
+unrelated renders reuse it. A refused operation's button stays present and
+focusable with `aria-disabled`, its reason as its description and a help
+line; activating it changes nothing and shows the reason in the panel's
+`role="alert"`. The controls read no activation switch: in production they
+act wherever every resulting group is a named figure, and with open groups
+enabled, on unnamed groups within the technical limit.
+
+**Commit.** Every activation dispatches the operands it was shown (note,
+group, previous group, a fresh right-group ID). The reducer acts only in
+ordinary Select mode, outside lyric entry, a lyric move, a pending history
+choice, a clef transaction and accidental placement, and only while that
+note is still the selection in that group with that previous group; then it
+runs the command again. A stale request is refused with a general message;
+in an incompatible mode it is ignored. Each success is one history entry: the
+selected note keeps its selection and receives focus (restored by ID across
+reflow), and the result is announced, for example "Group split into punctum
+and clivis." or "Groups merged into torculus.". Split, then Merge with
+previous group from the same still-selected note, restores the document.
+
+**Boundary caret.** While Split has hover or focus, or both, a dashed caret
+marks the gap before the note in committed layout; it hides only when the
+button has neither. The Split button owns that state, so the caret ends with
+the button: closing the panel, changing the selection or mode, or a split,
+merge or undo that removes or remounts Split ends it, and only a new focus or
+hover brings it back. It is decorative: pointer-inert and `aria-hidden`.
+
+**S and J.** On a focused note that is itself selected, unmodified S splits
+before it and J merges its group with the previous one, with the same
+availability and messages. A held key acts once. A focused note that is not
+selected does nothing. S on a first note says "This is the first note of its
+group, so there is nothing to split before it."; J without a previous group
+says "This group has no previous group to merge with."; neither falls back to
+the other operation. A shortcut's refusal appears in the panel's alert when
+the panel is open, otherwise in the polite status region, never in both.
+
+**Reasons.** Split: "A liquescent neume cannot be split."; "Splitting here
+would leave notes that do not form a supported neume."; "A form or mark in
+this group would not be valid after the split."; "Splitting here would change
+a written accidental or its meaning."; otherwise "This group cannot be split
+here." Merge: the anchors on the group, read from the document only to
+explain the command's refusal ("A syllable begins at this group.", "A
+division separates this group from the previous one.", "A clef change
+separates this group from the previous one."); "The merged group would exceed
+the editor's technical limit of 255 notes."; "A liquescent neume cannot be
+merged."; "Together, these groups would not form a supported neume."; "A form
+or mark in these groups would not be valid in the merged group."; "Merging
+would change a written accidental or its meaning."; otherwise "These groups
+cannot be merged."
 
 ## Contextual B accidentals (Stage 8D)
 

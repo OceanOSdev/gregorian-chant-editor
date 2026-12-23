@@ -55,6 +55,10 @@ import {
 } from '../commands/edit-division';
 import { resolveScoreSlot } from '../interaction/resolve-score-slot';
 import {
+  resolveStructuralEdit,
+  type StructuralEditRequest,
+} from './structural-edit-availability';
+import {
   compoundDirectionalContours,
   groupNotes,
   isCompoundDirectionalKind,
@@ -292,6 +296,17 @@ export type EditorAction =
       /** Announced when the edit changes the document. */
       announcement?: string;
     }
+  | {
+      /**
+       * Split before, or merge with the previous group from, the selected
+       * note (structural editing controls plan, section 3.1). Revalidated
+       * against the latest document, selection and mode at commit.
+       */
+      type: 'structural-edit';
+      request: StructuralEditRequest;
+      /** The panel's role="alert" when it is open, else the polite region. */
+      feedback: 'alert' | 'announce';
+    }
   | { type: 'lyric-move'; action: LyricMoveAction }
   | {
       type: 'start-lyrics-at-focus';
@@ -460,6 +475,53 @@ function reconcile(state: EditorSession): EditorSession {
     selection,
     lyrics: reconcileLyricEntry(document, state.lyrics),
   };
+}
+
+/**
+ * A structural edit applies only in ordinary Select mode, outside lyric
+ * entry and every pending workflow, so a queued action never applies after
+ * an incompatible mode change; the request itself is then revalidated
+ * against the selected note and its groups. Each success is one history
+ * entry and keeps the selected note, which receives focus.
+ */
+function reduceStructuralEdit(
+  state: EditorSession,
+  action: Extract<EditorAction, { type: 'structural-edit' }>,
+): EditorSession {
+  if (
+    state.activeTool.kind !== 'select' ||
+    state.lyrics ||
+    state.lyricMove ||
+    state.pendingHistory ||
+    state.clefTransaction ||
+    state.accidentalTargetId ||
+    state.noteEntryLyricChoice
+  )
+    return state;
+  const outcome = resolveStructuralEdit(
+    state.history.present,
+    state.selection,
+    action.request,
+  );
+  if (outcome.kind === 'refused')
+    return action.feedback === 'alert'
+      ? {
+          ...state,
+          noteFormError: outcome.message,
+          noteFormErrorSequence: state.noteFormErrorSequence + 1,
+        }
+      : announce(state, outcome.message);
+  const history = applyDocumentEdit(state.history, () => outcome.document);
+  return announce(
+    reconcile({
+      ...state,
+      history,
+      noteFormError: null,
+      hoveredPoint: null,
+      focusRequest: { kind: 'note', noteId: action.request.noteId },
+    }),
+    outcome.announcement,
+  );
 }
 
 export function getSelectFocusRequest(
@@ -775,6 +837,8 @@ function reduceOrdinaryAction(
       const next = { ...state, history, noteFormError: null };
       return action.announcement ? announce(next, action.announcement) : next;
     }
+    case 'structural-edit':
+      return reduceStructuralEdit(state, action);
     case 'edit': {
       if (
         state.selection.kind === 'neume-range' &&
