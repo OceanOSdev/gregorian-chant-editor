@@ -111,8 +111,11 @@ owner.neumeIndex` rejects an anchor in the owner's own group.
 optimized Firefox append at 255 notes has a median of 126.2 ms against a
 100 ms budget, and the layout comparison of two bundled examples is
 inconclusive against the 10% budget. Both are stop conditions of plan
-section 6 and go to the owner at G-D. Nothing was relaxed, rerun for a
-better result or optimized. The raw samples, environment and summaries are
+section 6 and went to the owner, who accepted the breach as an explicit
+exception and the layout result as residual uncertainty (owner decisions 1
+and 2 at G-D, below; findings in issue #205). Neither is a pass: the
+budgets are unchanged and the measurements stand. Nothing was relaxed,
+rerun for a better result or optimized. The raw samples, environment and summaries are
 in [performance/](performance/).
 
 ### Protocol
@@ -214,7 +217,7 @@ work, which CN-5B-7 leaves unchanged.
   (11 examples in Node, Chromium and Firefox) "not distinguishable" by the
   tool's rule (the difference of medians is within the larger series
   spread). Median ratios 0.816–1.130. **Requiem Aeternam Graduale in
-  Chromium: 1.130** (4.080 → 4.610 ms; spreads 0.385 / 0.165 ms).
+  Chromium: 1.130** (4.080 → 4.610 ms; spreads 0.835 / 1.400 ms).
 - **Hosted** (`layout-timing.yml`, run 51219723309, 4 vCPU, same
   protocol): all 33 "not distinguishable". Median ratios 0.930–1.191.
   **Te lucis ante terminum in Firefox: 1.191** (2.720 → 3.240 ms; spreads
@@ -285,10 +288,13 @@ Browser evidence, on the enabled optimized build only, in Chromium
 390 × 844 and 320 × 640 CSS pixels, for groups of 46, 128 and 255 notes
 (punctum, the group, punctum, one syllable each).
 
-**Tests** (`tests/e2e/open-groups/long-groups.spec.ts`, full matrix with
-`CHANT_LONG_GROUP_MATRIX=full`, at `56cfe52`): 248 of 248 passed, 124 per
-browser, zero retries ([results](usability/full-matrix-results.json)).
-For every width and length:
+**Tests** (`tests/e2e/open-groups/long-groups.spec.ts`, the full matrix,
+which is the normal selection since owner decision 5): 284 of 284 passed,
+142 per browser, zero retries, in the full browser run after the G-D
+refinements ([results](usability/full-matrix-results.json)). The run at
+`56cfe52`, before the structural refinement, passed 248 of 248
+([results](usability/full-matrix-results-56cfe52.json)). For every width
+and length:
 
 - every note drawn inside the SVG canvas, wholly visible once scrolled to,
   and named "note _n_ of _length_-note group"; the page never scrolls
@@ -300,10 +306,20 @@ For every width and length:
   and last notes, checked in the saved document and the accessible names;
 - both episemata set and cleared at those notes; the mora on the final
   note;
-- the documents split produces at the first note, the middle and the last
-  note: both parts drawn, reached, numbered and selectable (merging them
-  gives the original group, audited above; split and merge themselves are
-  command evidence);
+- the documents the real commands produce (owner decision O7; no editor
+  control is involved), on the O7 fixture of
+  `long-group-structural-edits.test.ts` (authored episemata, a flat owned by
+  a later B and placed above an earlier group, a syllable on each group),
+  run by the loaded build in the fixture page: split off the first note, at
+  the middle and off the last note, each result equal to the expected
+  document (note IDs and marks divided at the join, the right part
+  unanchored, so belonging to the original syllable, the flat unchanged),
+  then mounted with both parts drawn, reached, numbered and selectable, the
+  three lyrics and the flat drawn; each split merged back by the merge
+  command, equal to the original document, mounted and audited; insertion
+  before the first, middle and last notes, each result equal to the
+  expected document and mounted and audited, and at 255 notes refused
+  unchanged with `technical-limit`;
 - an edit saved as v11 and reloaded byte-identical;
 - Tab and Shift+Tab between every pair of neighbouring notes, each focused
   note revealed in view;
@@ -314,17 +330,16 @@ For every width and length:
   and no candidate; Enter and a pointer click are refused with the saved
   document unchanged; Shift+Enter still starts a group.
 
-Ordinary runs, hosted CI included, take only the hardest case (255 notes
-at 320 pixels) and the limit test, 36 tests in the two enabled projects;
-the local full-matrix run above is the G-D evidence. This scope was chosen
-on an estimate that the full matrix, about 13 minutes of summed test time
-on this machine, would exceed the hosted E2E job's 20-minute limit if
-hosted runners were about 3.5 times slower. The first hosted run (PR #204,
-CI run 51234479904) did not bear that out: on 2 workers its long-group
-tests took about their local time (3–9 s each), and all 82 enabled tests
-ran in 1.7 minutes, the whole job in 3 minutes. On that evidence the full
-matrix would add roughly 6–7 minutes, within the limit; this is an
-estimate, not a hosted measurement. See owner decision 5.
+**Hosted coverage** (owner decision 5). The full matrix runs in ordinary
+hosted enabled-browser verification; `CHANT_LONG_GROUP_MATRIX=reduced`
+(255 notes at 320 pixels) is for focused local development only. The
+selection safeguard requires 165 tests in each enabled project.
+
+An earlier revision of this PR ran only the reduced case in hosted CI, on
+an estimate that the full matrix would exceed the hosted job's 20-minute
+limit on runners about 3.5 times slower; the first hosted run (CI run
+51234479904: 82 enabled tests in 1.7 minutes on 2 workers, the job in 3
+minutes) did not bear that estimate out.
 
 **Uninterrupted play-through**
 (`scripts/verification/long-group-usability/play-through.mjs` at
@@ -358,8 +373,11 @@ Firefox throughout).
 
 ## Regression gates
 
-On the final implementation (`674e29f`; the source is unchanged since
-`50fd09b`), on this machine:
+On the final implementation (`674e29f`; the production source is unchanged
+since `50fd09b`, and the G-D refinements changed only the spec, the test
+fixture page, the CI safeguard and documentation), on this machine. The
+unit suite, the standard checks and the full browser suite were run again
+after the refinements:
 
 | Gate                        | Against `cd50087`  | Against `3623ba7`                             |
 | --------------------------- | ------------------ | --------------------------------------------- |
@@ -367,42 +385,70 @@ On the final implementation (`674e29f`; the source is unchanged since
 | `layout-baseline.mjs`       | 58 cases identical | 58 cases identical                            |
 | `deletion-outcome-diff.mjs` | 143,909 identical  | 810 authorized (earlier CN-5B), 0 unexplained |
 
-- `npm test`: 160 files, 3,613 tests passed, among them the disabled-ingress
-  and persistence pins, unchanged.
+- `npm test`: 160 files, 3,613 tests passed (at `674e29f` and again after
+  the refinements), among them the disabled-ingress and persistence pins,
+  unchanged.
 - `npm run format:check`, `npm run lint`, `npm run build` and
   `git diff --check`: clean.
-- `npm run test:e2e` (both browsers, all four projects): 1,334 passed,
-  0 failed, 0 flaky; 6 skipped, the existing Chromium-only tests (IME,
-  pinch zoom, touch) in Firefox. Each enabled project ran 41 tests, the
-  ordinary long-group selection included.
+- `npm run test:e2e` (both browsers, all four projects), after the G-D
+  refinements: 1,582 passed, 0 failed, 0 flaky; 6 skipped, the existing
+  Chromium-only tests (IME, pinch zoom, touch) in Firefox. Each enabled
+  project ran its 165 tests, 142 of them long-group. (Before them, at
+  `674e29f`: 1,334 passed, with the reduced long-group selection.)
 
-## Owner decisions requested at G-D
+## Owner decisions at G-D
 
-1. **The Firefox append budget breach** (126.2 ms median at 255 notes,
-   against 100 ms; Chromium 82.3 ms). Part of the cost is a pre-existing
-   per-append cost in documents of this size (83–93 ms in Firefox at
-   `cd50087` for ordinary appends); long-group appends add 17–36 ms at
-   matched sizes, of undetermined cause. Whether to accept, to require
-   performance work in a separately authorized milestone before
-   activation, or another course. The limit, the budget and whole-group
-   wrapping are unchanged.
-2. **The inconclusive bundled-example layout comparison** (Requiem
-   Aeternam Graduale 1.130 in local Chromium; Te lucis ante terminum 1.191
-   in hosted Firefox; all cases within series spread).
-3. **The pointer-move latency** (no budget): about 29 ms median in both
-   browsers at every length, every move above 16 ms, up to 8.3% above
-   50 ms at 255 notes in Chromium.
-4. **Whole-group wrapping and the final technical limit.** Every usability
-   item passed at 46, 128 and 255 notes, at all three widths, in both
-   browsers; a long group takes its own system and extends past the
-   system width, reached by scrolling the score viewport (screenshots).
-5. **The ordinary-CI scope of the long-group spec.** Ordinary runs take
-   255 notes at 320 pixels and the limit test (36 tests in the two enabled
-   projects); the full matrix runs with `CHANT_LONG_GROUP_MATRIX=full`.
-   The first hosted run suggests the full matrix would fit the hosted
-   job (an estimate of about 6–7 more minutes, not measured), so the
-   earlier reason for the reduced scope does not hold. Whether to keep the
-   reduced scope or run the full matrix in ordinary CI.
+Recorded after the independent review of PR #204 at `c670a87` (hosted run
+51235253220, five checks successful). The architecture and implementation
+are accepted in principle; final merge authorization awaited the corrected
+verification evidence and the hosted full-matrix coverage below.
 
-This record is not G-D approval: CN-5B-8 and the structural-editing
-controls milestone do not begin until the owner passes G-D in writing.
+1. **Firefox append performance: accepted as an explicit exception** for
+   progression through G-D and eventual activation. The median of
+   126.2 ms and p95 of 160.2 ms stay recorded as measured; the 100 ms
+   budget is unchanged and is not met. The short-group diagnostic's
+   conclusions are accepted: a substantial pre-existing general append
+   cost is supported; a candidate-specific regression on ordinary short
+   groups is not established; an additional cost in long-group sessions is
+   observed, of undetermined cause. The findings are in
+   [issue #205](https://github.com/OceanOSdev/gregorian-chant-editor/issues/205),
+   with the evidence, reproduction and original budgets. Future work begins
+   with profiling and attribution, not a predetermined incremental-layout or
+   rendering refactor. Optimization is not a pre-activation requirement and
+   is not part of this milestone.
+2. **Layout: accepted as residual uncertainty.** The above-budget ratios
+   (Requiem Aeternam Graduale 1.130, local Chromium; Te lucis ante terminum
+   1.191, hosted Firefox), the historical evidence and the raw samples are
+   kept. The comparison neither establishes equivalence nor satisfies the
+   budget. No further layout runs.
+3. **Pointer performance: accepted for this release**, with its median,
+   tail, frame-budget miss rates and preview counts kept, and no
+   retroactive budget; pointer responsiveness is in issue #205.
+4. **Whole-group wrapping and 255 notes as the final technical limit:
+   approved** for this release. The limit is a technical constraint, not a
+   musical classification. No automatic fragmentation, stored cuts, lower
+   limit or new engraving rules.
+5. **Hosted coverage: the full long-group matrix** in ordinary hosted
+   enabled-browser verification. It is the normal selection;
+   `CHANT_LONG_GROUP_MATRIX=reduced` is for focused local development only.
+   The hosted selection safeguard requires each enabled project's full
+   inventory (165 tests: the expected 147, and the 18 structural-result
+   tests added by the refinement below). Performance benchmarks and the
+   uninterrupted play-through stay manually invoked.
+
+**Verification refinement (structural command results).** The spec's
+hand-written split helper gave the right-hand group its own syllable,
+whereas `splitNeumeResult` leaves it unanchored, belonging to the original
+syllable. The helper is removed: the fixture page now exposes the loaded
+build's real split, merge and insertion commands, and the browser tests run
+them on the O7 fixture of the command tests (marks, a placed flat whose span
+crosses the group, a syllable on each group). Each result is checked for
+equality with the expected document, then mounted and verified (see
+Usability). This was a test discrepancy; no implementation defect was
+found, and production code is unchanged.
+
+This record is not merge authorization: final merge awaits the final
+independent review. CN-5B-8, production activation and the
+structural-editing controls milestone do not begin. The rhythmic-sign and
+visual acceptance obligations accepted earlier remain in force; issues
+#163, #183, #188 and #192 remain open.

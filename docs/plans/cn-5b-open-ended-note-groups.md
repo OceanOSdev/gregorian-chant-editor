@@ -610,10 +610,12 @@ Verification gate:
 Two parts in one milestone, because the second needs the first.
 
 - Authorized by the owner with the final review of PR #203 (2026-12-20).
-  Implementation (2026-12-22) awaits independent review and gate G-D; the
+  Implementation (2026-12-22); the G-D architectural and performance
+  decisions are recorded (O10), and final merge authorization awaits the
+  final independent review. The
   [record](../verification/cn-5b-7-long-groups/README.md) holds the
-  evidence, including a Firefox append budget breach and an inconclusive
-  layout comparison, both stop conditions referred to the owner, and the
+  evidence, including the Firefox append budget breach and the
+  inconclusive layout comparison, both accepted at G-D, and the
   short-group diagnostic the owner authorized after them.
 
 **Note entry.** The Note entry tool appends without contour or length
@@ -1017,6 +1019,17 @@ Made at the CN-5B-6 closeout (PR #203 merged as `cd50087`), for CN-5B-7:
   build only, with 32 measured sessions per browser. Development-build
   application timings are not required for G-D acceptance. Measurements
   stay manually invoked, never in ordinary CI.
+- **O10. Gate G-D decisions** (review of PR #204; the
+  [record](../verification/cn-5b-7-long-groups/README.md#owner-decisions-at-g-d)
+  holds them in full). Whole-group wrapping and 255 notes as the final
+  technical limit are approved for this release. The Firefox append
+  breach (126.2 ms median at 255 notes against 100 ms) is accepted as an
+  explicit exception, the budget unchanged and not met, with the findings
+  in issue #205; performance work, beginning with profiling and
+  attribution, is not a pre-activation requirement. The inconclusive
+  layout comparison is accepted as residual uncertainty and the pointer
+  latency for this release, without a retroactive budget. The full
+  long-group matrix runs in ordinary hosted enabled-browser verification.
 
 Still open: none of the plan's own decisions. The owner gates G-B to G-F
 of section 6 remain.
