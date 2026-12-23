@@ -333,7 +333,13 @@ and length:
 **Hosted coverage** (owner decision 5). The full matrix runs in ordinary
 hosted enabled-browser verification; `CHANT_LONG_GROUP_MATRIX=reduced`
 (255 notes at 320 pixels) is for focused local development only. The
-selection safeguard requires 165 tests in each enabled project.
+selection safeguard requires 165 tests in each enabled project. On
+hosted CI (run 51240850582, at `2efe843`), the safeguard found 165 in each,
+and all 330 enabled tests passed on 2 workers in 7.4 minutes, with zero
+retries; the slowest test took 10.0 s against the unchanged 30 s timeout,
+and the whole E2E job, the 24 ordinary smoke tests, the PulseAudio device
+and the cleanup checks included, took 8 minutes 56 seconds against its
+unchanged 20-minute limit. All five checks passed.
 
 An earlier revision of this PR ran only the reduced case in hosted CI, on
 an estimate that the full matrix would exceed the hosted job's 20-minute
