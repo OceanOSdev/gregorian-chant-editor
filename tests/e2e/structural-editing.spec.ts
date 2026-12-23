@@ -191,6 +191,112 @@ test('split and merge by pointer: one Undo each, the note keeps selection and fo
   await expect(undo(page)).toBeDisabled();
 });
 
+// The boundary preview is the union of the Split button's focus and hover,
+// and never outlives the button (review of PR #207).
+test('the split boundary shows while Split has focus or hover, and never returns without them', async ({
+  page,
+}) => {
+  const before = await open(page);
+  const caret = page.locator('.score__split-boundary');
+  const away = () => page.mouse.move(1, 1);
+  const hover = async () => {
+    const box = await splitButton(page, 2).boundingBox();
+    expect(box).not.toBeNull();
+    if (box)
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  await clickNote(page, 'u-1');
+  await away();
+  await expect(caret).toHaveCount(0);
+
+  // Focus alone, then neither.
+  await splitButton(page, 2).focus();
+  await expect(caret).toHaveCount(1);
+  await expect(caret).toHaveAttribute('aria-hidden', 'true');
+  await expect(caret).toHaveAttribute('pointer-events', 'none');
+  await mergeButton(page).focus();
+  await expect(caret).toHaveCount(0);
+  // Hover alone, then neither.
+  await hover();
+  await expect(caret).toHaveCount(1);
+  await away();
+  await expect(caret).toHaveCount(0);
+  // Focused and hovered: leaving keeps it while focused; blur then hides it.
+  await splitButton(page, 2).focus();
+  await hover();
+  await away();
+  await expect(caret).toHaveCount(1);
+  await mergeButton(page).focus();
+  await expect(caret).toHaveCount(0);
+  // Hovered and focused: blur keeps it while hovered; leaving then hides it.
+  await hover();
+  await splitButton(page, 2).focus();
+  await mergeButton(page).focus();
+  await expect(caret).toHaveCount(1);
+  await away();
+  await expect(caret).toHaveCount(0);
+
+  // Escape closes the panel and the preview; reopening does not revive it.
+  await splitButton(page, 2).focus();
+  await expect(caret).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(caret).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(panel(page)).toBeVisible();
+  await expect(caret).toHaveCount(0);
+
+  // A selection change ends it; returning to the note does not revive it.
+  await splitButton(page, 2).focus();
+  await expect(caret).toHaveCount(1);
+  await clickNote(page, 't-1');
+  await away();
+  await expect(caret).toHaveCount(0);
+  await clickNote(page, 'u-1');
+  await away();
+  await expect(caret).toHaveCount(0);
+
+  // A mode change (Lyrics, from the selected note) ends a hover preview.
+  await hover();
+  await expect(caret).toHaveCount(1);
+  await note(page, 'u-1').focus();
+  await page.keyboard.press('l');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(caret).toHaveCount(0);
+  await away();
+  await page.keyboard.press('Escape');
+  await expect(caret).toHaveCount(0);
+
+  // Split, merge and undo never revive a preview from before them.
+  await clickNote(page, 'u-1');
+  await away();
+  await splitButton(page, 2).focus();
+  await expect(caret).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => kinds(page)).toContain('clivis');
+  await expect(caret).toHaveCount(0);
+  await page.keyboard.press('j');
+  await expect
+    .poll(() => savedDocument(page))
+    .toEqual(JSON.parse(before).document);
+  await expect(splitButton(page, 2)).toBeVisible();
+  await expect(caret).toHaveCount(0);
+  await undo(page).click();
+  await away();
+  await expect.poll(() => kinds(page)).toContain('clivis');
+  await expect(caret).toHaveCount(0);
+  await undo(page).click();
+  await away();
+  await expect
+    .poll(() => savedDocument(page))
+    .toEqual(JSON.parse(before).document);
+  await expect(caret).toHaveCount(0);
+  await clickNote(page, 'u-1');
+  await away();
+  await expect(splitButton(page, 2)).toBeVisible();
+  await expect(caret).toHaveCount(0);
+});
+
 test('by keyboard: the panel buttons, S and J, then save and reload', async ({
   page,
 }) => {
