@@ -29,7 +29,7 @@
 //        [--out <dir>] [--build optimized|development]
 //        [--browsers chromium,firefox|none] [--parts library,application]
 //        [--rounds 4] [--warmups 5] [--repetitions 30]
-//        [--sessions 32] [--warmup-sessions 1]
+//        [--sessions 32] [--warmup-sessions 1] [--resume <dir of a failed run>]
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
@@ -69,6 +69,7 @@ const { values: options, positionals } = parseArgs({
     parts: { type: 'string', default: 'library,application' },
     rounds: { type: 'string', default: '4' },
     warmups: { type: 'string', default: '5' },
+    resume: { type: 'string' },
     repetitions: { type: 'string', default: '30' },
     sessions: { type: 'string', default: '32' },
     'warmup-sessions': { type: 'string', default: '1' },
@@ -487,13 +488,31 @@ async function session(page, origin, source, pointer) {
   const anchor = page.locator(`[data-note-id="${anchorNoteId}"]`).first();
   // Firefox's scrollIntoView does not scroll the score viewport for an SVG
   // group, so centre that container explicitly (as the e2e revealCentered).
+  // Firefox's scrollIntoView neither scrolls the score viewport for an SVG
+  // group nor centres it vertically in the window, so both are centred
+  // explicitly (as the long-group usability audit does). Untimed setup.
   await anchor.evaluate((element) => {
     element.scrollIntoView({ block: 'center', inline: 'center' });
     const viewport = element.closest('.score-viewport');
-    if (!viewport) return;
-    const box = element.getBoundingClientRect();
-    const frame = viewport.getBoundingClientRect();
-    viewport.scrollLeft += box.x + box.width / 2 - (frame.x + frame.width / 2);
+    if (viewport) {
+      const box = element.getBoundingClientRect();
+      const frame = viewport.getBoundingClientRect();
+      viewport.scrollLeft +=
+        box.x + box.width / 2 - (frame.x + frame.width / 2);
+    }
+    for (let pass = 0; pass < 2; pass++) {
+      const box = element.getBoundingClientRect();
+      const top = Math.max(
+        0,
+        document
+          .querySelector('.editor-sticky-toolbar')
+          ?.getBoundingClientRect().bottom ?? 0,
+      );
+      window.scrollBy(
+        0,
+        box.top + box.height / 2 - (top + window.innerHeight) / 2,
+      );
+    }
   });
   await anchor.click();
   await page.getByRole('button', { name: 'Note entry', exact: true }).click();
@@ -562,9 +581,13 @@ async function pointerSeries(page, pitches, current) {
   return samples;
 }
 
-async function measureApplication(application, source) {
-  const results = {};
+async function measureApplication(application, source, completed) {
+  const results = { ...completed };
   for (const name of browserNames) {
+    if (results[name]) {
+      console.error(`${name}: application sessions resumed from --resume`);
+      continue;
+    }
     const browser = await launch(name);
     try {
       const sessions = [];
@@ -717,7 +740,27 @@ try {
     'utf8',
   );
   const output = { library: null, application: null };
-  if (parts.has('library')) {
+  // --resume <dir>: a run that failed part-way keeps what it completed: its
+  // library samples and every browser whose application sessions finished.
+  const resumed = (file) =>
+    options.resume && existsSync(join(options.resume, file))
+      ? readFile(join(options.resume, file), 'utf8').then(JSON.parse)
+      : null;
+  const resumedLibrary = parts.has('library')
+    ? await resumed('library-samples.json')
+    : null;
+  const resumedApplication = parts.has('application')
+    ? await resumed('application-samples.partial.json')
+    : null;
+  if (resumedLibrary) {
+    output.library = resumedLibrary;
+    await mkdir(options.out, { recursive: true });
+    await writeFile(
+      join(options.out, 'library-samples.json'),
+      JSON.stringify(output.library, null, 1),
+    );
+    console.error('Library resumed from --resume.');
+  } else if (parts.has('library')) {
     const library = await prepareLibrary(tree, scratch);
     servers.push(library);
     output.library = await measureLibrary(library);
@@ -731,7 +774,11 @@ try {
   if (parts.has('application') && browserNames.length) {
     const application = await prepareApplication(tree, scratch);
     servers.push(application);
-    output.application = await measureApplication(application, source);
+    output.application = await measureApplication(
+      application,
+      source,
+      resumedApplication ?? {},
+    );
   }
   const playwrightVersion = JSON.parse(
     await readFile(join(nodeModules, 'playwright', 'package.json'), 'utf8'),
@@ -748,6 +795,14 @@ try {
       ? 'development (Vite dev server, unbundled source; Node through its SSR transform)'
       : 'optimized (vite build, minified)',
     openGroups: 'enabled by this script’s module substitution',
+    resumed: options.resume
+      ? {
+          from: options.resume,
+          library: !!resumedLibrary,
+          application: Object.keys(resumedApplication ?? {}),
+          note: 'parts completed by an earlier run of the same revision that failed part-way, kept unchanged',
+        }
+      : null,
     document: `${exampleName} with one group after group 228, notes at long-group.mjs pitchAt`,
     protocol: {
       ...protocol,

@@ -1003,6 +1003,13 @@ Made at the CN-5B-6 closeout (PR #203 merged as `cd50087`), for CN-5B-7:
   note appended to the same group, with no unsupported-contour message;
   the production preview keeps its two notes and that message. No other
   pin or assertion change is authorized.
+- **O9. CN-5B-7 measurement protocol refinement.** Library-level timings
+  are measured on both the development and the optimized build; the
+  complete application-level timings (the pointer interaction to the
+  painted preview and the append to the painted layout) on the optimized
+  build only, with 32 measured sessions per browser. Development-build
+  application timings are not required for G-D acceptance. Measurements
+  stay manually invoked, never in ordinary CI.
 
 Still open: none of the plan's own decisions. The owner gates G-B to G-F
 of section 6 remain.

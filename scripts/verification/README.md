@@ -291,7 +291,7 @@ node scripts/verification/long-group-timing/measure.mjs [<ref>] \
   [--out <dir>] [--build optimized|development] \
   [--browsers chromium,firefox|none] [--parts library,application] \
   [--rounds 4] [--warmups 5] [--repetitions 30] \
-  [--sessions 32] [--warmup-sessions 1]
+  [--sessions 32] [--warmup-sessions 1] [--resume <dir>]
 ```
 
 - **Build.** The revision is checked out in a disposable worktree and
@@ -325,6 +325,15 @@ node scripts/verification/long-group-timing/measure.mjs [<ref>] \
   so each session yields one append sample per length. The appends
   before a measured length in the same page are its warm-up, and the
   first session is discarded.
+- **Resuming.** Each browser's application sessions are saved to
+  `application-samples.partial.json` when it finishes. After a run fails
+  part-way, `--resume <its out dir>`, with the same revision, keeps its
+  library samples and every finished browser unchanged and measures only
+  the rest; `samples.json` records what was resumed. It is for a failed
+  run, never for replacing completed measurements.
+- **Protocol (owner decision O9).** The application quantities are
+  required on the optimized build only; on the development build the
+  library quantities suffice (`--parts library`).
 - **Output.** `samples.json` and `library-samples.json` (every raw
   sample, with the environment) and `summary.md`: median, 95th
   percentile, minimum, n, series and spread between series medians, the
