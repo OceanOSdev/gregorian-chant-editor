@@ -271,6 +271,60 @@ test('undo and redo keep the boundary, and Lyrics returns to it', async ({
   await expect.poll(() => pitchesOf(page, 'a')).toEqual([0, 2, 1]);
 });
 
+for (const key of ['l', 'Shift+L'] as const) {
+  test(`the ${key === 'l' ? 'L' : 'Shift+L'} Lyrics handoff keeps the selected note, apart from the boundary`, async ({
+    page,
+  }) => {
+    await open(page);
+    const handOff = async (groupId: string, expected: string) => {
+      await page.keyboard.press(key);
+      // Shift+L opens the anchor chooser on the group; Enter confirms it.
+      if (key === 'Shift+L') await page.keyboard.press('Enter');
+      const lyric = page.locator(`input[data-target-neume-id="${groupId}"]`);
+      await expect(lyric).toBeFocused();
+      await lyric.fill('la');
+      await page
+        .getByRole('button', { name: 'Save and return to Note entry' })
+        .click();
+      await expect(entryScore(page)).toBeFocused();
+      await expect(location(page)).toHaveText(expected);
+    };
+
+    // Nothing inserted: one Escape ends on the originally selected note.
+    // The note before the boundary (u-0) is not the selected note (u-1).
+    await clickNote(page, 'u-1');
+    await insertButton(page, 'before').click();
+    await handOff('u', 'Inserting into the torculus before note 2');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => focusedNote(page)).toBe('u-1');
+    await expect(
+      note(page, 'u-1').and(page.getByRole('button')),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => pitchesOf(page, 'u')).toEqual([2, 3, 2]);
+
+    // One note inserted, then the boundary moved to the end: the last
+    // inserted note stays selected across the handoff.
+    await clickNote(page, 'a-0');
+    await insertButton(page, 'before').click();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => pitchesOf(page, 'a')).toEqual([0, 1]);
+    const inserted = (await groupOf(page, 'a')).notes[0]?.id;
+    if (!inserted) throw new Error('No inserted note');
+    await page.keyboard.press('ArrowRight');
+    await expect(location(page)).toHaveText(
+      'Inserting into the podatus after note 2',
+    );
+    await handOff('a', 'Inserting into the podatus after note 2');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => focusedNote(page)).toBe(inserted);
+    await expect(
+      note(page, inserted).and(page.getByRole('button')),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => pitchesOf(page, 'a')).toEqual([0, 1]);
+  });
+}
+
 test('an insertion saves and reloads', async ({ page }) => {
   await open(page);
   await clickNote(page, 'b-0');

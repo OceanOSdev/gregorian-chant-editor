@@ -201,3 +201,51 @@ three approved tests, in both browsers.
 pixels): the Group row with Insert note before focused; a candidate while
 inserting into the Podatus before note 2, with its caret; a refused starting
 candidate with its reason.
+
+### Review revision: selection independent of the boundary
+
+The independent review at `21d9639` found that the Lyrics return restored
+the boundary but not the selected note, so a handoff with nothing inserted
+returned on the note before the boundary (the unit test expected `r-0`, not
+the originally selected `r-1`), and that recovery treated any note new to
+the document after a change as a redone insertion.
+
+**Change** (`src/editor/state/editor-session.ts`): the lyric return bookmark
+records the selected note by identity, restored on return while it is in the
+group; `insertionSelection` keeps a valid selected note of the group, and
+only a redo that inserted exactly one note into the group, new to the
+document with the others in order (`redoneInsertion`), selects that note.
+Fallbacks: the note before the boundary, else the anchor; when the return
+lost the boundary, Select keeps the selected note if it remains, else the
+reconciled selection. Boundary recovery and placement authority are
+unchanged. Contract: `docs/editor-interactions.md`, "Selection while
+inserting".
+
+**Unit tests** (`structural-insertion.test.ts`, both switch states: seven
+tests in each, replacing the earlier Lyrics test, whose `r-0` expectation
+the review found wrong):
+the L and Shift+L handoffs with nothing inserted, returning and exiting with
+one Escape on `r-1`; an insertion, a boundary move to the end, both
+handoffs, exiting on the inserted note; recovery with the selected note
+gone, outside the group, the boundary gone and both gone (no dangling ID);
+an undo that restores a deleted note, its redo, and a redo adding two notes,
+all keeping `g-0`; a redo of actual insertions selecting each restored note.
+With the source change reverted, 12 of the 14 runs fail; the two redo runs
+pass either way, since a redo of an insertion already selected its note.
+
+**Browser tests** (`tests/e2e/structural-insertion.spec.ts`, production,
+Chromium and Firefox): for L and for Shift+L, a handoff from insertion
+before `u-1` with nothing inserted ends with Escape focused and selected on
+`u-1`; an insertion before `a-0`, a boundary move to the end and a handoff
+end on the inserted note. With the source change reverted, both fail in
+Chromium. The enabled projects gained no tests; their safeguard stays 210.
+
+**Standard checks:** `npm test` 3,694 passed; `format:check`, `lint`,
+`build` and `git diff --check` clean.
+
+**Full browser suite** (`npx playwright test`): 1,706 passed, 0 failed, 0
+flaky; 6 skipped, the existing Chromium-only tests in Firefox; each enabled
+project listed and ran its 210 tests.
+
+**Regression comparisons:** not rerun; the revision changes only session
+selection state, not commands, layout or geometry.

@@ -1372,10 +1372,20 @@ otherwise "This note could not be inserted. Try again."
 **Recovery rule.** After undo, redo, the lyrics return or any other document
 change, insertion continues only while its group exists and its anchor is
 still a note of it (or the boundary is the end); Note entry's authority is
-renewed and a note of the group stays selected (one the change re-inserted,
-else the current one, else the note before the boundary). Otherwise
-insertion ends in Select with "Insertion ended: the insertion point no longer
-exists.", never in a state where the next Enter would start a group.
+renewed. Otherwise insertion ends in Select with "Insertion ended: the
+insertion point no longer exists.", never in a state where the next Enter
+would start a group.
+
+**Selection while inserting.** The selected note is independent of the
+boundary: moving the boundary never changes it. A selected note of the group
+is kept by stable identity across every document change and the lyrics
+handoff and return (both L and Shift+L), so Escape ends on the last inserted
+note, or on the originally selected note if nothing was inserted. Only a redo
+of an insertion (the group gained exactly one note, new to the document, with
+its other notes in order) selects the note it restored. When the selected
+note is gone, the fallback is the note before the boundary, else the anchor;
+when insertion ends after the lyrics return lost the boundary, Select keeps
+the selected note if it still exists. No selection ever names a missing note.
 
 **Queued input.** Each placement carries the entry and pitch it was shown
 with; the reducer resolves the boundary again on its latest document and

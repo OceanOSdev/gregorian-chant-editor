@@ -177,6 +177,11 @@ export interface EditorSession {
     pitch: NoteEntry['pitch'];
     /** The insertion boundary to restore, when the handoff left insertion. */
     insertion?: NoteInsertion;
+    /**
+     * The note selected when the handoff left insertion, restored by
+     * identity on return: the boundary does not define the selection.
+     */
+    selectedNoteId?: string | null;
   } | null;
   accidentalTargetId: string | null;
   /** Transient app-session music snapshot; never in history or persistence. */
@@ -1350,7 +1355,9 @@ function reconcileNoteEntry(
         document,
         insertion,
         next.selection,
-        previous.history.present,
+        action.type === 'history' && action.direction === 'redo'
+          ? redoneInsertion(previous.history.present, document, insertion)
+          : undefined,
       ),
       noteEntry: {
         ...next.noteEntry,
@@ -1506,6 +1513,8 @@ function reduceEntryLyrics(
           groupId: entry.insertion.groupId,
           pitch: entry.pitch,
           insertion: entry.insertion,
+          selectedNoteId:
+            state.selection.kind === 'note' ? state.selection.noteId : null,
         }
       : musicGroup && pitch !== undefined
         ? { groupId: musicGroup.id, pitch }
@@ -1532,6 +1541,7 @@ function returnToNoteEntry(state: EditorSession, newId: string): EditorSession {
       resolved,
       bookmark.insertion,
       bookmark.pitch,
+      bookmark.selectedNoteId ?? null,
       lyricMessage,
     );
   const noteEntry = createNoteEntry(document, resolved.selection);
@@ -1565,52 +1575,80 @@ function returnToNoteEntry(state: EditorSession, newId: string): EditorSession {
 
 /**
  * While inserting, a note of the group stays selected, so one Escape ends on
- * it: the current selection when it is a note of the group, else the note
- * before the boundary (the last inserted in a run), else the anchor.
+ * it. The selection is independent of the boundary: a selected note of the
+ * group is kept by identity, except that a redo of an insertion selects the
+ * note it restored (the last inserted). Otherwise, predictably, the note
+ * before the boundary, else the anchor.
  */
 function insertionSelection(
   document: ChantDocument,
   insertion: NoteInsertion,
   selection: EditorSelection,
-  /** The document before a change: a note of the group it lacked was
-   * re-inserted (a redo), and is the last inserted. */
-  previous?: ChantDocument,
+  redoneNoteId?: string,
 ): EditorSelection {
   const notes = findNeume(document, insertion.groupId)?.neume.notes ?? [];
-  const index =
-    insertion.beforeNoteId === null
-      ? notes.length
-      : notes.findIndex((note) => note.id === insertion.beforeNoteId);
-  const before = notes[index - 1];
-  const added = previous
-    ? notes.filter((note) => !findNote(previous, note.id)).at(-1)
-    : undefined;
-  if (added) return selectNote(added.id);
+  if (redoneNoteId) return selectNote(redoneNoteId);
   if (
     selection.kind === 'note' &&
     notes.some((note) => note.id === selection.noteId)
   )
     return selection;
-  const note = before ?? notes[index];
+  const index =
+    insertion.beforeNoteId === null
+      ? notes.length
+      : notes.findIndex((note) => note.id === insertion.beforeNoteId);
+  const note = notes[index - 1] ?? notes[index];
   return note ? selectNote(note.id) : selection;
 }
 
 /**
+ * The note a redo inserted into the insertion group, if the redo did exactly
+ * that: the group gained one note, new to the document, and kept every other
+ * note in order. Any other change (an undo, or a redo that restored notes
+ * some other way) names none, so it never displaces a valid selection.
+ */
+function redoneInsertion(
+  previous: ChantDocument,
+  document: ChantDocument,
+  insertion: NoteInsertion,
+): string | undefined {
+  const before = findNeume(previous, insertion.groupId)?.neume.notes;
+  const after = findNeume(document, insertion.groupId)?.neume.notes;
+  if (!before || !after || after.length !== before.length + 1) return;
+  const added = after.findIndex((note, i) => note.id !== before[i]?.id);
+  const note = after[added];
+  if (!note || findNote(previous, note.id)) return;
+  const rest = after.filter((_, i) => i !== added);
+  return rest.every((candidate, i) => candidate.id === before[i]?.id)
+    ? note.id
+    : undefined;
+}
+
+/**
  * The lyrics return to insertion: the boundary is restored under the
- * recovery rule, with the note before it selected (or the anchor), else
- * insertion ends in Select.
+ * recovery rule, with the note selected at the handoff kept while it is in
+ * the group (else the note before the boundary, or the anchor); otherwise
+ * insertion ends in Select on that note if it remains, never a dangling one.
  */
 function returnToInsertion(
   resolved: EditorSession,
   insertion: NoteInsertion,
   pitch: NoteEntry['pitch'],
+  selectedNoteId: string | null,
   lyricMessage: string,
 ): EditorSession {
   const document = resolved.history.present;
   const base = { ...resolved, noteEntryLyricReturn: undefined };
+  const kept =
+    selectedNoteId && findNote(document, selectedNoteId)
+      ? selectNote(selectedNoteId)
+      : null;
   if (!insertionBoundaryValid(document, insertion))
     return endInsertion(
-      { ...base, selection: reconcileSelection(document, base.selection) },
+      {
+        ...base,
+        selection: kept ?? reconcileSelection(document, base.selection),
+      },
       lyricMessage + insertionEndedMessage,
     );
   const noteEntry: NoteEntry = {
@@ -1626,7 +1664,11 @@ function returnToInsertion(
       ...base,
       noteEntry,
       activeTool: { kind: 'note-entry' },
-      selection: insertionSelection(document, insertion, base.selection),
+      selection: insertionSelection(
+        document,
+        insertion,
+        kept ?? base.selection,
+      ),
       focusRequest: { kind: 'note-entry' },
     },
     lyricMessage +

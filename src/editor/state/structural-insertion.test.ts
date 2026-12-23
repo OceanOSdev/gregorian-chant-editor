@@ -580,51 +580,195 @@ describe.each(states)('insertion with open groups %s', (_, get) => {
     );
   });
 
-  it('hands off to Lyrics for the group and returns to the boundary', () => {
-    const m = get();
-    const state = inserting(m, fixtures.syllable, 'r-1', 'before');
-    const lyrics = reduce(m, state, {
+  // L opens Lyrics for the active group; Shift+L chooses an anchor and
+  // confirms it. Both return through the same bookmark.
+  const handOff = (m: Modules, state: Session, path: 'L' | 'Shift+L') => {
+    const authority = entryOf(state).authority;
+    if (path === 'L')
+      return reduce(m, state, {
+        type: 'entry-lyrics',
+        command: 'active',
+        authority,
+        groupId: 'r',
+        newId: 'lyric-new',
+      });
+    const choosing = reduce(m, state, {
       type: 'entry-lyrics',
-      command: 'active',
-      authority: entryOf(state).authority,
+      command: 'choose',
+      authority,
       groupId: 'r',
       newId: 'lyric-new',
     });
-    expect(lyrics.lyrics).not.toBeNull();
-    expect(lyrics.noteEntryLyricReturn?.insertion).toEqual({
-      groupId: 'r',
-      beforeNoteId: 'r-1',
+    expect(choosing.noteEntryLyricChoice).toEqual({ candidateId: 'r' });
+    return reduce(m, choosing, {
+      type: 'entry-lyrics',
+      command: 'confirm',
+      authority: entryOf(choosing).authority,
+      neumeId: 'r',
+      newId: 'lyric-new',
     });
-    const back = reduce(m, lyrics, {
-      type: 'return-to-note-entry',
-      newId: 'lyric-done',
-    });
-    expect(back.activeTool.kind).toBe('note-entry');
-    expect(entryOf(back).insertion).toEqual({
-      groupId: 'r',
-      beforeNoteId: 'r-1',
-    });
-    expect(entryOf(back).pitch).toBe(2);
-    expect(back.selection).toEqual(m.selectNote('r-0'));
-    expect(back.focusRequest).toEqual({ kind: 'note-entry' });
+  };
+  const returned = (m: Modules, lyrics: Session) =>
+    reduce(m, lyrics, { type: 'return-to-note-entry', newId: 'lyric-done' });
+  const escape = (m: Modules, state: Session) =>
+    reduce(m, state, { type: 'select-tool' });
 
-    const lost = reduce(
-      m,
-      {
-        ...lyrics,
-        noteEntryLyricReturn: {
-          groupId: 'r',
-          pitch: staffPosition(2),
-          insertion: { groupId: 'r', beforeNoteId: 'gone' },
-        },
+  for (const path of ['L', 'Shift+L'] as const) {
+    it(`hands off to Lyrics (${path}) and returns to the boundary and the selected note`, () => {
+      const m = get();
+      const state = inserting(m, fixtures.syllable, 'r-1', 'before');
+      const lyrics = handOff(m, state, path);
+      expect(lyrics.lyrics).not.toBeNull();
+      expect(lyrics.noteEntryLyricReturn).toMatchObject({
+        insertion: { groupId: 'r', beforeNoteId: 'r-1' },
+        selectedNoteId: 'r-1',
+      });
+      const back = returned(m, lyrics);
+      expect(back.activeTool.kind).toBe('note-entry');
+      expect(entryOf(back).insertion).toEqual({
+        groupId: 'r',
+        beforeNoteId: 'r-1',
+      });
+      expect(entryOf(back).pitch).toBe(2);
+      // Nothing was inserted: the originally selected note survives.
+      expect(back.selection).toEqual(m.selectNote('r-1'));
+      expect(back.focusRequest).toEqual({ kind: 'note-entry' });
+      expect(back.history.past).toHaveLength(0);
+      const ended = escape(m, back);
+      expect(ended.activeTool.kind).toBe('select');
+      expect(ended.selection).toEqual(m.selectNote('r-1'));
+      expect(ended.focusRequest).toEqual({ kind: 'note', noteId: 'r-1' });
+    });
+
+    it(`keeps the last inserted note across a boundary move and a Lyrics handoff (${path})`, () => {
+      const m = get();
+      let state = inserting(m, fixtures.syllable, 'r-1', 'before');
+      state = insert(m, state, 0, 'n1');
+      expect(notesOf(state, 'r')).toEqual(['r-0', 'n1', 'r-1']);
+      // The boundary moves to the end; the selection does not follow it.
+      for (let i = 0; i < 2; i++)
+        state = reduce(m, state, {
+          type: 'entry-key',
+          authority: entryOf(state).authority,
+          key: 'ArrowRight',
+        });
+      expect(entryOf(state).insertion?.beforeNoteId).toBeNull();
+      expect(state.selection).toEqual(m.selectNote('n1'));
+      const back = returned(m, handOff(m, state, path));
+      expect(entryOf(back).insertion).toEqual({
+        groupId: 'r',
+        beforeNoteId: null,
+      });
+      expect(back.selection).toEqual(m.selectNote('n1'));
+      const ended = escape(m, back);
+      expect(ended.selection).toEqual(m.selectNote('n1'));
+      expect(ended.focusRequest).toEqual({ kind: 'note', noteId: 'n1' });
+    });
+  }
+
+  it('recovers predictably when the selected note or the boundary is gone after Lyrics', () => {
+    const m = get();
+    const state = inserting(m, fixtures.syllable, 'r-1', 'before');
+    const lyrics = handOff(m, state, 'L');
+    const bookmark = (
+      selectedNoteId: string | null,
+      beforeNoteId: string | null,
+    ) => ({
+      ...lyrics,
+      noteEntryLyricReturn: {
+        groupId: 'r',
+        pitch: staffPosition(2),
+        insertion: { groupId: 'r', beforeNoteId },
+        selectedNoteId,
       },
-      { type: 'return-to-note-entry', newId: 'lyric-done' },
-    );
+    });
+    // The selected note is gone: the note before the boundary, else the anchor.
+    const before = returned(m, bookmark('gone', 'r-1'));
+    expect(entryOf(before).insertion?.beforeNoteId).toBe('r-1');
+    expect(before.selection).toEqual(m.selectNote('r-0'));
+    const anchor = returned(m, bookmark(null, 'r-0'));
+    expect(anchor.selection).toEqual(m.selectNote('r-0'));
+    // A selected note outside the group is not kept while inserting.
+    const outside = returned(m, bookmark('l-0', null));
+    expect(outside.selection).toEqual(m.selectNote('r-1'));
+    // The boundary is gone: Select on the selected note while it remains.
+    const lost = returned(m, bookmark('r-0', 'gone'));
     expect(lost.activeTool.kind).toBe('select');
     expect(lost.noteEntry).toBeUndefined();
+    expect(lost.selection).toEqual(m.selectNote('r-0'));
+    expect(lost.focusRequest).toEqual({ kind: 'note', noteId: 'r-0' });
     expect(lost.announcement.text).toMatch(
       /Insertion ended: the insertion point no longer exists\.$/,
     );
+    // Both gone: no dangling selection.
+    const both = returned(m, bookmark('gone', 'gone'));
+    expect(both.activeTool.kind).toBe('select');
+    expect(
+      both.selection.kind === 'note' &&
+        !m.findNote(both.history.present, both.selection.noteId),
+    ).toBe(false);
+  });
+
+  it('keeps a valid selection when an unrelated history change restores another note', () => {
+    const m = get();
+    const document = deepFreeze(fixtures.torculus);
+    // Delete g-2 by an edit, then insert after g-0, before g-1.
+    const deleted = reduce(m, selected(m, document, 'g-0'), {
+      type: 'edit',
+      edit: (current) => ({
+        ...current,
+        neumes: [group('g', [n('g-0', 0), n('g-1', 1)])],
+      }),
+    });
+    let state = reduce(
+      m,
+      deleted,
+      startAction(m, deleted.history.present, 'g-0', 'after'),
+    );
+    expect(state.selection).toEqual(m.selectNote('g-0'));
+    // Undo restores g-2, a note new to the document, but is no insertion.
+    state = undo(m, state);
+    expect(notesOf(state, 'g')).toEqual(['g-0', 'g-1', 'g-2']);
+    expect(entryOf(state).insertion).toEqual({
+      groupId: 'g',
+      beforeNoteId: 'g-1',
+    });
+    expect(state.selection).toEqual(m.selectNote('g-0'));
+    // Redo deletes it again: still g-0; and a redo adding two notes at once
+    // is no insertion either.
+    state = redo(m, state);
+    expect(state.selection).toEqual(m.selectNote('g-0'));
+    const grown = reduce(m, state, {
+      type: 'edit',
+      edit: (current) => ({
+        ...current,
+        neumes: [
+          group('g', [n('g-0', 0), n('x1', 1), n('x2', 2), n('g-1', 1)]),
+        ],
+      }),
+    });
+    const regrown = redo(m, undo(m, grown));
+    expect(notesOf(regrown, 'g')).toEqual(['g-0', 'x1', 'x2', 'g-1']);
+    expect(regrown.selection).toEqual(m.selectNote('g-0'));
+    expect(escape(m, regrown).selection).toEqual(m.selectNote('g-0'));
+  });
+
+  it('a redo of an actual insertion selects the note it restored', () => {
+    const m = get();
+    let state = inserting(m, fixtures.puncta, 'q-0', 'before');
+    state = insert(m, state, 0, 'n1');
+    state = insert(m, state, 2, 'n2');
+    expect(notesOf(state, 'q')).toEqual(['n1', 'n2', 'q-0']);
+    state = undo(m, undo(m, state));
+    expect(notesOf(state, 'q')).toEqual(['q-0']);
+    // Undo leaves no dangling selection: with no note before the boundary,
+    // the anchor.
+    expect(state.selection).toEqual(m.selectNote('q-0'));
+    state = redo(m, state);
+    expect(state.selection).toEqual(m.selectNote('n1'));
+    state = redo(m, state);
+    expect(state.selection).toEqual(m.selectNote('n2'));
+    expect(escape(m, state).selection).toEqual(m.selectNote('n2'));
   });
 });
 
