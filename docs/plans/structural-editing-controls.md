@@ -1,10 +1,9 @@
 # Structural editing controls: split, merge and mid-group insertion
 
-**Status:** the interaction design is accepted in principle. Owner
-decisions D1–D4 and the two-PR decomposition are approved (section 8).
-This revision records the refinements the owner asked for at the review of
-PR #206. It awaits final design review. **Implementation is not authorized
-until this revised design is approved.**
+**Status:** approved in full at the final design review of PR #206 (head
+`85491b9`). Owner decisions D1–D4 and the two-PR decomposition are
+reaffirmed (section 8). **PR 1 (split and merge) is authorized for
+implementation.** PR 2 (mid-group insertion) is not yet authorized.
 
 This milestone was authorized after CN-5B-7, under owner decision
 [O7](cn-5b-open-ended-note-groups.md). Nothing here:
@@ -506,6 +505,18 @@ without editor controls"; `testing.md`).
   editing in this milestone.
 - **D4. Approved:** continuous insertion, reusing Note entry.
 - **The two-PR decomposition is approved.**
+- **Final design acceptance** (review of `85491b9`). The design is approved in
+  full. The owner accepted:
+  - the availability, stable-boundary, history, recovery, stale-input,
+    rejection-message and keyboard contracts;
+  - the corrected context-toolbar audit;
+  - the operation-specific messages;
+  - the absence of hosted CI for this documentation-only PR.
+
+  PR 1 is authorized, with one added requirement: stale-action validation
+  also covers the current interaction mode and the selected-note scope.
+  PR 2 awaits its own authorization.
+
 - **Refinements this revision makes,** in the sections shown:
   - insertion availability (5.2);
   - the stable-identity boundary and its continuity (3.2);
