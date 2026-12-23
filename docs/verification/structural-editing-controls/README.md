@@ -4,7 +4,7 @@ Verification record for PR 1 of the
 [structural editing controls plan](../../plans/structural-editing-controls.md)
 (approved at the final design review of PR #206). Contract:
 [editor interactions](../../editor-interactions.md#structural-editing-split-and-merge).
-Mid-group insertion (PR 2) is not part of this record.
+PR 2 (mid-group insertion) is recorded [below](#pr-2-mid-group-insertion).
 
 ## What was verified
 
@@ -111,3 +111,93 @@ skipped (the same Chromium-only tests), each enabled project 192.
 [screenshots/](screenshots/): the Group row with Split focused and its
 boundary caret, and a refused merge with its reason in the panel alert, at
 1440 and 320 pixels (Chromium).
+
+## PR 2: mid-group insertion
+
+Authorized at the final review of PR #207 (head `73b2f76`). Contract:
+[editor interactions](../../editor-interactions.md#structural-editing-mid-group-insertion).
+
+**Unit tests** (`src/editor/state/structural-insertion.test.ts`, both
+domain states unless noted):
+
+- pitch-independent availability against the command at every boundary of
+  every group and every pitch from −1 to 7, on fixtures with named figures, a
+  liquescent neume, a syllable, a placed accidental, authored notation and
+  long groups of 46, 254 and 255 notes: a reported code is the one rejection
+  every pitch and boundary give, it is pitch-independent, and otherwise no
+  pitch-independent code occurs; memoization on the document and group;
+- the buttons stay enabled when the starting pitch is rejected (inactive),
+  with no candidate and insertion's own reason;
+- arming without an edit, the boundary for before and after, the status;
+  stale and unavailable requests refused in the panel, incompatible modes
+  ignored;
+- a run before one stable anchor in order, one history entry each, the new
+  note selected; queued placements at one anchor applied in order; appending
+  in order at the end;
+- Left and Right clamped, without history; a placement shown before a move
+  is silent; Shift+Enter, Shift-placement and New group refused;
+- one Escape to Select on the last inserted note or the anchor; arming Note
+  entry, during or after insertion, gives ordinary Note entry;
+- undo and redo keep a valid boundary, keep a note of the group selected and
+  keep the redo branch; undo that removes the group, or an unrelated edit
+  that does, ends in Select with the recovery message;
+- the Lyrics handoff and return, and a return whose boundary is gone;
+- preview geometry equal to the committed group before the first note,
+  between notes and after the last;
+- a pointer outside the group's system has no candidate and its click does
+  nothing;
+- long groups (active): insertion at 46 and 128 notes keeping every note,
+  mark, the placed flat and the other groups; the 255th note accepted, the
+  256th refused, and insertion unavailable at 255.
+
+**Browser, production preview** (`tests/e2e/structural-insertion.spec.ts`,
+Chromium and Firefox): arming from the Group row, focus and status, a run
+before one anchor, one Escape; the pointer's height choosing the pitch after
+the last note, Left and Right clamped; a refused starting candidate (no
+ghost, its reason, the buttons enabled); Shift+Enter, Shift+click and New
+group refused; undo and redo keeping the boundary; the Lyrics handoff and
+return; save and reload; the row at 320 and 390 pixels by touch and keyboard.
+
+**Browser, enabled projects** (`long-groups.spec.ts`, the full matrix):
+Insert note before and after at the first, middle and last notes, a run of
+two at one boundary, undo and redo keeping the boundary, one Escape on the
+last inserted note, the audit of the grown group, two Undos restoring the
+document; at 46 and 128 notes a saved, reloaded and fully scheduled result;
+at 255 notes the limit reason on both buttons and in the alert, and after one
+deletion the 255th note accepted and the 256th refused.
+
+**Owner-approved changes to existing assertions** (decision on the PR 2
+implementation, before the PR opened). The approved design places Insert
+note before and Insert note after in the Group row on every note, before
+Close (plan, sections 3.1 and 3.3); these are intentional interaction
+changes, not relaxed requirements:
+
+1. `structural-editing.spec.ts`, "the Group row": the first note of the
+   first group now shows a Group row with only the two insertion controls,
+   and the test checks that Split and Merge are still absent; the tab-order
+   tail is now Vertical episema, Split group before note 2, Insert note
+   before, Insert note after, Close.
+2. `vertical-episemata-context.spec.ts`, its two tab-order walks: after Merge
+   with previous group, Tab reaches Insert note before, then Insert note
+   after, then Close.
+
+Their focus restoration, traversal out of the panel and unchanged-document
+assertions are kept. No other existing assertion changed.
+
+**Regression comparisons** against master `32b43f5`, at `2d36003`:
+`geometry-baseline.mjs` identical; `layout-baseline.mjs` 58 cases identical;
+`deletion-outcome-diff.mjs` 143,909 lines identical.
+
+**Standard checks:** `npm test` 3,682 passed; `format:check`, `lint`,
+`build` and `git diff --check` clean.
+
+**Full browser suite** (`npx playwright test`, both browsers, all four
+projects), after the approved assertion updates: 1,702 passed, 0 failed, 0
+flaky; 6 skipped, the existing Chromium-only tests in Firefox; each enabled
+project ran its 210 tests. The run before those updates failed only the
+three approved tests, in both browsers.
+
+**Screenshots** ([screenshots/](screenshots/), Chromium, at 1440 and 320
+pixels): the Group row with Insert note before focused; a candidate while
+inserting into the Podatus before note 2, with its caret; a refused starting
+candidate with its reason.
