@@ -25,14 +25,14 @@ import {
 // groups of 46, 128 and 255 notes, in the real application page (see
 // `cases` below).
 //
-// Split, merge and mid-group insertion have no editor control (owner
-// decision O7): their editing is verified as commands in
-// src/editor/commands/long-group-structural-edits.test.ts. Here the real
-// commands of the loaded build run on that test's fixture in the fixture
-// page, and the documents they actually produce are checked for equality
-// with the expected results, then mounted in the real editor, rendered,
-// reached and selected; no test here claims a user-facing split, merge or
-// insertion.
+// Split and merge are verified twice. The real commands of the loaded build
+// run on the O7 fixture of src/editor/commands/long-group-structural-
+// edits.test.ts in the fixture page, and the documents they produce are
+// checked for equality, mounted, rendered, reached and selected (CN-5B-7).
+// Since structural editing controls PR 1, the user interaction itself is
+// also exercised in the real application: the Group row's Split and Merge
+// buttons and the S and J shortcuts. Mid-group insertion has no editor
+// control yet (PR 2); only its command results are checked here.
 //
 // Playback at the fastest speed takes about 68 s for 255 notes, beyond the
 // 30 s test timeout, which is not raised. These tests check the complete
@@ -548,6 +548,122 @@ for (const { viewport, length } of cases)
         );
         await expectAnchorsAndSign(page);
       }
+    });
+
+    // The user interaction (structural editing controls PR 1): Split and
+    // Merge from the Group row and S and J, at the first, middle and last
+    // joins, each result drawn, reached, selected and focused.
+    test('splits and merges through the Group row and S and J', async ({
+      page,
+    }) => {
+      await open(page, long(length));
+      const original = JSON.parse(long(length)).document;
+      for (const index of [1, middle, length - 1]) {
+        const id = `L${index}`;
+        await clickNote(page, id);
+        if (index === middle) await noteButton(page, id).press('s');
+        else
+          await page
+            .getByRole('button', {
+              name: `Split group before note ${index + 1}`,
+            })
+            .click();
+        await expect(groupNotes(page, 'L')).toHaveCount(index);
+        await expect(noteButton(page, id)).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        expect(await focusedAfterReveal(page)).toEqual({ id, inView: true });
+        const right = await note(page, id).evaluate(
+          (element) =>
+            element.closest('[data-neume-id]')?.getAttribute('data-neume-id') ??
+            '',
+        );
+        expect(right).not.toBe('L');
+        expect(await auditInPage(page, 'L', index)).toEqual([]);
+        expect(await auditInPage(page, right, length - index)).toEqual([]);
+        // Merge back from the same, still selected note. The audits scrolled
+        // it away, and the panel hides with an offscreen note: focus leaves
+        // the note and returns, and the score's focus reveal brings it back.
+        await page.evaluate(() =>
+          (document.activeElement as HTMLElement | SVGElement | null)?.blur(),
+        );
+        await noteButton(page, id).focus();
+        expect(await focusedAfterReveal(page)).toEqual({ id, inView: true });
+        if (index === middle)
+          await page
+            .getByRole('button', { name: 'Merge with previous group' })
+            .click();
+        else await noteButton(page, id).press('j');
+        await expect(groupNotes(page, 'L')).toHaveCount(length);
+        await expect
+          .poll(
+            async () => JSON.parse((await cachedText(page)) ?? '{}').document,
+          )
+          .toEqual(original);
+      }
+    });
+
+    test('a split result saves, reloads and schedules every note', async ({
+      page,
+    }) => {
+      await instrumentAudio(page);
+      await open(page, long(length));
+      await clickNote(page, `L${middle}`);
+      await noteButton(page, `L${middle}`).press('s');
+      await expect(groupNotes(page, 'L')).toHaveCount(middle);
+      await expect(saveStatus(page)).toContainText('Saved locally.');
+      const saved = await cachedText(page);
+      await page.reload();
+      await expect(groupNotes(page, 'L')).toHaveCount(middle);
+      expect(await cachedText(page)).toBe(saved);
+      await pressPlay(page);
+      const [whole] = (await audioLog(page)).oscillators;
+      expect(whole.frequencies).toHaveLength(length + 2);
+      await pressStop(page);
+    });
+
+    test('merges with the previous group, or explains why not', async ({
+      page,
+    }) => {
+      // The group's own syllable makes the merge a structural boundary.
+      await open(page, long(length));
+      await clickNote(page, 'L0');
+      const merge = page.getByRole('button', {
+        name: 'Merge with previous group',
+      });
+      await expect(merge).toHaveAccessibleDescription(
+        'A syllable begins at this group.',
+      );
+      // Without it, the merge applies, or is refused at the technical limit.
+      const unanchored = JSON.parse(long(length));
+      unanchored.document.syllables = unanchored.document.syllables.filter(
+        (syllable: { startsAtNeumeId: string }) =>
+          syllable.startsAtNeumeId !== 'L',
+      );
+      const text = JSON.stringify(unanchored);
+      await open(page, text);
+      await clickNote(page, 'L0');
+      if (length === 255) {
+        const reason =
+          "The merged group would exceed the editor's technical limit of 255 notes.";
+        await expect(merge).toHaveAttribute('aria-disabled', 'true');
+        await expect(merge).toHaveAccessibleDescription(reason);
+        await merge.focus();
+        await page.keyboard.press('Enter');
+        await expect(
+          page
+            .getByRole('group', { name: 'Selected note properties' })
+            .getByRole('alert'),
+        ).toHaveText(reason);
+        expect(await cachedText(page)).toBe(text);
+        return;
+      }
+      await merge.click();
+      await expect(groupNotes(page, 'a')).toHaveCount(length + 1);
+      expect(await auditInPage(page, 'a', length + 1)).toEqual([]);
+      await undo(page).click();
+      await expect(groupNotes(page, 'L')).toHaveCount(length);
     });
 
     test('saves and reloads an equal document', async ({ page }) => {
