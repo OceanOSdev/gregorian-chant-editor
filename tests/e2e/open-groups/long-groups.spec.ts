@@ -9,6 +9,7 @@ import { clickNote, note, property } from '../helpers/palette.ts';
 import {
   cachedText,
   openWithCache,
+  redo,
   saveStatus,
   undo,
 } from '../helpers/preview-document.ts';
@@ -31,8 +32,10 @@ import {
 // checked for equality, mounted, rendered, reached and selected (CN-5B-7).
 // Since structural editing controls PR 1, the user interaction itself is
 // also exercised in the real application: the Group row's Split and Merge
-// buttons and the S and J shortcuts. Mid-group insertion has no editor
-// control yet (PR 2); only its command results are checked here.
+// buttons and the S and J shortcuts. Mid-group insertion is verified the
+// same two ways: its command results, and since PR 2 the Group row's Insert
+// note before and after with continuous Note entry insertion, undo and redo
+// while inserting, playback, save and reload, and the technical limit.
 //
 // Playback at the fastest speed takes about 68 s for 255 notes, beyond the
 // 30 s test timeout, which is not raised. These tests check the complete
@@ -193,6 +196,20 @@ const groupNotes = (page: Page, id: string) =>
   page.locator(`[data-neume-id="${id}"] [data-note-id]`);
 const noteButton = (page: Page, id: string) =>
   note(page, id).and(page.getByRole('button'));
+const idsOf = (page: Page, id: string) =>
+  groupNotes(page, id).evaluateAll((notes) =>
+    notes.map((element) => element.getAttribute('data-note-id') ?? ''),
+  );
+const insertButton = (page: Page, placement: 'before' | 'after') =>
+  page
+    .getByRole('group', { name: 'Selected note properties' })
+    .getByRole('button', { name: `Insert note ${placement}` });
+const entryScore = (page: Page) =>
+  page.getByRole('group', { name: 'Note entry score' });
+const entryLocation = (page: Page) =>
+  page.locator('.note-entry-location strong');
+const limitMessage =
+  "This group has reached the editor's technical limit of 255 notes.";
 
 /**
  * In the page: whether `element` is wholly inside the visible score: the
@@ -665,6 +682,147 @@ for (const { viewport, length } of cases)
       await undo(page).click();
       await expect(groupNotes(page, 'L')).toHaveCount(length);
     });
+
+    test('inserts before and after through the Group row, continuously, with undo and redo', async ({
+      page,
+    }) => {
+      await open(page, long(length));
+      if (length === 255) {
+        // At the technical limit both are unavailable and say why.
+        await clickNote(page, `L${middle}`);
+        for (const placement of ['before', 'after'] as const) {
+          await expect(insertButton(page, placement)).toHaveAttribute(
+            'aria-disabled',
+            'true',
+          );
+          await expect(
+            insertButton(page, placement),
+          ).toHaveAccessibleDescription(limitMessage);
+        }
+        await insertButton(page, 'before').focus();
+        await page.keyboard.press('Enter');
+        await expect(
+          page
+            .getByRole('group', { name: 'Selected note properties' })
+            .getByRole('alert'),
+        ).toHaveText(limitMessage);
+        await expect(entryScore(page)).toHaveCount(0);
+        expect(await cachedText(page)).toBe(long(length));
+        return;
+      }
+      const original = JSON.parse(long(length)).document;
+      const runs = [
+        [0, 'before'],
+        [middle, 'before'],
+        [length - 1, 'after'],
+      ] as const;
+      for (const [index, placement] of runs) {
+        const id = `L${index}`;
+        await clickNote(page, id);
+        if (index === middle) {
+          await insertButton(page, placement).focus();
+          await page.keyboard.press('Enter');
+        } else await insertButton(page, placement).click();
+        await expect(entryScore(page)).toBeFocused();
+        // A run of two at one boundary lands in order.
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        await expect(groupNotes(page, 'L')).toHaveCount(length + 2);
+        const ids = await idsOf(page, 'L');
+        const at = placement === 'before' ? index : index + 1;
+        const inserted = ids.slice(at, at + 2);
+        expect(ids.filter((noteId) => !inserted.includes(noteId))).toEqual(
+          original.neumes[1].notes.map((n: { id: string }) => n.id),
+        );
+        if (placement === 'before') expect(ids[at + 2]).toBe(id);
+        else expect(ids[index]).toBe(id);
+        // Undo and redo keep the boundary and the Note entry focus.
+        await undo(page).click();
+        await expect(groupNotes(page, 'L')).toHaveCount(length + 1);
+        await expect(entryScore(page)).toBeFocused();
+        await expect(entryLocation(page)).toContainText('Inserting into the');
+        await redo(page).click();
+        await expect(groupNotes(page, 'L')).toHaveCount(length + 2);
+        await expect(entryScore(page)).toBeFocused();
+        // One Escape: Select, on the last inserted note.
+        await page.keyboard.press('Escape');
+        await expect(entryScore(page)).toHaveCount(0);
+        expect(await focusedAfterReveal(page)).toEqual({
+          id: inserted[1],
+          inView: true,
+        });
+        expect(await auditInPage(page, 'L', length + 2)).toEqual([]);
+        await undo(page).click();
+        await undo(page).click();
+        await expect(groupNotes(page, 'L')).toHaveCount(length);
+        await expect
+          .poll(
+            async () => JSON.parse((await cachedText(page)) ?? '{}').document,
+          )
+          .toEqual(original);
+      }
+    });
+
+    if (length < 255)
+      test('an insertion result saves, reloads and schedules every note', async ({
+        page,
+      }) => {
+        await instrumentAudio(page);
+        await open(page, long(length));
+        await clickNote(page, `L${middle}`);
+        await insertButton(page, 'after').click();
+        await expect(entryScore(page)).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(groupNotes(page, 'L')).toHaveCount(length + 1);
+        await page.keyboard.press('Escape');
+        await expect(saveStatus(page)).toContainText('Saved locally.');
+        const saved = await cachedText(page);
+        await page.reload();
+        await expect(groupNotes(page, 'L')).toHaveCount(length + 1);
+        expect(await cachedText(page)).toBe(saved);
+        await pressPlay(page);
+        const [whole] = (await audioLog(page)).oscillators;
+        expect(whole.frequencies).toHaveLength(length + 3);
+        await pressStop(page);
+      });
+    else
+      test('insertion accepts the 255th note and refuses the 256th', async ({
+        page,
+      }) => {
+        await open(page, long(length));
+        await clickNote(page, `L${middle}`);
+        await noteButton(page, `L${middle}`).press('Delete');
+        await expect(groupNotes(page, 'L')).toHaveCount(254);
+        const id = `L${middle + 1}`;
+        await clickNote(page, id);
+        await insertButton(page, 'before').click();
+        await expect(entryScore(page)).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(groupNotes(page, 'L')).toHaveCount(255);
+        await expect(saveStatus(page)).toContainText('Saved locally.');
+        const full = await cachedText(page);
+        // The next candidate is refused unchanged, with no ghost.
+        await page.keyboard.press('ArrowUp');
+        await expect(page.locator('.note-entry-feedback')).toHaveText(
+          limitMessage,
+        );
+        await expect(page.locator('.score__placement-ghost')).toHaveCount(0);
+        await page.keyboard.press('Enter');
+        await expect(groupNotes(page, 'L')).toHaveCount(255);
+        expect(await cachedText(page)).toBe(full);
+        const ids = await idsOf(page, 'L');
+        expect(ids[ids.indexOf(id) - 1]).not.toMatch(/^L/);
+        // Insertion continues to the anchor; Escape, then the row says why.
+        await page.keyboard.press('Escape');
+        await expect(insertButton(page, 'after')).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+        await expect(insertButton(page, 'after')).toHaveAccessibleDescription(
+          limitMessage,
+        );
+      });
 
     test('saves and reloads an equal document', async ({ page }) => {
       await open(page, long(length));

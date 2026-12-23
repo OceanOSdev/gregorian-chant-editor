@@ -202,7 +202,7 @@ jobs:
       # enabled, selected by name. playwright.config.ts alone builds and
       # serves them, below the ignored .playwright/ directory; nothing here
       # builds the application, enables it or deploys anything. Fails if
-      # either project would run fewer than its full inventory of 192 tests
+      # either project would run fewer than its full inventory of 210 tests
       # (CN-5B-7: the complete long-group matrix, owner decision 5 at G-D;
       # structural editing controls PR 1: the split and merge controls on
       # every long-group case), or if the selection reaches any other project.
@@ -214,8 +214,8 @@ jobs:
           echo "$list"
           for project in chromium-open-groups firefox-open-groups; do
             count="$(grep -c "\[$project\] ›" <<< "$list" || true)"
-            if [ "$count" -lt 192 ]; then
-              echo "::error::Expected at least 192 enabled tests in $project, found $count"
+            if [ "$count" -lt 210 ]; then
+              echo "::error::Expected at least 210 enabled tests in $project, found $count"
               exit 1
             fi
           done
