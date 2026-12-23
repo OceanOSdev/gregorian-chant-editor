@@ -53,6 +53,18 @@ one-note group with a previous group, so the approved Group row (Merge with
 previous group) now comes between them (plan, sections 2.3 and 3.1); the two
 tab-order assertions now expect it. No other existing assertion changed.
 
+**Review follow-up: the boundary caret** (review of PR #207 at `0b41dda`).
+The Split button tracked focus and hover as one flag, so a pointer leaving a
+still-focused button hid the caret, and the parent's preview note could
+outlive the button. The button now holds focus and hover separately, reports
+their union, and withdraws the preview when it unmounts; the parent clears
+only its own note's preview. A new production test, in both browsers, checks
+focus alone, hover alone, leaving while focused, blur while hovered, neither,
+Escape and reopening, a selection change and return, a mode change
+(Lyrics), and split, merge and undo, with the caret still `aria-hidden` and
+pointer-inert. Run against the earlier implementation it fails, in both
+browsers, at leaving while focused.
+
 ## Availability cost (plan, section 5.1)
 
 Measured once, not budgeted, with
@@ -89,6 +101,10 @@ Against master `bd2078b`, at `0bfcbae`:
   the existing Chromium-only tests in Firefox. Each enabled project ran its
   192 tests. (The run before the update failed only the two
   `vertical-episemata-context.spec.ts` tab-order tests, in both browsers.)
+
+After the caret follow-up: `npm test` 3,644 passed; `format:check`, `lint`
+and `build` clean; `npx playwright test` 1,652 passed, 0 failed, 0 flaky, 6
+skipped (the same Chromium-only tests), each enabled project 192.
 
 ## Screenshots
 

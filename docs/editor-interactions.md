@@ -1286,9 +1286,12 @@ reflow), and the result is announced, for example "Group split into punctum
 and clivis." or "Groups merged into torculus.". Split, then Merge with
 previous group from the same still-selected note, restores the document.
 
-**Boundary caret.** While Split has hover or focus, a dashed caret marks the
-gap before the note in committed layout. It is decorative: pointer-inert and
-`aria-hidden`.
+**Boundary caret.** While Split has hover or focus, or both, a dashed caret
+marks the gap before the note in committed layout; it hides only when the
+button has neither. The Split button owns that state, so the caret ends with
+the button: closing the panel, changing the selection or mode, or a split,
+merge or undo that removes or remounts Split ends it, and only a new focus or
+hover brings it back. It is decorative: pointer-inert and `aria-hidden`.
 
 **S and J.** On a focused note that is itself selected, unmodified S splits
 before it and J merges its group with the previous one, with the same
