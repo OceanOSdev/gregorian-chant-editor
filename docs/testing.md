@@ -222,8 +222,9 @@ The job:
    server starts, as in local runs: the dev fixture, a fresh production build
    served by `vite preview`, and the two enabled servers below.
 6. Lists the enabled test projects (CN-5B-5) and fails if either
-   `chromium-open-groups` or `firefox-open-groups` has fewer than the twenty-three
-   current enabled tests, or if the selection reaches an ordinary project.
+   `chromium-open-groups` or `firefox-open-groups` has fewer than its full
+   inventory of 165 enabled tests (the complete long-group matrix included,
+   CN-5B-7), or if the selection reaches an ordinary project.
    It runs unless the smoke step was skipped.
 7. Runs every enabled spec: `npx playwright test
 --project=chromium-open-groups --project=firefox-open-groups --retries=0`,
@@ -701,19 +702,24 @@ reload, export and import, cross-tab protection and the clipboard.
 `native-v11-reader.spec.ts` (ordinary projects) checks that the production
 preview reads a v11 file of named figures, saves it as v10, and refuses one
 with an unnamed group. `long-groups.spec.ts` (CN-5B-7, optimized build only)
-exercises long groups in the real application: ordinary runs, hosted CI
-included, take its hardest case, 255 notes at 320 CSS pixels wide, to keep the
-hosted E2E job short (a scope referred to the owner at CN-5B-7's gate G-D);
-`CHANT_LONG_GROUP_MATRIX=full` runs groups of 46, 128 and 255 notes at 1440,
-390 and 320 pixels (the CN-5B-7 evidence run). Each case checks drawing, reach and numbering of every note, pointer and keyboard
-selection, moves, marks and deletion at both ends and the middle, the
-documents split and merge produce (owner decision O7: no user-facing split
-or merge is claimed), save and reload, Tab and Shift+Tab between every pair
-of neighbouring notes (in chunks of at most 64 steps per test), the complete playback schedule and a played tail with
-follow-along, and Note entry at the technical limit. The uninterrupted
-play-through and the screenshots are
-`scripts/verification/long-group-usability/`, since a whole 255-note score
-plays longer than the test timeout, which is not raised.
+exercises groups of 46, 128 and 255 notes at 1440, 390 and 320 CSS pixels
+wide in the real application, the full matrix in every run, hosted CI
+included (owner decision 5 at G-D); `CHANT_LONG_GROUP_MATRIX=reduced` takes
+only 255 notes at 320 pixels, for focused local development. Each case
+checks drawing, reach and numbering of every note, pointer and keyboard
+selection, moves, marks and deletion at both ends and the middle, save and
+reload, Tab and Shift+Tab between every pair of neighbouring notes (in
+chunks of at most 64 steps per test), the complete playback schedule and a
+played tail with follow-along, and Note entry at the technical limit. For
+split, merge and insertion, which have no editor control (owner decision
+O7), the fixture page runs the loaded build's real commands
+(`window.openGroupsCommands`) on the fixture of
+`long-group-structural-edits.test.ts`; each result is checked for equality
+with the expected document (note IDs and marks, the placed flat, lyric
+anchors) and then mounted, drawn, reached and selected. No user-facing
+split, merge or insertion is claimed. The uninterrupted play-through and the
+screenshots are `scripts/verification/long-group-usability/`, since a whole
+255-note score plays longer than the test timeout, which is not raised.
 
 Each spec selects its origin with `test.use({ baseURL })` from
 `tests/e2e/helpers/origins.ts`. `reuseExistingServer` is off: if anything
