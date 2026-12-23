@@ -700,7 +700,20 @@ both enabled configurations through hydration and recovery, autosave across
 reload, export and import, cross-tab protection and the clipboard.
 `native-v11-reader.spec.ts` (ordinary projects) checks that the production
 preview reads a v11 file of named figures, saves it as v10, and refuses one
-with an unnamed group.
+with an unnamed group. `long-groups.spec.ts` (CN-5B-7, optimized build only)
+exercises long groups in the real application: ordinary runs, hosted CI
+included, take its hardest case, 255 notes at 320 CSS pixels wide, since the
+full matrix would exceed the hosted E2E job's 20-minute limit;
+`CHANT_LONG_GROUP_MATRIX=full` runs groups of 46, 128 and 255 notes at 1440,
+390 and 320 pixels (the CN-5B-7 evidence run). Each case checks drawing, reach and numbering of every note, pointer and keyboard
+selection, moves, marks and deletion at both ends and the middle, the
+documents split and merge produce (owner decision O7: no user-facing split
+or merge is claimed), save and reload, Tab and Shift+Tab between every pair
+of neighbouring notes (in chunks of at most 64 steps per test), the complete playback schedule and a played tail with
+follow-along, and Note entry at the technical limit. The uninterrupted
+play-through and the screenshots are
+`scripts/verification/long-group-usability/`, since a whole 255-note score
+plays longer than the test timeout, which is not raised.
 
 Each spec selects its origin with `test.use({ baseURL })` from
 `tests/e2e/helpers/origins.ts`. `reuseExistingServer` is off: if anything
@@ -922,7 +935,9 @@ and consult the owning record for feature-specific assertions and manual checks.
     `scripts/verification/layout-timing/` measures layout time by the
     protocol of the CN-5B plan, section 5. Its diagnostic tools
     (`compare.mjs`, `profile-firefox.mjs`) investigate a result; budgets
-    are judged only by `measure.mjs`.
+    are judged only by `measure.mjs`. `scripts/verification/long-group-timing/`
+    (CN-5B-7) measures layout, candidate preview, pointer interaction and
+    append latency for long groups in a Dies Irae-sized document.
   - **Rhythmic-sign totality** (CN-5B-4 preflight).
     `sign-placement-totality.test.ts` keeps every recorded loss case of
     the preflight, and the mora invariants. The broad sweeps are the
@@ -944,6 +959,14 @@ and consult the owning record for feature-specific assertions and manual checks.
     - `relaxed-deletion.test.ts` covers the deletion change exhaustively.
     - `open-structural-edits.test.ts` covers the 255-note boundary and
       runs the generated-edit property test.
+    - `long-group-structural-edits.test.ts` (CN-5B-7) edits 46, 128 and
+      255-note groups at both ends and the middle: insertion, deletion,
+      movement, marks, split and merge, with identity, a placed flat
+      spanning the group, effective pitches, history and the limit.
+    - `state/continuous-note-entry.test.ts` (CN-5B-7) runs the Note entry
+      tool in both states: the CN-5A restriction with the switch off;
+      continuous entry, preview and commit agreement, marks, accidentals,
+      history and the 254, 255 and 256-note boundary with it on.
     - `state/disabled-ingress.test.ts` checks that every ingress path is
       closed with the switch off. It also pins the production files that
       write groups or decode a document, so a new path fails until it is
