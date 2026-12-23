@@ -609,6 +609,13 @@ Verification gate:
 
 Two parts in one milestone, because the second needs the first.
 
+- Authorized by the owner with the final review of PR #203 (2026-12-20).
+  Implementation (2026-12-22) awaits independent review and gate G-D; the
+  [record](../verification/cn-5b-7-long-groups/README.md) holds the
+  evidence, including a Firefox append budget breach and an inconclusive
+  layout comparison, both stop conditions referred to the owner, and the
+  short-group diagnostic the owner authorized after them.
+
 **Note entry.** The Note entry tool appends without contour or length
 rejection when the switch is on, keeps Shift and **New group** as the
 only ways to start a group, drops the messages that advised starting a
