@@ -683,7 +683,8 @@ writing.
 It does not begin before the separately authorized milestone that
 designs and implements the split, merge and mid-group insertion controls
 (owner decision O7) is reviewed and merged. Its browser acceptance of
-split and merge below is not waived.
+split and merge below is not waived. That milestone's interaction design,
+for review, is [structural editing controls](structural-editing-controls.md).
 
 - The switch is set and removed, with every branch on it, the
   substituted module, the second optimized build and the fixture wiring.
