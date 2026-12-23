@@ -220,10 +220,10 @@ const viewports = [
 ];
 const lengths = [46, 128, 255];
 
-// The full matrix (about 13 minutes of test time locally) would exceed the
-// hosted E2E job's 20-minute limit, so ordinary runs take its hardest case,
-// 255 notes at 320 px; CHANT_LONG_GROUP_MATRIX=full runs every width and
-// length (the CN-5B-7 evidence run, docs/verification/cn-5b-7-long-groups/).
+// Ordinary runs take the matrix's hardest case, 255 notes at 320 px, to
+// keep the hosted E2E job short (its scope is an owner decision at G-D);
+// CHANT_LONG_GROUP_MATRIX=full runs every width and length (the CN-5B-7
+// evidence run, docs/verification/cn-5b-7-long-groups/).
 const cases =
   process.env.CHANT_LONG_GROUP_MATRIX === 'full'
     ? viewports.flatMap((viewport) =>

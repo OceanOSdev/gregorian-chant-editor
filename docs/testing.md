@@ -702,8 +702,8 @@ reload, export and import, cross-tab protection and the clipboard.
 preview reads a v11 file of named figures, saves it as v10, and refuses one
 with an unnamed group. `long-groups.spec.ts` (CN-5B-7, optimized build only)
 exercises long groups in the real application: ordinary runs, hosted CI
-included, take its hardest case, 255 notes at 320 CSS pixels wide, since the
-full matrix would exceed the hosted E2E job's 20-minute limit;
+included, take its hardest case, 255 notes at 320 CSS pixels wide, to keep the
+hosted E2E job short (a scope referred to the owner at CN-5B-7's gate G-D);
 `CHANT_LONG_GROUP_MATRIX=full` runs groups of 46, 128 and 255 notes at 1440,
 390 and 320 pixels (the CN-5B-7 evidence run). Each case checks drawing, reach and numbering of every note, pointer and keyboard
 selection, moves, marks and deletion at both ends and the middle, the

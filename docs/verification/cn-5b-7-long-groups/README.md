@@ -315,10 +315,16 @@ For every width and length:
   document unchanged; Shift+Enter still starts a group.
 
 Ordinary runs, hosted CI included, take only the hardest case (255 notes
-at 320 pixels) and the limit test: the full matrix, about 13 minutes of
-test time on this machine, would exceed the hosted E2E job's 20-minute
-limit, which is not raised. The local full-matrix run above is the G-D
-evidence; see the owner decisions below.
+at 320 pixels) and the limit test, 36 tests in the two enabled projects;
+the local full-matrix run above is the G-D evidence. This scope was chosen
+on an estimate that the full matrix, about 13 minutes of summed test time
+on this machine, would exceed the hosted E2E job's 20-minute limit if
+hosted runners were about 3.5 times slower. The first hosted run (PR #204,
+CI run 51234479904) did not bear that out: on 2 workers its long-group
+tests took about their local time (3–9 s each), and all 82 enabled tests
+ran in 1.7 minutes, the whole job in 3 minutes. On that evidence the full
+matrix would add roughly 6–7 minutes, within the limit; this is an
+estimate, not a hosted measurement. See owner decision 5.
 
 **Uninterrupted play-through**
 (`scripts/verification/long-group-usability/play-through.mjs` at
@@ -392,9 +398,11 @@ On the final implementation (`674e29f`; the source is unchanged since
    system width, reached by scrolling the score viewport (screenshots).
 5. **The ordinary-CI scope of the long-group spec.** Ordinary runs take
    255 notes at 320 pixels and the limit test (36 tests in the two enabled
-   projects); the full matrix runs with `CHANT_LONG_GROUP_MATRIX=full`,
-   since it would exceed the hosted E2E job's 20-minute limit. Whether that
-   scope is acceptable, or the full matrix belongs somewhere else.
+   projects); the full matrix runs with `CHANT_LONG_GROUP_MATRIX=full`.
+   The first hosted run suggests the full matrix would fit the hosted
+   job (an estimate of about 6–7 more minutes, not measured), so the
+   earlier reason for the reduced scope does not hold. Whether to keep the
+   reduced scope or run the full matrix in ordinary CI.
 
 This record is not G-D approval: CN-5B-8 and the structural-editing
 controls milestone do not begin until the owner passes G-D in writing.
