@@ -1,0 +1,39 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "8ac1ecfc-e1e5-4ee6-b43e-4108cec9d8bc",
+        "notes": [
+          {
+            "id": "51811173-4294-4778-b5d2-1e220d452e9c",
+            "staffPosition": 2
+          },
+          {
+            "id": "8c7fa473-caf8-4dd1-8a3b-28395dc851a6",
+            "staffPosition": 1
+          },
+          {
+            "id": "9b95b4a5-21ce-4762-a8ce-8752b3df94c8",
+            "staffPosition": 1
+          },
+          {
+            "id": "d28fa366-ba78-4c3f-9de4-63fbfc5539f9",
+            "staffPosition": 0
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}

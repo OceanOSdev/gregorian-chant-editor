@@ -1,0 +1,85 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "ded6e69f-2cc1-4b2d-8734-59a233a626d9",
+        "notes": [
+          {
+            "id": "25967900-601b-45c7-baa8-f794d8f407c9",
+            "staffPosition": 4
+          },
+          {
+            "id": "37002a10-ed1f-49ab-9409-ac08a98a07b6",
+            "staffPosition": 2
+          },
+          {
+            "id": "096953ca-6c08-41f9-a7c4-0059405097b2",
+            "staffPosition": 4
+          },
+          {
+            "id": "fd775975-9599-4d73-8f76-4c99fd6b8844",
+            "staffPosition": 3
+          },
+          {
+            "id": "aabedc01-b169-40b0-8ee1-86085e5500b3",
+            "staffPosition": 1
+          }
+        ]
+      },
+      {
+        "id": "99dcf79b-3b5f-4fc7-8cf7-a4569db41c8a",
+        "notes": [
+          {
+            "id": "4d0f8568-0394-4a0e-9993-b0b6eb12f354",
+            "staffPosition": 2
+          },
+          {
+            "id": "f1edba24-3899-43bf-a67b-2603e19e3f99",
+            "staffPosition": 4
+          },
+          {
+            "id": "b027a882-42e2-456f-b324-2b3abd43d56e",
+            "staffPosition": 2
+          },
+          {
+            "id": "0cda5b87-5401-450c-9bae-14e2459dfd49",
+            "staffPosition": 0
+          }
+        ]
+      },
+      {
+        "id": "c3e1e17b-1cc5-4e57-87b1-0c05a105fabd",
+        "notes": [
+          {
+            "id": "6688c618-2d1e-4410-80b9-cd9bce1098ee",
+            "staffPosition": 3
+          },
+          {
+            "id": "1dd11b09-117b-4510-9bd9-3c2bfacf176f",
+            "staffPosition": 2
+          },
+          {
+            "id": "401ac394-96d8-44f8-b47b-0e7929eb3ad5",
+            "staffPosition": 1
+          },
+          {
+            "id": "8c420575-e13d-4b64-8a18-4ed2f01231a7",
+            "staffPosition": 2
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "95d74ad7-e17f-4d69-8452-15b49d731bce",
+        "notes": [
+          {
+            "id": "ff01ca94-23be-40c7-879d-49d98589eee7",
+            "staffPosition": 3
+          },
+          {
+            "id": "e931b036-f4bb-4cdc-9f89-58d03be806a8",
+            "staffPosition": 6
+          },
+          {
+            "id": "50989228-7348-41fc-b423-ef0ee96ce2b2",
+            "staffPosition": 7
+          },
+          {
+            "id": "4cbff5fb-78a8-48cd-ae12-0990c608c4f7",
+            "staffPosition": 6
+          },
+          {
+            "id": "c3c23d15-e80d-4ebc-a744-00308acc11ff",
+            "staffPosition": 5
+          }
+        ]
+      },
+      {
+        "id": "c6b0e2c9-8140-4cba-8f9a-ed215726f1cd",
+        "notes": [
+          {
+            "id": "2ec79943-93ac-48de-89d2-b6894d6d890b",
+            "staffPosition": 6
+          },
+          {
+            "id": "3457c25e-a81f-40f7-9036-94c663066f85",
+            "staffPosition": 5
+          },
+          {
+            "id": "38ffd258-c8c2-4f02-8b2c-8c280f6434f9",
+            "staffPosition": 4
+          }
+        ]
+      },
+      {
+        "id": "259f341b-eb13-4c6c-98d0-3dca228356d0",
+        "notes": [
+          {
+            "id": "7f8d738a-8f95-477a-8a28-5812ff00f80c",
+            "staffPosition": 5
+          },
+          {
+            "id": "7c19deea-f3eb-4855-b255-6bae60fccd8c",
+            "staffPosition": 5
+          },
+          {
+            "id": "0b49414b-1b71-41c8-be7b-c101f2b4de17",
+            "staffPosition": 5
+          },
+          {
+            "id": "82cd2e7a-3fb3-4ee9-a6ba-159c28287712",
+            "staffPosition": 3
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}

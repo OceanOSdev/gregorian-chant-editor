@@ -1,0 +1,195 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "cea6d553-3bc4-4799-9210-a2e0328ddd80",
+        "notes": [
+          {
+            "id": "86937e90-80ad-494c-a57f-b0f9eecbc247",
+            "staffPosition": 3
+          },
+          {
+            "id": "7582a79a-573a-413d-901c-6dd505e77c44",
+            "staffPosition": 5
+          },
+          {
+            "id": "7c3ce237-d43a-4a82-8c54-035ef2240d5b",
+            "staffPosition": 6
+          },
+          {
+            "id": "1a30cf9d-6c40-43c1-8eb2-fb5a72c04b34",
+            "staffPosition": 5
+          },
+          {
+            "id": "49418309-ce9c-4757-ada6-c7edbb8140d3",
+            "staffPosition": 6
+          },
+          {
+            "id": "90d98b4d-0a5e-46e1-afa9-e50ab687b86a",
+            "staffPosition": 5
+          },
+          {
+            "id": "56ba2618-53a5-4bf1-8ef3-defef9048bc1",
+            "staffPosition": 6
+          },
+          {
+            "id": "26f134fb-d2b2-4230-831a-6dbdc815881f",
+            "staffPosition": 5
+          },
+          {
+            "id": "482c3d06-f624-4516-a1b0-a86de05c5118",
+            "staffPosition": 4
+          },
+          {
+            "id": "09051f07-b041-42fd-b186-0079e562de01",
+            "staffPosition": 5
+          },
+          {
+            "id": "5410e3e3-f9db-4af2-b530-7210245fd77e",
+            "staffPosition": 4
+          },
+          {
+            "id": "fb0c4a1e-5bdd-4987-8c24-1b52e4ccc479",
+            "staffPosition": 2
+          },
+          {
+            "id": "b19d8c7b-b069-4dca-b2b5-9dcd34900dc8",
+            "staffPosition": 2
+          },
+          {
+            "id": "76931cfe-d5b3-4052-a383-66148b8f1784",
+            "staffPosition": 1
+          },
+          {
+            "id": "5316ac5e-b04a-485b-883e-d4dfd045d837",
+            "staffPosition": 5
+          },
+          {
+            "id": "d7b76069-9c4d-412f-96d2-d05001faeec9",
+            "staffPosition": 6
+          },
+          {
+            "id": "8d541084-ccb0-49a6-a27d-26ad5521265c",
+            "staffPosition": 5
+          },
+          {
+            "id": "4cd6aa3b-9c36-456e-ab1d-cfc07cf770a3",
+            "staffPosition": 6
+          },
+          {
+            "id": "c1c87ee8-a812-4358-8551-24d213642dd9",
+            "staffPosition": 5
+          },
+          {
+            "id": "a805e891-0bab-46c4-a341-7983340b00db",
+            "staffPosition": 6
+          },
+          {
+            "id": "1ad4ceac-7df1-4b84-bcdd-a78318cdac9e",
+            "staffPosition": 5
+          },
+          {
+            "id": "39b0f7ce-c343-4247-acfb-78873e87e74d",
+            "staffPosition": 3
+          },
+          {
+            "id": "eaa58b94-7f41-4a07-b37a-8ad0caf18244",
+            "staffPosition": 4
+          },
+          {
+            "id": "5f914c0c-0263-4961-aaa3-fb31799bb707",
+            "staffPosition": 5
+          },
+          {
+            "id": "7facfb4e-393c-4b0a-9059-5db4c287daf7",
+            "staffPosition": 4
+          },
+          {
+            "id": "801b87aa-f4b7-4888-8c08-9df10832dfcb",
+            "staffPosition": 5
+          },
+          {
+            "id": "142ce9c4-98ee-475f-8986-abe071c3b6ef",
+            "staffPosition": 4
+          },
+          {
+            "id": "f0c4607c-ea0b-491e-8c3c-78b38106d3ad",
+            "staffPosition": 2
+          },
+          {
+            "id": "c2b67737-bd29-47ef-b13d-b6c6ad727675",
+            "staffPosition": 2
+          },
+          {
+            "id": "c3487c92-838b-4032-aa67-ae132f87da90",
+            "staffPosition": 1
+          },
+          {
+            "id": "f9be3dcc-d998-479a-be8f-03f110808abe",
+            "staffPosition": 5
+          },
+          {
+            "id": "b2763978-99c2-44ec-8ec7-4f854f7a6115",
+            "staffPosition": 1
+          },
+          {
+            "id": "381e7d3c-ece5-4d32-adb4-6d7f284535c5",
+            "staffPosition": 2
+          },
+          {
+            "id": "2061fd63-fa47-457e-976f-5f7b81192e23",
+            "staffPosition": 1
+          },
+          {
+            "id": "c1dbcce1-556e-4cdb-8646-d390102c7eb8",
+            "staffPosition": 2
+          },
+          {
+            "id": "5582b16b-c114-4b31-b2c2-1b20a4ce12f2",
+            "staffPosition": 0
+          },
+          {
+            "id": "245b0fa0-426d-4469-b81a-95b5b38ce061",
+            "staffPosition": 2
+          },
+          {
+            "id": "04f27b96-2673-4d98-9de3-5665923a6a65",
+            "staffPosition": 4
+          },
+          {
+            "id": "c2a00283-6478-4fe8-b4af-8c776d254182",
+            "staffPosition": 2
+          },
+          {
+            "id": "a1da2eaa-c861-4e02-a005-fd2285ba57d4",
+            "staffPosition": 3
+          },
+          {
+            "id": "7b84f835-e1d7-48a7-947e-38331281800b",
+            "staffPosition": 2
+          },
+          {
+            "id": "33442525-fecc-4f91-a22e-ae2ecf4bd244",
+            "staffPosition": 2
+          },
+          {
+            "id": "a30327c0-abe1-4435-ad2d-1a9485619770",
+            "staffPosition": 1
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}
