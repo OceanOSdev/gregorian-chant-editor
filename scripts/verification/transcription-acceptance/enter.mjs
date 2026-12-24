@@ -247,8 +247,20 @@ async function exercise(context, origin, out, name, elements, extra) {
   page.on('pageerror', (error) => errors.push(error.message));
   try {
     await open(page, origin, emptyDocument);
-    const entered = await enter(page, elements);
+    // Note entry's keyboard reaches staff positions -1 to 7 (TX-1,
+    // boundedPitch). An example beyond it is entered transposed by the
+    // smallest shift that fits, which keeps its contour; the record says so.
+    const all = elements.flat();
+    const shift =
+      Math.max(...all) > 7
+        ? 7 - Math.max(...all)
+        : Math.min(...all) < -1
+          ? -1 - Math.min(...all)
+          : 0;
+    const shifted = elements.map((pitches) => pitches.map((p) => p + shift));
+    const entered = await enter(page, shifted);
     const record = { name, entered: lettersOf(entered) };
+    if (shift) record.transposed = shift;
     if (extra) Object.assign(record, await extra(page));
     record.screenshot = await shot(page, out, name);
     Object.assign(record, await saveAndReload(page, origin, out, name));
@@ -327,26 +339,47 @@ async function refusedExtension(context, origin, out, name, group) {
     });
     await open(page, origin, text);
     const before = await cached(page);
-    await page
-      .locator(`[data-note-id="${group.notes.at(-1).id}"]`)
-      .first()
-      .click();
-    await page.getByRole('button', { name: 'Note entry', exact: true }).click();
-    await page.getByRole('group', { name: 'Note entry score' }).waitFor();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(300);
-    const feedback = (
-      await page.locator('.note-entry-controls').first().innerText()
-    ).trim();
+    // Extending a group is insertion after its last note, from the Group
+    // row (Note entry from a selection appends a new group instead).
+    await selectNote(page, group.notes.at(-1).id);
+    const insert = page
+      .getByRole('group', { name: 'Selected note properties' })
+      .getByRole('button', { name: 'Insert note after' });
+    await insert.waitFor();
+    const disabled = (await insert.getAttribute('aria-disabled')) === 'true';
+    let reason = '';
+    if (disabled) {
+      reason = (
+        await insert.evaluate((button) => {
+          const ids = (button.getAttribute('aria-describedby') ?? '').split(
+            ' ',
+          );
+          return ids
+            .map((id) => document.getElementById(id)?.textContent ?? '')
+            .join(' ');
+        })
+      ).trim();
+    } else {
+      await insert.click();
+      await page.getByRole('group', { name: 'Note entry score' }).waitFor();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(300);
+      reason = (
+        await page.locator('.note-entry-feedback').first().innerText()
+      ).trim();
+    }
     const screenshot = await shot(page, out, name);
     const unchanged = (await cached(page)) === before;
     return {
       name,
+      route: disabled
+        ? 'Insert note after, disabled'
+        : 'Insert note after, then Enter',
       screenshot,
-      feedback,
+      reason,
       unchanged,
-      pass: unchanged && feedback.length > 0,
+      pass: unchanged && reason.length > 0,
     };
   } finally {
     await page.close();
