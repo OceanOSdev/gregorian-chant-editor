@@ -689,8 +689,9 @@ for review, is [structural editing controls](structural-editing-controls.md).
 - Status (2026-12-23): the structural-editing milestone is accepted and
   merged (PR #208, `18b2fd9`). The
   [G-E review package](../verification/cn-5b-g-e-review/README.md) is
-  prepared and awaits the owner's visual review and G-E decisions. CN-5B-8
-  is not authorized.
+  prepared and accepted in principle; its technical decisions are recorded
+  as O11 (section 9). Visual approval and authorization to begin CN-5B-8
+  are pending. CN-5B-8 is not authorized.
 
 - The switch is set and removed, with every branch on it, the
   substituted module, the second optimized build and the fixture wiring.
@@ -859,9 +860,12 @@ heavy CI:
 Not budgets:
 
 - Geometry baseline: 0 changed of 295,090, at every milestone.
-- Existing pins: none regenerated. Two reviewed exceptions: the command
-  pins for the relaxed deletion (CN-5B-4, gate G-B) and the retirement
-  of v10 writer pins with the writer (CN-5B-8, gate G-E).
+- Existing pins: none regenerated. Three reviewed exceptions: the command
+  pins for the relaxed deletion (CN-5B-4, gate G-B); the retirement
+  of v10 writer pins with the writer (CN-5B-8, gate G-E); and the
+  intentional admission of valid unnamed groups, under which existing
+  disabled-domain assertions are restated case by case for the open domain
+  (CN-5B-8, gate G-E, decision O11). Each is shown individually at review.
 - Legacy readers: identical acceptance and identical rejection.
 - Resolution: 0 unresolved groups, 0 descending joins, 0 uses of the
   clear gap by a valid group.
@@ -878,7 +882,7 @@ Stop, change nothing further, and report the evidence with options if:
 - any geometry baseline case changes, or the dump or enumeration would
   need to change;
 - an existing pin, assertion or bundled example would need to change,
-  other than the two reviewed exceptions of section 5.5;
+  other than the three reviewed exceptions of section 5.5;
 - a legacy reader would accept or reject differently;
 - a named figure would resolve to a different construction;
 - resolution cannot be made total without a rule the design does not
@@ -923,13 +927,16 @@ CN-5B is complete when all of these hold on `master`:
    to the same document and is drawn with the same approved geometry as
    at the CN-5B base: geometry baseline unchanged, geometry pins
    unchanged, legacy readers identical in what they accept and reject.
-   Every previously accepted behaviour is unchanged, with exactly two
+   Every previously accepted behaviour is unchanged, with exactly three
    approved exceptions:
    - deleting the middle note of a Torculus or Porrectus with equal
      outer notes now succeeds where it was rejected (ADR 0031
      decision 5);
    - from activation the application writes native v11, so a file saved
-     afterwards does not load in an older build.
+     afterwards does not load in an older build;
+   - from activation, valid groups with no named figure are admitted where
+     they were rejected for contour or length (decision O11). Every
+     previously accepted named-figure outcome is unchanged.
      Nothing else that was accepted before changes.
 4. Resolution is total, deterministic, flat and covering, with no
    descending join and no use of the clear gap. Totality rests on the
@@ -1038,8 +1045,64 @@ Made at the CN-5B-6 closeout (PR #203 merged as `cd50087`), for CN-5B-7:
   latency for this release, without a retroactive budget. The full
   long-group matrix runs in ordinary hosted enabled-browser verification.
 
-Still open: none of the plan's own decisions. The owner gates G-B to G-F
-of section 6 remain.
+Made at the independent review of PR #209 at `61750d8` (the
+[G-E review package](../verification/cn-5b-g-e-review/README.md#6-technical-decisions-recorded-at-the-review-of-pr-209)
+holds them in full). These are technical decisions of gate G-E; visual
+approval (G-E-1, G-E-2) and authorization to begin CN-5B-8 (G-E-8) remain
+pending, and production writing does not change before final G-E
+authorization:
+
+- **O11. G-E technical decisions.**
+  - _Native v11 (G-E-3):_ accepted in principle as the sole writer from
+    activation, with its documented compatibility implications. Legacy
+    readers and their acceptance and rejection contracts are unchanged.
+    The 1 MiB limit and the v11 round-trip validation stay; only the
+    obsolete v10 projection-size check goes with the v10 writer.
+  - _Writer pins (G-E-4):_ retire the 11 bundled-example v10 byte pins,
+    the 10 version-fixture v10 encoding fields and the v10 wire-inventory
+    byte hash; keep the encoder matrix, restated for v11 with its
+    individually documented outcomes; restate other writer-dependent
+    assertions for v11, keeping their non-writer responsibilities. Legacy
+    reader pins, committed legacy fixtures, layout and geometry pins,
+    inventory counts and classification assertions stay. Tests that build
+    reader inputs use explicit wire versions or fixed independent fixtures.
+    Each retired or restated pin is shown individually under O6.
+  - _Disabled-domain assertions (G-E-5):_ an explicit additional
+    compatibility exception for the intentional admission of valid unnamed
+    groups (section 5.5). Option (a) is preferred: restate case by case for
+    the open domain, preserving every previously accepted named-figure
+    outcome; identity, marks, accidentals and effective pitches; rejection
+    of malformed groups; empty and sparse-array safeguards; named-figure
+    cardinality; unsafe-pitch precedence; history, selection, focus and
+    persistence contracts; and exhaustive enumeration coverage. A test that
+    checks both named-figure constraints and general validity is split, not
+    removed. A test is restricted to named figures only when that is its
+    purpose and the rest has equivalent coverage. Only tests whose sole
+    responsibility is the disabled state or switch infrastructure are
+    deleted. Deletion digests and command inventories are not regenerated
+    mechanically: changed outcomes are shown and justified against the
+    enabled-domain contract. Any further substantive expectation change
+    found in implementation stops for approval.
+  - _Hosted coverage (G-E-6):_ the migrated browser specs are selected by
+    path in ordinary hosted CI, keeping every meaningful case of the
+    210-test inventory per browser, with an explicit reconciliation of
+    obsolete switch-only probes and their replacements. Smoke coverage,
+    audio infrastructure, artifacts and cleanup safeguards stay. The
+    actual hosted runtime is reported; no timeout is raised and no
+    coverage is reduced.
+  - _Performance (G-E-7):_ the applicable quantities of section 5 are
+    remeasured on the final activated optimized build, by the section 5.3
+    protocol, in one complete planned campaign. The G-D exceptions and all
+    historical evidence stand. A newly identified material regression is
+    reported under section 6. No optimization is part of activation.
+  - The reference to "CN-5B-3A" was imprecise: the rhythmic-sign
+    obligations are those of the CN-5B-4 preflight (PR #200) and the
+    CN-5B-3 left-of-ink rule. The visual obligations, the vertical-episema
+    exhaustion verification and the −15 accidental verification remain.
+    Acceptance of the review package is not visual engraving approval.
+
+Still open: G-E-1 and G-E-2 (visual approval) and G-E-8 (authorization to
+begin CN-5B-8), then gate G-F.
 
 ## 10. Delivery
 

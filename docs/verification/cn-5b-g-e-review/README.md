@@ -9,6 +9,14 @@ performance. The accepted performance exceptions and issue #205 remain
 separate. Every outstanding visual and rhythmic-sign obligation remains in
 force.
 
+**Status (review of PR #209 at `61750d8`):** accepted in principle. The
+technical decisions G-E-3 to G-E-7 are recorded in
+[section 6](#6-technical-decisions-recorded-at-the-review-of-pr-209) and in
+the plan as owner decision O11. **Visual approval (G-E-1, G-E-2) and
+authorization to begin CN-5B-8 (G-E-8) are pending.** Accepting this
+package is not visual engraving approval, and production writing does not
+change before final G-E authorization.
+
 Gate G-E, as defined in the
 [CN-5B plan](../../plans/cn-5b-open-ended-note-groups.md#6-stop-conditions-and-owner-gates):
 visual approval of the junction drawings, and authorization to activate,
@@ -38,6 +46,7 @@ Contents:
 3. [Persistence activation inventory](#3-persistence-activation-inventory)
 4. [Activation implementation inventory](#4-activation-implementation-inventory)
 5. [Outstanding owner decisions](#5-outstanding-owner-decisions)
+6. [Technical decisions recorded at the review of PR #209](#6-technical-decisions-recorded-at-the-review-of-pr-209)
 
 ## 1. Visual engraving review
 
@@ -206,7 +215,9 @@ one group, where the production build refuses the sixth.
   file only if every group is a named figure, and refuses one with an
   unnamed group (section 3.3). Keep evaluation exports separate from real
   work.
-- To start again, clear the site data for `127.0.0.1:4182`, or rebuild.
+- To start again, clear the site data (local storage) for
+  `http://127.0.0.1:4182` in the browser. Rebuilding the application does
+  not clear it: storage belongs to the browser origin, not the build.
 
 ### 2.2 Hands-on checklist
 
@@ -573,6 +584,9 @@ From the plan's CN-5B-8 gate, unchanged:
 
 ## 5. Outstanding owner decisions
 
+As proposed for the review. Their outcome is in section 6: G-E-1, G-E-2 and
+G-E-8 remain pending; G-E-3 to G-E-7 are decided.
+
 1. **G-E-1. Visual approval of the junction drawings** (section 1.2): the
    five sheets, the 22 corpus drawings and the 9 print comparisons, with
    the three CN-5B-2 points: the flush `adjacent-column` join (VA-3), the
@@ -622,3 +636,99 @@ Not part of G-E, and unchanged: issue #205 and the performance exceptions;
 issues #163, #183, #188 and #192; the withheld rules G11a, G12 and G13; the
 CN-6 capabilities; the vertical-episema exhaustion and −15 accidental
 verification items.
+
+## 6. Technical decisions recorded at the review of PR #209
+
+The independent review of PR #209 at `61750d8` accepted this package in
+principle and confirmed the structural-editing milestone complete. It
+recorded these technical decisions. They are written into the plan as
+[owner decision O11](../../plans/cn-5b-open-ended-note-groups.md#9-owner-decisions),
+and the additional compatibility exception into plan sections 5.5, 6 and 7.
+Nothing here implements them: CN-5B-8 is not authorized.
+
+**G-E-1 and G-E-2, visual review: pending** owner review. The reference to
+"CN-5B-3A" was imprecise. The intended obligations are those of the CN-5B-4
+rhythmic-sign preflight (PR #200) and the CN-5B-3 left-of-ink rule, as
+mapped in section 1.3. The visual obligations, the vertical-episema
+exhaustion verification and the −15 accidental verification remain. Approval
+of this package is not visual engraving approval.
+
+**G-E-3, native v11: accepted in principle** as the sole writer from
+activation, with the compatibility implications of section 3.3. All legacy
+readers and their acceptance and rejection contracts remain unchanged. The
+1 MiB document limit and the v11 round-trip validation (`encodeDocument`
+decoding its own text) stay. Only the obsolete v10 projection-size check in
+`decodeDocument` may be removed with the v10 writer. Production writing does
+not change before final G-E authorization.
+
+**G-E-4, writer pins and assertions: retirement policy approved.**
+
+- Retire the 11 bundled-example v10 byte pins (`encodedPins`).
+- Retire the 10 version-fixture v10 encoding fields (`versionPins`, last
+  field).
+- Retire the v10 wire-inventory byte hash.
+- Keep the encoder matrix, restated for v11 with the outcomes documented row
+  by row in section 3.2.
+- Restate the other writer-dependent assertions for v11, keeping their
+  original non-writer responsibilities.
+
+Kept unchanged: all legacy reader pins, the committed legacy fixtures, the
+layout pins, the geometry pins, the inventory counts and the applicable
+classification assertions. Tests that build reader inputs use explicit wire
+versions or fixed, independent fixtures, so that no reader test input
+changes merely because the production writer does. The dry run shows where
+inputs are built from writer output today (section 4.4, category W, and the
+dev fixture of section 4.5). At implementation review each retired or
+restated pin is shown individually, under O6.
+
+**G-E-5, disabled-domain assertions: an explicit additional compatibility
+exception is approved** for the intentional admission of valid unnamed
+groups. Option (a) is preferred: restate the existing assertions for the
+open domain, case by case. Preserved throughout:
+
+- every previously accepted named-figure outcome;
+- identity, marks, accidentals and effective pitches;
+- rejection of genuinely malformed groups;
+- the empty and sparse-array safeguards;
+- named-figure cardinality constraints;
+- unsafe-pitch rejection precedence;
+- history, selection, focus and persistence contracts;
+- the existing exhaustive enumeration coverage.
+
+Where a test checks both named-figure constraints and general group
+validity, the two responsibilities are separated, not the test removed. A
+test is restricted to named figures only when that is its actual purpose and
+the remaining cases have equivalent coverage. Only tests whose sole
+responsibility is the temporary disabled state or the switch infrastructure
+are deleted. Deletion digests and command inventories are not regenerated
+mechanically: each changed outcome is shown and justified against the
+accepted enabled-domain contract.
+
+The dry-run inventories record each test's first failure, not necessarily
+every affected assertion in it. If implementation exposes a further
+substantive expectation change, it is identified and work stops for
+approval.
+
+**G-E-6, hosted coverage: approved.** The migrated browser specs are
+selected by path in ordinary hosted CI. Every meaningful case of the
+existing 210-test inventory per enabled browser is kept, with an explicit
+inventory reconciliation for the obsolete switch-only probes and their
+replacements. Ordinary smoke coverage, the audio infrastructure, the
+artifacts and the cleanup safeguards stay. The actual hosted runtime is
+reported. No timeout is raised and no coverage is reduced.
+
+**G-E-7, performance: remeasure.** The applicable CN-5B quantities are
+remeasured on the final activated optimized build, under the accepted
+protocol (plan, section 5.3), in one complete planned verification
+campaign, not repeated runs. The G-D exceptions and all historical evidence
+stand. A newly identified material regression is reported under the
+existing stop conditions. No performance optimization is part of
+activation.
+
+**G-E-8, implementation: pending** owner visual approval and final G-E
+authorization.
+
+Unchanged: the withheld rules G11a, G12 and G13, the deferred CN-6
+capabilities and the accepted performance exceptions. Until G-E-8, open
+groups stay inactive, the switch and the v10 writer stay, and no existing
+test is modified.
