@@ -1,0 +1,151 @@
+[
+  {
+    "id": "BD-1",
+    "reference": "pes:jk tail:jig / por:hfg / pu:g por:hgj / pes:jk tail:jig / por:hfg / cl:ge / cli:fedc / pes:cd pes:ef tail:ec",
+    "elements": [
+      [6, 7, 6, 5, 3],
+      [4, 2, 3],
+      [3, 4, 3, 6],
+      [6, 7, 6, 5, 3],
+      [4, 2, 3],
+      [3, 1],
+      [2, 1, 0, -1],
+      [-1, 0, 1, 2, 1, -1]
+    ]
+  },
+  {
+    "id": "BD-1-alt",
+    "reference": "pes:jk tail:ji pu:g por:hfg",
+    "elements": [[6, 7, 6, 5, 3, 4, 2, 3]]
+  },
+  {
+    "id": "SL-1",
+    "reference": "cl:gf q:g por:hgh tail:gfe pu:f",
+    "elements": [[3, 2, 3, 4, 3, 4, 3, 2, 1, 2]]
+  },
+  {
+    "id": "PN-1",
+    "reference": "pu:e pes:fh // pes:fi // lpes:gi",
+    "elements": [
+      [1, 2, 4],
+      [2, 5],
+      [3, 5]
+    ]
+  },
+  {
+    "id": "PN-3",
+    "reference": "pu:g q:i por:jij // tor:iji / pes:hi tail:hf / cl:fe",
+    "elements": [
+      [3, 5, 6, 5, 6],
+      [5, 6, 5],
+      [4, 5, 4, 2],
+      [2, 1]
+    ]
+  },
+  {
+    "id": "PN-4",
+    "reference": "vi:i // cl:ji / cl:ji / cli:jig // tor:hih / cli:ihf cl:fe",
+    "elements": [[5], [6, 5], [6, 5], [6, 5, 3], [4, 5, 4], [5, 4, 2, 2, 1]]
+  },
+  {
+    "id": "PN-5",
+    "reference": "vi:i // pes:ef // tor:efd / tor:fhf / cl:gf cl:fe",
+    "elements": [[5], [1, 2], [1, 2, 0], [2, 4, 2], [3, 2, 2, 1]]
+  },
+  { "id": "PN-6", "reference": "pu:i por:jij", "elements": [[5, 6, 5, 6]] },
+  {
+    "id": "PN-7",
+    "reference": "tor:iji / cl:jg // pes:hi / cl:ji / cl:jg / tor:hih cl:hg",
+    "elements": [
+      [5, 6, 5],
+      [6, 3],
+      [4, 5],
+      [6, 5],
+      [6, 3],
+      [4, 5, 4, 4, 3]
+    ]
+  },
+  {
+    "id": "PN-8",
+    "reference": "pes:il cli:mlk / cli:lkj / pu:k pu:k cl:ki",
+    "elements": [
+      [5, 8, 9, 8, 7],
+      [8, 7, 6],
+      [7, 7, 7, 5]
+    ]
+  },
+  {
+    "id": "PN-9",
+    "reference": "vi:l // cli:mlk / cli:lkj / pu:k pu:k cl:ki // cli:jih pu:h cl:hf / pu:g pes:hi",
+    "elements": [
+      [8],
+      [9, 8, 7],
+      [8, 7, 6],
+      [7, 7, 7, 5],
+      [6, 5, 4, 4, 4, 2],
+      [3, 4, 5]
+    ]
+  },
+  {
+    "id": "PN-10",
+    "reference": "pes:jk tail:ih / cli:ihf / cl:fe",
+    "elements": [
+      [6, 7, 5, 4],
+      [5, 4, 2],
+      [2, 1]
+    ]
+  },
+  {
+    "id": "PN-11",
+    "reference": "pu:g q:h por:igi por:igi",
+    "elements": [[3, 4, 5, 3, 5, 5, 3, 5]]
+  },
+  {
+    "id": "PN-12",
+    "reference": "pes:gi tail:gfe / cli:gfe / cl:fe",
+    "elements": [
+      [3, 5, 3, 2, 1],
+      [3, 2, 1],
+      [2, 1]
+    ]
+  },
+  {
+    "id": "VA-1",
+    "reference": "pes:cd pes:ef pes:gh",
+    "elements": [[-1, 0, 1, 2, 3, 4]]
+  },
+  {
+    "id": "VA-2",
+    "reference": "pes:ef tor:ghg",
+    "elements": [[1, 2, 3, 4, 3]]
+  },
+  { "id": "VA-3", "reference": "cl:fd cli:gfe", "elements": [[2, 0, 3, 2, 1]] },
+  {
+    "id": "VA-4",
+    "reference": "pes:eg cli:hfd",
+    "elements": [[1, 3, 4, 2, 0]]
+  },
+  {
+    "id": "VA-5",
+    "reference": "por:hfh tail:ge // pes:fh tail:fd // cli:gfe pu:f",
+    "elements": [
+      [4, 2, 4, 3, 1],
+      [2, 4, 2, 0],
+      [3, 2, 1, 2]
+    ]
+  },
+  { "id": "VA-6", "reference": "cl:hg por:hfg", "elements": [[4, 3, 4, 2, 3]] },
+  {
+    "id": "OP-1",
+    "reference": "pes:df / por:hgh tail:fe",
+    "elements": [
+      [0, 2],
+      [4, 3, 4, 2, 1]
+    ]
+  },
+  {
+    "id": "OP-2",
+    "reference": "pu:h pes:ij tail:ih",
+    "elements": [[4, 5, 6, 5, 4]]
+  }
+]
