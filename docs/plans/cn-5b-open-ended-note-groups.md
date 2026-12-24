@@ -689,9 +689,9 @@ for review, is [structural editing controls](structural-editing-controls.md).
 - Status (2026-12-23): the structural-editing milestone is accepted and
   merged (PR #208, `18b2fd9`). The
   [G-E review package](../verification/cn-5b-g-e-review/README.md) is
-  prepared and accepted in principle; its technical decisions are recorded
-  as O11 (section 9). Visual approval and authorization to begin CN-5B-8
-  are pending. CN-5B-8 is not authorized.
+  accepted; its technical decisions are O11, and the owner's visual
+  approvals and the authorization of CN-5B-8 are O12 (section 9). Gate G-E
+  is closed and CN-5B-8 is authorized.
 
 - The switch is set and removed, with every branch on it, the
   substituted module, the second optimized build and the fixture wiring.
@@ -1101,8 +1101,26 @@ authorization:
     exhaustion verification and the −15 accidental verification remain.
     Acceptance of the review package is not visual engraving approval.
 
-Still open: G-E-1 and G-E-2 (visual approval) and G-E-8 (authorization to
-begin CN-5B-8), then gate G-F.
+Made by the owner after visual review and preparatory hands-on evaluation
+(the [G-E review package](../verification/cn-5b-g-e-review/README.md#7-final-g-e-decisions),
+section 7):
+
+- **O12. Gate G-E closed.** The junction engravings (G-E-1) and the
+  horizontal and vertical episema placements (G-E-2) are approved; the
+  technical decisions of O11 (G-E-3 to G-E-7) are reaffirmed; CN-5B-8 is
+  authorized (G-E-8). The vertical-episema exhaustion and −15
+  prefix-accidental verification items remain.
+  - _PN-3, a known first-release limitation._ The print of the Pascha
+    nostrum jubilus's first member has a Porrectus; from the corresponding
+    five-note sequence the resolver produces a Podatus, a Clivis and a
+    Punctum, so the Porrectus disappears in transcription. Accepted as a
+    first-release limitation, not an activation blocker, and recorded as
+    evidence motivating future work on historical engraving fidelity and
+    user control over constituent shapes within longer groups. No
+    special-case resolver rule, no withheld rule and no CN-6 architecture
+    commitment follow from it.
+
+Still open: gate G-F, at CN-5B-9.
 
 ## 10. Delivery
 

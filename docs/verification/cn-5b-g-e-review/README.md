@@ -9,13 +9,14 @@ performance. The accepted performance exceptions and issue #205 remain
 separate. Every outstanding visual and rhythmic-sign obligation remains in
 force.
 
-**Status (review of PR #209 at `61750d8`):** accepted in principle. The
-technical decisions G-E-3 to G-E-7 are recorded in
-[section 6](#6-technical-decisions-recorded-at-the-review-of-pr-209) and in
-the plan as owner decision O11. **Visual approval (G-E-1, G-E-2) and
-authorization to begin CN-5B-8 (G-E-8) are pending.** Accepting this
-package is not visual engraving approval, and production writing does not
-change before final G-E authorization.
+**Status: gate G-E closed.** After visual review and preparatory hands-on
+evaluation, the owner approved the junction engravings (G-E-1) and the
+horizontal and vertical episema placements (G-E-2), reaffirmed the
+technical decisions recorded as O11 (G-E-3 to G-E-7), and authorized
+CN-5B-8 (G-E-8). See
+[section 7](#7-final-g-e-decisions). The technical decisions of the review
+of PR #209 at `61750d8` are in
+[section 6](#6-technical-decisions-recorded-at-the-review-of-pr-209).
 
 Gate G-E, as defined in the
 [CN-5B plan](../../plans/cn-5b-open-ended-note-groups.md#6-stop-conditions-and-owner-gates):
@@ -47,6 +48,7 @@ Contents:
 4. [Activation implementation inventory](#4-activation-implementation-inventory)
 5. [Outstanding owner decisions](#5-outstanding-owner-decisions)
 6. [Technical decisions recorded at the review of PR #209](#6-technical-decisions-recorded-at-the-review-of-pr-209)
+7. [Final G-E decisions](#7-final-g-e-decisions)
 
 ## 1. Visual engraving review
 
@@ -732,3 +734,39 @@ Unchanged: the withheld rules G11a, G12 and G13, the deferred CN-6
 capabilities and the accepted performance exceptions. Until G-E-8, open
 groups stay inactive, the switch and the v10 writer stay, and no existing
 test is modified.
+
+## 7. Final G-E decisions
+
+Made by the owner after visual review and preparatory hands-on evaluation
+of the enabled optimized build (section 2), and recorded in the plan as
+owner decision O12.
+
+- **G-E-1: approved.** The junction engravings (section 1.2): the five
+  sheets, the corpus drawings and the print comparisons.
+- **G-E-2: approved.** The horizontal and vertical episema placements
+  (section 1.3).
+- **G-E-3 to G-E-7: reaffirmed** as recorded in section 6 and O11.
+- **G-E-8: CN-5B-8 is authorized**, under the accepted plan and O11.
+
+The verification items that are not visual approvals stay: the
+vertical-episema exhaustion verification and the −15 prefix-accidental
+verification (section 1.3).
+
+### Owner observation: PN-3, a known first-release limitation
+
+During evaluation, the Pascha nostrum jubilus comparison, specifically
+**PN-3** (Alleluia _Pascha nostrum_, jubilus, first member; 1908 Graduale,
+p. 203, system 1), exposed a limitation of automatic constituent
+resolution. The print has a Porrectus (`pu:g q:i por:jij`, GABC
+`g!iwjij`), but from the corresponding five-note sequence the current
+resolver produces a Podatus, a Clivis and a Punctum. The owner noticed the
+Porrectus disappear during transcription.
+
+It is accepted as a **known first-release limitation, not an activation
+blocker**, and recorded as concrete evidence motivating future work on
+historical engraving fidelity and on user control over constituent shapes
+within longer groups. No special-case resolver rule is introduced, no
+withheld rule is enabled, and no CN-6 architecture is committed to. The
+print's quilisma, joined to that Porrectus, is already a deferred CN-6
+capability (section 1.4); CN-5B-8's transcription record answers PN-3's
+four questions with this observation.
