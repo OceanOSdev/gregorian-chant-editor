@@ -19,14 +19,16 @@ import {
 
 // Structural editing controls, PR 1 (docs/plans/structural-editing-
 // controls.md, sections 3.1, 4, 5 and 9.2): split and merge from the
-// selected note in the production build, where open groups are inactive and
-// the controls act on named figures only (owner decision D1). Contract:
+// selected note in the production build. Through CN-5B-7 open groups were
+// inactive there and the controls acted on named figures only (owner
+// decision D1); since CN-5B-8 a result may be an unnamed group. Contract:
 // docs/editor-interactions.md, "Structural editing: split and merge".
 test.use({ baseURL: previewOrigin });
 
 // C clef on line 4: B is staff position 5, never written here.
-// t | u | a | b | q: two torculi (merging them makes no named figure), two
-// puncta (merging makes a Podatus) and a Podatus beginning a syllable.
+// t | u | a | b | q: two torculi (merging them makes an unnamed group), two
+// puncta (merging makes a Podatus) and a Podatus beginning a syllable. A v10
+// file: the cache the application rewrites as v11 at its first commit.
 const file = nativeFile(10, 'Structural editing', {
   neumes: [
     neume('torculus', 't', [1, 2, 1]),
@@ -125,15 +127,13 @@ test('the Group row: presence by position, tab order and reasons', async ({
     0,
   );
 
-  // An interior note of a later group: both. The merge of two torculi
-  // forms no named figure, so it is disabled with its reason, and stays
-  // focusable.
+  // An interior note of a later group: both, in tab order. Through CN-5B-7
+  // the merge of two torculi formed no named figure and was disabled with
+  // its reason; since CN-5B-8 it forms an unnamed group and is enabled.
   await clickNote(page, 'u-1');
   await expect(splitButton(page, 2)).toBeVisible();
-  await expect(mergeButton(page)).toHaveAttribute('aria-disabled', 'true');
-  await expect(mergeButton(page)).toHaveAccessibleDescription(
-    'Together, these groups would not form a supported neume.',
-  );
+  await expect(mergeButton(page)).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(mergeButton(page)).toHaveAccessibleDescription('');
   await splitButton(page, 2).focus();
   await page.keyboard.press('Tab');
   await expect(mergeButton(page)).toBeFocused();

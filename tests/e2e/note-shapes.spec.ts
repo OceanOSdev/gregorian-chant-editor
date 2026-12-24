@@ -33,6 +33,7 @@ import {
   pageIsContained,
   scorePlacement,
 } from './helpers/score.ts';
+import { comparableFile } from './helpers/saved-figures.ts';
 
 // M2.12A: the Stage 8B note-shapes driver
 // (docs/verification/note-shapes/browser-check.mjs, retired in M2.12A),
@@ -215,7 +216,7 @@ test.describe('historical documents', () => {
       await property(page, 'Form').selectOption(form);
       const expected = structuredClone(original);
       expected.neumes[0].notes[0].form = form;
-      await expect.poll(() => saved(page)).toMatchObject({ version: 10 });
+      await expect.poll(() => saved(page)).toMatchObject({ version: 11 });
       expect((await saved(page)).document).toEqual(expected);
       await expect(note(page, first.notes[0].id)).toHaveAttribute(
         'aria-label',
@@ -429,7 +430,7 @@ test('Export writes the edited forms and marks, and importing that download rest
   const edited = await saved(page);
   await closeProperties(page);
   const exported = await exportThroughDownload(page);
-  expect(JSON.parse(exported.text)).toEqual(edited);
+  expect(comparableFile(JSON.parse(exported.text))).toEqual(edited);
   await importAccepted(page, exported.text, edited.document);
 });
 

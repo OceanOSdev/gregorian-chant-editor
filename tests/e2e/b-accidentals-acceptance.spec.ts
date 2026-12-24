@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { lyric, lyricInput, panelButton } from './helpers/lyrics.ts';
 import { previewOrigin } from './helpers/origins.ts';
 import { hydrate, note, property, savedDocument } from './helpers/palette.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 import { cachedText, redo, undo } from './helpers/preview-document.ts';
 import { frames, revealCentered } from './helpers/score.ts';
 
@@ -176,8 +177,10 @@ test.describe('signed indications score', () => {
     const placed = await cachedText(page);
     await undo(page).click();
     await expect
-      .poll(async () => JSON.parse((await cachedText(page)) ?? 'null'))
-      .toEqual(JSON.parse(before ?? 'null'));
+      .poll(async () =>
+        comparableDocument(JSON.parse((await cachedText(page)) ?? 'null')),
+      )
+      .toEqual(comparableDocument(JSON.parse(before ?? 'null')));
     await expect(undo(page), 'one history entry').toBeDisabled();
     await redo(page).click();
     await expect.poll(() => cachedText(page)).toBe(placed);

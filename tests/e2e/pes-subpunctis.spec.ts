@@ -42,6 +42,7 @@ import {
   redo,
   undo,
 } from './helpers/preview-document.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // Pes subbipunctis and Pes subtripunctis (Stage 9B-1, ADR 0023 and its
 // Stage 9B-2 amendment): the Podatus family split control, placement,
@@ -207,7 +208,7 @@ for (const width of [1440, 320]) {
                 ],
           );
           expect(distinctIds((await savedDocument(page)).neumes)).toBe(true);
-          expect((await saved(page)).version).toBe(10);
+          expect((await saved(page)).version).toBe(11);
           await expectActiveVariant(page, Podatus, name);
 
           // Each placement is one history entry: Undo removes exactly the
@@ -292,13 +293,13 @@ for (const width of [1440, 320]) {
 
       const exported = await exportThroughDownload(page);
       expect(JSON.parse(exported.text)).toEqual(JSON.parse(bytes));
-      expect(JSON.parse(exported.text).version).toBe(10);
+      expect(JSON.parse(exported.text).version).toBe(11);
       await answerNextConfirm(page, true, () =>
         importThroughFileChooser(page, exported.text),
       );
       await expect
         .poll(() => savedDocument(page))
-        .toEqual(JSON.parse(bytes).document);
+        .toEqual(comparableDocument(JSON.parse(bytes)));
 
       // Intentional legacy check: a v6 file containing the kind (introduced
       // in v7) is rejected and leaves the score.
@@ -421,13 +422,28 @@ for (const width of [1440, 320]) {
       });
       await undo(page).click();
       await expectMarked();
-      // Apex deletion leaving equal adjacent pitches [6,6,4,3] is rejected.
+      // Through CN-5B-7 equal adjacent survivors were rejected with an
+      // announcement ('two equal adjacent pitches'). Since CN-5B-8 the
+      // relaxed deletion keeps them as one unnamed group, and one Undo
+      // restores the figure.
       await clickNote(page, 'k-1');
       await page.keyboard.press('Delete');
-      await expect(announcement(page)).toContainText(
-        'two equal adjacent pitches',
-      );
-      expect(await savedDocument(page)).toEqual(marked);
+      await expect
+        .poll(async () => {
+          const group = (await savedDocument(page)).neumes.find(
+            (n) => n.id === 'k',
+          );
+          return (
+            group && {
+              kind: group.kind,
+              notes: group.notes.map((n) => n.staffPosition),
+            }
+          );
+        })
+        .toEqual({ kind: null, notes: [6, 6, 4, 3] });
+      await expect(announcement(page)).not.toContainText('Edit rejected');
+      await undo(page).click();
+      await expect.poll(() => savedDocument(page)).toEqual(marked);
 
       // Final-note mora: kept on its stable note through deletion of an
       // earlier note, removed (not transferred) with its note.
@@ -490,7 +506,7 @@ for (const width of [1440, 320]) {
           [1, false, false],
         ]);
       const bytes = await cachedText(page);
-      expect(JSON.parse(bytes ?? 'null').version).toBe(10);
+      expect(JSON.parse(bytes ?? 'null').version).toBe(11);
       await page.reload();
       await expect(tools(page)).toBeVisible();
       await expect(note(page, 'k-4')).toBeVisible();

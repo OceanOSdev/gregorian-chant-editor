@@ -5,22 +5,17 @@
 //
 // Usage (the webServer commands in playwright.config.ts):
 //   node tests/e2e/support/vite-server.mjs --mode dev|preview|build --root <repo>
-//        [--cache-dir <dir>] [--out-dir <dir>] [--port <n>] [--open-groups]
+//        [--cache-dir <dir>] [--out-dir <dir>] [--port <n>]
 //
-// --open-groups (CN-5B plan, section 2; owner decision O1) is the only path
-// to the enabled domain in a browser. It adds, in this test launcher alone,
-// a plugin that serves the activation module
-// (src/editor/domain/open-groups.ts) with its constant true. The
-// application's vite.config.ts, package.json and the Pages workflow know
-// nothing of it, and `npm run build` cannot reach it. A build with it must
-// write under .playwright/ (ignored by Git), never to dist/, and also builds
-// the open-groups fixture page so the optimized bundle can be driven. The
-// specs check the loaded state behaviourally, not by this flag.
+// It adds no plugin and changes no source: the production preview it builds
+// is the application `npm run build` builds. (Through CN-5B-7 an
+// --open-groups flag substituted the open-groups activation module for a
+// second, isolated build; CN-5B-8 removed it with the switch.)
 //
 // dev and preview need --port and serve on exactly that port (strict; an
 // occupied port is an error, never retried) until SIGTERM/SIGINT. Playwright
 // waits for the server's URL.
-import { join, relative, resolve, sep } from 'node:path';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { build, createServer, preview } from 'vite';
 
@@ -39,50 +34,13 @@ const isBrowserSafePort = (port) =>
 
 const HOST = '127.0.0.1';
 
-// The enabled fixture page, built beside index.html by an enabled build.
-const OPEN_GROUPS_FIXTURE = 'tests/e2e/fixtures/open-groups-fixture.html';
-
-/**
- * Serves the activation module with its constant true. A build that never
- * loads the module fails, so a moved or renamed switch cannot silently
- * produce a disabled "enabled" bundle.
- */
-function openGroupsSubstitution(root, { requireLoad = false } = {}) {
-  const target = resolve(root, 'src/editor/domain/open-groups.ts');
-  let substituted = false;
-  return {
-    name: 'cn-5b-open-groups-substitution',
-    enforce: 'pre',
-    load(id) {
-      if (id.split('?')[0] !== target) return null;
-      substituted = true;
-      return 'export const openGroupsActive = true;\n';
-    },
-    buildEnd(error) {
-      if (requireLoad && !error && !substituted)
-        throw Error(`The activation module was never loaded: ${target}`);
-    },
-  };
-}
-
-/** An enabled build writes only below <root>/.playwright/, never to dist. */
-function enabledOutDir(root, outDir) {
-  const base = resolve(root, '.playwright');
-  const out = resolve(root, outDir ?? 'dist');
-  const inside = relative(base, out);
-  if (!inside || inside.startsWith('..') || inside.split(sep)[0] === '..')
-    throw Error(`An enabled build must write below .playwright/: ${out}`);
-  return out;
-}
-
-async function startServer(mode, { root, cacheDir, outDir, port, openGroups }) {
+async function startServer(mode, { root, cacheDir, outDir, port }) {
   const configFile = join(root, 'vite.config.ts');
   const common = {
     configFile,
     root,
     clearScreen: false,
     logLevel: 'info',
-    plugins: openGroups ? [openGroupsSubstitution(root)] : [],
   };
   if (mode === 'dev') {
     const server = await createServer({
@@ -109,12 +67,10 @@ async function main() {
       'cache-dir': { type: 'string' },
       'out-dir': { type: 'string' },
       port: { type: 'string' },
-      'open-groups': { type: 'boolean', default: false },
     },
     strict: true,
   });
   const { mode, root } = values;
-  const openGroups = values['open-groups'];
   if (!['dev', 'preview', 'build'].includes(mode) || !root) {
     throw Error('Usage: --mode dev|preview|build --root <repo>');
   }
@@ -123,21 +79,7 @@ async function main() {
       configFile: join(root, 'vite.config.ts'),
       root,
       clearScreen: false,
-      plugins: openGroups
-        ? [openGroupsSubstitution(root, { requireLoad: true })]
-        : [],
-      build: openGroups
-        ? {
-            outDir: enabledOutDir(root, values['out-dir']),
-            emptyOutDir: true,
-            rollupOptions: {
-              input: {
-                index: resolve(root, 'index.html'),
-                fixture: resolve(root, OPEN_GROUPS_FIXTURE),
-              },
-            },
-          }
-        : { outDir: values['out-dir'], emptyOutDir: true },
+      build: { outDir: values['out-dir'], emptyOutDir: true },
     });
     return;
   }
@@ -153,7 +95,6 @@ async function main() {
     cacheDir: values['cache-dir'],
     outDir: values['out-dir'],
     port,
-    openGroups,
   });
   const shutdown = async () => {
     await server.close();

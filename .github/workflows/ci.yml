@@ -157,8 +157,8 @@ jobs:
         run: npx playwright install-deps chromium firefox
 
       # Hosted runners have no audio device, and without one Firefox never
-      # finishes resuming an AudioContext, so the enabled playback spec cannot
-      # start (PR #202 review). A PulseAudio null sink gives the browsers a
+      # finishes resuming an AudioContext, so the open-groups playback spec
+      # cannot start (PR #202 review). A PulseAudio null sink gives the browsers a
       # real Web Audio output path; it is CI infrastructure only and changes
       # no application behaviour. Fails unless the daemon is running and the
       # null sink exists and is the default.
@@ -198,47 +198,47 @@ jobs:
         id: smoke
         run: npm run test:e2e:smoke
 
-      # CN-5B-5: the isolated test projects with the open-groups domain
-      # enabled, selected by name. playwright.config.ts alone builds and
-      # serves them, below the ignored .playwright/ directory; nothing here
-      # builds the application, enables it or deploys anything. Fails if
-      # either project would run fewer than its full inventory of 210 tests
-      # (CN-5B-7: the complete long-group matrix, owner decision 5 at G-D;
-      # structural editing controls PR 1: the split and merge controls on
-      # every long-group case), or if the selection reaches any other project.
-      - name: Verify enabled-browser selection
-        id: enabled-selection
+      # The open-groups specs (CN-5B-5 to CN-5B-7), selected by path in the
+      # ordinary projects against the ordinary dev server and the production
+      # preview. Through CN-5B-7 they ran in isolated projects with the domain
+      # enabled by a test-only substitution; CN-5B-8 activated the domain and
+      # removed both (gate G-E, decision G-E-6). Fails if either project would
+      # run fewer than the 210 meaningful cases of that inventory (the CN-5B-7
+      # long-group matrix with the split and merge controls on every case),
+      # or if the selection reaches any other spec.
+      - name: Verify open-groups selection
+        id: open-groups-selection
         if: ${{ !cancelled() && steps.smoke.outcome != 'skipped' }}
         run: |
-          list="$(npx playwright test --project=chromium-open-groups --project=firefox-open-groups --list)"
+          list="$(npx playwright test tests/e2e/open-groups/ --project=chromium --project=firefox --list)"
           echo "$list"
-          for project in chromium-open-groups firefox-open-groups; do
-            count="$(grep -c "\[$project\] ›" <<< "$list" || true)"
+          for project in chromium firefox; do
+            count="$(grep -c "\[$project\] › open-groups/" <<< "$list" || true)"
             if [ "$count" -lt 210 ]; then
-              echo "::error::Expected at least 210 enabled tests in $project, found $count"
+              echo "::error::Expected at least 210 open-groups tests in $project, found $count"
               exit 1
             fi
           done
-          if grep -E '\[(chromium|firefox)\] ›' <<< "$list"; then
-            echo "::error::The enabled-browser selection includes an ordinary project"
+          if grep -E '\] › ' <<< "$list" | grep -vE '\[(chromium|firefox)\] › open-groups/'; then
+            echo "::error::The open-groups selection includes another spec or project"
             exit 1
           fi
 
-      # All enabled specs, zero retries, with their own report and results
+      # All open-groups specs, zero retries, with their own report and results
       # directories so a smoke failure's artifacts are not overwritten.
-      - name: Run enabled-browser tests
-        if: ${{ !cancelled() && steps.enabled-selection.outcome == 'success' }}
+      - name: Run open-groups tests
+        if: ${{ !cancelled() && steps.open-groups-selection.outcome == 'success' }}
         env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: .playwright/report-enabled
-        run: npx playwright test --project=chromium-open-groups --project=firefox-open-groups --retries=0 --output=.playwright/test-results-enabled
+          PLAYWRIGHT_HTML_OUTPUT_DIR: .playwright/report-open-groups
+        run: npx playwright test tests/e2e/open-groups/ --project=chromium --project=firefox --retries=0 --output=.playwright/test-results-open-groups
 
       - name: Check that the Playwright web servers stopped
         if: ${{ !cancelled() }}
         run: |
-          # The config's servers use .playwright/ paths (the dev caches, the
-          # production preview output and the enabled build output); browsers
-          # run from the ms-playwright cache.
-          if pgrep -af '\.playwright/(vite-cache|vite-cache-open-groups|preview-dist|open-groups-dist)|ms-playwright/'; then
+          # The config's servers use .playwright/ paths (the dev cache and the
+          # production preview output); browsers run from the ms-playwright
+          # cache.
+          if pgrep -af '\.playwright/(vite-cache|preview-dist)|ms-playwright/'; then
             echo "::error::Playwright web server or browser processes remain"
             exit 1
           fi
@@ -266,7 +266,7 @@ jobs:
           path: |
             .playwright/report/
             .playwright/test-results/
-            .playwright/report-enabled/
-            .playwright/test-results-enabled/
+            .playwright/report-open-groups/
+            .playwright/test-results-open-groups/
           retention-days: 14
           if-no-files-found: ignore

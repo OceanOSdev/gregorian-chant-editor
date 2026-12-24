@@ -30,6 +30,7 @@ import {
   scorePlacement,
   selectedNoteId,
 } from './helpers/score.ts';
+import { comparableFile } from './helpers/saved-figures.ts';
 
 // M2.12A: the Stage 8A note-modifiers driver
 // (docs/verification/note-modifiers/browser-check.mjs, retired in M2.12A),
@@ -195,7 +196,7 @@ test.describe('historical documents', () => {
       expected.neumes[0].notes[0].mora = 1;
       await expect
         .poll(() => saved(page))
-        .toEqual({ format: baseline.format, version: 10, document: expected });
+        .toEqual({ format: baseline.format, version: 11, document: expected });
 
       await page.reload();
       await expect(note(page, 'note-punctum-1')).toHaveAttribute(
@@ -208,7 +209,7 @@ test.describe('historical documents', () => {
       });
       expect(await saved(page)).toEqual({
         ...baseline,
-        version: 10,
+        version: 11,
         document: { ...baseline.document, accidentals: [] },
       });
     });
@@ -339,7 +340,7 @@ for (const width of [1440, 320])
         });
         expect(await saved(page)).toEqual({
           ...fixture,
-          version: 10,
+          version: 11,
           document: { ...fixture.document, accidentals: [] },
         });
         expect(await pageIsContained(page), `offset ${offset}`).toBe(true);
@@ -435,9 +436,9 @@ test('signs survive refresh, single-note Undo/Redo and pitch movement; Tab and S
   await closeProperties(page);
   const current = await saved(page);
   const exported = await exportThroughDownload(page);
-  expect(JSON.parse(exported.text)).toEqual(current);
+  expect(comparableFile(JSON.parse(exported.text))).toEqual(current);
   await importAccepted(page, exported.text, current.document);
-  expect(await saved(page)).toEqual(JSON.parse(exported.text));
+  expect(await saved(page)).toEqual(comparableFile(JSON.parse(exported.text)));
 });
 
 // docs/engraving-metrics.md, "Rhythmic signs (Stage 8A)": mora dots have

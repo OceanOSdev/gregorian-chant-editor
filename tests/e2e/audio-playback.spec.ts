@@ -102,6 +102,8 @@ const gaps = (times: number[]) =>
 function seededEnvelope(title: string, neumes: Chant['neumes']) {
   return JSON.stringify({
     ...current,
+    // Its records carry kinds: a v10 file (CN-5B-8: `current` is v11).
+    version: 10,
     document: {
       ...current.document,
       title,

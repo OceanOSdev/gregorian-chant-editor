@@ -1,9 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  openGroupsBuildOrigin,
-  openGroupsDevOrigin,
-} from '../helpers/origins.ts';
-import { group } from '../helpers/open-groups.ts';
+import { devOrigin, previewOrigin } from '../helpers/origins.ts';
+import { group } from '../helpers/group-fixture.ts';
 import { announcement, clickNote, note } from '../helpers/palette.ts';
 import {
   answerNextConfirm,
@@ -20,9 +17,10 @@ import {
   undo,
 } from '../helpers/preview-document.ts';
 
-// CN-5B-6: native v11 persistence of the real application with open groups
-// enabled, in the enabled dev server and the isolated optimized build
-// (CN-5B plan, CN-5B-6 verification gate). Every surface: hydration and
+// CN-5B-6: native v11 persistence of the real application with open groups,
+// in the ordinary dev server and the production preview (CN-5B plan, CN-5B-6
+// verification gate; through CN-5B-7 the enabled dev server and the
+// isolated optimized build, CN-5B-8). Every surface: hydration and
 // autosave recovery, autosave, file export and import, cross-tab
 // protection and the musical-passage clipboard. Exhaustive codec checks
 // are in src/editor/persistence/native-v11.test.ts.
@@ -75,8 +73,8 @@ const withoutIds = (notes: readonly SavedNote[]) =>
   notes.map(({ id: _id, ...rest }) => rest);
 
 for (const [name, origin] of [
-  ['dev server', openGroupsDevOrigin],
-  ['optimized build', openGroupsBuildOrigin],
+  ['dev server', devOrigin],
+  ['production preview', previewOrigin],
 ] as const)
   test.describe(`native v11 persistence (${name})`, () => {
     test.use({ baseURL: origin });

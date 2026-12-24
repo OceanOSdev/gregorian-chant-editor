@@ -23,6 +23,7 @@ import {
   undo,
 } from './helpers/preview-document.ts';
 import { frames } from './helpers/score.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // M2.14B: the Stage 11B dynamic vertical system layout driver
 // (docs/verification/dynamic-vertical-layout/browser-check.mjs, retired in
@@ -709,7 +710,7 @@ for (const width of [1440, 320]) {
       const { document: salve } = await loadSalve(page);
       const state = await settledLayout(page);
       const { text } = await exportThroughDownload(page);
-      expect((JSON.parse(text) as SavedFile).document).toEqual(salve);
+      expect(comparableDocument(JSON.parse(text))).toEqual(salve);
       await answerNextConfirm(page, true, () =>
         documentAction(page, 'New').click(),
       );

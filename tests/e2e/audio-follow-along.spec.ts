@@ -49,6 +49,7 @@ import {
   undo,
 } from './helpers/preview-document.ts';
 import { frames, pageIsContained, revealCentered } from './helpers/score.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // Audio 2 (start from selection, speed, sounding-note cue and follow
 // scrolling) on the production preview, against the browser's real Web Audio
@@ -106,6 +107,8 @@ async function seed(page: Page, document: Record<string, unknown>) {
     page,
     JSON.stringify({
       ...current,
+      // Its records carry kinds: a v10 file (CN-5B-8: `current` is v11).
+      version: 10,
       document: {
         ...current.document,
         clef: { type: 'c', staffLine: 4 },
@@ -177,9 +180,10 @@ const latestOscillator = async (page: Page) => {
 };
 
 // Undo restores the document; its first commit rewrites the cache's bytes in
-// the writer's format, so the restored score is compared parsed.
+// the writer's format (v11 since CN-5B-8, whose records store no kind), so
+// the restored score is compared parsed and figure-shaped.
 const savedDocument = async (page: Page) =>
-  ((await cached(page)) as { document: unknown } | null)?.document;
+  comparableDocument(await cached(page));
 
 /** The synth's silence before each note's end (`articulationGapSeconds`
  * in web-audio-synth.ts), so repeated pitches are heard separately. */
@@ -716,7 +720,7 @@ test.describe('start from selection and the cue on the audio clock', () => {
     await undo(page).click();
     await expect
       .poll(() => savedDocument(page))
-      .toEqual(JSON.parse(before ?? 'null').document);
+      .toEqual(comparableDocument(JSON.parse(before ?? 'null')));
     testInfo.annotations.push({
       type: 'evidence',
       description: JSON.stringify({ observed }),
@@ -1241,7 +1245,7 @@ test.describe('follow in a sideways-scrolling score at 320px', () => {
     await undo(page).click();
     await expect
       .poll(() => savedDocument(page))
-      .toEqual(JSON.parse(before ?? 'null').document);
+      .toEqual(comparableDocument(JSON.parse(before ?? 'null')));
 
     // Follow: from the left edge, Play reveals the first note.
     await scoreViewport(page).evaluate((viewport) => {
@@ -1318,7 +1322,7 @@ test.describe('playback options dismissal', () => {
   });
   test.afterEach(async ({ page }) => {
     expect(await savedDocument(page), 'the score is unchanged').toEqual(
-      JSON.parse(before ?? 'null').document,
+      comparableDocument(JSON.parse(before ?? 'null')),
     );
   });
 
@@ -1388,7 +1392,7 @@ test.describe('playback options dismissal', () => {
     await undo(page).click();
     await expect
       .poll(() => savedDocument(page))
-      .toEqual(JSON.parse(before ?? 'null').document);
+      .toEqual(comparableDocument(JSON.parse(before ?? 'null')));
   });
 
   test('Tab and Shift+Tab departure close the options; plain Escape closes them and keeps the selection', async ({

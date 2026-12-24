@@ -43,6 +43,7 @@ import {
   redo,
   undo,
 } from './helpers/preview-document.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // Four- and five-note Scandicus and Climacus (Stage 9B-2, ADR 0024 and the
 // ADR 0023 amendment): split-family menus, placement, recall, contextual
@@ -242,7 +243,7 @@ for (const width of [1440, 320]) {
           stepwise(first + 1, count, sign),
         ]);
         expect(distinctIds((await savedDocument(page)).neumes)).toBe(true);
-        expect((await saved(page)).version).toBe(10);
+        expect((await saved(page)).version).toBe(11);
         await expectActiveVariant(page, family, name);
 
         await primary(page, 'Select').click();
@@ -336,13 +337,13 @@ for (const width of [1440, 320]) {
 
       const exported = await exportThroughDownload(page);
       expect(JSON.parse(exported.text)).toEqual(JSON.parse(bytes));
-      expect(JSON.parse(exported.text).version).toBe(10);
+      expect(JSON.parse(exported.text).version).toBe(11);
       await answerNextConfirm(page, true, () =>
         importThroughFileChooser(page, exported.text),
       );
       await expect
         .poll(() => savedDocument(page))
-        .toEqual(JSON.parse(bytes).document);
+        .toEqual(comparableDocument(JSON.parse(bytes)));
 
       // Intentional legacy check: v7 predates longer groups, so a v7 file
       // containing a four-note Scandicus is rejected and leaves the score.
@@ -580,7 +581,7 @@ for (const width of [1440, 320]) {
         )
         .toEqual([0, 0, 0, 1]);
       const bytes = await cachedText(page);
-      expect(JSON.parse(bytes ?? 'null').version).toBe(10);
+      expect(JSON.parse(bytes ?? 'null').version).toBe(11);
       await page.reload();
       await expect(tools(page)).toBeVisible();
       await expect(note(page, 's4-3')).toBeVisible();
@@ -696,7 +697,7 @@ for (const width of [1440, 320]) {
 
       // The normalized group reloads unchanged; a refresh resets history.
       const bytes = await cachedText(page);
-      expect(JSON.parse(bytes ?? 'null').version).toBe(10);
+      expect(JSON.parse(bytes ?? 'null').version).toBe(11);
       await page.reload();
       await expect(note(page, 'pf-4')).toHaveAttribute(
         'aria-label',
@@ -722,13 +723,28 @@ for (const width of [1440, 320]) {
         });
       await undo(page).click();
       await expect.poll(() => savedDocument(page)).toEqual(pesBefore);
-      // Equal adjacent survivors stay rejected with an announcement.
+      // Through CN-5B-7 equal adjacent survivors stayed rejected with an
+      // announcement ('two equal adjacent pitches'). Since CN-5B-8 the
+      // relaxed deletion keeps them as one unnamed group, and one Undo
+      // restores the Pes subtripunctis.
       await clickNote(page, 'pe-1');
       await page.keyboard.press('Delete');
-      await expect(announcement(page)).toContainText(
-        'two equal adjacent pitches',
-      );
-      expect(await savedDocument(page)).toEqual(pesBefore);
+      await expect
+        .poll(async () => {
+          const group = (await savedDocument(page)).neumes.find(
+            (n) => n.id === 'pe',
+          );
+          return (
+            group && {
+              kind: group.kind,
+              notes: group.notes.map((n) => n.staffPosition),
+            }
+          );
+        })
+        .toEqual({ kind: null, notes: [4, 4, 3, 2] });
+      await expect(announcement(page)).not.toContainText('Edit rejected');
+      await undo(page).click();
+      await expect.poll(() => savedDocument(page)).toEqual(pesBefore);
     });
 
     test('the clef-boundary Insert controls insert five-note groups before and after the clef with fresh IDs', async ({

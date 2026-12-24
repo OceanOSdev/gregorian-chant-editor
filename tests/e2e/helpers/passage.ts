@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { previewOrigin } from './origins.ts';
 import { cached } from './preview-document.ts';
 import { revealCentered } from './score.ts';
+import { comparableDocument } from './saved-figures.ts';
 
 // Shared by the contiguous-selection and musical-passage-clipboard specs.
 // Contract: docs/editor-interactions.md, "Active syllable and selection" and
@@ -60,8 +61,9 @@ export async function clickNote(
 
 // The saved document. Mounting a fixture or loading a page saves nothing,
 // so the first committed edit (or example load) is the first value.
+// A v11 cache is read figure-shaped (helpers/saved-figures.ts).
 export const savedChant = async (page: Page) =>
-  ((await cached(page)) as { document: SavedChant } | null)?.document ?? null;
+  (comparableDocument(await cached(page)) as SavedChant | undefined) ?? null;
 
 // The neume's kind and notes without IDs: contour, forms and marks.
 export const withoutIds = (neume: SavedNeume) => ({

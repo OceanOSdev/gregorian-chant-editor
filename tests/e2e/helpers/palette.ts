@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { cachedText, openWithCache } from './preview-document.ts';
+import { comparableDocument } from './saved-figures.ts';
 import { revealCentered } from './score.ts';
 
 // Neume-palette families, variant menus, graphical placement and contextual
@@ -76,11 +77,17 @@ export const neume = (
 });
 
 // Reading the cache is how these tests observe the saved score; the page
-// offers no user-facing view of the stored document.
+// offers no user-facing view of the stored document. Since CN-5B-8 the
+// application writes v11, whose records store no kind: a v11 cache is read
+// figure-shaped, each record checked kind-less and given the kind of its
+// notes' figure by the independent oracle of saved-figures.ts. A legacy
+// cache (hydrated, not yet rewritten) is read as stored. `version` is the
+// file's own.
 export async function saved(page: Page): Promise<SavedFile> {
   const text = await cachedText(page);
   if (text === null) throw Error('Nothing is saved');
-  return JSON.parse(text) as SavedFile;
+  const file = JSON.parse(text) as SavedFile;
+  return { ...file, document: comparableDocument(file) as SavedDocument };
 }
 export const savedDocument = async (page: Page) => (await saved(page)).document;
 export const contours = (neumes: SavedNeume[]) =>

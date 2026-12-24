@@ -32,6 +32,7 @@ import {
   scorePlacement,
   selectedNoteId,
 } from './helpers/score.ts';
+import { comparableFile } from './helpers/saved-figures.ts';
 
 // M2.12B: the Stage 8C vertical-episema driver
 // (docs/verification/vertical-episemata/browser-check.mjs, retired in
@@ -315,7 +316,7 @@ test.describe('historical documents', () => {
       findNote(expected, target.id).verticalEpisema = true;
       await expect
         .poll(() => saved(page))
-        .toEqual({ format: original.format, version: 10, document: expected });
+        .toEqual({ format: original.format, version: 11, document: expected });
       await expect(ticks(page)).toHaveCount(signsBefore + 1);
       await expect(note(page, target.id)).toHaveAttribute(
         'aria-label',
@@ -331,7 +332,7 @@ test.describe('historical documents', () => {
       expect(await saved(page), 'refresh restores').toEqual(written);
 
       const exported = await exportThroughDownload(page);
-      expect(JSON.parse(exported.text)).toEqual(written);
+      expect(comparableFile(JSON.parse(exported.text))).toEqual(written);
       await answerNextConfirm(page, true, () =>
         importThroughFileInput(page, exported.text),
       );

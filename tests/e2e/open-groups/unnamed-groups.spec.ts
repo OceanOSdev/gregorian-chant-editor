@@ -1,13 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  openGroupsBuildOrigin,
-  openGroupsDevOrigin,
-} from '../helpers/origins.ts';
-import {
-  group,
-  mountGroups,
-  openOpenGroupsFixture,
-} from '../helpers/open-groups.ts';
+import { group, groupSurfaces } from '../helpers/group-fixture.ts';
 import {
   announcement,
   clickNote,
@@ -29,8 +21,9 @@ import {
   pressStop,
 } from '../helpers/audio.ts';
 
-// CN-5B-5 editor surfaces for groups with no figure, with the domain
-// enabled: in the dev fixture and in the isolated optimized build. Contracts:
+// CN-5B-5 editor surfaces for groups with no figure: in the dev fixture and
+// in the production preview's application page (through CN-5B-7 in an
+// enabled dev fixture and an isolated optimized build, CN-5B-8). Contracts:
 // the CN-5A design (sections 1.3, 1.5 and 4), ADR 0031 decision 8 (no
 // fallback indication) and docs/editor-interactions.md.
 
@@ -55,16 +48,13 @@ const inkTop = (page: Page, id: string) =>
 const offset = async (page: Page, id: string, reference: string) =>
   (await inkTop(page, id)) - (await inkTop(page, reference));
 
-for (const [name, origin] of [
-  ['dev fixture', openGroupsDevOrigin],
-  ['optimized build', openGroupsBuildOrigin],
-] as const)
+for (const { name, origin, open, mount } of groupSurfaces)
   test.describe(`unnamed groups (${name})`, () => {
     test.use({ baseURL: origin });
 
     test.beforeEach(async ({ page }) => {
-      await openOpenGroupsFixture(page);
-      await mountGroups(page, score);
+      await open(page);
+      await mount(page, score);
     });
 
     test('names the group by its note count and its notes by number', async ({
@@ -192,7 +182,7 @@ for (const [name, origin] of [
     });
 
     test('explains a refused move and a refused deletion', async ({ page }) => {
-      await mountGroups(page, {
+      await mount(page, {
         neumes: [
           group('u', [2, 3, 3]),
           group('m', [2, 3, 3], { 2: { mora: 1 } }),
@@ -219,8 +209,8 @@ for (const [name, origin] of [
       page,
     }) => {
       await instrumentAudio(page);
-      await openOpenGroupsFixture(page);
-      await mountGroups(page, {
+      await open(page);
+      await mount(page, {
         neumes: [
           group('t', [1, 3, 2]),
           group('g', [2, 2, 3, 5, 4, 4, 6], { 6: { mora: 1 } }),
@@ -243,7 +233,7 @@ for (const [name, origin] of [
     test('Tab traverses a 64-note group and keeps each focused note in view', async ({
       page,
     }) => {
-      await mountGroups(page, {
+      await mount(page, {
         neumes: [
           group(
             'h',

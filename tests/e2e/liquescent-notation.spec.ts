@@ -32,6 +32,7 @@ import {
   openWithCache,
   undo,
 } from './helpers/preview-document.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // Liquescent Podatus and Clivis (Stage 10B, ADR 0027): the Epiphonus,
 // Cephalicus and Augmentative pes (Dominican) entries, contextual appearance
@@ -309,7 +310,7 @@ for (const width of [1440, 320]) {
           .toBe(wip.syllables.length + 2);
 
         now = await savedDocument(page);
-        expect(JSON.parse((await cachedText(page)) ?? 'null').version).toBe(10);
+        expect(JSON.parse((await cachedText(page)) ?? 'null').version).toBe(11);
         // The 35 WIP neumes are unchanged and in order, followed by Ad te.
         expect(now.neumes.slice(0, wip.neumes.length)).toEqual(wip.neumes);
         expect(now.neumes.slice(wip.neumes.length).map((n) => n.id)).toEqual([
@@ -660,7 +661,7 @@ for (const width of [1440, 320]) {
 
       const bytes = await cachedText(page);
       if (bytes === null) throw Error('Nothing saved');
-      expect(JSON.parse(bytes).version).toBe(10);
+      expect(JSON.parse(bytes).version).toBe(11);
       await page.reload();
       await expect(tools(page)).toBeVisible();
       await expect(
@@ -675,7 +676,7 @@ for (const width of [1440, 320]) {
       );
       await expect
         .poll(() => savedDocument(page))
-        .toEqual(JSON.parse(bytes).document);
+        .toEqual(comparableDocument(JSON.parse(bytes)));
 
       // Intentional legacy check: v9 predates the liquescence field, so the
       // same file tagged v9 is rejected and leaves the score.
