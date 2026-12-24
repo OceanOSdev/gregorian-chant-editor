@@ -43,10 +43,12 @@ const pater = async () =>
 const panel = (page: Page) =>
   page.getByRole('group', { name: 'Selected note properties' });
 const fields = ['Form', 'Mora scope', 'Horizontal episema', 'Vertical episema'];
-// The Group row's control for a one-note group with a previous group
-// (structural editing controls PR 1), between the fields and Close.
+// The Group row's controls for a one-note group with a previous group
+// (structural editing controls PR 1 and PR 2), between the fields and Close.
 const mergeButton = (page: Page) =>
   panel(page).getByRole('button', { name: 'Merge with previous group' });
+const insertButton = (page: Page, placement: 'before' | 'after') =>
+  panel(page).getByRole('button', { name: `Insert note ${placement}` });
 
 const findNote = (document: SavedDocument, id: string) => {
   const found = document.neumes
@@ -227,15 +229,20 @@ for (const width of [1440, 320])
       await page.keyboard.press('Shift+Tab');
       await expect(note(page, id)).toBeFocused();
 
-      // Tab walks every field, the Group row (structural editing controls
-      // PR 1: this Punctum has a previous group, so Merge with previous
-      // group), then Close, then leaves for the next score control.
+      // Tab walks every field, the Group row (structural editing controls:
+      // this Punctum has a previous group, so Merge with previous group,
+      // then Insert note before and after), then Close, then leaves for the
+      // next score control.
       await page.keyboard.press('Tab');
       for (const name of fields) {
         await expect(property(page, name), name).toBeFocused();
         await page.keyboard.press('Tab');
       }
       await expect(mergeButton(page)).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(insertButton(page, 'before')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(insertButton(page, 'after')).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(noteProperties(page)).toBeFocused();
       await page.keyboard.press('Tab');
@@ -430,6 +437,10 @@ for (const width of [1440, 320])
       ).toBe(true);
       await page.keyboard.press('Tab');
       await expect(mergeButton(page)).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(insertButton(page, 'before')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(insertButton(page, 'after')).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(noteProperties(page)).toBeFocused();
       await page.keyboard.press('Escape');

@@ -1,11 +1,13 @@
+import { insertNoteInNeumeResult } from '../commands/insert-note-in-neume';
 import { mergeNeumesResult } from '../commands/merge-neumes';
 import { splitNeumeResult } from '../commands/split-neume';
 import {
   isFreshId,
   type StructuralEditRejection,
 } from '../commands/structural-neume-edit';
-import type { ChantDocument } from '../domain/chant-document';
+import { staffPosition, type ChantDocument } from '../domain/chant-document';
 import { findNeume, findNote, groupAppearanceName } from '../domain/neume';
+import { insertionRejectionMessage } from '../interaction/incremental-note-entry';
 import type { EditorSelection } from './selection';
 
 /**
@@ -194,6 +196,60 @@ export function structuralEditAvailability(
   if (!byNote.has(noteId))
     byNote.set(noteId, computeStructuralEditAvailability(document, noteId));
   return byNote.get(noteId) ?? null;
+}
+
+/**
+ * The rejections `insertNoteInNeumeResult` reaches without using the pitch
+ * (plan, section 5.2). Only these make **Insert note before / after**
+ * unavailable; a rejected candidate pitch never does.
+ */
+export const pitchIndependentInsertionRejections: ReadonlySet<string> = new Set(
+  ['invalid-document', 'missing-target', 'liquescence', 'technical-limit'],
+);
+
+export interface InsertionUnavailability {
+  rejection: string;
+  message: string;
+}
+
+/**
+ * Uncached: the insertion command, dry-run at the end of the group at its
+ * first note's own pitch (always within the staff), reporting only a
+ * pitch-independent rejection, with insertion's message. Null when
+ * insertion can be armed.
+ */
+export function computeInsertionUnavailability(
+  document: ChantDocument,
+  groupId: string,
+): InsertionUnavailability | null {
+  const group = findNeume(document, groupId)?.neume;
+  const { rejection } = insertNoteInNeumeResult(document, groupId, null, {
+    id: placeholderId(document),
+    staffPosition: group?.notes[0].staffPosition ?? staffPosition(0),
+  });
+  return rejection && pitchIndependentInsertionRejections.has(rejection)
+    ? { rejection, message: insertionRejectionMessage(rejection) }
+    : null;
+}
+
+const insertionCache = new WeakMap<
+  ChantDocument,
+  Map<string, InsertionUnavailability | null>
+>();
+
+/** Memoized by the immutable document object and the group. */
+export function insertionUnavailability(
+  document: ChantDocument,
+  groupId: string,
+): InsertionUnavailability | null {
+  let byGroup = insertionCache.get(document);
+  if (!byGroup) {
+    byGroup = new Map();
+    insertionCache.set(document, byGroup);
+  }
+  if (!byGroup.has(groupId))
+    byGroup.set(groupId, computeInsertionUnavailability(document, groupId));
+  return byGroup.get(groupId) ?? null;
 }
 
 export type StructuralEditOutcome =

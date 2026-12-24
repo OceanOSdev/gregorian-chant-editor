@@ -1,9 +1,16 @@
-import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useState,
+  type Ref,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type { ChantDocument } from '../domain/chant-document';
 import {
   entryLocation,
   boundaryAfter,
+  insertionNewGroupMessage,
   renderNoteEntryPreview,
   resolveEntryPlacement,
   sameEntryPlacement,
@@ -44,6 +51,8 @@ export function NoteEntryPresentation({
   lyricChoice,
 }: Props) {
   const [shift, setShift] = useState(false);
+  const newGroupHelpId = useId();
+  const inserting = !!entry.insertion;
   const [hover, setHover] = useState<{
     authority: object;
     layout: ChantLayout;
@@ -164,20 +173,35 @@ export function NoteEntryPresentation({
                   (preview.systemIndex + 1)
                 : ''}
             </div>
-            <div>
-              Click or press Enter to place. Up/Down changes pitch. Shift+click
-              or Shift+Enter starts the next group. Left/Right chooses a slot.
-              Escape returns to Select. Use Select for contextual insertion with
-              I.
-            </div>
+            {inserting ? (
+              <div>
+                Click or press Enter to insert a note. Up/Down changes pitch.
+                Left/Right moves the insertion point within the group. Escape
+                ends insertion.
+              </div>
+            ) : (
+              <div>
+                Click or press Enter to place. Up/Down changes pitch.
+                Shift+click or Shift+Enter starts the next group. Left/Right
+                chooses a slot. Escape returns to Select. Use Select for
+                contextual insertion with I.
+              </div>
+            )}
             <button
               type="button"
               aria-pressed={entry.nextGroup}
               disabled={!entry.groupId}
+              aria-disabled={inserting ? true : undefined}
+              aria-describedby={inserting ? newGroupHelpId : undefined}
               onClick={onNextGroup}
             >
               New group
             </button>
+            {inserting ? (
+              <p id={newGroupHelpId} className="note-entry-help">
+                {insertionNewGroupMessage}
+              </p>
+            ) : null}
             <div className="note-entry-lyric-actions">
               <button
                 type="button"
@@ -219,6 +243,7 @@ export function NoteEntryPresentation({
             : 'score__placement-preview score__entry-preview'
         }
         data-append-ghost={geometry && caret === undefined ? true : undefined}
+        data-insert-ghost={geometry && inserting ? true : undefined}
         aria-hidden="true"
         pointerEvents="none"
         data-system-index={system.index}

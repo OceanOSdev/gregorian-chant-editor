@@ -223,7 +223,7 @@ The job:
    served by `vite preview`, and the two enabled servers below.
 6. Lists the enabled test projects (CN-5B-5) and fails if either
    `chromium-open-groups` or `firefox-open-groups` has fewer than its full
-   inventory of 192 enabled tests (the complete long-group matrix included,
+   inventory of 210 enabled tests (the complete long-group matrix included,
    CN-5B-7, with the split and merge controls on every case, structural
    editing controls PR 1), or if the selection reaches an ordinary project.
    It runs unless the smoke step was skipped.
@@ -706,7 +706,14 @@ order, pointer, panel keyboard and S and J operation with one Undo each,
 focus on the selected note, save and reload, the S and J scope (an
 unselected focused note, Shift, autorepeat, the panel and a text input),
 refusals explained once in the panel alert or the status region, and the row
-at 320 and 390 pixels by touch and keyboard. `native-v11-reader.spec.ts`
+at 320 and 390 pixels by touch and keyboard.
+`structural-insertion.spec.ts` (ordinary projects) drives insertion on named
+figures: arming from the Group row, a run before one anchor, the pointer's
+height choosing the pitch after the last note, Left and Right clamped, a
+refused candidate (no ghost, its reason, the buttons still enabled),
+Shift+Enter, Shift+click and New group refused, undo and redo keeping the
+boundary, the Lyrics handoff and return, one Escape, save and reload, and the
+row at 320 and 390 pixels. `native-v11-reader.spec.ts`
 (ordinary projects) checks that the production
 preview reads a v11 file of named figures, saves it as v10, and refuses one
 with an unnamed group. `long-groups.spec.ts` (CN-5B-7, optimized build only)
@@ -729,8 +736,14 @@ row and S and J at the first, middle and last joins (each part drawn,
 reached and numbered, the note selected and focused, the merge restoring the
 document), saves, reloads and schedules a split result, and merges with the
 previous group or shows the reason it cannot (a syllable on the group, or
-the technical limit at 255 notes). Mid-group insertion has no editor control
-yet (PR 2). The uninterrupted play-through and the
+the technical limit at 255 notes). Since PR 2, each case also inserts through the Group
+row's Insert note before and after at the first, middle and last notes (a
+run of two at one boundary, landing in order, then undo and redo keeping
+the boundary, one Escape ending on the last inserted note, the group drawn,
+reached and numbered, and two Undos restoring the document); at 46 and 128
+notes it saves, reloads and schedules an insertion result, and at 255 notes
+it shows the limit reason on both buttons, then after one deletion accepts the 255th note and refuses
+the 256th. The uninterrupted play-through and the
 screenshots are `scripts/verification/long-group-usability/`, since a whole
 255-note score plays longer than the test timeout, which is not raised.
 

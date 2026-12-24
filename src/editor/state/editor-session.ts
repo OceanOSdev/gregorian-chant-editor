@@ -1,12 +1,17 @@
 import {
   boundaryAfter,
+  createInsertionEntry,
   createNoteEntry,
   entryLocation,
+  insertionBoundaryValid,
+  insertionEndedMessage,
+  insertionNewGroupMessage,
   evaluateNoteEntry,
   moveEntryCursor,
   resolveEntryActivation,
   type EntryAction,
   type NoteEntry,
+  type NoteInsertion,
 } from '../interaction/incremental-note-entry';
 import type { AccidentalEditResult } from '../domain/accidentals';
 import {
@@ -55,6 +60,7 @@ import {
 } from '../commands/edit-division';
 import { resolveScoreSlot } from '../interaction/resolve-score-slot';
 import {
+  insertionUnavailability,
   resolveStructuralEdit,
   type StructuralEditRequest,
 } from './structural-edit-availability';
@@ -166,7 +172,17 @@ export interface EditorSession {
   noteEntry?: NoteEntry;
   noteEntryLyricChoice?: { candidateId: string };
   /** Null means the handoff remains open after its music group disappeared. */
-  noteEntryLyricReturn?: { groupId: string; pitch: NoteEntry['pitch'] } | null;
+  noteEntryLyricReturn?: {
+    groupId: string;
+    pitch: NoteEntry['pitch'];
+    /** The insertion boundary to restore, when the handoff left insertion. */
+    insertion?: NoteInsertion;
+    /**
+     * The note selected when the handoff left insertion, restored by
+     * identity on return: the boundary does not define the selection.
+     */
+    selectedNoteId?: string | null;
+  } | null;
   accidentalTargetId: string | null;
   /** Transient app-session music snapshot; never in history or persistence. */
   clipboard: MusicalClipboard | null;
@@ -306,6 +322,18 @@ export type EditorAction =
       request: StructuralEditRequest;
       /** The panel's role="alert" when it is open, else the polite region. */
       feedback: 'alert' | 'announce';
+    }
+  | {
+      /**
+       * Insert note before or after the selected note (structural editing
+       * controls plan, PR 2): arms Note entry insertion at that boundary.
+       * Revalidated against the latest document, selection and mode.
+       */
+      type: 'start-insertion';
+      noteId: string;
+      groupId: string;
+      placement: 'before' | 'after';
+      beforeNoteId: string | null;
     }
   | { type: 'lyric-move'; action: LyricMoveAction }
   | {
@@ -484,20 +512,23 @@ function reconcile(state: EditorSession): EditorSession {
  * against the selected note and its groups. Each success is one history
  * entry and keeps the selected note, which receives focus.
  */
+function structuralEditBlocked(state: EditorSession) {
+  return (
+    state.activeTool.kind !== 'select' ||
+    !!state.lyrics ||
+    !!state.lyricMove ||
+    !!state.pendingHistory ||
+    !!state.clefTransaction ||
+    !!state.accidentalTargetId ||
+    !!state.noteEntryLyricChoice
+  );
+}
+
 function reduceStructuralEdit(
   state: EditorSession,
   action: Extract<EditorAction, { type: 'structural-edit' }>,
 ): EditorSession {
-  if (
-    state.activeTool.kind !== 'select' ||
-    state.lyrics ||
-    state.lyricMove ||
-    state.pendingHistory ||
-    state.clefTransaction ||
-    state.accidentalTargetId ||
-    state.noteEntryLyricChoice
-  )
-    return state;
+  if (structuralEditBlocked(state)) return state;
   const outcome = resolveStructuralEdit(
     state.history.present,
     state.selection,
@@ -521,6 +552,70 @@ function reduceStructuralEdit(
       focusRequest: { kind: 'note', noteId: action.request.noteId },
     }),
     outcome.announcement,
+  );
+}
+
+/**
+ * Arms Note entry insertion from the Group row, in the same modes as split
+ * and merge, only while the note is still selected in that group with that
+ * boundary, and only when the command's pitch-independent dry run admits
+ * the group (plan, section 5.2). A refusal goes to the panel's alert.
+ */
+function reduceStartInsertion(
+  state: EditorSession,
+  action: Extract<EditorAction, { type: 'start-insertion' }>,
+): EditorSession {
+  if (structuralEditBlocked(state)) return state;
+  const document = state.history.present;
+  const refuse = (message: string): EditorSession => ({
+    ...state,
+    noteFormError: message,
+    noteFormErrorSequence: state.noteFormErrorSequence + 1,
+  });
+  const entry =
+    state.selection.kind === 'note' && state.selection.noteId === action.noteId
+      ? createInsertionEntry(document, action.noteId, action.placement)
+      : null;
+  if (
+    !entry?.insertion ||
+    entry.insertion.groupId !== action.groupId ||
+    entry.insertion.beforeNoteId !== action.beforeNoteId
+  )
+    return refuse('This note could not be inserted. Try again.');
+  const unavailable = insertionUnavailability(document, action.groupId);
+  if (unavailable) return refuse(unavailable.message);
+  return announce(
+    {
+      ...state,
+      activeTool: { kind: 'note-entry' },
+      noteEntry: entry,
+      noteEntryLyricChoice: undefined,
+      noteFormError: null,
+      keyboardClefPlacement: null,
+      hoveredPoint: null,
+      focusRequest: { kind: 'note-entry' },
+    },
+    entryLocation(document, entry) +
+      '. Up and Down choose the pitch, Enter places it, Escape ends.',
+  );
+}
+
+/**
+ * Insertion ends in Select mode with the selection it has, or none if that
+ * is gone, and focus on it; it never becomes a ready-to-start-group state.
+ */
+function endInsertion(state: EditorSession, message: string): EditorSession {
+  const next: EditorSession = {
+    ...state,
+    activeTool: selectTool(),
+    noteEntry: undefined,
+    noteEntryLyricChoice: undefined,
+    keyboardClefPlacement: null,
+    hoveredPoint: null,
+  };
+  return announce(
+    { ...next, focusRequest: getSelectFocusRequest(next) },
+    message,
   );
 }
 
@@ -587,6 +682,19 @@ function reduceOrdinaryAction(
       return reduceNoteEntry(state, action);
     case 'arm': {
       const kind = getGraphicalNeumeKind(action.tool);
+      // Arming Note entry while inserting ends insertion and starts
+      // ordinary Note entry, never insertion.
+      if (action.tool.kind === 'note-entry' && state.noteEntry?.insertion)
+        return announce(
+          {
+            ...state,
+            noteEntry: undefined,
+            noteFormError: null,
+            hoveredPoint: null,
+            focusRequest: null,
+          },
+          'Note entry. Choose a slot and pitch.',
+        );
       if (
         action.tool.kind === 'select' ||
         (action.tool.kind === state.activeTool.kind &&
@@ -650,6 +758,8 @@ function reduceOrdinaryAction(
         hoveredPoint: placing ? action.point : null,
       };
     case 'select-tool':
+      if (placing && state.noteEntry?.insertion)
+        return endInsertion(state, 'Insertion ended. Select tool.');
       return !placing
         ? state
         : announce(
@@ -839,6 +949,8 @@ function reduceOrdinaryAction(
     }
     case 'structural-edit':
       return reduceStructuralEdit(state, action);
+    case 'start-insertion':
+      return reduceStartInsertion(state, action);
     case 'edit': {
       if (
         state.selection.kind === 'neume-range' &&
@@ -1194,7 +1306,11 @@ function reconcileNoteEntryLyricReturn(
   if (!next.lyrics || next.activeTool.kind !== 'select' || historyChanged) {
     return { ...next, noteEntryLyricReturn: undefined };
   }
-  if (bookmark && !findNeume(next.history.present, bookmark.groupId)) {
+  if (
+    bookmark &&
+    !bookmark.insertion &&
+    !findNeume(next.history.present, bookmark.groupId)
+  ) {
     return announce(
       { ...next, noteEntryLyricReturn: null },
       'The music return group is gone. Note entry will use the current selection.',
@@ -1227,6 +1343,32 @@ function reconcileNoteEntry(
   )
     return next;
   const document = next.history.present;
+  // Recovery rule (plan, section 3.3): the boundary survives a document
+  // change only while its group and anchor do; otherwise insertion ends.
+  const insertion = next.noteEntry.insertion;
+  if (insertion) {
+    if (!insertionBoundaryValid(document, insertion))
+      return endInsertion(next, insertionEndedMessage);
+    return {
+      ...next,
+      selection: insertionSelection(
+        document,
+        insertion,
+        next.selection,
+        action.type === 'history' && action.direction === 'redo'
+          ? redoneInsertion(previous.history.present, document, insertion)
+          : undefined,
+      ),
+      noteEntry: {
+        ...next.noteEntry,
+        authority: {},
+        feedback: undefined,
+        boundary: boundaryAfter(document, insertion.groupId),
+      },
+      noteEntryLyricChoice: undefined,
+      focusRequest: { kind: 'note-entry' },
+    };
+  }
   const cursor = createNoteEntry(document, next.selection);
   const previousEntry = previous.noteEntry;
   const id = previousEntry?.groupId;
@@ -1366,8 +1508,15 @@ function reduceEntryLyrics(
   }
   return {
     ...next,
-    noteEntryLyricReturn:
-      musicGroup && pitch !== undefined
+    noteEntryLyricReturn: entry.insertion
+      ? {
+          groupId: entry.insertion.groupId,
+          pitch: entry.pitch,
+          insertion: entry.insertion,
+          selectedNoteId:
+            state.selection.kind === 'note' ? state.selection.noteId : null,
+        }
+      : musicGroup && pitch !== undefined
         ? { groupId: musicGroup.id, pitch }
         : choice
           ? null
@@ -1381,6 +1530,20 @@ function returnToNoteEntry(state: EditorSession, newId: string): EditorSession {
   const resolved = applyLyrics(state, { type: 'done' }, newId);
   if (resolved.lyrics) return resolved;
   const document = resolved.history.present;
+  const lyricMessage =
+    document !== state.history.present
+      ? 'Syllable saved. '
+      : resolved.announcement.text.startsWith('Empty edit')
+        ? resolved.announcement.text + ' '
+        : '';
+  if (bookmark?.insertion)
+    return returnToInsertion(
+      resolved,
+      bookmark.insertion,
+      bookmark.pitch,
+      bookmark.selectedNoteId ?? null,
+      lyricMessage,
+    );
   const noteEntry = createNoteEntry(document, resolved.selection);
   const group = bookmark && findNeume(document, bookmark.groupId);
   const lastNote = group ? group.neume.notes.at(-1) : undefined;
@@ -1391,12 +1554,6 @@ function returnToNoteEntry(state: EditorSession, newId: string): EditorSession {
     noteEntry.feedback =
       'The music return group is gone. Using the current selection.';
   }
-  const lyricMessage =
-    document !== state.history.present
-      ? 'Syllable saved. '
-      : resolved.announcement.text.startsWith('Empty edit')
-        ? resolved.announcement.text + ' '
-        : '';
   return announce(
     {
       ...resolved,
@@ -1416,6 +1573,112 @@ function returnToNoteEntry(state: EditorSession, newId: string): EditorSession {
   );
 }
 
+/**
+ * While inserting, a note of the group stays selected, so one Escape ends on
+ * it. The selection is independent of the boundary: a selected note of the
+ * group is kept by identity, except that a redo of an insertion selects the
+ * note it restored (the last inserted). Otherwise, predictably, the note
+ * before the boundary, else the anchor.
+ */
+function insertionSelection(
+  document: ChantDocument,
+  insertion: NoteInsertion,
+  selection: EditorSelection,
+  redoneNoteId?: string,
+): EditorSelection {
+  const notes = findNeume(document, insertion.groupId)?.neume.notes ?? [];
+  if (redoneNoteId) return selectNote(redoneNoteId);
+  if (
+    selection.kind === 'note' &&
+    notes.some((note) => note.id === selection.noteId)
+  )
+    return selection;
+  const index =
+    insertion.beforeNoteId === null
+      ? notes.length
+      : notes.findIndex((note) => note.id === insertion.beforeNoteId);
+  const note = notes[index - 1] ?? notes[index];
+  return note ? selectNote(note.id) : selection;
+}
+
+/**
+ * The note a redo inserted into the insertion group, if the redo did exactly
+ * that: the group gained one note, new to the document, and kept every other
+ * note in order. Any other change (an undo, or a redo that restored notes
+ * some other way) names none, so it never displaces a valid selection.
+ */
+function redoneInsertion(
+  previous: ChantDocument,
+  document: ChantDocument,
+  insertion: NoteInsertion,
+): string | undefined {
+  const before = findNeume(previous, insertion.groupId)?.neume.notes;
+  const after = findNeume(document, insertion.groupId)?.neume.notes;
+  if (!before || !after || after.length !== before.length + 1) return;
+  const added = after.findIndex((note, i) => note.id !== before[i]?.id);
+  const note = after[added];
+  if (!note || findNote(previous, note.id)) return;
+  const rest = after.filter((_, i) => i !== added);
+  return rest.every((candidate, i) => candidate.id === before[i]?.id)
+    ? note.id
+    : undefined;
+}
+
+/**
+ * The lyrics return to insertion: the boundary is restored under the
+ * recovery rule, with the note selected at the handoff kept while it is in
+ * the group (else the note before the boundary, or the anchor); otherwise
+ * insertion ends in Select on that note if it remains, never a dangling one.
+ */
+function returnToInsertion(
+  resolved: EditorSession,
+  insertion: NoteInsertion,
+  pitch: NoteEntry['pitch'],
+  selectedNoteId: string | null,
+  lyricMessage: string,
+): EditorSession {
+  const document = resolved.history.present;
+  const base = { ...resolved, noteEntryLyricReturn: undefined };
+  const kept =
+    selectedNoteId && findNote(document, selectedNoteId)
+      ? selectNote(selectedNoteId)
+      : null;
+  if (!insertionBoundaryValid(document, insertion))
+    return endInsertion(
+      {
+        ...base,
+        selection: kept ?? reconcileSelection(document, base.selection),
+      },
+      lyricMessage + insertionEndedMessage,
+    );
+  const noteEntry: NoteEntry = {
+    authority: {},
+    groupId: insertion.groupId,
+    nextGroup: false,
+    boundary: boundaryAfter(document, insertion.groupId),
+    pitch,
+    insertion,
+  };
+  return announce(
+    {
+      ...base,
+      noteEntry,
+      activeTool: { kind: 'note-entry' },
+      selection: insertionSelection(
+        document,
+        insertion,
+        kept ?? base.selection,
+      ),
+      focusRequest: { kind: 'note-entry' },
+    },
+    lyricMessage +
+      entryLocation(document, noteEntry) +
+      '. Staff position ' +
+      pitch +
+      '.',
+  );
+}
+
 function reduceNoteEntry(
   state: EditorSession,
   action: EntryAction & { measureLyrics?: MeasureLyricText },
@@ -1430,6 +1693,16 @@ function reduceNoteEntry(
   )
     return state;
   const document = state.history.present;
+  // While inserting, no route starts or splits a group.
+  if (
+    entry.insertion &&
+    (action.type === 'entry-next' ||
+      (action.type === 'entry-place' && action.next))
+  )
+    return announce(
+      { ...state, noteEntry: { ...entry, feedback: insertionNewGroupMessage } },
+      insertionNewGroupMessage,
+    );
   if (action.type === 'entry-next') {
     if (!entry.groupId) return state;
     const noteEntry = {
@@ -1465,6 +1738,9 @@ function reduceNoteEntry(
     entry,
     action,
   );
+  // A click outside the group's system, or a stale shown boundary, does
+  // nothing while inserting.
+  if (entry.insertion && !target) return state;
   const result = target && evaluateNoteEntry(document, target, action.ids);
   if (!result || !result.ok || !target) {
     const feedback =
@@ -1496,7 +1772,7 @@ function reduceNoteEntry(
         nextGroup: false,
         groupId: group.id,
         firstBoundary:
-          target.kind === 'append'
+          target.kind !== 'start'
             ? entry.firstBoundary
             : !entry.groupId && !action.next
               ? target.boundary

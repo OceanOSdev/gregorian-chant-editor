@@ -97,7 +97,10 @@ import { type ChantDocument } from '../domain/chant-document';
 import { getGraphicalNeumeKind } from '../interaction/get-graphical-neume-kind';
 import { allocateInsertionIds } from '../interaction/allocate-insertion-ids';
 import { splitBoundaryCaret } from '../rendering/split-boundary-caret';
-import { structuralEditAvailability } from '../state/structural-edit-availability';
+import {
+  insertionUnavailability,
+  structuralEditAvailability,
+} from '../state/structural-edit-availability';
 import { allocatePasteIds } from '../interaction/clipboard-shortcuts';
 import { copyableNeumeIndexes } from '../commands/musical-passage-clipboard';
 import {
@@ -413,6 +416,22 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
               previousGroupId:
                 history.present.neumes[located.neumeIndex - 1]?.id ?? null,
             },
+    });
+  }
+  /** The Group row's insertion: arms Note entry at the boundary as shown. */
+  function requestInsertion(noteId: string, placement: 'before' | 'after') {
+    const located = findNote(history.present, noteId);
+    if (!located) return;
+    const { neume, noteIndex } = located;
+    dispatch({
+      type: 'start-insertion',
+      noteId,
+      groupId: neume.id,
+      placement,
+      beforeNoteId:
+        placement === 'before'
+          ? noteId
+          : (neume.notes[noteIndex + 1]?.id ?? null),
     });
   }
   function handleStructuralShortcut(
@@ -1285,10 +1304,13 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                   ? 'Choose lyric anchor. ' +
                     candidateLabel +
                     '. Use Left or Right to browse, Enter to confirm, or Escape to cancel.'
-                  : noteEntry
+                  : noteEntry?.insertion
                     ? entryLocation(history.present, noteEntry) +
-                      '. Use arrows to move the cursor and Enter to place. Shift plus Enter starts a group. L opens Lyrics. Shift plus L chooses an anchor. Escape returns to Select.'
-                    : placementDescription
+                      '. Up and Down choose the pitch, Left and Right move the insertion point and Enter places a note. L opens Lyrics. Escape ends insertion.'
+                    : noteEntry
+                      ? entryLocation(history.present, noteEntry) +
+                        '. Use arrows to move the cursor and Enter to place. Shift plus Enter starts a group. L opens Lyrics. Shift plus L chooses an anchor. Escape returns to Select.'
+                      : placementDescription
               }
               noteEntry={
                 noteEntry
@@ -1421,6 +1443,15 @@ export function ChantEditor({ document: initialDocument }: ChantEditorProps) {
                           'merge',
                           'alert',
                         ),
+                      insertion: {
+                        unavailable:
+                          insertionUnavailability(
+                            history.present,
+                            selectedNoteGroup.id,
+                          )?.message ?? null,
+                        onInsert: (placement) =>
+                          requestInsertion(selectedNote.id, placement),
+                      },
                       onSplitPreview: (active) =>
                         setSplitPreviewNoteId((current) =>
                           active

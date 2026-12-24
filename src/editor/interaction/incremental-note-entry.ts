@@ -13,7 +13,12 @@ import {
   scoreBoundaryAt,
   semanticIds,
 } from '../domain/divisions';
-import { findNeume, findNote, validateGroup } from '../domain/neume';
+import {
+  findNeume,
+  findNote,
+  groupAppearanceName,
+  validateGroup,
+} from '../domain/neume';
 import {
   getSystemNeumePlacement,
   staffEndX,
@@ -27,9 +32,22 @@ import { buildNeumeGeometry } from '../layout/neume-geometry';
 import { selectionNeumeId, type EditorSelection } from '../state/selection';
 import { resolveScoreSlot } from './resolve-score-slot';
 
+/**
+ * Mid-group insertion (structural editing controls plan, PR 2): the boundary
+ * inside one group by stable identity. `beforeNoteId` is the right-hand
+ * anchor, kept across insertions so a run lands in order; null is the
+ * group's end.
+ */
+export interface NoteInsertion {
+  groupId: string;
+  beforeNoteId: string | null;
+}
+
 export interface NoteEntry {
   /** Invalidated on a mode change, failed first placement, or unrelated edit. */
   authority: object;
+  /** Present only while inserting; ordinary Note entry never sets it. */
+  insertion?: NoteInsertion;
   groupId: string | null;
   firstBoundary?: ScoreInsertionBoundary;
   nextGroup: boolean;
@@ -58,7 +76,74 @@ export interface EntryPoint {
 type EntryTarget = { pitch: StaffPosition } & (
   | { kind: 'append'; groupId: string }
   | { kind: 'start'; boundary: ScoreInsertionBoundary }
+  | { kind: 'insert'; groupId: string; beforeNoteId: string | null }
 );
+
+/** Every route that would start a group while inserting gives this reason. */
+export const insertionNewGroupMessage =
+  'Inserting into a group. Press Escape to end insertion before starting a new group.';
+/** The recovery rule's message when the boundary no longer exists. */
+export const insertionEndedMessage =
+  'Insertion ended: the insertion point no longer exists.';
+
+/** The insertion boundary still names its group and, unless null, a note of it. */
+export function insertionBoundaryValid(
+  document: ChantDocument,
+  insertion: NoteInsertion,
+): boolean {
+  const group = findNeume(document, insertion.groupId)?.neume;
+  return (
+    !!group &&
+    (insertion.beforeNoteId === null ||
+      group.notes.some((note) => note.id === insertion.beforeNoteId))
+  );
+}
+
+/**
+ * The insertion entry armed by **Insert note before** or **Insert note
+ * after** on a note: the boundary is before that note, or before the next
+ * one (null after the last), and the pitch starts at the note's own pitch.
+ */
+export function createInsertionEntry(
+  document: ChantDocument,
+  noteId: string,
+  placement: 'before' | 'after',
+): NoteEntry | null {
+  const found = findNote(document, noteId);
+  if (!found) return null;
+  const { neume, note, noteIndex } = found;
+  const beforeNoteId =
+    placement === 'before' ? note.id : (neume.notes[noteIndex + 1]?.id ?? null);
+  return {
+    authority: {},
+    groupId: neume.id,
+    nextGroup: false,
+    boundary: boundaryAfter(document, neume.id),
+    pitch: boundedPitch(note.staffPosition),
+    insertion: { groupId: neume.id, beforeNoteId },
+  };
+}
+
+/** The boundary one note left or right within the group, clamped. */
+function moveInsertion(
+  document: ChantDocument,
+  insertion: NoteInsertion,
+  key: 'ArrowLeft' | 'ArrowRight',
+): NoteInsertion {
+  const notes = findNeume(document, insertion.groupId)?.neume.notes ?? [];
+  const current =
+    insertion.beforeNoteId === null
+      ? notes.length
+      : notes.findIndex((note) => note.id === insertion.beforeNoteId);
+  if (current < 0) return insertion;
+  const index = Math.max(
+    0,
+    Math.min(notes.length, current + (key === 'ArrowRight' ? 1 : -1)),
+  );
+  return index === current
+    ? insertion
+    : { ...insertion, beforeNoteId: notes[index]?.id ?? null };
+}
 
 function followingId(boundary: ScoreInsertionBoundary) {
   return (
@@ -124,6 +209,12 @@ export function moveEntryCursor(
       pitch: boundedPitch(entry.pitch + (key === 'ArrowUp' ? 1 : -1)),
     };
   }
+  if (entry.insertion) {
+    const insertion = moveInsertion(document, entry.insertion, key);
+    return insertion === entry.insertion
+      ? entry
+      : { ...entry, authority: {}, feedback: undefined, insertion };
+  }
   if (entry.groupId && !entry.nextGroup) return entry;
   const order = deriveScoreOrder(document) ?? [];
   const id = followingId(entry.boundary);
@@ -176,6 +267,63 @@ interface EntryPlacement {
   existing: ChantSystemLayout['neumes'][number] | undefined;
 }
 
+/**
+ * The x of the insertion caret: in the gap before the anchor note (at its
+ * left edge where the previous ink overlaps it), before the first note, or
+ * after the last.
+ */
+function insertionCaretX(
+  neume: ChantSystemLayout['neumes'][number],
+  beforeNoteId: string | null,
+) {
+  const notes = neume.notes;
+  const index =
+    beforeNoteId === null
+      ? notes.length
+      : notes.findIndex((note) => note.noteId === beforeNoteId);
+  const previous = notes[index - 1];
+  const following = notes[index];
+  if (!previous) return (following?.x ?? neume.bounds.x) - 4;
+  const previousRight = previous.x + previous.width;
+  if (!following) return previousRight + 4;
+  return previousRight <= following.x
+    ? (previousRight + following.x) / 2
+    : following.x;
+}
+
+/**
+ * Insertion resolves only inside its group's system: the pointer's height
+ * chooses the pitch and never the boundary, and a point outside that system
+ * has no candidate.
+ */
+function resolveInsertionPlacement(
+  layout: ChantLayout,
+  entry: NoteEntry,
+  insertion: NoteInsertion,
+  point?: EntryPoint,
+): EntryPlacement | null {
+  const system = entrySystem(layout, insertion.groupId);
+  const existing = system?.neumes.find(
+    (item) => item.neumeId === insertion.groupId,
+  );
+  if (!system || !existing) return null;
+  const snapped = point
+    ? getSystemNeumePlacement(point, 'punctum', system)
+    : null;
+  if (point && !snapped) return null;
+  return {
+    target: {
+      kind: 'insert',
+      groupId: insertion.groupId,
+      beforeNoteId: insertion.beforeNoteId,
+      pitch: snapped?.firstStaffPosition ?? entry.pitch,
+    },
+    system,
+    caret: insertionCaretX(existing, insertion.beforeNoteId),
+    existing,
+  };
+}
+
 export function resolveEntryPlacement(
   document: ChantDocument,
   layout: ChantLayout,
@@ -183,6 +331,8 @@ export function resolveEntryPlacement(
   next: boolean,
   point?: EntryPoint,
 ): EntryPlacement | null {
+  if (entry.insertion)
+    return resolveInsertionPlacement(layout, entry, entry.insertion, point);
   const groupSystem = entry.groupId
     ? entrySystem(layout, entry.groupId)
     : undefined;
@@ -250,6 +400,13 @@ export function sameEntryPlacement(
   if (a.target.kind === 'append') {
     return b.target.kind === 'append' && a.target.groupId === b.target.groupId;
   }
+  if (a.target.kind === 'insert') {
+    return (
+      b.target.kind === 'insert' &&
+      a.target.groupId === b.target.groupId &&
+      a.target.beforeNoteId === b.target.beforeNoteId
+    );
+  }
   return (
     b.target.kind === 'start' &&
     followingId(a.target.boundary) === followingId(b.target.boundary)
@@ -273,6 +430,14 @@ export function resolveEntryActivation(
     action.point,
   );
   if (!current || current.pitch !== shown.pitch) return null;
+  if (shown.kind === 'insert') {
+    return current.kind === 'insert' &&
+      current.groupId === shown.groupId &&
+      current.beforeNoteId === shown.beforeNoteId
+      ? current
+      : null;
+  }
+  if (current.kind === 'insert') return null;
   if (shown.kind === 'append') {
     return current.kind === 'append' && current.groupId === shown.groupId
       ? current
@@ -329,18 +494,20 @@ export function evaluateNoteEntry(
   ids: { groupId: string; noteId: string },
 ) {
   const note = { id: ids.noteId, staffPosition: target.pitch };
-  const groupId = target.kind === 'append' ? target.groupId : ids.groupId;
+  const groupId = target.kind === 'start' ? ids.groupId : target.groupId;
   const result =
-    target.kind === 'append'
-      ? insertNoteInNeumeResult(document, groupId, null, note)
-      : {
-          document: insertNeume(
-            document,
-            { id: groupId, notes: [note] },
-            target.boundary,
-          ),
-          rejection: null,
-        };
+    target.kind === 'insert'
+      ? insertNoteInNeumeResult(document, groupId, target.beforeNoteId, note)
+      : target.kind === 'append'
+        ? insertNoteInNeumeResult(document, groupId, null, note)
+        : {
+            document: insertNeume(
+              document,
+              { id: groupId, notes: [note] },
+              target.boundary,
+            ),
+            rejection: null,
+          };
   const group = findNeume(result.document, groupId)?.neume;
   const validation = group && validateGroup(group);
   if (
@@ -349,6 +516,11 @@ export function evaluateNoteEntry(
     validation?.rejection !== null
   ) {
     const before = findNeume(document, groupId)?.neume;
+    if (target.kind === 'insert')
+      return {
+        ok: false as const,
+        message: insertionRejectionMessage(result.rejection),
+      };
     const message =
       result.rejection === 'unsupported-contour' &&
       before &&
@@ -372,6 +544,27 @@ export function evaluateNoteEntry(
     group,
     figure: validation?.figure ?? null,
   };
+}
+
+/**
+ * Insertion's own wording (plan, section 5.3): its remedies are another
+ * pitch or position, never New group. Ordinary Note entry's messages are
+ * unchanged.
+ */
+export function insertionRejectionMessage(rejection: string | null): string {
+  if (rejection === 'technical-limit')
+    return `This group has reached the editor's technical limit of ${groupNoteLimit} notes.`;
+  if (rejection === 'liquescence')
+    return 'A note cannot be inserted into a liquescent neume.';
+  if (rejection === 'unsupported-contour')
+    return 'That pitch here would not form a supported neume. Try another pitch or position.';
+  if (rejection === 'authored-notation')
+    return 'The existing notation does not allow a note here. Try another pitch or position.';
+  if (rejection?.startsWith('accidental'))
+    return 'That pitch would change a written accidental or its meaning. Try another pitch.';
+  if (rejection === 'unsafe-pitch')
+    return 'That pitch is beyond the supported staff range.';
+  return 'This note could not be inserted. Try again.';
 }
 
 export function previewNoteEntry(
@@ -447,7 +640,28 @@ export function renderNoteEntryPreview(
   };
 }
 
+/** "Inserting into the torculus before note 2", or "… after note 3". */
+export function insertionLocation(
+  document: ChantDocument,
+  insertion: NoteInsertion,
+) {
+  const group = findNeume(document, insertion.groupId)?.neume;
+  if (!group) return 'Insertion point unavailable';
+  const index =
+    insertion.beforeNoteId === null
+      ? -1
+      : group.notes.findIndex((note) => note.id === insertion.beforeNoteId);
+  return (
+    'Inserting into the ' +
+    groupAppearanceName(group) +
+    (index < 0
+      ? ' after note ' + group.notes.length
+      : ' before note ' + (index + 1))
+  );
+}
+
 export function entryLocation(document: ChantDocument, entry: NoteEntry) {
+  if (entry.insertion) return insertionLocation(document, entry.insertion);
   const order = deriveScoreOrder(document) ?? [];
   if (entry.groupId && !entry.nextGroup) {
     return (

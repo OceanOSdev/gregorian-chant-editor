@@ -750,8 +750,8 @@ Shared-key resolution, first owner wins:
 | Key                    | Owner by mode                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Escape                 | Playback options open, whatever has focus → close them (1). Accidental placement → cancel it (2). Clef transaction → cancel it (2). Lyric move, focus anywhere in `<main>` → cancel the move (3). Note entry score while choosing an anchor → cancel the chooser (4). Focus in the lyric panel with a pending history choice → cancel the choice (4). Focus in the lyric input → cancel the draft (4). Focus in the title input → cancel the title edit (4). Focus in the open neume family menu → close it (4). Focus in the note toolbar → close it and return focus to the note (4). Focus in the accidental properties → clear the selection and return focus to the accidental (4). Otherwise (5): clef placement → Select, even with lyrics open; open lyric entry → cancel it; other placement → Select; else clear the selection. |
-| Enter                  | Lyric move with score focus → commit (3). Focused Note entry score → place a pitch or confirm the chosen lyric anchor (4). Otherwise the focused control (4), or native activation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Left/Right             | Lyric move → browse (3). Accidental placement on a note → move between eligible notes (4). Clef or Note entry on the score → choose a slot, or browse groups while choosing a lyric anchor (4). Shift+Left/Right on a note → extend the selection (4). Palette → move between tools (4). Existing-syllable strip → move between syllables (4).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Enter                  | Lyric move with score focus → commit (3). Focused Note entry score → place a pitch (insert one at the boundary while inserting; Shift+Enter is refused there) or confirm the chosen lyric anchor (4). Otherwise the focused control (4), or native activation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Left/Right             | Lyric move → browse (3). Accidental placement on a note → move between eligible notes (4). Clef or Note entry on the score → choose a slot, move the insertion boundary within its group while inserting, or browse groups while choosing a lyric anchor (4). Shift+Left/Right on a note → extend the selection (4). Palette → move between tools (4). Existing-syllable strip → move between syllables (4).                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Ctrl/Cmd+Z, Ctrl+Y     | Focus in a contextual toolbar → its history callback (4), also from its own selects, without checking availability; Y or Shift redoes, including Cmd+Y. Otherwise (5), only when history is available: Ctrl/Cmd+Shift+Z or Ctrl+Y redoes, Cmd+Y does not, and editable targets keep native undo. Held repeats repeat in both.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Ctrl/Cmd+C, Ctrl/Cmd+V | Document bubble (5) inside the clipboard scope. A held repeat is claimed but not repeated. A native text selection keeps native copy. Editable targets and targets outside the editor keep the browser clipboard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | S, J                   | Focused, selected note (4): split before the note, merge its group with the previous one. Unmodified, nonrepeating; inside the note properties panel and in editable targets they reach no shortcut. See [structural editing](#structural-editing-split-and-merge).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1228,8 +1228,9 @@ Selection leaves score focus in place. Tab from the selected note opens or
 reopens the first enabled field: Form when authorable, otherwise Mora scope.
 Tab continues through the remaining enabled fields (Written accidental on a
 B, Mora scope, both episemata, and Appearance where the figure has one), the
-Group row's split and merge buttons when present
-([structural editing](#structural-editing-split-and-merge)), and Close; Shift+Tab from
+Group row (split and merge when present, then Insert note before and Insert
+note after; [structural editing](#structural-editing-split-and-merge)), and
+Close; Shift+Tab from
 the first field returns to the note. Tab from Close continues to the next score
 control when present. Escape/Close preserves committed edits and returns focus
 to the same note. Reselecting also reopens it. Successful Lyrics activation,
@@ -1249,19 +1250,23 @@ unchanged. ADR 0020 is Accepted (owner-approved 2026-11-10). See [current owner-
 
 The [structural editing controls plan](plans/structural-editing-controls.md)
 (PR 1) exposes the existing `splitNeumeResult` and `mergeNeumesResult`
-through one selected note and the boundary just before it. Mid-group
-insertion has no control yet (PR 2).
+through one selected note and the boundary just before it. PR 2 adds
+mid-group insertion through Note entry
+([below](#structural-editing-mid-group-insertion)).
 
 **Group row.** Selected note properties, and only that single-note panel,
 end with a **Group** row before Close:
 
 - **Split group before note N**, unless the note is its group's first;
 - **Merge with previous group**, whenever the note's group has a previous
-  group, from any of its notes.
+  group, from any of its notes;
+- **Insert note before** and **Insert note after**, always
+  ([mid-group insertion](#structural-editing-mid-group-insertion)).
 
-An interior note of a later group shows both; a group's first note shows
-only Merge; the first group's interior notes show only Split; the first note
-of the first group has no Group row. Selected neume properties has none.
+An interior note of a later group shows both Split and Merge; a group's
+first note shows only Merge; the first group's interior notes show only
+Split; the first note of the first group shows neither, only the insertion
+buttons. Selected neume properties has no Group row.
 
 **Availability is the command.** Each present button is enabled exactly when
 its command, dry-run on the current document, accepts
@@ -1315,6 +1320,80 @@ merged."; "Together, these groups would not form a supported neume."; "A form
 or mark in these groups would not be valid in the merged group."; "Merging
 would change a written accidental or its meaning."; otherwise "These groups
 cannot be merged."
+
+## Structural editing: mid-group insertion
+
+PR 2 of the [structural editing controls plan](plans/structural-editing-controls.md)
+exposes `insertNoteInNeumeResult` inside a group through Note entry (owner
+decision D4). It is a separate state of the same tool: ordinary Note entry,
+its append target and its messages are unchanged.
+
+**Boundary.** Insertion targets one group by identity and a right-hand
+anchor note, or the group's end (`null`). **Insert note before** starts at
+the selected note; **Insert note after** starts at the next note, or at the
+end after the last. After each insertion the anchor stays, so a run of notes
+lands in order before it; at the end each note goes after the previous one.
+
+**Arming.** The Group row's buttons are enabled unless the command refuses
+the group whatever the pitch (`insertionUnavailability`: a missing group, a
+liquescent neume, the technical limit of 255 notes). A refused candidate
+pitch never disables them. Arming makes no edit: the panel closes, focus
+moves to the Note entry score, the pitch starts at the selected note's, and
+the status reads, for example, "Inserting into the torculus before note 2.
+Up and Down choose the pitch, Enter places it, Escape ends." A disabled
+button stays focusable with its reason, and activating it shows the reason
+in the panel's alert. A request whose note, group or boundary changed is
+refused with "This note could not be inserted. Try again."; in any mode but
+ordinary Select it is ignored.
+
+**While inserting.**
+
+| Input                                   | Behavior                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Up, Down, pointer height                | Choose the pitch. The pointer never moves the boundary; outside the group's system there is no candidate and a click does nothing.                                          |
+| Enter, click                            | Insert at the boundary if the command admits the candidate: one history entry, the new note selected, focus kept on the score.                                              |
+| Left, Right                             | Move the boundary one note within the group, clamped silently at both ends.                                                                                                 |
+| Shift+Enter, Shift+click, **New group** | Refused, nothing changes: "Inserting into a group. Press Escape to end insertion before starting a new group." New group is `aria-disabled` with that reason.               |
+| Escape, Select, arming any tool         | End insertion. Escape and Select end in Select on the last inserted note, or the selected note if none was inserted, focused. Arming Note entry starts ordinary Note entry. |
+| L, Shift+L                              | The Lyrics handoff for the group being inserted into; **Save and return to Note entry** restores the boundary under the recovery rule.                                      |
+| Undo, Redo, any other document change   | The recovery rule.                                                                                                                                                          |
+
+**Preview.** The existing Note entry preview: the whole resulting group is
+drawn through `groupGeometryInput` where it will be committed, with the
+dashed caret at the boundary. A refused candidate shows no ghost and its
+reason in the feedback line: "That pitch here would not form a supported
+neume. Try another pitch or position."; "The existing notation does not allow
+a note here. Try another pitch or position."; "That pitch would change a
+written accidental or its meaning. Try another pitch."; "That pitch is beyond
+the supported staff range."; "This group has reached the editor's technical
+limit of 255 notes."; "A note cannot be inserted into a liquescent neume.";
+otherwise "This note could not be inserted. Try again."
+
+**Recovery rule.** After undo, redo, the lyrics return or any other document
+change, insertion continues only while its group exists and its anchor is
+still a note of it (or the boundary is the end); Note entry's authority is
+renewed. Otherwise insertion ends in Select with "Insertion ended: the
+insertion point no longer exists.", never in a state where the next Enter
+would start a group.
+
+**Selection while inserting.** The selected note is independent of the
+boundary: moving the boundary never changes it. A selected note of the group
+is kept by stable identity across every document change and the lyrics
+handoff and return (both L and Shift+L), so Escape ends on the last inserted
+note, or on the originally selected note if nothing was inserted. Only a redo
+of an insertion (the group gained exactly one note, new to the document, with
+its other notes in order) selects the note it restored. When the selected
+note is gone, the fallback is the note before the boundary, else the anchor;
+when insertion ends after the lyrics return lost the boundary, Select keeps
+the selected note if it still exists. No selection ever names a missing note.
+
+**Queued input.** Each placement carries the entry and pitch it was shown
+with; the reducer resolves the boundary again on its latest document and
+runs the command again. Queued placements at one anchor all apply in order.
+After the boundary moved, or any other change of authority, a queued
+placement is silent and makes no edit. Arming, moving the boundary,
+previewing and a refused candidate create no history and keep the redo
+branch.
 
 ## Contextual B accidentals (Stage 8D)
 

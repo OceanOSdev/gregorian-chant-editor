@@ -2,9 +2,10 @@
 
 **Status:** approved in full at the final design review of PR #206 (head
 `85491b9`). Owner decisions D1–D4 and the two-PR decomposition are
-reaffirmed (section 8). **PR 1 (split and merge) is authorized for
-implementation.** PR 2 (mid-group insertion) is not yet authorized.
-PR 1 is implemented and awaits independent review; its evidence is the
+reaffirmed (section 8). **PR 1 (split and merge)** was accepted as complete
+at the final review of PR #207 and merged. PR 2 (mid-group insertion) was then
+authorized; it is implemented and awaits independent review. The evidence
+for both is the
 [verification record](../verification/structural-editing-controls/README.md).
 
 This milestone was authorized after CN-5B-7, under owner decision

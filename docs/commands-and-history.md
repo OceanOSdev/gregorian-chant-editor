@@ -579,5 +579,8 @@ and mode, then the command itself decides; each success is one
 `applyDocumentEdit` entry, and a refusal leaves the document, history and
 redo branch unchanged. Availability (`structuralEditAvailability`) is the
 same commands, dry-run and memoized on the document object and note, and
-never authorizes an edit. Mid-group insertion remains a command without an
-editor control.
+never authorizes an edit. Mid-group insertion (PR 2) runs through Note
+entry: `start-insertion` arms it after the same revalidation, each accepted
+candidate is one `insertNoteInNeumeResult` edit through `evaluateNoteEntry`,
+and arming, boundary moves, previews and refusals add no history entry
+([interactions](editor-interactions.md#structural-editing-mid-group-insertion)).
