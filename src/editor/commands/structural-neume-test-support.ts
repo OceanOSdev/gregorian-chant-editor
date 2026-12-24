@@ -319,6 +319,28 @@ export function sign(
 }
 
 /**
+ * A pinned key inventory: the number of keys and the SHA-256 of the keys in
+ * code-unit order, each followed by a line feed. Used where a sweep's cases
+ * are pinned against an inventory recorded from another implementation.
+ */
+export async function keyInventory(
+  keys: readonly string[],
+): Promise<{ count: number; digest: string }> {
+  const text = [...keys]
+    .sort()
+    .map((key) => `${key}\n`)
+    .join('');
+  const bytes = new TextEncoder().encode(text);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return {
+    count: keys.length,
+    digest: [...hash]
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join(''),
+  };
+}
+
+/**
  * JSON with object keys sorted, so that structural equality can be checked
  * in tight loops without `toEqual` and independent of key order.
  */

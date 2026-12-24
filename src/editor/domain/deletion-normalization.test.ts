@@ -9,6 +9,7 @@ import {
 import {
   deepFreeze,
   isUnnamedContour,
+  keyInventory,
   signatureOf,
 } from '../commands/structural-neume-test-support';
 import { classifyContour } from './classify-contour';
@@ -336,6 +337,44 @@ const deletionIds = (neume: Neume) => [
   'absent',
 ];
 
+/**
+ * The exact inventory of deletions admitted as unnamed groups (decision
+ * O11), recorded from the preactivation implementation (master at 4856f73
+ * with the switch on: the accepted enabled-domain contract), never from the
+ * activated one. One key per deletion in enumeration order,
+ * `index|neumeText|noteId`, with `index` the deletion's place among all
+ * 143,909, pinned as `keyInventory` states them. The sweeps project each unnamed result as the refusal it was, so an
+ * unexpected refusal of one of these deletions reads as that same refusal:
+ * this inventory, not the historical tables, is what detects it.
+ */
+const admittedUnnamedDeletions = {
+  count: 5_616,
+  byKind: {
+    'climacus-resupinus': 70,
+    'pes-subpunctis': 2_188,
+    'porrectus-flexus': 1_388,
+    'scandicus-flexus': 70,
+    'torculus-resupinus': 1_900,
+  },
+  digest: '988ed9cf6844e4d7f48a711c8132601a36f1bbc8899ef914381d95b0b93e1d64',
+};
+
+/** Collects the unnamed deletions of one sweep, as the inventory states them. */
+function unnamedInventory() {
+  const keys: string[] = [];
+  const byKind: Record<string, number> = {};
+  return {
+    add(index: number, neume: Neume, noteId: string) {
+      keys.push(`${index}|${neumeText(neume)}|${noteId}`);
+      byKind[neume.kind] = (byKind[neume.kind] ?? 0) + 1;
+    },
+    async summary() {
+      const { count, digest } = await keyInventory(keys);
+      return { count, byKind, digest };
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Malformed input: outside the valid domain. Sparse arrays are excluded
 // (issue #163).
@@ -615,19 +654,20 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     expect(marked('mora').size).toBeGreaterThan(0);
   });
 
-  it('reaches exactly the recorded transitions on every deletion of every valid inventory neume', () => {
+  it('reaches exactly the recorded transitions on every deletion of every valid inventory neume', async () => {
     // Through CN-3d each deletion was also compared with the frozen
     // reference (143,909 agreements, recorded in the verification README).
     // The transition table and the absent-ID set are the reference's
     // outcomes, unchanged; the subject must reach exactly them. Since CN-5B-8
     // a refusal for the survivors' contour is an unnamed group: each is
     // checked directly, then compared with the table as the refusal it was,
-    // so the table holds exactly when activation changed nothing else.
+    // so the table holds exactly when activation changed nothing else, and
+    // the unnamed results are exactly the admitted inventory.
     const transitions = new Set<string>();
     const absent = new Set<string>();
     const mismatches: string[] = [];
     let deletions = 0;
-    let unnamed = 0;
+    const unnamed = unnamedInventory();
     for (const { neume } of inventory) {
       // The stored form of the case, built once.
       const group = groupOfFigure(neume);
@@ -638,7 +678,7 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
           mismatches.push(
             ...unnamedDeletionFailures(neume, noteId, subject.group),
           );
-          unnamed++;
+          unnamed.add(deletions, neume, noteId);
           outcome = 'unchanged';
         }
         if (noteId === 'absent') {
@@ -651,7 +691,7 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     expect(mismatches.slice(0, 10)).toEqual([]);
     expect(mismatches).toHaveLength(0);
     expect(deletions).toBe(143_909);
-    expect(unnamed).toBeGreaterThan(0);
+    expect(await unnamed.summary()).toEqual(admittedUnnamedDeletions);
     expect([...transitions].sort()).toEqual([...expectedTransitions]);
     expect(absent).toEqual(new Set(expectedSources));
   });
@@ -1225,10 +1265,11 @@ describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
     // Since CN-5B-8 a deletion refused for its survivors' contour is an
     // unnamed group: it is checked directly, then written as the refusal it
     // was (the input group), so the pinned digests hold exactly when
-    // activation changed no other outcome.
+    // activation changed no other outcome; the admitted inventory pins
+    // which deletions those are.
     const lines: OutcomeLine[] = [];
     const failures: string[] = [];
-    let unnamed = 0;
+    const unnamed = unnamedInventory();
     for (const { neume } of inventory) {
       // Immutability: any write by the subject throws.
       deepFreeze(neume);
@@ -1242,7 +1283,7 @@ describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
         const isUnnamed =
           actual !== null && actual !== group && !neumeFigure(actual);
         if (isUnnamed) {
-          unnamed++;
+          unnamed.add(lines.length, neume, noteId);
           failures.push(...unnamedDeletionFailures(neume, noteId, actual));
         } else
           failures.push(
@@ -1264,7 +1305,7 @@ describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
     expect(failures.slice(0, 10)).toEqual([]);
     expect(failures).toHaveLength(0);
     expect(lines).toHaveLength(143_909);
-    expect(unnamed).toBeGreaterThan(0);
+    expect(await unnamed.summary()).toEqual(admittedUnnamedDeletions);
     const pins = await pinsOf(lines);
     expect(Object.keys(pins).sort()).toEqual(
       [...expectedSources, 'total'].sort(),

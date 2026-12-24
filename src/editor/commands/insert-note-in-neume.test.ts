@@ -426,9 +426,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
     const label = `${kindOf(source)} ${source.notes.map((x) => x.staffPosition).join(',')} +${position}@${index}`;
     // The cases refused for their contour before CN-5B-8 keep one key, so
     // the accepted tallies stand; each is checked against the open oracle.
-    // An unnamed success is accepted by the command, which validates the
-    // group, and has a contour no figure has (`isUnnamedContour`); it is not
-    // classified again here (the hosted per-test budget).
+    // An unnamed success must have no figure.
     const outcome = isUnnamedContour(notes) ? 'unnamed contour' : expected;
     if (expected === 'authored-notation') {
       if (result.rejection !== expected || result.document !== document)
@@ -440,7 +438,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
     const [regrouped] = result.document.neumes;
     if (
       result.rejection !== null ||
-      (expected !== 'unnamed' && kindOf(regrouped) !== expected) ||
+      kindOf(regrouped) !== (expected === 'unnamed' ? undefined : expected) ||
       regrouped.id !== source.id ||
       Object.keys(regrouped).join() !== 'id,notes' ||
       regrouped.notes.length !== notes.length ||

@@ -6,7 +6,11 @@ import {
   type NoteGroup,
 } from '../domain/chant-document';
 import type { MusicalClipboard } from '../commands/musical-passage-clipboard';
-import { documentOf, sign } from '../commands/structural-neume-test-support';
+import {
+  canonicalJson,
+  documentOf,
+  sign,
+} from '../commands/structural-neume-test-support';
 import { v10Text } from '../domain/neume-test-support';
 
 // CN-5B-6: native v11 (CN-5B plan, CN-5B-6; CN-5A design, section 6.3;
@@ -826,9 +830,10 @@ describe('legacy readers', () => {
   // Every contour of one to six notes over three pitches, under every kind
   // whose stored tuple has that many notes, in every legacy version: no
   // legacy record whose kind is not the figure of its notes, or whose notes
-  // form no figure, is accepted with open groups. (Until CN-5B-8 each
-  // outcome was also compared with the disabled state's; the legacy
-  // readers' outputs are pinned in the persistence pins.)
+  // form no figure, is accepted with open groups. Until CN-5B-8 each
+  // outcome was compared with the disabled state's, the reader then in
+  // production; it is now compared with that reader's recorded outcomes
+  // (preactivationLegacySweep).
   const kindsByLength: Record<number, readonly string[]> = {
     1: ['punctum'],
     2: ['bistropha', 'podatus', 'clivis'],
@@ -853,8 +858,10 @@ describe('legacy readers', () => {
       );
   it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
     'v%i records of every kind over every short contour',
-    (version) => {
-      const tally = { accepted: 0, rejected: 0 };
+    async (version) => {
+      const lines: string[] = [];
+      const diagnostics = new Set<string>();
+      let accepted = 0;
       const differences: string[] = [];
       for (const positions of contours)
         for (const kind of kindsByLength[positions.length]) {
@@ -873,8 +880,10 @@ describe('legacy readers', () => {
             },
           });
           const enabled = outcome(() => on.decodeDocument(file));
-          if (enabled === 'ok') tally.accepted++;
-          else tally.rejected++;
+          const read = legacyRead(file);
+          if (enabled === 'ok') accepted++;
+          else diagnostics.add(enabled);
+          lines.push(`${kind} ${positions.join(' ')} => ${read}`);
           // Accepted only when the stored kind is the figure its notes
           // form: never a six-note record or one whose notes form none.
           const figure = on.neumeFigure(group('w', positions));
@@ -882,12 +891,215 @@ describe('legacy readers', () => {
             differences.push(`accepted: ${kind} ${positions.join(' ')}`);
         }
       expect(differences).toEqual([]);
-      expect(tally.accepted + tally.rejected).toBe(legacyCaseCount);
+      expect(lines).toHaveLength(legacyCaseCount);
+      // The exact outcome of every case against the preactivation reader:
+      // which are accepted, each refusal's class and message, and each
+      // accepted file's decoded document.
+      expect({
+        accepted,
+        rejected: lines.length - accepted,
+        diagnostics: [...diagnostics].sort(),
+        digest: await sha256(lines.join('\n')),
+      }).toEqual(preactivationLegacySweep[version]);
     },
   );
+
+  it('reads every committed v1 to v10 file exactly as the preactivation reader did', async () => {
+    const reads: Record<string, string> = {};
+    for (const [name, source] of Object.entries(fixtureSources)) {
+      const { version } = JSON.parse(source) as { version: unknown };
+      if (typeof version === 'number' && version <= 10)
+        reads[name] = `v${version} ${await sha256(legacyRead(source))}`;
+    }
+    expect(reads).toEqual(preactivationLegacyFiles);
+  });
 });
 
 const legacyCaseCount = 2_919;
+
+/**
+ * The legacy readers' exact contract, recorded from the preactivation
+ * implementation (master at 4856f73, open groups disabled: the reader then
+ * in production) and never from the activated one. A read is `ok ` and the
+ * decoded document's canonical JSON, or the error's class and message.
+ * Per version of the sweep: the accepted and rejected counts, the distinct
+ * refusals, and the SHA-256 of every case's outcome line in order. Per
+ * committed v1 to v10 file: the SHA-256 of its read.
+ */
+const preactivationLegacySweep: Record<
+  number,
+  {
+    accepted: number;
+    rejected: number;
+    diagnostics: readonly string[];
+    digest: string;
+  }
+> = {
+  1: {
+    accepted: 21,
+    rejected: 2898,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Three-note neume requires three notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: 'f190740cd76a2ea313f590684b6e0c0c2fce10d6019024359ff08bf548fb14fe',
+  },
+  2: {
+    accepted: 21,
+    rejected: 2898,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Three-note neume requires three notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: 'f190740cd76a2ea313f590684b6e0c0c2fce10d6019024359ff08bf548fb14fe',
+  },
+  3: {
+    accepted: 21,
+    rejected: 2898,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Three-note neume requires three notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: 'f190740cd76a2ea313f590684b6e0c0c2fce10d6019024359ff08bf548fb14fe',
+  },
+  4: {
+    accepted: 21,
+    rejected: 2898,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Three-note neume requires three notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: 'f190740cd76a2ea313f590684b6e0c0c2fce10d6019024359ff08bf548fb14fe',
+  },
+  5: {
+    accepted: 21,
+    rejected: 2898,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Three-note neume requires three notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: 'f190740cd76a2ea313f590684b6e0c0c2fce10d6019024359ff08bf548fb14fe',
+  },
+  6: {
+    accepted: 27,
+    rejected: 2892,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Three-note neume requires three notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: 'bcc729d5af7d0b88acab416b23af24014d3ed6ce855b8e0ab97e6717a24f7d73',
+  },
+  7: {
+    accepted: 29,
+    rejected: 2890,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Three-note neume requires three notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: '3671fcb99d8ee5ad0b774190c2adcab726702a0273bd7705af9742fe28d4f2e3',
+  },
+  8: {
+    accepted: 29,
+    rejected: 2890,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Scandicus and Climacus require three, four or five notes.',
+      'Error: Unsupported neume kind for this schema version.',
+    ],
+    digest: '18d8b4252c1e3c5584b0f9aaa7c4dd309cfc01da8ed5cb6dd05c4eb3fef75431',
+  },
+  9: {
+    accepted: 49,
+    rejected: 2870,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Scandicus and Climacus require three, four or five notes.',
+    ],
+    digest: '1eb29134d87ec36ee7a8d36dbecfee5c8da40cb0e034c74015e66269ce08124b',
+  },
+  10: {
+    accepted: 49,
+    rejected: 2870,
+    diagnostics: [
+      'Error: Invalid neume contour, note form or rhythmic pattern.',
+      'Error: Scandicus and Climacus require three, four or five notes.',
+    ],
+    digest: '1eb29134d87ec36ee7a8d36dbecfee5c8da40cb0e034c74015e66269ce08124b',
+  },
+};
+
+const preactivationLegacyFiles: Record<string, string> = {
+  '../../../docs/verification/b-accidentals/beata-editor.chant.json':
+    'v5 9d68e7b6a7290b4b464872bb541c1938415d9ce8ee5b57b5ec76dfd1b2f9c09d',
+  '../../../docs/verification/b-accidentals/beata-natural.chant.json':
+    'v5 fde73caec6c824f0167080e9e43bfff86d895d85a9e71831b953f9a60fb47117',
+  '../../../docs/verification/b-accidentals/benedicta-mater.chant.json':
+    'v5 e366f00d77c6e23a8041bcf2bd99f8653a17bc410707e98cc7fe61e964d36dda',
+  '../../../docs/verification/b-accidentals/ecce-porrectus.chant.json':
+    'v5 d310e961a55c794ff8e2d9e04af3fb8704588cb6237b7078ee8eec2b0761fa77',
+  '../../../docs/verification/b-accidentals/laetatus-torculus.chant.json':
+    'v5 6f4ef16c31040c2e4f9417dcc3cefe875f3c2a4cb3700151c6e78834aa6a27da',
+  '../../../docs/verification/liquescent-notation/fixtures/salve-regina-dominican-wip.chant.json':
+    'v9 0913f2756374390d8ccf8d1a032d3a197af5e10c357ebed275e2f0701e7d708e',
+  '../../../docs/verification/liquescent-notation/fixtures/salve-regina-liquescent-acceptance.chant.json':
+    'v10 87695ed7f1a0ac25cef9306931e0aac404aa0e27e27b36c6a80e9fb247553277',
+  '../../../docs/verification/neume-ledger-lines/et-jesum.chant.json':
+    'v10 e5721608d39492cec4411c162db10ebcd23d905478c983f7f00623f8fabab240',
+  '../../../docs/verification/neume-ledger-lines/extreme-ribbon-continuation.chant.json':
+    'v10 70384481b43707666530f35496cfc00ace837471f528ad702e9f23204680d5ba',
+  '../../../docs/verification/note-modifiers/baseline-events-v1.chant.json':
+    'v1 38cc0fc0bf21549c458fe53b8878bac9331d790b98234c54dbccd0ce42e5d3b3',
+  '../../../docs/verification/note-modifiers/baseline-v1.chant.json':
+    'v1 48d4abbe76281a0ff91f4120e6ba68f1e85dbebd91af6601693a7d470b61c422',
+  '../../../docs/verification/note-modifiers/conventional/editor-cases.chant.json':
+    'v2 4ee620bbd774c008eee0c69f42e6f66d99172445436e68c0061069cf61551085',
+  '../../../docs/verification/note-modifiers/porrectus-mora/editor-cases.chant.json':
+    'v2 9aebf0c8eafacf572afd19060c564751f054d7d30dc66b003be2bacca208a7d0',
+  '../../../docs/verification/note-shapes/editor-cases-v3.chant.json':
+    'v3 ef542f6e0b74e38e55272a47d584c71e2735794f915bca0f38ca408efd6cd00b',
+  '../../../docs/verification/vertical-episemata/cases-v4.chant.json':
+    'v4 4d99576dfa6a295569d40f42b534cad8713deb2f933f19970f214a0a3c347bca',
+  '../examples/Canticle-of-Simeon.chant.json':
+    'v10 8bbf60b605aafda0d25b60689b87f2a5ee44239e3a6d3be64055975bcf68e8e0',
+  '../examples/Dies-Irae.chant.json':
+    'v10 b7d6ee45e0f015af71e362a6a470d3b981feead656f92f6a9185a7b78710907f',
+  '../examples/In-manus-tuas.chant.json':
+    'v10 50a27dd9a6cc1c2cd2e0d0d750db0e04c4311d7bf76bc18113a5ef1c68bbf4b8',
+  '../examples/Kyrie-XI.chant.json':
+    'v9 61128d7318bbf82ef5e754f10579698b5e37d2469292fc9286304f4f478f3b8c',
+  '../examples/Requiem-Aeternam-Graduale.chant.json':
+    'v10 729d99f283ea6d56cdf980edfc319c18d61ad3e9576c4d89a00c6047b970873c',
+  '../examples/Salve-Regina-Dominican.chant.json':
+    'v10 dc1aaf2bc13c73e60557ef54f384d09f6381f33e14116c41b8a7f33bdbc011c7',
+  '../examples/Te-lucis-ante-terminum.chant.json':
+    'v10 86b899c50eb746d1ac41c0c474163b7f89860aa15f7c8cdf8f1098d5244d9e16',
+  '../examples/blessing-at-the-end-of-Compline.chant.json':
+    'v4 0bc702f66caad6a1025921e19c7bd8c6820766ede0d6032bb940a19d8a743cd1',
+  '../examples/de-profundis-antiphon.chant.json':
+    'v4 d57ec75773739cc518519fa663a54013c68ca332437f52b5d9b9da2a1f218726',
+  '../examples/pater-noster.chant.json':
+    'v4 8bfa5639ad1b6af0b91e025267b3a4b1f36921f02611f820b2c04161c074b153',
+  '../examples/salva-nos.chant.json':
+    'v4 b049b34736cc66e2aa28b9ab8017bc15591f91fa45fb4a1764e41db99fc46e71',
+};
+
+/** A read as the preactivation outcomes record it. */
+function legacyRead(text: string): string {
+  try {
+    return `ok ${canonicalJson(on.decodeDocument(text))}`;
+  } catch (error) {
+    return error instanceof Error
+      ? `${error.constructor.name}: ${error.message}`
+      : 'non-error';
+  }
+}
 
 describe('the musical-passage clipboard', () => {
   /**

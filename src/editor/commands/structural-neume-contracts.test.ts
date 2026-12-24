@@ -43,6 +43,7 @@ import {
   supportedSequences,
   fixtureAt,
   isUnnamedContour,
+  keyInventory,
 } from './structural-neume-test-support';
 import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
@@ -95,53 +96,87 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
   // X1, a Bistropha middle insertion whose deletion was rejected, was
   // retired by ADR 0031 decision 5 (CN-5B-4, gate G-B): those cases now
   // restore d too, and are counted to show that the set is unchanged.
-  it('deleteNote(insertNoteInNeume(d)) restores d, with no exception', () => {
-    const failures: string[] = [];
-    const x1 = new Map<string, number>();
-    let accepted = 0;
-    for (const source of all) {
-      const document = documentOf([source]);
-      const positions = source.notes.map((note) => note.staffPosition);
-      for (let index = 0; index <= positions.length; index++)
-        for (const position of new Set([...pitchWindow, ...positions])) {
-          const result = insertNoteInNeumeResult(
-            document,
-            'g',
-            source.notes[index]?.id ?? null,
-            fresh(position),
-          );
-          // Since CN-5B-8 an unnamed result is accepted too. The inverse is
-          // checked on the named results, the base's workload (the hosted
-          // per-test budget); the unnamed inserts' inverse is covered by the
-          // T3 accidental sweep and the command sweep's round trips.
-          if (result.rejection) continue;
-          const resultKind = kindOf(result.document.neumes[0]);
-          if (!resultKind) continue;
-          accepted++;
-          const deleted = deleteNoteResult(result.document, 'x').document;
-          const formerX1 =
-            kindOf(source) === 'bistropha' &&
-            index === 1 &&
-            position !== positions[0];
-          if (formerX1) x1.set(resultKind, (x1.get(resultKind) ?? 0) + 1);
-          if (canonicalJson(deleted) === canonicalJson(document)) {
-            if (deleted.neumes[0].notes.some((x, i) => x !== source.notes[i]))
-              failures.push(
-                `${kindOf(source)} +${position}@${index}: notes not reused`,
+  //
+  // Since CN-5B-8 an insertion whose notes form no figure is accepted as an
+  // unnamed group, and its deletion must restore d as well. Every accepted
+  // result is checked; the sources are split into chunks for the hosted
+  // per-test budget, and the last test pins what the chunks accepted.
+  const inverseChunks = 4;
+  const inverse = {
+    accepted: 0,
+    x1: new Map<string, number>(),
+    unnamed: [] as string[],
+    chunks: 0,
+  };
+  it.each(Array.from({ length: inverseChunks }, (_, chunk) => chunk))(
+    'deleteNote(insertNoteInNeume(d)) restores d, with no exception, chunk %i',
+    (chunk) => {
+      const failures: string[] = [];
+      const { x1 } = inverse;
+      for (const [sourceIndex, source] of all.entries()) {
+        if (sourceIndex % inverseChunks !== chunk) continue;
+        const document = documentOf([source]);
+        const positions = source.notes.map((note) => note.staffPosition);
+        for (let index = 0; index <= positions.length; index++)
+          for (const position of new Set([...pitchWindow, ...positions])) {
+            const result = insertNoteInNeumeResult(
+              document,
+              'g',
+              source.notes[index]?.id ?? null,
+              fresh(position),
+            );
+            if (result.rejection) continue;
+            const resultKind = kindOf(result.document.neumes[0]);
+            if (resultKind) inverse.accepted++;
+            else
+              inverse.unnamed.push(
+                `${kindOf(source)} ${markKey(source.notes)} ${positions.join(',')} +${position}@${index}`,
               );
-            continue;
+            const deleted = deleteNoteResult(result.document, 'x').document;
+            const formerX1 =
+              kindOf(source) === 'bistropha' &&
+              index === 1 &&
+              position !== positions[0];
+            if (formerX1 && resultKind)
+              x1.set(resultKind, (x1.get(resultKind) ?? 0) + 1);
+            if (canonicalJson(deleted) === canonicalJson(document)) {
+              if (deleted.neumes[0].notes.some((x, i) => x !== source.notes[i]))
+                failures.push(
+                  `${kindOf(source)} +${position}@${index}: notes not reused`,
+                );
+              continue;
+            }
+            failures.push(
+              `${kindOf(source)} +${position}@${index} → ${resultKind ?? 'unnamed'}`,
+            );
           }
-          failures.push(
-            `${kindOf(source)} +${position}@${index} → ${resultKind}`,
-          );
-        }
-    }
-    expect(failures).toEqual([]);
+      }
+      expect(failures).toEqual([]);
+      inverse.chunks++;
+    },
+  );
+
+  it('deleteNote(insertNoteInNeume(d)): the chunks accepted exactly the recorded results', async () => {
+    // Needs every chunk above (file order): a filtered run fails here.
+    expect(inverse.chunks).toBe(inverseChunks);
     // T1 and T2 sources, every position, every window pitch and every pitch
-    // already in the source. The former X1 cases are the same 84.
-    expect({ accepted, x1: Object.fromEntries(x1) }).toEqual({
+    // already in the source. The named results and the former X1 cases are
+    // those before CN-5B-8 (the same 84). The unnamed results are the
+    // inventory recorded from the preactivation implementation (master at
+    // 4856f73) with open groups enabled, where each restored d too:
+    // `kind marks positions +pitch@index` per result.
+    expect({
+      accepted: inverse.accepted,
+      x1: Object.fromEntries(inverse.x1),
+      unnamed: await keyInventory(inverse.unnamed),
+    }).toEqual({
       accepted: 9513,
       x1: { porrectus: 35, torculus: 49 },
+      unnamed: {
+        count: 69_504,
+        digest:
+          'c2d21d7118226c45cb44edd3e8db2c9a6f051aa88f55beb40d7454d1fb41fe51',
+      },
     });
   });
 
@@ -389,66 +424,120 @@ describe('structural commands: existing selection reconciliation', () => {
 });
 
 describe('structural commands: document validity (test-only)', () => {
-  it('one accepted result per (operation, source, result, marks) class persists as v11', () => {
+  // One accepted result per (operation, source, result, marks) class
+  // persists as v11. Since CN-5B-8 an unnamed result (`→ undefined`) is
+  // accepted too and has classes of its own, persisted with the rest. The
+  // operations run as separate tests for the hosted per-test budget; each
+  // pins its class count, and the last test pins the classes themselves:
+  // the inventory recorded from the preactivation implementation (master at
+  // 4856f73) with open groups enabled, whose 2,023 named classes are those
+  // pinned before CN-5B-8.
+  const all = sources();
+  const keys: string[] = [];
+  const unnamedKeys: string[] = [];
+  function persistedClasses(
+    collect: (
+      record: (key: string, result: StructuralEditResult) => void,
+    ) => void,
+  ) {
     const classes = new Map<string, ChantDocument>();
-    // The named results' classes, the base's workload (the hosted per-test
-    // budget): since CN-5B-8 an unnamed result (`→ undefined`) is accepted
-    // too, and every one round-trips as v11 in the command sweep.
-    const record = (key: string, result: StructuralEditResult) => {
-      if (
-        !result.rejection &&
-        !classes.has(key) &&
-        result.document.neumes.every((g) => kindOf(g))
-      )
+    collect((key, result) => {
+      if (!result.rejection && !classes.has(key))
         classes.set(key, result.document);
-    };
-    const all = sources();
-    for (const source of all) {
-      const document = documentOf([source]);
-      const positions = source.notes.map((note) => note.staffPosition);
-      for (let index = 0; index <= positions.length; index++)
-        for (const position of new Set(
-          positions.flatMap((p) => [p - 1, p, p + 1]),
-        )) {
-          const result = insertNoteInNeumeResult(
-            document,
-            'g',
-            source.notes[index]?.id ?? null,
-            fresh(position),
-          );
-          record(
-            `insert ${kindOf(source)} ${markKey(source.notes)} → ${kindOf(result.document.neumes[0])}`,
-            result,
-          );
-        }
-      for (let boundary = 1; boundary < positions.length; boundary++) {
-        const result = splitNeumeResult(
-          document,
-          'g',
-          source.notes[boundary].id,
-          'r',
-        );
-        record(
-          `split ${kindOf(source)} ${markKey(source.notes)} → ${result.document.neumes.map((x) => kindOf(x)).join('+')}`,
-          result,
-        );
-      }
+    });
+    for (const [key, document] of classes) {
+      keys.push(key);
+      if (document.neumes.some((group) => !kindOf(group)))
+        unnamedKeys.push(key);
     }
-    for (const left of all)
-      for (const right of supportedSequences(mergeWindow, [1, 2])) {
-        if (left.notes.length + right.length > 5) continue;
-        const document = documentOf([left, fixtureAt('r', right)]);
-        const result = mergeNeumesResult(document, 'g', 'r');
-        record(
-          `merge ${kindOf(left)} ${markKey(left.notes)} + ${right.length} → ${kindOf(result.document.neumes[0])}`,
-          result,
-        );
-      }
     const failures = [...classes]
       .filter(([, document]) => !persistsNatively(document))
       .map(([key]) => key);
+    return { failures, size: classes.size };
+  }
+
+  it('insertNoteInNeume: one accepted result per class persists as v11', () => {
+    const { failures, size } = persistedClasses((record) => {
+      for (const source of all) {
+        const document = documentOf([source]);
+        const positions = source.notes.map((note) => note.staffPosition);
+        for (let index = 0; index <= positions.length; index++)
+          for (const position of new Set(
+            positions.flatMap((p) => [p - 1, p, p + 1]),
+          )) {
+            const result = insertNoteInNeumeResult(
+              document,
+              'g',
+              source.notes[index]?.id ?? null,
+              fresh(position),
+            );
+            record(
+              `insert ${kindOf(source)} ${markKey(source.notes)} → ${kindOf(result.document.neumes[0])}`,
+              result,
+            );
+          }
+      }
+    });
     expect(failures).toEqual([]);
-    expect(classes.size).toBe(2023);
+    expect(size).toBe(961);
+  });
+
+  it('splitNeume: one accepted result per class persists as v11', () => {
+    const { failures, size } = persistedClasses((record) => {
+      for (const source of all) {
+        const document = documentOf([source]);
+        for (let boundary = 1; boundary < source.notes.length; boundary++) {
+          const result = splitNeumeResult(
+            document,
+            'g',
+            source.notes[boundary].id,
+            'r',
+          );
+          record(
+            `split ${kindOf(source)} ${markKey(source.notes)} → ${result.document.neumes.map((x) => kindOf(x)).join('+')}`,
+            result,
+          );
+        }
+      }
+    });
+    expect(failures).toEqual([]);
+    expect(size).toBe(1283);
+  });
+
+  it('mergeNeumes: one accepted result per class persists as v11', () => {
+    const { failures, size } = persistedClasses((record) => {
+      for (const left of all)
+        for (const right of supportedSequences(mergeWindow, [1, 2])) {
+          if (left.notes.length + right.length > 5) continue;
+          const document = documentOf([left, fixtureAt('r', right)]);
+          const result = mergeNeumesResult(document, 'g', 'r');
+          record(
+            `merge ${kindOf(left)} ${markKey(left.notes)} + ${right.length} → ${kindOf(result.document.neumes[0])}`,
+            result,
+          );
+        }
+    });
+    expect(failures).toEqual([]);
+    expect(size).toBe(410);
+  });
+
+  it('the persisted classes are exactly the recorded inventory', async () => {
+    // Needs the three tests above (file order): a filtered run fails here.
+    expect({
+      all: await keyInventory(keys),
+      unnamed: await keyInventory(unnamedKeys),
+    }).toEqual({
+      all: {
+        count: 2654,
+        digest:
+          '275c600cd53bf5c63fd52b8dc3d3d7c3060580f6823c4e9ecdab4b28ade13931',
+      },
+      unnamed: {
+        count: 631,
+        digest:
+          'c7c79e8022bce45c09e02d2a218a7f70ada4abb416a01bad57852f521ad37835',
+      },
+    });
   });
 });
 
@@ -469,8 +558,8 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
     'split accepted': 2,
   },
   './Dies-Irae.chant.json': {
+    'merge accepted, unnamed contour': 1,
     'merge structural-boundary': 455,
-    'merge unnamed contour': 1,
     'split accepted': 156,
   },
   './In-manus-tuas.chant.json': {
@@ -478,9 +567,11 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
     'split accepted': 14,
   },
   './Kyrie-XI.chant.json': {
+    'merge accepted, unnamed contour': 6,
+    'merge accidental-placement, unnamed contour': 4,
     'merge authored-notation': 1,
+    'merge authored-notation, unnamed contour': 2,
     'merge structural-boundary': 26,
-    'merge unnamed contour': 12,
     'split accepted': 42,
   },
   './pater-noster.chant.json': {
@@ -489,9 +580,11 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
   },
   './Requiem-Aeternam-Graduale.chant.json': {
     'merge accepted': 13,
+    'merge accepted, unnamed contour': 42,
+    'merge accidental-placement, unnamed contour': 1,
     'merge authored-notation': 17,
+    'merge authored-notation, unnamed contour': 11,
     'merge structural-boundary': 56,
-    'merge unnamed contour': 54,
     'split accepted': 142,
     'split authored-notation': 7,
   },
@@ -501,11 +594,11 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
   },
   './Salve-Regina-Dominican.chant.json': {
     'merge accepted': 6,
+    'merge accepted, unnamed contour': 15,
     'merge accidental-placement': 1,
     'merge authored-notation': 1,
     'merge liquescence': 3,
     'merge structural-boundary': 128,
-    'merge unnamed contour': 15,
     'split accepted': 115,
     'split liquescence': 6,
   },
@@ -531,7 +624,9 @@ describe('structural commands: bundled examples', () => {
       'merge authored-notation': 19,
       'merge liquescence': 3,
       'merge structural-boundary': 1141,
-      'merge unnamed contour': 82,
+      'merge accepted, unnamed contour': 64,
+      'merge accidental-placement, unnamed contour': 5,
+      'merge authored-notation, unnamed contour': 13,
       'split accepted': 509,
       'split authored-notation': 7,
       'split liquescence': 6,
@@ -557,15 +652,18 @@ describe('structural commands: bundled examples', () => {
       ) => {
         // A merge past the structural and liquescence checks whose notes
         // form no figure was refused for its contour before CN-5B-8; those
-        // keep one key, so the accepted tallies stand.
+        // are counted apart, by their outcome since, so the named tallies
+        // stand. Their tallies are the preactivation implementation's
+        // (master at 4856f73) with open groups enabled.
+        const outcome = `${label.split(' ')[0]} ${result.rejection ?? 'accepted'}`;
         const key =
           notes &&
           !['structural-boundary', 'liquescence'].includes(
             result.rejection ?? '',
           ) &&
           isUnnamedContour(notes)
-            ? `${label.split(' ')[0]} unnamed contour`
-            : `${label.split(' ')[0]} ${result.rejection ?? 'accepted'}`;
+            ? `${outcome}, unnamed contour`
+            : outcome;
         tally.set(key, (tally.get(key) ?? 0) + 1);
         if (result.rejection) {
           if (result.document !== document)
