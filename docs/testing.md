@@ -989,6 +989,15 @@ and consult the owning record for feature-specific assertions and manual checks.
     depended on the disabled state case by case (gate G-E, decision G-E-5;
     the [CN-5B-8 record](verification/cn-5b-8-activation/README.md) lists
     each change).
+    - Where activation changed what a sweep reaches, its admitted unnamed
+      results are pinned against an inventory recorded from the
+      preactivation implementation (`master` at `4856f73`, switch on).
+      The legacy readers' exact outcomes are pinned the same way, against
+      that implementation's production reader (switch off). This covers
+      the deletion sweeps, the legacy-reader sweep, the insert-inverse and
+      class-persistence contracts, and the T3 insert. These pins are never
+      regenerated from the current code. `keyInventory` in
+      `structural-neume-test-support.ts` hashes their keys.
     - `open-group-validity.test.ts` covers the validity rules.
     - `open-domain-differential.test.ts`, the CN-5B-4 command sweep: every
       command over the bounded sources, tallied by outcome, with each case

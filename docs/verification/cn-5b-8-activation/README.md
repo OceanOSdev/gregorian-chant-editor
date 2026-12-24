@@ -7,7 +7,8 @@ authorized at gate G-E (decision G-E-8; the
 holds decisions G-E-1 to G-E-8). Branch `feat/cn-5b-8-activation`, from
 `master` at `4856f73`.
 
-Status: **implemented, in review.** Question 4 of the transcription
+Status: **implemented; revised after the independent review of `0460dcc`
+(section 2, "Review findings"); in review.** Question 4 of the transcription
 acceptance (visual approval) is the owner's (section 7).
 
 ## 1. What changed
@@ -39,18 +40,21 @@ acceptance (visual approval) is the owner's (section 7).
 
 ## 2. Changed tests
 
-### Unit inventory: 3,694 to 3,620
+### Unit inventory: 3,694 to 3,631
 
-Counted with `npx vitest list` at `master` and at this branch, compared by
-file and test name: 250 names removed and 176 added, most of them the same
-test renamed when its state qualifier went. The net −74 is in ten files:
+Counted with `npx vitest list` at `master` and at the first review head
+`0460dcc` (3,620), compared by file and test name: 250 names removed and
+176 added, most of them the same test renamed when its state qualifier
+went. That net −74 is in ten files. The review's findings then add 11
+tests in three files (last row), giving 3,631:
 
 | Disposition                                                                                               |   Tests | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------------------------------------------------------------------- | ------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Retired temporary tests** (their sole responsibility was the switch or the disabled state)              |     −27 | `domain/open-groups.test.ts`, the switch and its test loader, deleted (−8); `state/disabled-ingress.test.ts`, every ingress path refusing unnamed groups with the switch off, deleted (−12); `continuous-note-entry.test.ts`, the disabled block's five-note and figure-message refusals (−2); `native-v11.test.ts`, the two "disabled:" browser-surface cases, the both-states reader comparison and the O5 acceptance through the v10 writer (−4); `unnamed-group-surfaces.test.ts`, "plays named documents identically in both states" (−1) |
 | **Consolidated dual-state cases** (one test run in both states, now run once with unchanged expectations) |     −33 | `structural-insertion.test.ts`, 18 insertion, 3 preview and 1 availability pair (−22); `structural-edit-availability.test.ts`, 4 availability and 6 session-action pairs (−10); `open-structural-edits.test.ts`, the disabled run of the generated structural-edit property test (−1)                                                                                                                                                                                                                                                          |
 | **Disabled outcomes removed from parameterized rows** (the row's refusal cannot occur)                    |     −14 | `group-cardinality.test.ts`, the four kinds' stored six-note rows of five assertions (−20), whose figure-level checks move to one new case for empty and six-note figures (+8) (−12); `intent-constructors.test.ts`, the "six notes" rows of `insertNeume` and `updateNeumeLiquescence` (−2)                                                                                                                                                                                                                                                   |
-| **Total**                                                                                                 | **−74** |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Added after the review** (findings 2 and 3; section 2, "Review findings")                               |     +11 | `native-v11.test.ts`, the committed v1 to v10 files read as the preactivation reader did (+1); `structural-neume-contracts.test.ts`, the insert inverse in 4 chunks and an inventory test, for one test (+4), and the class persistence in one test per operation and an inventory test, for one test (+3); `structural-neume-accidentals.test.ts`, the T3 insert in 3 chunks and an outcomes test, for one test (+3)                                                                                                                          |
+| **Total**                                                                                                 | **−63** |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 Every other change keeps its count: a test renamed from "with open groups
 active/inactive", "(active)", "in both states" or "with the switch off", a
@@ -62,7 +66,9 @@ malformed, empty and sparse-array rejection; named-figure cardinality
 (`hasGroupCardinality`, `insertFigure`); unsafe-pitch precedence; history,
 selection and focus; and the exhaustive enumerations, whose counts are
 unchanged (for example 2,919 legacy cases per version and 34 robustness
-deletions). Each test is a ledger row.
+deletions). Each test is a ledger row. After the review, no enumeration
+case was removed: the partitions run the same cases in smaller tests, and
+every trimmed check is restored (section 2, "Review findings").
 
 ### Dispositions
 
@@ -96,14 +102,15 @@ should read individually (also marked in the ledger):
   the refusal they were, so the transition table and the per-source
   digests are unchanged. The deletion-outcome comparison of section 5 is
   identical for the same reason: it shows that every other outcome is
-  unchanged, while the unnamed results rest on the direct checks.
-- **Budget trims** (about 1 s per test locally, hosted CI about 3.5 times
-  slower): the contracts insert inverse (653 ms, base 504), the T3
-  accidentals insert inverse (875 ms) and the per-class persistence check
-  (2,023 classes) take their newly accepted unnamed results from the base
-  workload only; the command sweep (`open-domain-differential.test.ts`)
-  covers the rest. The insert and merge T1 inventories skip a redundant
-  classification for unnamed cases.
+  unchanged. The unnamed results rest on the direct checks and, since the
+  review, on their exact inventory recorded from the preactivation
+  implementation (finding 1).
+- **Budget trims, reverted after the review** (finding 3). At `0460dcc`,
+  four tests skipped checks on unnamed results to stay near 1 s locally:
+  the contracts insert inverse, the T3 insert persistence check, the
+  per-class persistence check, and the insert and merge T1 classification.
+  The record claimed the command sweep covered them. Every check is
+  restored, with the workloads partitioned instead.
 - **Two added encoder-matrix rows** keep a kind-less neume fault (a virga
   in a Torculus, authored notation) beside a later fault, because the
   former unsupported-contour row is now valid.
@@ -114,6 +121,70 @@ should read individually (also marked in the ledger):
   one to six notes over three pitches, checked once by a throwaway unit
   test). `current` in `preview-document.ts`, "the current native
   version", is now v11 and kind-less.
+
+### Review findings (independent review of `0460dcc`)
+
+Every expected value added here comes from the preactivation
+implementation, master `4856f73`, run in a separate worktree. For the
+enabled domain the activation switch module was set on there; for the
+legacy readers it was left off, which was the reader then in production.
+None comes from the activated code. Each finding was also checked by
+mutation:
+
+- **Finding 1, the deletion digest projection.** Both deletion sweeps now
+  pin the exact inventory of deletions admitted as unnamed groups. That
+  is 5,616 deletions: Torculus resupinus 1,900, Porrectus flexus 1,388,
+  Pes subpunctis 2,188, Scandicus flexus 70 and Climacus resupinus 70.
+  The pin is the SHA-256 of their keys (`index|neumeText|noteId`). Before,
+  the tests asserted only `unnamed > 0`.
+  - The inventory was recorded by master's own digest loop with the switch
+    on, and the activated code reaches it exactly.
+  - The mutation: refusing every deletion whose result is a three-note
+    unnamed group removes 3,498 of them, which the projection would write
+    as unchanged refusals. The
+    new pin fails in both sweeps (2,118 against 5,616). The test at
+    `0460dcc` let both sweeps and every historical digest pass; only two
+    named cases happened to catch it.
+  - The historical digest is not regenerated.
+- **Finding 2, the legacy readers.** Each version's sweep of 2,919 cases
+  is compared with master's production reader. The pinned values are the
+  accepted and rejected counts, the distinct refusals and the SHA-256 of
+  every case's outcome line. An outcome line is the decoded document's
+  canonical JSON, or the error's class and message.
+  - The 26 committed v1 to v10 files (bundled examples and fixtures) are
+    read and compared the same way. This test replaces the both-states
+    comparison retired at `0460dcc`.
+  - Accepted per version: v1 to v5 21 each, v6 27, v7 and v8 29 each, v9
+    and v10 49 each.
+  - The activated readers' 29,190 outcome lines are byte-identical to
+    master's.
+  - The mutation: a v7 reader that refuses Pes subpunctis fails the v7
+    sweep; the test at `0460dcc` passed with it.
+  - No legacy reader changed.
+- **Finding 3, the budget trims.** The command sweep's input space is not
+  the same as these inventories, so no equivalence is claimed. Each
+  trimmed check is restored, and each workload is partitioned into
+  smaller tests where needed. No timeout changed and no case was removed.
+
+  | Test                                         | Restored check                                | Partition, local time per test                                                           | Expected values from master with the switch on                                                                                                          |
+  | -------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | contracts `deleteNote(insertNoteInNeume(d))` | the inverse for the 69,504 unnamed results    | 4 chunks of sources (309–539 ms) and an inventory test                                   | 9,513 named and 84 former X1 cases (unchanged); 69,504 unnamed results with their key digest, each of which restored d there                            |
+  | contracts class persistence                  | persisting the unnamed results' classes       | one test per operation (insert 683 ms, split 115 ms, merge 217 ms) and an inventory test | 961 + 1,283 + 410 = 2,654 classes, 631 unnamed, with both key digests; the 2,023 named classes are the count pinned before                              |
+  | T3 accidentals insert                        | persistence for every accepted unnamed result | 3 chunks of inputs (264–487 ms) and an outcomes test                                     | the 4,752 former contour refusals: 4,272 accepted (label digest) and 480 refused for an ownership transfer. The single key at `0460dcc` hid that split. |
+  | insert T1, merge T1                          | an unnamed result has no figure               | none needed: 1,035 ms and 723 ms                                                         | (the cases' expected outcomes are the independent oracle's)                                                                                             |
+
+  Two tallies had the same masking, an unnamed-contour case counted under
+  one key whatever its outcome. They are now tallied by outcome, with
+  values from master with the switch on:
+  - The T3 merge: 138 accepted, 24 accepted with an owner moved, 96
+    ownership conflicts, 24 pitch refusals and 12 placement refusals.
+    Every case was already compared individually.
+  - The bundled-example merges: 64 accepted, 5 placement refusals and 13
+    authored-notation refusals. Here an unexpected refusal would not have
+    failed.
+
+  The mutation: deletion refusing any note of an unnamed group fails all
+  four new insert-inverse chunks; the test at `0460dcc` passed.
 
 ## 3. Retired pins (G-E-4)
 
@@ -251,7 +322,18 @@ no merge produces.
 
 ## 6. Hosted CI
 
-Pending: reported from the PR's first hosted run.
+The first hosted run, [run 51516531545](https://github.com/OceanOSdev/gregorian-chant-editor/actions/runs/51516531545),
+was on `0460dcc` for the pull request. All five jobs passed:
+
+| Job       | Duration                                                                                                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint      | 14 s                                                                                                                                                                               |
+| Build     | 21 s                                                                                                                                                                               |
+| Format    | 35 s                                                                                                                                                                               |
+| Test      | 1 min 23 s (the Vitest step 1 min 10 s)                                                                                                                                            |
+| E2E smoke | 10 min 0 s. The smoke step ran 28 tests (14 per browser) in 32 s; the step for the open-groups tests, now selected by path (G-E-6), ran 430 tests (215 per browser) in 8 min 45 s. |
+
+The revised head's hosted run is reported in the pull request.
 
 ## 7. Practical transcription acceptance (plan section 4)
 
@@ -278,7 +360,7 @@ Two halves, both in `scripts/verification/transcription-acceptance/`
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Continuous entry beyond five notes              | VA-1; a ten-note element (`cdefgfedcd`)                                                                  | one group each, drawn, saved and reloaded                                                                                                                                                                                                                                                                                                               |
 | Previously unsupported short contours           | all 98 four- and five-note direction patterns that are no named figure, by steps of one from f           | 98 of 98 entered as one group (the plan asks for a sample)                                                                                                                                                                                                                                                                                              |
-| Repeated pitches within directional sequences   | PN-8, PN-11, a Torculus then a unison (`dfee`)                                                           | one group each, no cut                                                                                                                                                                                                                                                                                                                                  |
+| Repeated pitches within directional sequences   | PN-8 (transposed), PN-11, a Torculus then a unison (`dfee`)                                              | one group each, no cut                                                                                                                                                                                                                                                                                                                                  |
 | Multiple alternating directions                 | VA-6, PN-7, `dfdfdf`                                                                                     | one group each                                                                                                                                                                                                                                                                                                                                          |
 | Extended ascents and descents                   | VA-1, `cdefghi`, `ihgfedc`, VA-4, PN-12                                                                  | one group each                                                                                                                                                                                                                                                                                                                                          |
 | Explicit boundaries, retrospective split, merge | BD-1 entered uncut (32 notes), then split with S at its 7 printed cuts, then the first two merged with J | the split gives the printed elements; the left part keeps the group's ID and the notes keep theirs (ADR 0029); the merge restores the earlier group                                                                                                                                                                                                     |
@@ -288,9 +370,12 @@ Two halves, both in `scripts/verification/transcription-acceptance/`
 **The keyboard pitch range.** Note entry's keyboard reaches staff
 positions −1 to 7 (`boundedPitch`, unchanged since TX-1). PN-8 and PN-9
 rise to `l` (position 8), so they, and the PN-8 exercise, were entered two
-steps lower; the contour, and so the construction, is the same. The record
-marks each (`transposed: -2`). This is a limitation of Note entry
-independent of CN-5B.
+steps lower (`transposed: -2` in the record). **For PN-8 and PN-9 this is
+transposed contour acceptance, not exact-pitch transcription
+acceptance:** the contour, and so the construction, is the one printed,
+but the pitches are not. The limitation is Note entry's, independent of
+CN-5B. It stays as separate follow-up work and is not changed here
+(section 10).
 
 ### The 22 corpus examples, four questions
 
@@ -300,30 +385,30 @@ entered in the browser with its printed cuts and saved and reloaded.
 Question 4 is the owner's: the screenshots are
 `transcription/browser/screenshots/corpus-<id>.png`.
 
-| Example  | 1. Constituents match                     | 2. Withheld rules | 3. CN-6 capabilities                    | 4. Visual approval              |
-| -------- | ----------------------------------------- | ----------------- | --------------------------------------- | ------------------------------- |
-| BD-1     | Yes                                       | None              | None                                    | owner                           |
-| BD-1-alt | No: `tail:ji`, `pu:g`                     | None              | a square where the default is a diamond | owner                           |
-| SL-1     | No: `cl:gf`, `q:g`, `por:hgh`, `tail:gfe` | G11a              | a quilisma inside a longer element      | owner                           |
-| PN-1     | No: `pu:e`, `pes:fh`                      | None              | None                                    | owner                           |
-| PN-3     | No: `pu:g`, `q:i`, `por:jij`              | None              | a quilisma inside a longer element      | owner                           |
-| PN-4     | Yes                                       | None              | None                                    | owner                           |
-| PN-5     | Yes                                       | None              | None                                    | owner                           |
-| PN-6     | Yes                                       | None              | None                                    | owner                           |
-| PN-7     | Yes                                       | None              | None                                    | owner                           |
-| PN-8     | Yes                                       | None              | None                                    | owner (entered two steps lower) |
-| PN-9     | Yes                                       | None              | None                                    | owner (entered two steps lower) |
-| PN-10    | Yes                                       | None              | None                                    | owner                           |
-| PN-11    | No: `pu:g`, `q:h`, `por:igi`              | None              | a quilisma inside a longer element      | owner                           |
-| PN-12    | Yes                                       | None              | None                                    | owner                           |
-| VA-1     | Yes                                       | None              | None                                    | owner                           |
-| VA-2     | No: `pes:ef`, `tor:ghg`                   | G12               | None                                    | owner                           |
-| VA-3     | Yes                                       | None              | None                                    | owner                           |
-| VA-4     | Yes                                       | None              | None                                    | owner                           |
-| VA-5     | No: `por:hfh`, `tail:ge`                  | G11a              | None                                    | owner                           |
-| VA-6     | No: `por:hfg`                             | G13               | None                                    | owner                           |
-| OP-1     | No: `por:hgh`, `tail:fe`                  | G11a              | None                                    | owner                           |
-| OP-2     | No: `pu:h`, `pes:ij`, `tail:ih`           | None              | None                                    | owner                           |
+| Example  | 1. Constituents match                     | 2. Withheld rules | 3. CN-6 capabilities                    | 4. Visual approval                         |
+| -------- | ----------------------------------------- | ----------------- | --------------------------------------- | ------------------------------------------ |
+| BD-1     | Yes                                       | None              | None                                    | owner                                      |
+| BD-1-alt | No: `tail:ji`, `pu:g`                     | None              | a square where the default is a diamond | owner                                      |
+| SL-1     | No: `cl:gf`, `q:g`, `por:hgh`, `tail:gfe` | G11a              | a quilisma inside a longer element      | owner                                      |
+| PN-1     | No: `pu:e`, `pes:fh`                      | None              | None                                    | owner                                      |
+| PN-3     | No: `pu:g`, `q:i`, `por:jij`              | None              | a quilisma inside a longer element      | owner                                      |
+| PN-4     | Yes                                       | None              | None                                    | owner                                      |
+| PN-5     | Yes                                       | None              | None                                    | owner                                      |
+| PN-6     | Yes                                       | None              | None                                    | owner                                      |
+| PN-7     | Yes                                       | None              | None                                    | owner                                      |
+| PN-8     | Yes                                       | None              | None                                    | owner (transposed contour acceptance only) |
+| PN-9     | Yes                                       | None              | None                                    | owner (transposed contour acceptance only) |
+| PN-10    | Yes                                       | None              | None                                    | owner                                      |
+| PN-11    | No: `pu:g`, `q:h`, `por:igi`              | None              | a quilisma inside a longer element      | owner                                      |
+| PN-12    | Yes                                       | None              | None                                    | owner                                      |
+| VA-1     | Yes                                       | None              | None                                    | owner                                      |
+| VA-2     | No: `pes:ef`, `tor:ghg`                   | G12               | None                                    | owner                                      |
+| VA-3     | Yes                                       | None              | None                                    | owner                                      |
+| VA-4     | Yes                                       | None              | None                                    | owner                                      |
+| VA-5     | No: `por:hfh`, `tail:ge`                  | G11a              | None                                    | owner                                      |
+| VA-6     | No: `por:hfg`                             | G13               | None                                    | owner                                      |
+| OP-1     | No: `por:hgh`, `tail:fe`                  | G11a              | None                                    | owner                                      |
+| OP-2     | No: `pu:h`, `pes:ij`, `tail:ih`           | None              | None                                    | owner                                      |
 
 Totals: 107 printed constituents, 83 reproduced; 12 of 22 examples exact.
 The withheld rules are as the plan expected (G11a for VA-5, OP-1 and SL-1;
@@ -407,15 +492,17 @@ No new material regression is identified (plan section 6).
 
 ## 9. Final checks
 
-On this machine, at `2da4945`, whose code and tests are the branch's final ones (the later commit adds only this record; the format check also ran on it):
+On this machine, at the revised head after the review: the review's test
+and record changes on `0460dcc`, with no source change. At `2da4945` the
+same checks gave the same results apart from the unit count (3,620).
 
 | Check                                     | Result                                                                                                                 |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `npm run lint`                            | passes                                                                                                                 |
 | `npm run format:check`                    | passes                                                                                                                 |
 | `npm run build`                           | passes                                                                                                                 |
-| `npm test`                                | 3,620 of 3,620 in 591 suites                                                                                           |
-| `npm run test:e2e` (Chromium and Firefox) | 1,716 passed, 6 skipped, 0 failed, 0 flaky, of 1,722 (861 per browser; 215 per browser in `open-groups/`), 9.5 minutes |
+| `npm test`                                | 3,631 of 3,631                                                                                                         |
+| `npm run test:e2e` (Chromium and Firefox) | 1,716 passed, 6 skipped, 0 failed, 0 flaky, of 1,722 (861 per browser; 215 per browser in `open-groups/`), 9.6 minutes |
 
 The 6 skipped are Firefox runs of Chromium-only cases (two IME
 compositions, two touch scrolls, a pinch zoom and a toolbar-positioning
@@ -426,7 +513,9 @@ case), skipped as at `master`.
 - The 255-note technical limit, the CN-6 capabilities of section 7 and
   the withheld rules G11a, G12 and G13 are unchanged.
 - PN-3 is a known first-release limitation.
-- Note entry's keyboard pitch range stops at staff position 7.
+- Note entry's keyboard pitch range stops at staff position 7, so PN-8
+  and PN-9 have transposed contour acceptance only (section 7). The fix is
+  separate follow-up work, outside this pull request.
 - The G-D performance exceptions stand: the Firefox append at 255 notes
   (126.2 ms median against the 100 ms budget at CN-5B-7, issue #205) and
   the inconclusive bundled-example layout comparison.
