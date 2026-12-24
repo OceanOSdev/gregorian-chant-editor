@@ -3,8 +3,9 @@
 **Status:** approved in full at the final design review of PR #206 (head
 `85491b9`). Owner decisions D1–D4 and the two-PR decomposition are
 reaffirmed (section 8). **PR 1 (split and merge)** was accepted as complete
-at the final review of PR #207 and merged. PR 2 (mid-group insertion) was then
-authorized; it is implemented and awaits independent review. The evidence
+at the final review of PR #207 and merged. PR 2 (mid-group insertion) was accepted
+as complete at the final review of PR #208 and merged (`18b2fd9`); the
+owner accepted the milestone as complete. The evidence
 for both is the
 [verification record](../verification/structural-editing-controls/README.md).
 
