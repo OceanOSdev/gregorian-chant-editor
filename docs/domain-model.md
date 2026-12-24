@@ -210,11 +210,11 @@ The CN-2 commands regroup notes as a group with no appearance and validate
 it with `validateGroup` (CN-3a.4; formerly `neumeOfContour` and
 `isValidNeume`). No notes or a missing slot have no contour
 (`unsupported-contour`). Otherwise `validateGroup` decides validity, named
-or not ([open groups](#open-groups-behind-the-activation-switch-cn-5b-4)), and
-each command applies its own editing policy around it. With the activation
-switch off, which it is in production, a group of more than five notes or
-with no named figure is `unsupported-contour`, as before. Deletion normalization builds the survivors' group the
-same way after its own policy.
+or not ([open groups](#open-groups-cn-5b-4-active-since-cn-5b-8)), and
+each command applies its own editing policy around it. Until CN-5B-8, which
+activated open groups, a group of more than five notes or with no named
+figure was `unsupported-contour`. Deletion normalization builds the
+survivors' group the same way after its own policy.
 
 The [structural neume commands](commands-and-history.md#structural-neume-commands-cn-2)
 follow these identity rules:
@@ -237,7 +237,8 @@ Since CN-3d a document stores note groups, and every figure is derived
 Accepted with qualifications; the
 [CN-3 plan](plans/cn-3-kind-less-representation.md)). The one-to-five bound,
 the 14 kinds, their contours and the native v10 format are unchanged. No
-open-ended group, contour or construction is introduced.
+open-ended group, contour or construction is introduced (CN-5B introduced
+them: [open groups](#open-groups-cn-5b-4-active-since-cn-5b-8)).
 
 - `ChantDocument.neumes` is `NoteGroup[]`. `NoteGroup` is
   `{ id, notes, liquescence? }` with `GroupNotes`, a readonly non-empty
@@ -308,10 +309,11 @@ appearance and validate it with `validateGroup`; see
 lays out a group with no figure through the open procedure, and treats only
 a malformed group as an invariant violation: it throws an error that names
 the group, its index and its notes
-([layout](layout-and-rendering.md)). No production document holds a group
-with no figure until activation (CN-5B-8). The UI, the editor session and playback
-derive at their boundary; a group with no figure is no selection there, and
-playback reports it as an invalid score.
+([layout](layout-and-rendering.md)). Since CN-5B-8 a production document
+may hold a group with no figure. The UI, the editor session and playback
+derive at their boundary: since CN-5B-5 a valid unnamed group is selectable
+and editable there, and playback plays it like any group
+([open groups](#open-groups-cn-5b-4-active-since-cn-5b-8)).
 
 `classifyContour`, `isValidNeume` and the rule tables are unchanged. The
 contracts and evidence are in the CN-3a.1 to CN-3a.4 records
@@ -322,30 +324,23 @@ contracts and evidence are in the CN-3a.1 to CN-3a.4 records
 and the
 [CN-3d record](verification/compositional-neume-architecture/README.md#cn-3d-representation-switch).
 
-## Open groups behind the activation switch (CN-5B-4)
+## Open groups (CN-5B-4, active since CN-5B-8)
 
 [ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)
 separates three questions. Is the group valid? Is it a named figure? How
-is it drawn? CN-5B-4 implements the first behind a temporary activation
+is it drawn? CN-5B-4 implemented the first behind a temporary activation
 switch ([CN-5B plan](plans/cn-5b-open-ended-note-groups.md#2-sequencing-rule-and-the-activation-switch),
-owner decision O1).
+owner decision O1); CN-5B-8 activated it and deleted the switch
+(`openGroupsActive`), its test substitution and its disabled state (gate
+G-E). Until then production validated named figures only, as before
+CN-5B-4 apart from the relaxed deletion; the
+[CN-5B-4 record](verification/cn-5b-4-open-domain/README.md) has that
+evidence.
 
-- **The switch.** `openGroupsActive` in `domain/open-groups.ts` is a
-  compile-time constant, false in production until CN-5B-8, which deletes
-  it. Only `validateGroup` reads it. Nothing reaches it at run time: no
-  toggle, URL parameter, stored preference or environment variable. Tests
-  replace the module (`open-groups-test-support.ts`), and
-  `open-groups.test.ts` checks the source value and its only importer.
-- **Off (production).** Validity is exactly the named validity above. Any
-  group of more than five notes or with no named figure is
-  `unsupported-contour`, and every command, reader and ingress path behaves
-  as before CN-5B-4, apart from the relaxed deletion. The
-  [CN-5B-4 record](verification/cn-5b-4-open-domain/README.md) has the
-  ingress evidence.
-- **On.** A group of more than `groupNoteLimit` (255) notes is
+- **Validity.** A group of more than `groupNoteLimit` (255) notes is
   `technical-limit` first, whatever its notes. This is a resource bound,
-  never a rule of notation. A named figure is validated exactly as with the
-  switch off. Any other group is valid when its appearance is allowed
+  never a rule of notation. A named figure is validated exactly as before
+  CN-5B-4. Any other group is valid when its appearance is allowed
   ([CN-5A design](research/cn-5a/design.md#4-authored-appearance-and-accidentals)):
   - both episemata on any note;
   - a mora on the final note only;
@@ -360,7 +355,7 @@ owner decision O1).
   Otherwise it is `authored-notation`. `unsupported-contour` is returned
   only for a group with no notes.
 
-- **Empty groups, both states.** `GroupNotes` is non-empty, so only a cast
+- **Empty groups.** `GroupNotes` is non-empty, so only a cast
   produces a group with no notes. `validateGroup` rejects it first as
   `unsupported-contour`, so it is never valid, `mapGroupNotes` returns
   `null` without calling the mapper, and deletion returns it unchanged.
@@ -382,14 +377,13 @@ Group-level views for the editor (CN-5B-5), each derived, never stored:
 - `groupMoraChoices(group)` and `groupMoraScope(group)`: the figure's row,
   exactly as before, or the unnamed row for a group that `validateGroup`
   accepts with no figure. Empty and null for any other group without a
-  figure, so with the switch off nothing changes.
+  figure.
 
 `updateMoraScope` and Proofreading Playback read the mora through them.
 Persistence (CN-5B-6): native v11 stores a group as its ID, notes and
-optional liquescence, with no kind. With the switch off the v11 reader
-accepts named figures only and the writer writes v10; with it on, any valid
-group is read and the writer writes v11
-([persistence](persistence.md#native-v11-and-the-staged-writer-cn-5b-6)).
+optional liquescence, with no kind. Since CN-5B-8 any valid group is read
+and the writer writes v11 only; v1 to v10 are read unchanged
+([persistence](persistence.md#native-v11-cn-5b-6-the-only-writer-since-cn-5b-8)).
 
 ## Validation boundaries
 

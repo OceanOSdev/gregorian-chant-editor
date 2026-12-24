@@ -86,8 +86,8 @@ Schema versions 1 to 10 are described in the
 [persistence guide](../persistence.md). Version 11 (CN-5B-6) stores a note
 group without a kind: an ID, a non-empty note list and an optional authored
 liquescence ([ADR 0031](0031-open-ended-note-groups-as-neumatic-elements.md),
-decision 13). Its exact shape awaits owner gate G-C. Every v1 to v10 reader
-is retained unchanged. The v11 reader is in production from CN-5B-6. The
-writer is staged until activation (CN-5B-8): it writes v10 while open groups
-are disabled, as deployed production does, and v11 while they are enabled,
-whatever the document holds.
+decision 13). Its exact shape was approved at owner gate G-C. Every v1 to
+v10 reader is retained unchanged. The v11 reader is in production from
+CN-5B-6. The writer was staged until activation: it wrote v10 while open
+groups were disabled, as deployed production did. Since CN-5B-8 (gate G-E)
+it writes v11 only, whatever the document holds.

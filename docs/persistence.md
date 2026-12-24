@@ -336,21 +336,25 @@ Version 10 adds the optional neume-level `liquescence` key on `podatus`
   ("Unknown liquescent appearance for this neume"), then applies the shared
   D7/D8 validity (no first-note form, no second-note marks).
 
-Writes are v10. Hydration does not rewrite: a v9 cache (for example the
+Writes were v10 until CN-5B-8, which made v11 the only version written
+([native v11](#native-v11-cn-5b-6-the-only-writer-since-cn-5b-8)); v10 is
+read unchanged. Hydration does not rewrite: a v9 cache (for example the
 owner's [Salve Regina WIP](verification/liquescent-notation/fixtures/salve-regina-dominican-wip.chant.json))
 decodes with no semantic change and stays byte-identical until a committed
-edit, import or replacement saves v10 in the same key. Export writes v10. The
+edit, import or replacement saves the current version in the same key, as
+export writes it. The
 cache key, legacy draft-v2 recovery, original-source protection and cross-tab
 guard are unchanged. Older builds cannot read v10 files.
 
-## Native v11 and the staged writer (CN-5B-6)
+## Native v11 (CN-5B-6), the only writer since CN-5B-8
 
 Version 11 is the native format for open-ended note groups
 ([ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md),
 decision 13; [CN-5B plan](plans/cn-5b-open-ended-note-groups.md#cn-5b-6-native-v11-and-clipboard)).
-Its shape awaits owner gate G-C; the
+Its shape was approved at owner gate G-C; the
 [CN-5B-6 record](verification/cn-5b-6-native-v11/README.md) holds the exact
-schema and examples.
+schema and examples. CN-5B-8 activated open groups and made v11 the only
+version written (gate G-E).
 
 - **Envelope and document.** As v10: `format`, `version: 11` and a document
   with the same eight required fields. Notes are exactly as in v10.
@@ -361,40 +365,33 @@ schema and examples.
   unknown and rejects (`Expected fields: id, notes.`).
 - **Validation.** Each group passes `validateGroup` with the technical
   limit. An empty list rejects (`A note group requires at least one note.`).
-  With open groups enabled, a group of more than 255 notes rejects with its
-  own message (`A note group may hold at most 255 notes.`); with them
-  disabled it forms no figure and rejects with the contour message, as
-  before. Any other invalid group, an appearance or mark it does not allow
+  A group of more than 255 notes rejects with its own message (`A note
+group may hold at most 255 notes.`). Any other invalid group, an appearance or mark it does not allow
   included, rejects with the contour message. An
   unknown or `null` liquescence rejects (`Unknown liquescent appearance.`).
   The document-level checks (IDs, anchors, divisions, accidentals) are those
   of v10.
-- **Both activation states.** The v11 reader is in production from CN-5B-6
-  (owner decision O5). With open groups disabled, `validateGroup` accepts
-  only named figures, so a v11 file is accepted only when v10 represents it
-  exactly, and saving it again writes the same v10 bytes as its v10 form.
-  The v10 writer must also be able to save it within the 1 MiB limit: the
-  reader builds the file's canonical v10 text, without decoding it again,
-  and refuses the file if that text is over 1,048,576 UTF-8 bytes
-  (`Document exceeds the 1 MiB limit when saved as version 10, the version
-this editor writes.`), even when the v11 file itself fits. A v11 file
-  with an unnamed or over-length group, or too large as v10, is refused
-  like any invalid document: an import leaves the score and the cache
-  unchanged, and a cached one is kept for recovery, never overwritten. The
-  check applies to v11 with open groups disabled only; v1 to v10 files,
-  whose canonical v10 text can also exceed the limit, are unchanged. With
-  open groups enabled, any valid group is read.
-- **Staged writer** (owner decision O4). The version written is
-  `currentSchemaVersion`, chosen by the activation state alone, never by the
-  document: v10 while disabled, byte for byte as before CN-5B-6, and v11
-  while enabled, for a document of named figures too. Deployed production
-  therefore still writes v10. The v11 writer checks every own key of an
-  in-memory group, as the v10 writer does, and decodes its own text before
-  returning it.
-- **Legacy readers.** The v1 to v10 readers are unchanged and strict in both
-  states: a legacy record whose stored kind is not the figure of its notes,
-  or whose notes form no figure, is rejected. Enabling open groups never
-  makes an invalid legacy file valid.
+- **Any valid group is read.** Named or unnamed, up to the technical
+  limit. From CN-5B-6 to CN-5B-7 the v11 reader was in production with
+  open groups disabled (owner decision O5): it accepted a v11 file only when
+  v10 represented it exactly, and refused one whose canonical v10 text
+  exceeded the 1 MiB limit. CN-5B-8 removed that v10 projection check with
+  the v10 writer (decision G-E-3); the 1 MiB limit on the file itself and
+  the writer's own round-trip check stay.
+- **Writer.** The version written is `currentSchemaVersion`, 11, for every
+  document, named figures only included. Until CN-5B-8 it was chosen by the
+  activation state (owner decision O4): v10 while open groups were disabled,
+  byte for byte as before CN-5B-6, so deployed production wrote v10. The
+  writer checks every own key of an in-memory group (`Reflect.ownKeys`: a
+  stray `kind`, even an own `undefined`, fails with `Expected fields: id,
+notes.`) and decodes its own text before returning it. A file saved by
+  CN-5B-8 or later cannot be read by an earlier build: a build before
+  CN-5B-6 does not know version 11, and one from CN-5B-6 to CN-5B-7 reads
+  only the v11 files that hold named figures.
+- **Legacy readers.** The v1 to v10 readers are unchanged and strict: a
+  legacy record whose stored kind is not the figure of its notes, or whose
+  notes form no figure, is rejected. Activating open groups made no invalid
+  legacy file valid.
 - **Unsupported versions.** The diagnostic lists versions 1 to 11. Version
   12 and any other value reject.
 
@@ -409,8 +406,9 @@ The [CN-3 plan](plans/cn-3-kind-less-representation.md) (section 5) separates
 the reader into a wire stage and a mapping stage (CN-3b). Since CN-3d the
 in-memory document stores kind-less note groups
 ([domain model](domain-model.md#note-groups-cn-3)), while the native format
-still writes the kind. `version: 10`, the bytes written for a valid document
-(key order and formatting included) and every reader message are unchanged.
+still wrote the kind until CN-5B-8 (v11 stores none). Through CN-3,
+`version: 10`, the bytes written for a valid document (key order and
+formatting included) and every reader message were unchanged.
 
 - **Wire stage.** The neume reader keeps every version gate, the strict
   shapes, the liquescence pre-check, the per-kind tuple construction and

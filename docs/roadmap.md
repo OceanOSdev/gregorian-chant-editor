@@ -544,22 +544,33 @@ accepted (PR #194). They are design only: nothing implements them. The
 [CN-5B implementation plan](plans/cn-5b-open-ended-note-groups.md) is
 accepted (PR #195). CN-5B-1, open-ended construction resolution, is
 merged (PR #196). CN-5B-2, general junction geometry, is merged (PR #197).
-CN-5B-3, figure-optional geometry and layout, is implemented and in review.
-No production document holds a group with no figure, so nothing
-user-visible changes.
+CN-5B-3, figure-optional geometry and layout, is merged (PRs #198 and #199).
+CN-5B-4, the open domain behind a switch, is merged (PRs #200 and #201);
+CN-5B-5, editor surfaces, is merged (PR #202); CN-5B-6, native v11, is
+merged (PR #203); CN-5B-7, Note entry, is merged (PR #204), and so are the
+structural editing controls (PRs #206 to #208). Gate G-E is closed (PR
+#209). CN-5B-8, production activation, is implemented and in review: the
+switch is removed, any valid group is accepted, and native v11 is the only
+version written (files saved by it do not load in older builds). Its
+[verification record](verification/cn-5b-8-activation/README.md) includes
+the practical transcription acceptance. CN-5B-9, the closeout, follows.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
 engraving style. This is a requirement for that planning; nothing in TX-1
 implements it.
 
-Remaining limitations after CN-3 (each needs its own decision):
+Remaining limitations after CN-5B-8 (each needs its own decision):
 
-- A group still holds one to five notes, and only the 14 current figures
-  are valid.
-- A group with no current figure is outside the valid domain: the reader
-  and the writer reject it, and layout throws.
+- A group holds at most 255 notes (the technical limit).
+- Authored notation inside a longer element (a quilisma, an authored
+  virga, a liquescent shape) and a printed square where the default draws a
+  diamond are CN-6.
+  The withheld construction rules G11a, G12 and G13 stay withheld: what
+  stands in is drawn by the general constructions.
+- A printed Porrectus inside a longer element is resolved as Podatus +
+  Clivis + Punctum (PN-3, a known first-release limitation; no
+  special-case rule).
 - Sparse note arrays in `isValidNeume` are still open (issue #163).
-- Open-ended groups, new contours, new engraving constructions, authored
-  grouping relationships, vocabulary expansion and a new persistence version
-  remain future milestones (CN-4 on), each needing its own authorization.
+- Authored grouping relationships and vocabulary expansion remain future
+  milestones, each needing its own authorization.

@@ -12,6 +12,7 @@
 // does), into a temporary directory, never dist/. The quantity
 // (quantity.mjs) runs at 46, 128 and 255 notes in Node and in each browser,
 // a fresh page per series, every length once per round.
+import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -58,6 +59,9 @@ const isolationHeaders = {
 /** Open groups enabled: the activation module, served with true. */
 function openGroups() {
   const target = resolve(root, 'src/editor/domain/open-groups.ts');
+  // CN-5B-8 activated open groups and deleted this module: a revision
+  // without it builds as it is. Only an earlier revision is substituted.
+  if (!existsSync(target)) return null;
   let loaded = false;
   return {
     name: 'structural-availability-open-groups',

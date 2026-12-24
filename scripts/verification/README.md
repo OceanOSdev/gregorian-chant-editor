@@ -295,10 +295,12 @@ node scripts/verification/long-group-timing/measure.mjs [<ref>] \
 ```
 
 - **Build.** The revision is checked out in a disposable worktree and
-  built with open groups enabled by a module substitution of this script
-  alone, as the Playwright launcher does, into a temporary directory,
-  never `dist/`. `optimized` (the default) or `development`, reported
-  apart.
+  built into a temporary directory, never `dist/`. A revision before
+  CN-5B-8 is built with open groups enabled by a module substitution of
+  this script alone (as the Playwright launcher did until then); from
+  CN-5B-8, which activated open groups and deleted the switch module, the
+  revision builds as it is, and the output records which. `optimized` (the
+  default) or `development`, reported apart.
 - **Documents** ([`long-group.mjs`](long-group-timing/long-group.mjs)).
   Dies Irae, the largest bundled example (457 groups, 613 notes), with
   one group of 8, 32, 46, 64, 128 or 255 notes after group 228, mid-score.
@@ -382,8 +384,9 @@ node scripts/verification/structural-availability-cost/measure.mjs \
   [--rounds 4] [--warmups 5] [--repetitions 30]
 ```
 
-It builds the working tree once, optimized, with open groups enabled by its
-own module substitution, into a temporary directory, never `dist/`. The one
+It builds the working tree once, optimized, into a temporary directory,
+never `dist/`; a tree before CN-5B-8 has open groups enabled by its own
+module substitution, and a later one builds as it is. The one
 quantity ([`quantity.mjs`](structural-availability-cost/quantity.mjs)) is an
 uncached `computeStructuralEditAvailability` (both dry runs) for the middle
 note of a long group of 46, 128 or 255 notes in the CN-5B-7 long-group
