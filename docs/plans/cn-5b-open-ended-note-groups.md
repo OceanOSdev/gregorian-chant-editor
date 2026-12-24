@@ -686,6 +686,12 @@ designs and implements the split, merge and mid-group insertion controls
 split and merge below is not waived. That milestone's interaction design,
 for review, is [structural editing controls](structural-editing-controls.md).
 
+- Status (2026-12-23): the structural-editing milestone is accepted and
+  merged (PR #208, `18b2fd9`). The
+  [G-E review package](../verification/cn-5b-g-e-review/README.md) is
+  prepared and awaits the owner's visual review and G-E decisions. CN-5B-8
+  is not authorized.
+
 - The switch is set and removed, with every branch on it, the
   substituted module, the second optimized build and the fixture wiring.
 - **The writer becomes v11.** The temporary writer selection and the v10
