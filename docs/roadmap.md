@@ -574,7 +574,8 @@ Remaining limitations after CN-5B-8 (each needs its own decision):
 - Note entry's keyboard pitch range stops at staff position 7 (unchanged
   since TX-1). A passage that rises higher can be entered only transposed,
   so PN-8 and PN-9 have transposed contour acceptance, not exact-pitch
-  acceptance. This is separate follow-up work.
+  acceptance. This is separate follow-up work
+  ([issue #211](https://github.com/OceanOSdev/gregorian-chant-editor/issues/211)).
 - Sparse note arrays in `isValidNeume` are still open (issue #163).
 - Authored grouping relationships and vocabulary expansion remain future
   milestones, each needing its own authorization.

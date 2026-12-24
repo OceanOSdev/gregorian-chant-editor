@@ -374,8 +374,8 @@ steps lower (`transposed: -2` in the record). **For PN-8 and PN-9 this is
 transposed contour acceptance, not exact-pitch transcription
 acceptance:** the contour, and so the construction, is the one printed,
 but the pitches are not. The limitation is Note entry's, independent of
-CN-5B. It stays as separate follow-up work and is not changed here
-(section 10).
+CN-5B. It stays as separate follow-up work
+([issue #211](https://github.com/OceanOSdev/gregorian-chant-editor/issues/211)) and is not changed here (section 10).
 
 ### The 22 corpus examples, four questions
 
@@ -515,7 +515,8 @@ case), skipped as at `master`.
 - PN-3 is a known first-release limitation.
 - Note entry's keyboard pitch range stops at staff position 7, so PN-8
   and PN-9 have transposed contour acceptance only (section 7). The fix is
-  separate follow-up work, outside this pull request.
+  separate follow-up work, outside this pull request
+  ([issue #211](https://github.com/OceanOSdev/gregorian-chant-editor/issues/211)).
 - The G-D performance exceptions stand: the Firefox append at 255 notes
   (126.2 ms median against the 100 ms budget at CN-5B-7, issue #205) and
   the inconclusive bundled-example layout comparison.
