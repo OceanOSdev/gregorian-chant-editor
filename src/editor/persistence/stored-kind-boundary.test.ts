@@ -95,7 +95,7 @@ describe('decode rejects a stored kind that disagrees with its notes', () => {
     });
     const decoded = decodeDocument(text);
     expect(kindOf(decoded.neumes[0])).toBe('torculus');
-    expect(validateDocument(JSON.parse(text).document)).toEqual(decoded);
+    expect(validateDocument(JSON.parse(text).document, 10)).toEqual(decoded);
   });
 });
 
@@ -108,9 +108,10 @@ describe('encode rejects any own kind on an in-memory group', () => {
   // field and fails before classification, with the reader's unknown-field
   // message (plan 5.2). Through CN-3c these rows failed with the contour
   // message, and the three-note row with 'Two-note neume requires two
-  // notes.'. The decode rows above keep every wire mismatch.
+  // notes.'. The decode rows above keep every wire mismatch. Since CN-5B-8
+  // the encoder writes v11, so the message is the v11 reader's.
   const p = staffPosition;
-  const fields = 'Expected fields: id, kind, notes.';
+  const fields = 'Expected fields: id, notes.';
   const pair = [
     { id: 'a', staffPosition: p(2) },
     { id: 'b', staffPosition: p(3) },
@@ -149,14 +150,24 @@ describe('encode rejects any own kind on an in-memory group', () => {
     expect(() => encodeDocument(document)).toThrow(new Error(fields));
   });
 
-  it('encodes the figure the notes form, with its own kind', () => {
+  it('encodes the figure the notes form, with no kind (v11)', () => {
+    // Through CN-5B-7 the v10 writer derived the kind from the notes.
     const document = documentOf([
       fixtureNeume('podatus', 'g', [
         { id: 'a', staffPosition: p(2) },
         { id: 'b', staffPosition: p(3) },
       ]),
     ]);
-    expect(JSON.parse(encodeDocument(document)).document.neumes[0].kind).toBe(
+    const written = JSON.parse(encodeDocument(document));
+    expect(written.version).toBe(11);
+    expect(written.document.neumes[0]).toEqual({
+      id: 'g',
+      notes: [
+        { id: 'a', staffPosition: 2 },
+        { id: 'b', staffPosition: 3 },
+      ],
+    });
+    expect(kindOf(decodeDocument(encodeDocument(document)).neumes[0])).toBe(
       'podatus',
     );
   });
@@ -165,9 +176,10 @@ describe('encode rejects any own kind on an in-memory group', () => {
 describe('encode checks every own key of an in-memory group (CN-3d review)', () => {
   // The in-memory boundary is strict over `Reflect.ownKeys`, so a key that
   // `Object.keys` misses (non-enumerable or symbol-keyed) is still an
-  // unexpected neume field. The historical wire reader is unchanged.
+  // unexpected neume field. The historical wire reader is unchanged. Since
+  // CN-5B-8 the encoder writes v11, so the message is the v11 reader's.
   const p = staffPosition;
-  const fields = 'Expected fields: id, kind, notes.';
+  const fields = 'Expected fields: id, notes.';
   const contour = 'Invalid neume contour, note form or rhythmic pattern.';
   const pair = (): ChantNote[] => [
     { id: 'a', staffPosition: p(2) },
@@ -229,7 +241,10 @@ describe('encode checks every own key of an in-memory group (CN-3d review)', () 
     expect(bytes).toBe(encodeDocument(plain));
   });
 
-  describe('a group with no figure keeps the reader order: notes, ID, contour', () => {
+  describe('a group with no figure keeps the reader order: notes, then ID', () => {
+    // Through CN-5B-7 a contour no figure has was the last check, with the
+    // contour message. Since CN-5B-8 such a group is a valid unnamed group:
+    // with no mark it encodes, and the notes and ID checks keep their order.
     const unsupported = (): ChantNote[] => [
       { id: 'a', staffPosition: p(1) },
       { id: 'b', staffPosition: p(2) },
@@ -243,10 +258,20 @@ describe('encode checks every own key of an in-memory group (CN-3d review)', () 
     it.each([
       ['unsupported contour and blank ID', ' ', 'IDs must be nonblank.'],
       ['unsupported contour and a non-text ID', 7, 'Expected text.'],
-      ['unsupported contour alone', 'g', contour],
     ] as const)('%s: exact message', (_name, groupId, message) => {
       const input = withId(groupId, unsupported());
       expect(() => encodeDocument(input)).toThrow(new Error(message));
+    });
+    it('an unnamed contour alone encodes as a kind-less record', () => {
+      const written = JSON.parse(encodeDocument(withId('g', unsupported())));
+      expect(written.document.neumes[0]).toEqual({
+        id: 'g',
+        notes: [
+          { id: 'a', staffPosition: 1 },
+          { id: 'b', staffPosition: 2 },
+          { id: 'c', staffPosition: 2 },
+        ],
+      });
     });
     it('malformed note and blank ID: the note first', () => {
       const input = withId(' ', [{ id: 'a' }, ...unsupported().slice(1)]);
@@ -254,12 +279,18 @@ describe('encode checks every own key of an in-memory group (CN-3d review)', () 
         new Error('Expected fields: id, staffPosition.'),
       );
     });
-    it('malformed appearance and unsupported contour: the contour (reported)', () => {
+    it('appearance on an unnamed contour: the value, then the authored notation', () => {
       // Through CN-3c the reader's appearance pre-check ran first, keyed by
-      // the stored kind. A group has no kind, so the appearance cannot be
-      // judged before the contour; this difference is recorded, not
-      // repaired by inventing a kind.
-      for (const liquescence of ['diminutive', 'bogus', undefined]) {
+      // the stored kind; through CN-5B-7 the v10 writer reported the
+      // contour for all three. Since CN-5B-8 the v11 reader judges the
+      // appearance value first, then the group: a liquescence an unnamed
+      // group does not allow is authored notation, with the contour message.
+      const cases = [
+        ['diminutive', contour],
+        ['bogus', 'Unknown liquescent appearance.'],
+        [undefined, 'Unknown liquescent appearance.'],
+      ] as const;
+      for (const [liquescence, message] of cases) {
         const input = documentOf([
           uncheckedGroup('g', unsupported(), liquescence as never),
         ]);
@@ -268,7 +299,9 @@ describe('encode checks every own key of an in-memory group (CN-3d review)', () 
             value: undefined,
             enumerable: true,
           });
-        expect(() => encodeDocument(input)).toThrow(new Error(contour));
+        expect(() => encodeDocument(input), String(liquescence)).toThrow(
+          new Error(message),
+        );
       }
     });
   });

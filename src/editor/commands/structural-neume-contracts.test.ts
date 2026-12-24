@@ -36,19 +36,15 @@ import {
   markedVariants,
   mergeWindow,
   oracleKind,
-  persistsAtV10,
+  persistsNatively,
   pitchWindow,
   sign,
   signatureRealizations,
   supportedSequences,
   fixtureAt,
+  isUnnamedContour,
 } from './structural-neume-test-support';
-import {
-  figureOf,
-  fixtureNeume,
-  kindOf,
-  wireDocument,
-} from '../domain/neume-test-support';
+import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
 const n = (id: string, position: number): ChantNote => ({
   id,
@@ -114,10 +110,15 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
             source.notes[index]?.id ?? null,
             fresh(position),
           );
+          // Since CN-5B-8 an unnamed result is accepted too. The inverse is
+          // checked on the named results, the base's workload (the hosted
+          // per-test budget); the unnamed inserts' inverse is covered by the
+          // T3 accidental sweep and the command sweep's round trips.
           if (result.rejection) continue;
+          const resultKind = kindOf(result.document.neumes[0]);
+          if (!resultKind) continue;
           accepted++;
           const deleted = deleteNoteResult(result.document, 'x').document;
-          const resultKind = figureOf(result.document.neumes[0]).kind;
           const formerX1 =
             kindOf(source) === 'bistropha' &&
             index === 1 &&
@@ -184,7 +185,8 @@ describe('structural commands: inverse-operation contract (level 2)', () => {
         ]);
         const merged = mergeNeumesResult(document, 'l', 'r');
         if (merged.rejection) continue;
-        accepted++;
+        // As for insertion: an unnamed merge restores d too, counted apart.
+        if (kindOf(merged.document.neumes[0])) accepted++;
         const back = splitNeume(merged.document, 'l', 'r-0', 'r');
         if (canonicalJson(back) !== canonicalJson(document))
           failures.push(`${left.join(',')} + ${right.join(',')}`);
@@ -301,7 +303,9 @@ describe('structural commands: history (level 1)', () => {
     [
       'insert',
       (d) => insertNoteInNeumeResult(d, 'g', 'b', fresh(1)),
-      (d) => insertNoteInNeumeResult(d, 'g', 'b', fresh(3)),
+      // A duplicate note ID (the unison it used to test, 0 3 3, is an
+      // unnamed group since CN-5B-8).
+      (d) => insertNoteInNeumeResult(d, 'g', 'b', fresh(3, 'a')),
     ],
     [
       'split',
@@ -385,10 +389,17 @@ describe('structural commands: existing selection reconciliation', () => {
 });
 
 describe('structural commands: document validity (test-only)', () => {
-  it('one accepted result per (operation, source, result, marks) class persists at v10', () => {
+  it('one accepted result per (operation, source, result, marks) class persists as v11', () => {
     const classes = new Map<string, ChantDocument>();
+    // The named results' classes, the base's workload (the hosted per-test
+    // budget): since CN-5B-8 an unnamed result (`→ undefined`) is accepted
+    // too, and every one round-trips as v11 in the command sweep.
     const record = (key: string, result: StructuralEditResult) => {
-      if (!result.rejection && !classes.has(key))
+      if (
+        !result.rejection &&
+        !classes.has(key) &&
+        result.document.neumes.every((g) => kindOf(g))
+      )
         classes.set(key, result.document);
     };
     const all = sources();
@@ -434,7 +445,7 @@ describe('structural commands: document validity (test-only)', () => {
         );
       }
     const failures = [...classes]
-      .filter(([, document]) => !persistsAtV10(document))
+      .filter(([, document]) => !persistsNatively(document))
       .map(([key]) => key);
     expect(failures).toEqual([]);
     expect(classes.size).toBe(2023);
@@ -459,7 +470,7 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
   },
   './Dies-Irae.chant.json': {
     'merge structural-boundary': 455,
-    'merge unsupported-contour': 1,
+    'merge unnamed contour': 1,
     'split accepted': 156,
   },
   './In-manus-tuas.chant.json': {
@@ -469,7 +480,7 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
   './Kyrie-XI.chant.json': {
     'merge authored-notation': 1,
     'merge structural-boundary': 26,
-    'merge unsupported-contour': 12,
+    'merge unnamed contour': 12,
     'split accepted': 42,
   },
   './pater-noster.chant.json': {
@@ -480,7 +491,7 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
     'merge accepted': 13,
     'merge authored-notation': 17,
     'merge structural-boundary': 56,
-    'merge unsupported-contour': 54,
+    'merge unnamed contour': 54,
     'split accepted': 142,
     'split authored-notation': 7,
   },
@@ -494,7 +505,7 @@ const bundledOutcomes: Record<string, Record<string, number>> = {
     'merge authored-notation': 1,
     'merge liquescence': 3,
     'merge structural-boundary': 128,
-    'merge unsupported-contour': 15,
+    'merge unnamed contour': 15,
     'split accepted': 115,
     'split liquescence': 6,
   },
@@ -520,7 +531,7 @@ describe('structural commands: bundled examples', () => {
       'merge authored-notation': 19,
       'merge liquescence': 3,
       'merge structural-boundary': 1141,
-      'merge unsupported-contour': 82,
+      'merge unnamed contour': 82,
       'split accepted': 509,
       'split authored-notation': 7,
       'split liquescence': 6,
@@ -539,19 +550,32 @@ describe('structural commands: bundled examples', () => {
       const document = loadBundledExample(id);
       const pristine = canonicalJson(document);
       expect(isFreshId(document, 'cn2-sweep')).toBe(true);
-      const check = (label: string, result: StructuralEditResult) => {
-        const key = `${label.split(' ')[0]} ${result.rejection ?? 'accepted'}`;
+      const check = (
+        label: string,
+        result: StructuralEditResult,
+        notes?: readonly ChantNote[],
+      ) => {
+        // A merge past the structural and liquescence checks whose notes
+        // form no figure was refused for its contour before CN-5B-8; those
+        // keep one key, so the accepted tallies stand.
+        const key =
+          notes &&
+          !['structural-boundary', 'liquescence'].includes(
+            result.rejection ?? '',
+          ) &&
+          isUnnamedContour(notes)
+            ? `${label.split(' ')[0]} unnamed contour`
+            : `${label.split(' ')[0]} ${result.rejection ?? 'accepted'}`;
         tally.set(key, (tally.get(key) ?? 0) + 1);
         if (result.rejection) {
           if (result.document !== document)
             failures.push(`${label}: rejected with a new document`);
           return;
         }
-        // Class W: the reader judges the wire form, built (and checked as a
-        // valid group list) before the reader runs.
-        const wire = wireDocument(result.document);
+        // The reader judges the result as written: native v11 (restated at
+        // CN-5B-8 from the kind-bearing v10 wire form).
         try {
-          validateDocument(wire);
+          validateDocument(JSON.parse(JSON.stringify(result.document)), 11);
         } catch (error) {
           failures.push(`${label}: ${String(error)}`);
         }
@@ -569,6 +593,7 @@ describe('structural commands: bundled examples', () => {
           check(
             `merge ${neume.id}+${next.id}`,
             mergeNeumesResult(document, neume.id, next.id),
+            [...neume.notes, ...next.notes],
           );
       });
       expect(failures).toEqual([]);

@@ -599,12 +599,12 @@ it.each([
   ...spacingSpecimens,
   { id: 'all-fourteen', document: ownershipSpecimen },
 ])(
-  'keeps the $id browser specimen valid and exactly readable as the current native version (v10)',
+  'keeps the $id browser specimen valid and exactly readable as the current native version (v11)',
   ({ document }) => {
     expect(document.neumes.every((n) => isValidNeume(figureOf(n)))).toBe(true);
     expect(hasValidAccidentals(document)).toBe(true);
     const encoded = encodeDocument(document);
-    expect(JSON.parse(encoded).version).toBe(10);
+    expect(JSON.parse(encoded).version).toBe(11);
     expect(decodeDocument(encoded)).toEqual(document);
   },
 );

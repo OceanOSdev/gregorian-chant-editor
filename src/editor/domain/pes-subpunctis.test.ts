@@ -59,6 +59,7 @@ import {
   figureOf,
   fixtureNeume,
   kindOf,
+  v10Text,
   wireDocument,
 } from './neume-test-support';
 
@@ -266,7 +267,7 @@ describe('pes subpunctis semantic family', () => {
     }
   });
 
-  it('keeps a final-note mora on its stable note through movement, deletion, history and current (v10) persistence', () => {
+  it('keeps a final-note mora on its stable note through movement, deletion, history and current (v11) persistence', () => {
     const marked = (pitches: number[]) =>
       updateMoraScope(fixture(pitches), 'g', 'final');
     // Movement never moves the mark.
@@ -316,15 +317,21 @@ describe('pes subpunctis semantic family', () => {
     expect(kindOf(climacusFour)).toBe('climacus');
     expect(climacusFour.notes.at(-1)).toBe(five.neumes[0].notes[4]);
     expect(getMoraScope(figureOf(climacusFour))).toBe('final');
-    // Unsupported (equal adjacent) survivors still reject, mark intact.
+    // Equal adjacent survivors: refused before CN-5B-8, now an unnamed group
+    // with the final mora intact on its own note (decision O11).
     const equal = marked([4, 5, 4, 3, 2]);
-    expect(deleteNote(equal, 'n1')).toBe(equal);
-    // Persistence and exact v1–v6 rejection keep the mark untouched.
+    const unnamed = deleteNote(equal, 'n1').neumes[0];
+    expect(kindOf(unnamed)).toBeUndefined();
+    expect(unnamed.notes.at(-1)).toBe(equal.neumes[0].notes[4]);
+    expect(unnamed.notes.at(-1)?.mora).toBe(1);
+    // Persistence (v11), and exact v1–v6 rejection of the kind-bearing v10
+    // text (CN-5B-8), keep the mark untouched.
     const text = encodeDocument(five);
-    expect(JSON.parse(text).version).toBe(10);
+    expect(JSON.parse(text).version).toBe(11);
     expect(decodeDocument(text)).toEqual(five);
+    expect(decodeDocument(v10Text(five))).toEqual(five);
     for (const version of [2, 3, 4, 5, 6]) {
-      const payload = JSON.parse(text);
+      const payload = JSON.parse(v10Text(five));
       payload.version = version;
       if (version < 5) delete payload.document.accidentals;
       expect(() => decodeDocument(JSON.stringify(payload))).toThrow();
@@ -442,7 +449,7 @@ describe('pes subpunctis semantic family', () => {
 
   it('normalizes constituent deletion from the surviving contour, never from tuple length alone', () => {
     let fiveToFour = 0;
-    let rejected = 0;
+    let unnamed = 0;
     const seen = new Set<string>();
     for (const length of [4, 5])
       for (const pitches of tuples(length, -1, 5)) {
@@ -468,8 +475,13 @@ describe('pes subpunctis semantic family', () => {
                   : null;
           const result = deleteNote(doc, 'n' + index);
           if (!expectedKind) {
-            expect(result).toBe(doc);
-            rejected++;
+            // Equal adjacent survivors: refused before CN-5B-8, now an
+            // unnamed group of the survivors (decision O11).
+            expect(kindOf(result.neumes[0])).toBeUndefined();
+            expect(result.neumes[0].notes).toEqual(
+              doc.neumes[0].notes.filter((_, i) => i !== index),
+            );
+            unnamed++;
             return;
           }
           seen.add(`${length}->${expectedKind}`);
@@ -495,7 +507,7 @@ describe('pes subpunctis semantic family', () => {
       '5->pes-subpunctis',
     ]);
     expect(fiveToFour).toBeGreaterThan(0);
-    expect(rejected).toBeGreaterThan(0);
+    expect(unnamed).toBeGreaterThan(0);
     // Named cases: first-note deletion of a five leaves four strictly
     // descending notes, which normalize to a four-note Climacus (ADR 0023
     // amendment); apex deletion follows the actual survivors.
@@ -518,10 +530,11 @@ describe('pes subpunctis semantic family', () => {
       'n4',
     ]);
     expect(kindOf(deleteNote(five, 'n4').neumes[0])).toBe('pes-subpunctis');
-    // Peak deletion: survivors decide (rise -> pes, equal or fall -> reject).
+    // Peak deletion: survivors decide (rise -> pes; equal -> an unnamed
+    // group since CN-5B-8, refused before).
     expect(kindOf(deleteNote(five, 'n1').neumes[0])).toBe('pes-subpunctis');
     const equal = fixture([4, 5, 4, 3, 2]);
-    expect(deleteNote(equal, 'n1')).toBe(equal);
+    expect(kindOf(deleteNote(equal, 'n1').neumes[0])).toBeUndefined();
     const four = fixture([2, 4, 3, 2]);
     expect(kindOf(deleteNote(four, 'n0').neumes[0])).toBe('climacus');
     expect(kindOf(deleteNote(four, 'n1').neumes[0])).toBe('torculus');
@@ -574,10 +587,13 @@ describe('pes subpunctis native persistence (kind introduced in v7)', () => {
     for (const pitches of [[2, 4, 3, 2], kyrie.christe]) {
       const doc = fixture(pitches);
       const text = encodeDocument(doc);
-      expect(JSON.parse(text).version).toBe(10);
+      expect(JSON.parse(text).version).toBe(11);
       expect(decodeDocument(text)).toEqual(doc);
+      // The legacy inputs are the kind-bearing v10 text (CN-5B-8).
+      const legacy = v10Text(doc);
+      expect(decodeDocument(legacy)).toEqual(doc);
       for (const version of [1, 2, 3, 4, 5, 6]) {
-        const payload = JSON.parse(text);
+        const payload = JSON.parse(legacy);
         payload.version = version;
         if (version < 5) delete payload.document.accidentals;
         const original = JSON.stringify(payload);
@@ -603,7 +619,7 @@ describe('pes subpunctis native persistence (kind introduced in v7)', () => {
 
   it('rejects malformed tuples, contours, forms, duplicate IDs, unknown fields and versions', () => {
     const doc = fixture([2, 5, 4, 3, 2]);
-    const good = JSON.parse(encodeDocument(doc));
+    const good = JSON.parse(v10Text(doc));
     const mutations: ((p: typeof good) => void)[] = [
       (p) => p.document.neumes[0].notes.splice(3, 2),
       (p) => p.document.neumes[0].notes.splice(1, 2),
@@ -766,7 +782,7 @@ describe('pes subpunctis entry', () => {
     expect(move.history).toBe(session.history);
     expect(move.announcement.text).toContain('strictly descend');
     // First-note deletion now normalizes to a four-note Climacus in one
-    // history entry; equal adjacent survivors are rejected and announced.
+    // history entry.
     const normalized = reduceEditorSession(session, {
       type: 'edit',
       formDeletionNoteId: 'n0',
@@ -774,15 +790,6 @@ describe('pes subpunctis entry', () => {
     });
     expect(kindOf(normalized.history.present.neumes[0])).toBe('climacus');
     expect(normalized.history.past).toHaveLength(1);
-    const equalDoc = fixture([4, 5, 4, 3, 2]);
-    const equalSession = createEditorSession(equalDoc);
-    const deletion = reduceEditorSession(equalSession, {
-      type: 'edit',
-      formDeletionNoteId: 'n1',
-      edit: (d) => deleteNote(d, 'n1'),
-    });
-    expect(deletion.history).toBe(equalSession.history);
-    expect(deletion.announcement.text).toContain('two equal adjacent pitches');
     const accepted = reduceEditorSession(session, {
       type: 'edit',
       formDeletionNoteId: 'n4',

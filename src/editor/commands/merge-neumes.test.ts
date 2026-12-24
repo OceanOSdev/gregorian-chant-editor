@@ -20,6 +20,7 @@ import {
   signatureRealizations,
   supportedSequences,
   fixtureAt,
+  isUnnamedContour,
 } from './structural-neume-test-support';
 import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
@@ -333,28 +334,33 @@ describe('mergeNeumes: bounded inventories', () => {
     const notes = [...left.notes, ...right.notes];
     const expected = expectedGroup(notes);
     const label = `${kindOf(left)}+${kindOf(right)} ${notes.map((x) => x.staffPosition).join(',')}`;
-    if (
-      expected === 'unsupported-contour' ||
-      expected === 'authored-notation'
-    ) {
+    // The cases refused for their contour before CN-5B-8 keep one key, so
+    // the accepted tallies stand; each is checked against the open oracle.
+    // An unnamed success is accepted by the command, which validates the
+    // group, and has a contour no figure has (`isUnnamedContour`); it is not
+    // classified again here (the hosted per-test budget).
+    const outcome = isUnnamedContour(notes) ? 'unnamed contour' : expected;
+    if (expected === 'authored-notation') {
       if (result.rejection !== expected || result.document !== document)
         failures.push(
           `${label}: expected ${expected}, got ${result.rejection}`,
         );
-      return expected;
+      return outcome;
     }
     const [merged] = result.document.neumes;
     if (
       result.rejection !== null ||
       result.document.neumes.length !== 1 ||
       merged.id !== left.id ||
-      kindOf(merged) !== expected ||
+      (expected !== 'unnamed' && kindOf(merged) !== expected) ||
       merged.notes.some((x, i) => x !== notes[i])
     )
       failures.push(
         `${label}: got ${result.rejection ?? kinds(result.document)}`,
       );
-    return signatureOf(notes.map((x) => x.staffPosition));
+    return expected === 'unnamed'
+      ? outcome
+      : signatureOf(notes.map((x) => x.staffPosition));
   }
 
   it('T1: every pair of unmarked operands over a five-value window', () => {
@@ -376,19 +382,19 @@ describe('mergeNeumes: bounded inventories', () => {
         outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
         if (length === 6) {
           sixNotes++;
-          if (outcome !== 'unsupported-contour')
-            failures.push(`six notes accepted: ${outcome}`);
+          if (outcome !== 'unnamed contour')
+            failures.push(`six notes named: ${outcome}`);
         }
       }
     expect(failures).toEqual([]);
     expect(cases).toBe(30_535);
-    // Six-note results always reject. Operands by length are 5, 25, 85, 285
+    // Six-note results are always unnamed. Operands by length are 5, 25, 85, 285
     // and 21, so (5 x 21 + 25 x 285) x 2 + 85 x 85 pairs reach six notes.
     expect(sixNotes).toBe(21_685);
     expect(outcomes.has('authored-notation')).toBe(false);
     // Every supported signature of two to five notes is reachable by merge.
     const accepted = [...outcomes.keys()].filter(
-      (k) => k !== 'unsupported-contour',
+      (k) => k !== 'unnamed contour',
     );
     expect(accepted.sort()).toEqual(
       signatureRealizations()
@@ -431,8 +437,7 @@ describe('mergeNeumes: bounded inventories', () => {
               cases++;
               const outcome = check(left, right, failures);
               const key =
-                outcome === 'unsupported-contour' ||
-                outcome === 'authored-notation'
+                outcome === 'unnamed contour' || outcome === 'authored-notation'
                   ? outcome
                   : 'accepted';
               outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
@@ -460,7 +465,7 @@ describe('mergeNeumes: bounded inventories', () => {
       outcomes: {
         accepted: 1104,
         'authored-notation': 2364,
-        'unsupported-contour': 21_588,
+        'unnamed contour': 21_588,
       },
     });
   });

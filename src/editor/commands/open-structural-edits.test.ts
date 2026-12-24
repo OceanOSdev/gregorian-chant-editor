@@ -7,20 +7,18 @@ import {
   type ChantNote,
   type NoteGroup,
 } from '../domain/chant-document';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import { selectNeume } from '../state/selection';
 import {
   canonicalJson,
   deepFreeze,
   documentOf,
-  persistsAtV10,
 } from './structural-neume-test-support';
 
-// CN-5B-4 verification gate: structural edits behind the switch. The
-// technical-limit boundary and the operations at the limit, then a seeded
-// property test over generated edits on decorated groups, run in both switch
-// states, for no silent loss of marks, identity (ADR 0029), accidental
-// ownership and effective pitch (ADR 0021), history and layout.
+// CN-5B-4 verification gate, open since CN-5B-8: structural edits of open
+// groups. The technical-limit boundary and the operations at the limit, then
+// a seeded property test over generated edits on decorated groups, for no
+// silent loss of marks, identity (ADR 0029), accidental ownership and
+// effective pitch (ADR 0021), history and layout.
 
 async function modules() {
   return {
@@ -38,11 +36,9 @@ async function modules() {
   };
 }
 type Modules = Awaited<ReturnType<typeof modules>>;
-let off: Modules;
 let on: Modules;
 beforeAll(async () => {
-  off = await inSwitchState(false, modules);
-  on = await inSwitchState(true, modules);
+  on = await modules();
 });
 
 /**
@@ -152,18 +148,9 @@ describe('CN-5B-4 technical limit (enabled)', () => {
     expect(on.pasteRejectionMessage({ kind: 'technical-limit' })).toBe(
       "Cannot paste: a neume would exceed the editor's technical limit of 255 notes.",
     );
-    // Disabled: the same snapshot keeps its invalid-music rejection.
-    expect(
-      off.pasteMusicalPassage(
-        document,
-        selectNeume('g'),
-        longer,
-        ids(off.pasteIdCount(longer)),
-      ),
-    ).toEqual({ document: null, rejection: { kind: 'invalid-music' } });
-    // Unrelated rejections are unchanged when enabled: an unsafe pitch is
-    // still reported first, and a disallowed appearance within the limit is
-    // still invalid music.
+    // Unrelated rejections are unchanged: an unsafe pitch is still reported
+    // first, and a disallowed appearance within the limit is still invalid
+    // music.
     const unsafe = {
       ...longer,
       events: [
@@ -203,15 +190,14 @@ describe('CN-5B-4 technical limit (enabled)', () => {
         },
       ],
     };
-    for (const domain of [on, off])
-      expect(
-        domain.pasteMusicalPassage(
-          document,
-          selectNeume('g'),
-          formed,
-          ids(domain.pasteIdCount(formed)),
-        ).rejection,
-      ).toEqual({ kind: 'invalid-music' });
+    expect(
+      on.pasteMusicalPassage(
+        document,
+        selectNeume('g'),
+        formed,
+        ids(on.pasteIdCount(formed)),
+      ).rejection,
+    ).toEqual({ kind: 'invalid-music' });
   });
 
   it('at 255, moving, marking, deleting and splitting work; insertion refills to the limit once', () => {
@@ -262,7 +248,7 @@ describe('CN-5B-4 technical limit (enabled)', () => {
     ).toBe('technical-limit');
   });
 
-  it('with the switch off, a sixth note is still a contour rejection', () => {
+  it('a sixth note extends a five-note group', () => {
     const five = deepFreeze(
       documentOf([
         {
@@ -273,9 +259,6 @@ describe('CN-5B-4 technical limit (enabled)', () => {
           })) as unknown as NoteGroup['notes'],
         },
       ]),
-    );
-    expect(off.insertNoteInNeumeResult(five, 'g', null, fresh('x', 5))).toEqual(
-      { document: five, rejection: 'unsupported-contour' },
     );
     expect(
       on.insertNoteInNeumeResult(five, 'g', null, fresh('x', 5)).rejection,
@@ -583,80 +566,44 @@ const expectedTallies = {
       'split:rejected': 175,
     },
   },
-  disabled: {
-    unnamed: 0,
-    deliberate: 322,
-    outcomes: {
-      'delete:accepted': 526,
-      'delete:rejected': 7,
-      'insert:accepted': 313,
-      'insert:rejected': 183,
-      'mark:accepted': 211,
-      'mark:rejected': 274,
-      'merge:accepted': 64,
-      'merge:rejected': 446,
-      'move:accepted': 466,
-      'move:rejected': 61,
-      'split:accepted': 225,
-      'split:rejected': 280,
-    },
-  },
 };
 
-describe.each([
-  ['enabled', true],
-  ['disabled', false],
-] as const)(
-  'CN-5B-4 generated structural edits, switch %s',
-  (state, active) => {
-    it('no silent mark loss, identity, accidentals, history and layout', () => {
-      const domain = active ? on : off;
-      const failures: string[] = [];
-      const tally = { lost: 0, deliberate: 0 };
-      const outcomes: Record<string, number> = {};
-      let documents = 0;
-      let unnamed = 0;
-      for (let seed = 1; documents < 300; seed++) {
-        const rng = random(seed);
-        const start = generateDocument(rng, domain, seed);
-        if (!start) continue;
-        documents++;
-        let document = start;
-        for (let step = 0; step < 12 && document.neumes.length; step++) {
-          const edit = generateEdit(rng, document, `${seed}-${step}`);
-          const after = apply(domain, document, edit);
-          const key = `${edit.kind}:${after === document ? 'rejected' : 'accepted'}`;
-          outcomes[key] = (outcomes[key] ?? 0) + 1;
-          if (after === document) continue;
-          for (const failure of [
-            ...check(domain, document, edit, after, tally),
-            ...checkHistory(domain, document, after),
-          ])
-            failures.push(`seed ${seed} step ${step} ${edit.kind}: ${failure}`);
-          // Disabled: every group stays a named figure of at most five notes,
-          // and the document round-trips through the v10 writer and reader
-          // (the file's static, production modules).
-          if (!active) {
-            for (const group of after.neumes)
-              if (!domain.validateGroup(group).figure)
-                failures.push(
-                  `seed ${seed}: unnamed group in the disabled state`,
-                );
-            if (!persistsAtV10(after))
-              failures.push(`seed ${seed} step ${step}: not v10-expressible`);
-          }
-          if (after.neumes.some((g) => !domain.neumeFigure(g))) unnamed++;
-          // Layout: every accepted document lays out in this domain.
-          if (step % 4 === 0) domain.layoutChant(after);
-          document = deepFreeze(after);
-        }
+describe('CN-5B-4 generated structural edits', () => {
+  it('no silent mark loss, identity, accidentals, history and layout', () => {
+    const domain = on;
+    const failures: string[] = [];
+    const tally = { lost: 0, deliberate: 0 };
+    const outcomes: Record<string, number> = {};
+    let documents = 0;
+    let unnamed = 0;
+    for (let seed = 1; documents < 300; seed++) {
+      const rng = random(seed);
+      const start = generateDocument(rng, domain, seed);
+      if (!start) continue;
+      documents++;
+      let document = start;
+      for (let step = 0; step < 12 && document.neumes.length; step++) {
+        const edit = generateEdit(rng, document, `${seed}-${step}`);
+        const after = apply(domain, document, edit);
+        const key = `${edit.kind}:${after === document ? 'rejected' : 'accepted'}`;
+        outcomes[key] = (outcomes[key] ?? 0) + 1;
+        if (after === document) continue;
+        for (const failure of [
+          ...check(domain, document, edit, after, tally),
+          ...checkHistory(domain, document, after),
+        ])
+          failures.push(`seed ${seed} step ${step} ${edit.kind}: ${failure}`);
+        if (after.neumes.some((g) => !domain.neumeFigure(g))) unnamed++;
+        // Layout: every accepted document lays out in this domain.
+        if (step % 4 === 0) domain.layoutChant(after);
+        document = deepFreeze(after);
       }
-      expect(failures.slice(0, 10)).toEqual([]);
-      expect(failures).toHaveLength(0);
-      expect(tally.lost).toBe(0);
-      expect({ unnamed, deliberate: tally.deliberate, outcomes }).toEqual(
-        expectedTallies[state],
-      );
-    });
-  },
-);
+    }
+    expect(failures.slice(0, 10)).toEqual([]);
+    expect(failures).toHaveLength(0);
+    expect(tally.lost).toBe(0);
+    expect({ unnamed, deliberate: tally.deliberate, outcomes }).toEqual(
+      expectedTallies.enabled,
+    );
+  });
+});

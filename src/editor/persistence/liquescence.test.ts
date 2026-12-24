@@ -15,7 +15,7 @@ import { updateNeumeLiquescence } from '../commands/update-neume-liquescence';
 import wip from '../../../docs/verification/liquescent-notation/fixtures/salve-regina-dominican-wip.chant.json?raw';
 import acceptance from '../../../docs/verification/liquescent-notation/fixtures/salve-regina-liquescent-acceptance.chant.json?raw';
 import { liquescentFigure } from '../domain/liquescence';
-import { figureOf, fixtureNeume } from '../domain/neume-test-support';
+import { figureOf, fixtureNeume, v10Text } from '../domain/neume-test-support';
 import { figureShapedDocument } from './figure-projection-test-support';
 
 const p = staffPosition;
@@ -67,11 +67,11 @@ function adapter(initial: string | null) {
 
 describe('native v10 liquescent appearance (ADR 0027)', () => {
   it.each(appearances)(
-    'round trips $kind $liquescence exactly as v10',
+    'reads $kind $liquescence at v10 and round trips it as v11',
     (neume) => {
       const document = decodeDocument(envelope(one(neume), 10));
       const text = encodeDocument(document);
-      expect(JSON.parse(text).version).toBe(10);
+      expect(JSON.parse(text).version).toBe(11);
       expect(JSON.parse(text).document.neumes[0].liquescence).toBe(
         neume.liquescence,
       );
@@ -215,7 +215,7 @@ describe("owner's Dominican Salve Regina WIP (GregoBase #4577)", () => {
     expect(document.clef).toEqual({ type: 'c', staffLine: 4 });
   });
 
-  it('hydrates the v9 cache without writing, then continues at Ad te and saves v10', () => {
+  it('hydrates the v9 cache without writing, then continues at Ad te and saves v11', () => {
     const { storage, state } = adapter(wip);
     const loaded = storage.load(blankDocument());
     expect(state.writes).toBe(0);
@@ -275,24 +275,27 @@ describe("owner's Dominican Salve Regina WIP (GregoBase #4577)", () => {
     storage.save(next);
     expect(state.writes).toBe(1);
     const saved = JSON.parse(state.bytes ?? '');
-    expect(saved.version).toBe(10);
-    expect(saved.document.neumes.slice(0, 35)).toEqual(parsed.document.neumes);
+    // v11 records are the v9 records without their stored kind.
+    expect(saved.version).toBe(11);
+    expect(saved.document.neumes.slice(0, 35)).toEqual(
+      parsed.document.neumes.map(
+        ({ kind: _kind, ...record }: { kind: string }) => record,
+      ),
+    );
     expect(saved.document.neumes.slice(35)).toEqual([
       {
         id: 'ad-1',
-        kind: 'punctum',
         notes: [{ id: 'ad-1a', staffPosition: 0 }],
       },
       {
         id: 'ad-2',
-        kind: 'podatus',
         notes: [
           { id: 'ad-2a', staffPosition: 2 },
           { id: 'ad-2b', staffPosition: 3 },
         ],
         liquescence: 'diminutive',
       },
-      { id: 'te', kind: 'punctum', notes: [{ id: 'te-a', staffPosition: 4 }] },
+      { id: 'te', notes: [{ id: 'te-a', staffPosition: 4 }] },
     ]);
     expect(decodeDocument(state.bytes ?? '')).toEqual(next);
   });
@@ -300,8 +303,11 @@ describe("owner's Dominican Salve Regina WIP (GregoBase #4577)", () => {
 
 describe('Salve Regina liquescent acceptance fixture (research record §2)', () => {
   it('is canonical v10 and holds the exact six inventory figures', () => {
+    // The fixture stays a v10 reader input: its bytes are the v10
+    // projection of what it decodes to, and that round trips as v11.
     const document = decodeDocument(acceptance);
-    expect(encodeDocument(document)).toBe(acceptance.replace(/\n$/, ''));
+    expect(v10Text(document)).toBe(acceptance.replace(/\n$/, ''));
+    expect(decodeDocument(encodeDocument(document))).toEqual(document);
     const figures = document.neumes.flatMap((n) => {
       const figure = liquescentFigure(figureOf(n));
       return figure

@@ -5,25 +5,22 @@ import {
   type ChantNote,
   type NoteGroup,
 } from './chant-document';
-import { inSwitchState } from './open-groups-test-support';
 import {
   oracleKind,
   sequences,
 } from '../commands/structural-neume-test-support';
 
 // CN-5B-4: group validity separated from figure recognition (ADR 0031
-// decision 2; CN-5A design, sections 1.2 and 4). Every case runs through the
-// disabled and the enabled domain side by side. Oracles are independent of
+// decision 2; CN-5A design, sections 1.2 and 4), open since CN-5B-8.
+// Oracles are independent of
 // `classifyContour`: a contour is named when some kind's `isValidNeume`
 // accepts its bare notes (`oracleKind`), and the unnamed rules are restated
 // here from the design.
 
 type Domain = typeof import('./neume');
-let off: Domain;
 let on: Domain;
 beforeAll(async () => {
-  off = await inSwitchState(false, () => import('./neume'));
-  on = await inSwitchState(true, () => import('./neume'));
+  on = await import('./neume');
 });
 
 const note = (
@@ -75,8 +72,8 @@ const groupOf = (notes: readonly ChantNote[]): NoteGroup => {
   return { id: 'g', notes: [first, ...rest] };
 };
 
-describe('CN-5B-4 group validity in both switch states', () => {
-  it('named contours validate identically; unnamed ones follow the design rules only when enabled', () => {
+describe('CN-5B-4 group validity', () => {
+  it('named contours validate as their figures; unnamed ones follow the design rules', () => {
     const failures: string[] = [];
     const counts = { named: 0, unnamedValid: 0, unnamedRejected: 0 };
     for (let length = 1; length <= 6; length++)
@@ -88,19 +85,23 @@ describe('CN-5B-4 group validity in both switch states', () => {
           ]) {
             const group = { ...groupOf(notes), ...appearance };
             const label = `${positions.join(',')} ${JSON.stringify(notes)} ${JSON.stringify(appearance)}`;
-            const disabled = off.validateGroup(group);
             const enabled = on.validateGroup(group);
-            const named =
-              length <= 5 &&
-              oracleKind(positions.map((p, i) => note(i, p))) !== null;
-            if (named) {
+            const kind =
+              length <= 5
+                ? oracleKind(positions.map((p, i) => note(i, p)))
+                : null;
+            if (kind) {
               counts.named++;
-              if (JSON.stringify(enabled) !== JSON.stringify(disabled))
-                failures.push(`named differs: ${label}`);
+              // The named validity of CN-3: the oracle's figure, or refused
+              // for its appearance; never an unnamed group.
+              if (
+                enabled.rejection === null
+                  ? enabled.figure?.kind !== kind
+                  : enabled.rejection !== 'authored-notation'
+              )
+                failures.push(`named ${JSON.stringify(enabled)}: ${label}`);
               continue;
             }
-            if (disabled.rejection !== 'unsupported-contour')
-              failures.push(`disabled accepted unnamed: ${label}`);
             const allowed = unnamedAllows(group);
             if (allowed) counts.unnamedValid++;
             else counts.unnamedRejected++;
@@ -119,19 +120,18 @@ describe('CN-5B-4 group validity in both switch states', () => {
     });
   });
 
-  it('never answers unsupported-contour when enabled; an own undefined liquescence is refused', () => {
+  it('never answers unsupported-contour for a non-empty group; an own undefined liquescence is refused', () => {
     const notes = [note(0, 0), note(1, 0), note(2, 1)];
     expect(on.validateGroup(groupOf(notes)).rejection).toBeNull();
     expect(
       on.validateGroup({ ...groupOf(notes), liquescence: undefined }).rejection,
     ).toBe('authored-notation');
     expect(on.isValidGroup(groupOf(notes))).toBe(true);
-    expect(off.isValidGroup(groupOf(notes))).toBe(false);
     expect(on.neumeFigure(groupOf(notes))).toBeNull();
     expect(on.figureAs('torculus', groupOf(notes))).toBeNull();
   });
 
-  it('applies the technical limit before classification, only when enabled', () => {
+  it('applies the technical limit before classification', () => {
     const long = (length: number, extra?: Partial<ChantNote>) =>
       groupOf(
         Array.from({ length }, (_, i) =>
@@ -151,29 +151,25 @@ describe('CN-5B-4 group validity in both switch states', () => {
     expect(on.validateGroup(long(255, { form: 'virga' })).rejection).toBe(
       'authored-notation',
     );
-    // Disabled: exactly the named validity, as before.
-    expect(off.validateGroup(long(256)).rejection).toBe('unsupported-contour');
-    expect(off.validateGroup(long(6)).rejection).toBe('unsupported-contour');
   });
 
-  it('never accepts or maps an empty group, in either state', () => {
+  it('never accepts or maps an empty group', () => {
     // Only a cast produces one: `GroupNotes` is non-empty.
     const empty = { id: 'g', notes: [] } as unknown as NoteGroup;
-    for (const domain of [off, on]) {
-      expect(domain.validateGroup(empty)).toEqual({
-        figure: null,
-        rejection: 'unsupported-contour',
-      });
-      expect(domain.isValidGroup(empty)).toBe(false);
-      expect(domain.neumeFigure(empty)).toBeNull();
-      expect(
-        domain.mapGroupNotes(empty, () => {
-          throw new Error('mapper called on an empty source');
-        }),
-      ).toBeNull();
-      expect(domain.normalizeNeumeAfterNoteDeletion(empty, 'n0')).toBe(empty);
-      expect(domain.allowsNotePatch(empty, 0, { mora: 1 })).toBe(false);
-    }
+    expect(on.validateGroup(empty)).toEqual({
+      figure: null,
+      rejection: 'unsupported-contour',
+    });
+    expect(on.isValidGroup(empty)).toBe(false);
+    expect(on.neumeFigure(empty)).toBeNull();
+    expect(
+      on.mapGroupNotes(empty, () => {
+        throw new Error('mapper called on an empty source');
+      }),
+    ).toBeNull();
+    expect(on.normalizeNeumeAfterNoteDeletion(empty, 'n0')).toBe(empty);
+    expect(on.allowsNotePatch(empty, 0, { mora: 1 })).toBe(false);
+
     // An empty group with an otherwise allowed appearance is no different.
     const withLiquescence = {
       ...empty,
@@ -204,7 +200,6 @@ describe('CN-5B-4 group validity in both switch states', () => {
         i === 1 ? { ...n, staffPosition: staffPosition(-1) } : n,
       ),
     ).toBeNull();
-    expect(off.mapGroupNotes(three, (n) => n)).toBeNull();
     // Over the limit: null without calling the mapper.
     const over = groupOf(Array.from({ length: 256 }, (_, i) => note(i, i % 5)));
     expect(
@@ -213,28 +208,26 @@ describe('CN-5B-4 group validity in both switch states', () => {
       }),
     ).toBeNull();
     // A sparse group (issue #163) is never admitted, so the mapper never
-    // sees a missing slot, in either state.
+    // sees a missing slot.
     const sparse = new Array<ChantNote>(7);
     for (const index of [0, 1, 2, 4, 5, 6])
       sparse[index] = note(index, index % 3);
     const holed = { id: 'g', notes: sparse } as unknown as NoteGroup;
-    for (const domain of [off, on]) {
-      expect(
-        domain.mapGroupNotes(holed, () => {
-          throw new Error('mapper called on a sparse source');
-        }),
-      ).toBeNull();
-      expect(domain.normalizeNeumeAfterNoteDeletion(holed, 'n0')).toBe(holed);
-      expect(domain.isValidGroup(holed)).toBe(false);
-    }
+    expect(
+      on.mapGroupNotes(holed, () => {
+        throw new Error('mapper called on a sparse source');
+      }),
+    ).toBeNull();
+    expect(on.normalizeNeumeAfterNoteDeletion(holed, 'n0')).toBe(holed);
+    expect(on.isValidGroup(holed)).toBe(false);
+
     expect(on.allowsNotePatch(group, 3, { mora: 1 })).toBe(true);
     expect(on.allowsNotePatch(group, 2, { mora: 1 })).toBe(false);
     expect(on.allowsNotePatch(group, 0, { verticalEpisema: true })).toBe(true);
     expect(on.allowsNotePatch(group, 0, { form: 'quilisma' })).toBe(false);
-    expect(off.allowsNotePatch(group, 3, { mora: 1 })).toBe(false);
   });
 
-  it('deletes a note of an unnamed group, and from a named group to an unnamed one, only when enabled', () => {
+  it('deletes a note of an unnamed group, and from a named group to an unnamed one', () => {
     // A Torculus resupinus with a final mora; deleting its second note
     // leaves 1,1,2 with the mora still final.
     const resupinus = groupOf([
@@ -243,9 +236,6 @@ describe('CN-5B-4 group validity in both switch states', () => {
       note(2, 1),
       note(3, 2, { mora: 1 }),
     ]);
-    expect(off.normalizeNeumeAfterNoteDeletion(resupinus, 'n1')).toBe(
-      resupinus,
-    );
     expect(on.normalizeNeumeAfterNoteDeletion(resupinus, 'n1')).toEqual({
       id: 'g',
       notes: [resupinus.notes[0], resupinus.notes[2], resupinus.notes[3]],
@@ -255,7 +245,5 @@ describe('CN-5B-4 group validity in both switch states', () => {
       id: 'g',
       notes: unnamed.notes.slice(0, 3),
     });
-    // Disabled: outside the domain, returned unchanged.
-    expect(off.normalizeNeumeAfterNoteDeletion(unnamed, 'n3')).toBe(unnamed);
   });
 });

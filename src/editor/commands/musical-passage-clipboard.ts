@@ -196,7 +196,7 @@ export type PasteRejection =
   | { kind: 'invalid-target' }
   | { kind: 'invalid-ids' }
   | { kind: 'unsafe-pitch' }
-  /** A pasted group would exceed the technical limit (switch on only). */
+  /** A pasted group would exceed the technical limit. */
   | { kind: 'technical-limit' }
   | { kind: 'invalid-music' }
   | { kind: 'invalid-placement' }
@@ -316,8 +316,7 @@ export function pasteMusicalPassage(
     // The template's classification is kept (`mapGroupNotes`): pitches that
     // would form another figure are rejected, never pasted as it.
     const neume = mapped && { ...mapped, id: neumeId };
-    // The domain's own limit check: it answers `technical-limit` only with
-    // the activation switch on, so the disabled state is unchanged.
+    // The domain's own limit check (`validateGroup`).
     if (!neume && validateGroup(template).rejection === 'technical-limit')
       return reject({ kind: 'technical-limit' });
     if (!neume || !isValidGroup(neume))

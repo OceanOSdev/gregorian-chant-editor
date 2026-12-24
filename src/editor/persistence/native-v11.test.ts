@@ -5,24 +5,16 @@ import {
   type ChantNote,
   type NoteGroup,
 } from '../domain/chant-document';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import type { MusicalClipboard } from '../commands/musical-passage-clipboard';
-import {
-  canonicalJson,
-  documentOf,
-  sign,
-} from '../commands/structural-neume-test-support';
+import { documentOf, sign } from '../commands/structural-neume-test-support';
+import { v10Text } from '../domain/neume-test-support';
 
-// CN-5B-6: native v11 and the staged writer (CN-5B plan, CN-5B-6; CN-5A
-// design, section 6.3; ADR 0016). Every case runs in the state it names,
-// each state in its own module graph:
+// CN-5B-6: native v11 (CN-5B plan, CN-5B-6; CN-5A design, section 6.3;
+// ADR 0016), the sole writer since CN-5B-8:
 //
-// - the v11 reader is in production: with the switch off it accepts only
-//   named figures, which v10 represents exactly, and with it on any valid
-//   group;
-// - the writer writes v10 with the switch off and v11 with it on, whatever
-//   the document holds;
-// - v1 to v10 read identically in both states.
+// - the v11 reader accepts any valid group;
+// - the writer writes v11, whatever the document holds;
+// - v1 to v10 are still read, by their unchanged readers.
 
 async function modules() {
   return {
@@ -35,11 +27,9 @@ async function modules() {
   };
 }
 type Modules = Awaited<ReturnType<typeof modules>>;
-let off: Modules;
 let on: Modules;
 beforeAll(async () => {
-  off = await inSwitchState(false, modules);
-  on = await inSwitchState(true, modules);
+  on = await modules();
 });
 
 const exampleSources = import.meta.glob<string>('../examples/*.chant.json', {
@@ -371,14 +361,13 @@ const bundledV11Pins: string[] = [
   'salva-nos.chant.json 49b06fadf334a5bd48cc9e98373b8f92f50af362e6a71d9b5ff7d786d961bad8',
 ];
 
-describe('writer selection depends on the activation state alone', () => {
-  it('writes v10 with the switch off and v11 with it on, for any document', () => {
-    expect(off.currentSchemaVersion).toBe(10);
+describe('the writer writes v11 alone', () => {
+  it('writes v11 for any document, named figures only or not', () => {
     expect(on.currentSchemaVersion).toBe(11);
     const namedOnly = [
-      ...Object.values(exampleSources).map((s) => off.decodeDocument(s)),
+      ...Object.values(exampleSources).map((s) => on.decodeDocument(s)),
       documentOf([group('p', [0, 1], {}, 'diminutive'), group('c', [1])]),
-      off.blankDocument(),
+      on.blankDocument(),
     ];
     const withUnnamed = [
       specimen(),
@@ -390,49 +379,38 @@ describe('writer selection depends on the activation state alone', () => {
         ),
       ]),
     ];
-    for (const document of namedOnly) {
-      expect(JSON.parse(off.encodeDocument(document)).version).toBe(10);
+    for (const document of [...namedOnly, ...withUnnamed])
       expect(JSON.parse(on.encodeDocument(document)).version).toBe(11);
-    }
-    for (const document of withUnnamed) {
-      // The disabled writer never writes v11 instead: it refuses.
-      expect(() => off.encodeDocument(document)).toThrow(
-        'Invalid neume contour, note form or rhythmic pattern.',
-      );
-      expect(JSON.parse(on.encodeDocument(document)).version).toBe(11);
-    }
   });
 
-  it('with the switch off, writes stable v10 for every committed file', () => {
-    // Equality with the base's bytes is pinned by the persistence pins
-    // (bundled examples, one fixture per version, the wire inventory) and
-    // shown over every committed file by the cross-revision comparison of
-    // the CN-5B-6 record.
+  it('writes stable v11 for every committed file', () => {
+    // Restated for v11 at CN-5B-8: the v11 bytes of the bundled examples
+    // are pinned above, and the legacy files' reading by the persistence
+    // pins.
     for (const [name, source] of Object.entries(fixtureSources)) {
       if (JSON.parse(source).version === 2) continue; // draft v2: no write
-      const document = off.decodeDocument(source);
-      const text = off.encodeDocument(document);
-      expect(JSON.parse(text).version, name).toBe(10);
-      expect(off.encodeDocument(off.decodeDocument(text)), name).toBe(text);
+      const document = on.decodeDocument(source);
+      const text = on.encodeDocument(document);
+      expect(JSON.parse(text).version, name).toBe(11);
+      expect(on.encodeDocument(on.decodeDocument(text)), name).toBe(text);
     }
   });
 });
 
-describe('v11 read with the switch off', () => {
-  it('loads a v11 file of named figures to the same document as its v10 form', () => {
+describe('v11 read', () => {
+  it('loads the v11 form of every committed file to the same document', () => {
     for (const [name, source] of Object.entries(fixtureSources)) {
       if (JSON.parse(source).version === 2) continue;
-      const document = off.decodeDocument(source);
-      const v10 = off.encodeDocument(document);
-      const v11 = on.encodeDocument(on.decodeDocument(source));
-      const read = off.decodeDocument(v11);
-      expect(read, name).toEqual(off.decodeDocument(v10));
-      // No semantic loss: saved again, it is the same v10 bytes.
-      expect(off.encodeDocument(read), name).toBe(v10);
+      const document = on.decodeDocument(source);
+      const v11 = on.encodeDocument(document);
+      const read = on.decodeDocument(v11);
+      expect(read, name).toEqual(document);
+      // No semantic loss: saved again, it is the same v11 bytes.
+      expect(on.encodeDocument(read), name).toBe(v11);
     }
   });
 
-  it('refuses an unnamed, a six-note or an over-limit group, and accepts them with it on', () => {
+  it('accepts an unnamed, a six-note and a 255-note group, and refuses an over-limit group', () => {
     for (const positions of [
       [0, 0, 1],
       [0, 1, 2, 3, 4, 5],
@@ -440,9 +418,6 @@ describe('v11 read with the switch off', () => {
       Array.from({ length: 255 }, (_, i) => i % 3),
     ]) {
       const file = v11File([{ id: 'w', notes: wireNotes(positions) }]);
-      expect(outcome(() => off.decodeDocument(file))).toBe(
-        'Error: Invalid neume contour, note form or rhythmic pattern.',
-      );
       expect(outcome(() => on.decodeDocument(file))).toBe('ok');
     }
     const over = v11File([
@@ -451,9 +426,6 @@ describe('v11 read with the switch off', () => {
         notes: wireNotes(Array.from({ length: 256 }, (_, i) => i % 3)),
       },
     ]);
-    expect(outcome(() => off.decodeDocument(over))).toBe(
-      'Error: Invalid neume contour, note form or rhythmic pattern.',
-    );
     expect(outcome(() => on.decodeDocument(over))).toBe(
       'Error: A note group may hold at most 255 notes.',
     );
@@ -461,21 +433,18 @@ describe('v11 read with the switch off', () => {
 });
 
 describe('v11 strictness', () => {
-  // Each row: a mutation of a valid one-group file, and the exact outcome in
-  // the disabled and the enabled state.
+  // Each row: a mutation of a valid one-group file, and its exact outcome.
   const valid = () => ({ id: 'w', notes: wireNotes([0, 0, 1, 3]) });
   const named = () => ({ id: 'w', notes: wireNotes([0, 1]) });
-  const rows: [string, () => string, string, string][] = [
+  const rows: [string, () => string, string][] = [
     [
       'stored kind on an unnamed group',
       () => v11File([{ ...valid(), kind: 'scandicus' }]),
-      'Error: Expected fields: id, notes.',
       'Error: Expected fields: id, notes.',
     ],
     [
       'stored kind that is the figure of its notes',
       () => v11File([{ ...named(), kind: 'podatus' }]),
-      'Error: Expected fields: id, notes.',
       'Error: Expected fields: id, notes.',
     ],
     ...(
@@ -489,28 +458,24 @@ describe('v11 strictness', () => {
         'cut',
         'geometry',
       ] as const
-    ).map((field): [string, () => string, string, string] => [
+    ).map((field): [string, () => string, string] => [
       `stored ${field}`,
       () => v11File([{ ...valid(), [field]: [] }]),
-      'Error: Expected fields: id, notes.',
       'Error: Expected fields: id, notes.',
     ]),
     [
       'missing notes',
       () => v11File([{ id: 'w' }]),
       'Error: Expected fields: id, notes.',
-      'Error: Expected fields: id, notes.',
     ],
     [
       'empty note list',
       () => v11File([{ id: 'w', notes: [] }]),
       'Error: A note group requires at least one note.',
-      'Error: A note group requires at least one note.',
     ],
     [
       'notes not a list',
       () => v11File([{ id: 'w', notes: {} }]),
-      'Error: Expected an array.',
       'Error: Expected an array.',
     ],
     [
@@ -520,31 +485,26 @@ describe('v11 strictness', () => {
           { id: 'w', notes: [{ id: 'n', staffPosition: 0, glyph: 'x' }] },
         ]),
       'Error: Expected fields: id, staffPosition.',
-      'Error: Expected fields: id, staffPosition.',
     ],
     [
       'unsafe position',
       () =>
         v11File([{ id: 'w', notes: [{ id: 'n', staffPosition: 2 ** 53 }] }]),
       'Error: Note positions must be safe integers.',
-      'Error: Note positions must be safe integers.',
     ],
     [
       'blank group ID',
       () => v11File([{ id: ' ', notes: wireNotes([0]) }]),
-      'Error: IDs must be nonblank.',
       'Error: IDs must be nonblank.',
     ],
     [
       'null liquescence',
       () => v11File([{ ...named(), liquescence: null }]),
       'Error: Unknown liquescent appearance.',
-      'Error: Unknown liquescent appearance.',
     ],
     [
       'unknown liquescence',
       () => v11File([{ ...named(), liquescence: 'semivocalis' }]),
-      'Error: Unknown liquescent appearance.',
       'Error: Unknown liquescent appearance.',
     ],
     [
@@ -558,12 +518,10 @@ describe('v11 strictness', () => {
           },
         ]),
       'Error: Invalid neume contour, note form or rhythmic pattern.',
-      'Error: Invalid neume contour, note form or rhythmic pattern.',
     ],
     [
       'liquescence on an unnamed group',
       () => v11File([{ ...valid(), liquescence: 'diminutive' }]),
-      'Error: Invalid neume contour, note form or rhythmic pattern.',
       'Error: Invalid neume contour, note form or rhythmic pattern.',
     ],
     [
@@ -578,7 +536,6 @@ describe('v11 strictness', () => {
           },
         ]),
       'Error: Invalid neume contour, note form or rhythmic pattern.',
-      'Error: Invalid neume contour, note form or rhythmic pattern.',
     ],
     [
       'interior mora on an unnamed group',
@@ -592,7 +549,6 @@ describe('v11 strictness', () => {
           },
         ]),
       'Error: Invalid neume contour, note form or rhythmic pattern.',
-      'Error: Invalid neume contour, note form or rhythmic pattern.',
     ],
     [
       'duplicate note IDs',
@@ -601,7 +557,6 @@ describe('v11 strictness', () => {
           /same\d/g,
           'same',
         ),
-      'Error: Invalid neume contour, note form or rhythmic pattern.',
       'Error: Duplicate IDs or invalid division/clef slot anchors.',
     ],
     [
@@ -612,25 +567,20 @@ describe('v11 strictness', () => {
         return JSON.stringify(file);
       },
       'Error: Expected fields: title, lyricLanguage, clef, neumes, syllables, divisions, clefChanges, accidentals.',
-      'Error: Expected fields: title, lyricLanguage, clef, neumes, syllables, divisions, clefChanges, accidentals.',
     ],
     [
       'accidental owned by a missing note',
       () => v11File([valid()], { accidentals: [sign('a', 'flat', 'missing')] }),
-      'Error: Invalid neume contour, note form or rhythmic pattern.',
       'Error: Invalid accidental identity, B ownership or placement span.',
     ],
     [
       'version as text',
       () => v11File([valid()]).replace('"version":11', '"version":"11"'),
       'Error: Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.',
-      'Error: Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.',
     ],
   ];
-  it.each(rows)('%s', (_name, file, disabled, enabled) => {
-    const text = file();
-    expect(outcome(() => off.decodeDocument(text))).toBe(disabled);
-    expect(outcome(() => on.decodeDocument(text))).toBe(enabled);
+  it.each(rows)('%s', (_name, file, expected) => {
+    expect(outcome(() => on.decodeDocument(file()))).toBe(expected);
   });
 
   it('the writer refuses an in-memory group with a stored kind or an own undefined appearance', () => {
@@ -744,14 +694,14 @@ describe('long groups through the technical limit', () => {
   });
 });
 
-describe('v11 read with the switch off fits the v10 writer (O5)', () => {
+describe('no v10 projection limit (O5, retired at CN-5B-8)', () => {
   // Each Punctum costs more as v10 (its kind), so a canonical v11 file well
-  // inside 1 MiB can be over it as v10. With the switch off such a file is
-  // refused, as the v10 writer could not save it; with it on, it is read
-  // and written as v11. Sizes are UTF-8 bytes of the canonical text.
+  // inside 1 MiB can be over it as v10. Until CN-5B-8 such a file was
+  // refused while the v10 writer could not save it; v11 alone is written
+  // now, so it is read and written as v11. The v10 text is the kind-bearing
+  // wire form as the retired writer wrote it (`v10Text`). Sizes are
+  // UTF-8 bytes of the canonical text.
   const limit = 1_048_576;
-  const tooLarge =
-    'Error: Document exceeds the 1 MiB limit when saved as version 10, the version this editor writes.';
   const punctums = (count: number, title: string): ChantDocument => ({
     ...documentOf(
       Array.from({ length: count }, (_, k) => group(`g${k}-`, [k % 4])),
@@ -768,8 +718,7 @@ describe('v11 read with the switch off fits the v10 writer (O5)', () => {
     );
   beforeAll(() => {
     // The largest number of Punctums whose v10 text fits, by bisection.
-    const fits = (c: number) =>
-      outcome(() => off.encodeDocument(punctums(c, 'Punctums'))) === 'ok';
+    const fits = (c: number) => utf8(v10Text(punctums(c, 'Punctums'))) <= limit;
     let low = 1;
     let high = 8_192;
     expect(fits(low) && !fits(high)).toBe(true);
@@ -779,68 +728,53 @@ describe('v11 read with the switch off fits the v10 writer (O5)', () => {
       else high = middle;
     }
     count = low;
-    base = utf8(off.encodeDocument(punctums(count, 'Punctums')));
+    base = utf8(v10Text(punctums(count, 'Punctums')));
   });
 
-  it('accepts a named-only v11 file whose v10 text is exactly 1,048,576 bytes, and saves that text', () => {
-    const document = sized(0);
-    const v10 = off.encodeDocument(document);
-    const v11 = on.encodeDocument(document);
-    expect(utf8(v10)).toBe(1_048_576);
-    expect(utf8(v11)).toBeLessThan(limit - 100_000);
-    const read = off.decodeDocument(v11);
-    expect(read).toEqual(document);
-    expect(off.encodeDocument(read)).toBe(v10);
-  });
-
-  it('refuses one whose v10 text would be 1,048,577 bytes, which the switch on reads and writes as v11', () => {
+  it('reads and writes as v11 a named-only file whose v10 text would be 1,048,577 bytes', () => {
     const document = sized(1);
+    expect(utf8(v10Text(document))).toBe(1_048_577);
     const v11 = on.encodeDocument(document);
     expect(utf8(v11)).toBeLessThan(limit - 100_000);
-    expect(outcome(() => off.encodeDocument(document))).toBe(
-      'Error: Document exceeds the 1 MiB limit.',
-    );
-    expect(outcome(() => off.decodeDocument(v11))).toBe(tooLarge);
     const read = on.decodeDocument(v11);
     expect(read).toEqual(document);
     expect(on.encodeDocument(read)).toBe(v11);
   });
 
-  it('counts UTF-8 bytes, not string length', () => {
-    // A two-byte letter ends the title. The refused file's v10 text, which
-    // the writer cannot produce, is the accepted one with one more letter:
-    // 1,048,576 UTF-16 code units, but 1,048,577 bytes.
-    const accepted = sized(0, 'α');
-    const refused = sized(1, 'α');
-    const acceptedV10 = off.encodeDocument(accepted);
-    expect([acceptedV10.length, utf8(acceptedV10)]).toEqual([
-      1_048_575, 1_048_576,
-    ]);
-    expect(off.decodeDocument(on.encodeDocument(accepted))).toEqual(accepted);
-    const refusedV10 = acceptedV10.replace(accepted.title, refused.title);
-    expect([refusedV10.length, utf8(refusedV10)]).toEqual([
-      1_048_576, 1_048_577,
-    ]);
-    expect(outcome(() => off.decodeDocument(on.encodeDocument(refused)))).toBe(
-      tooLarge,
-    );
-  });
-
-  it('keeps such a cached file for recovery, byte for byte', () => {
+  it('loads such a cached file, with no recovery', () => {
     const v11 = on.encodeDocument(sized(1));
     let stored: string | null = v11;
-    const tab = new off.BrowserDocument(() => ({
-      getItem: (key: string) => (key === off.autosaveKey ? stored : null),
+    const tab = new on.BrowserDocument(() => ({
+      getItem: (key: string) => (key === on.autosaveKey ? stored : null),
       setItem: (key: string, value: string) => {
-        if (key === off.autosaveKey) stored = value;
+        if (key === on.autosaveKey) stored = value;
       },
     }));
-    const fallback = off.blankDocument();
-    expect(tab.load(fallback)).toBe(fallback);
-    expect(tab.needsRecovery).toBe(true);
-    expect(tab.recoverySource).toBe(v11);
-    tab.save(documentOf([group('c', [1])]));
-    expect(stored).toBe(v11);
+    expect(tab.load(on.blankDocument())).toEqual(sized(1));
+    expect(tab.needsRecovery).toBe(false);
+  });
+});
+
+describe('the 1 MiB limit counts UTF-8 bytes', () => {
+  it('accepts 1,048,576 bytes and refuses 1,048,577, not string length', () => {
+    // Restated at CN-5B-8 from the retired O5 check onto the limit that
+    // stays: a two-byte letter ends the title, so the refused text is
+    // 1,048,576 UTF-16 code units but 1,048,577 bytes.
+    const document = (title: string) => ({
+      ...documentOf([group('p', [0, 1])]),
+      title,
+    });
+    const size = utf8(on.encodeDocument(document('α')));
+    const accepted = on.encodeDocument(
+      document(`${'x'.repeat(1_048_576 - size)}α`),
+    );
+    expect([accepted.length, utf8(accepted)]).toEqual([1_048_575, 1_048_576]);
+    expect(outcome(() => on.decodeDocument(accepted))).toBe('ok');
+    const refused = accepted.replace('"title": "', '"title": "x');
+    expect([refused.length, utf8(refused)]).toEqual([1_048_576, 1_048_577]);
+    expect(outcome(() => on.decodeDocument(refused))).toBe(
+      'Error: Document exceeds the 1 MiB limit.',
+    );
   });
 });
 
@@ -858,7 +792,7 @@ describe('browser persistence surfaces', () => {
     };
   };
 
-  it('enabled: autosave writes v11, and hydration and recovery restore the unnamed groups', () => {
+  it('autosave writes v11, and hydration and recovery restore the unnamed groups', () => {
     const shared = storageOf();
     const tab = new on.BrowserDocument(() => shared.storage);
     tab.load(on.blankDocument());
@@ -873,7 +807,7 @@ describe('browser persistence surfaces', () => {
     expect(reloaded.needsRecovery).toBe(false);
   });
 
-  it('enabled: a cross-tab write blocks this tab and keeps the other tab bytes', () => {
+  it('a cross-tab write blocks this tab and keeps the other tab bytes', () => {
     const shared = storageOf();
     const first = new on.BrowserDocument(() => shared.storage);
     const second = new on.BrowserDocument(() => shared.storage);
@@ -886,52 +820,15 @@ describe('browser persistence surfaces', () => {
     second.save(documentOf([group('c', [1])]));
     expect(shared.read()).toBe(specimenV11);
   });
-
-  it('disabled: a cached v11 file of named figures loads and is saved back as v10', () => {
-    const named = documentOf([
-      group('p', [0, 1], {}, 'diminutive'),
-      group('c', [1]),
-    ]);
-    const shared = storageOf(on.encodeDocument(named));
-    const tab = new off.BrowserDocument(() => shared.storage);
-    expect(tab.load(off.blankDocument())).toEqual(named);
-    tab.save(named);
-    expect(shared.read()).toBe(off.encodeDocument(named));
-    expect(JSON.parse(shared.read() ?? '').version).toBe(10);
-  });
-
-  it('disabled: a cached v11 file with an unnamed group is kept for recovery, never overwritten', () => {
-    const shared = storageOf(specimenV11);
-    const tab = new off.BrowserDocument(() => shared.storage);
-    const fallback = off.blankDocument();
-    expect(tab.load(fallback)).toBe(fallback);
-    expect(tab.needsRecovery).toBe(true);
-    expect(tab.recoverySource).toBe(specimenV11);
-    tab.save(documentOf([group('c', [1])]));
-    expect(shared.read()).toBe(specimenV11);
-  });
 });
 
-describe('legacy readers in both states', () => {
-  it('every committed v1 to v10 file reads to the same document in both states', () => {
-    for (const [name, source] of Object.entries(fixtureSources)) {
-      const offRead = outcome(() => off.decodeDocument(source));
-      expect(
-        outcome(() => on.decodeDocument(source)),
-        name,
-      ).toBe(offRead);
-      if (offRead === 'ok')
-        expect(canonicalJson(on.decodeDocument(source)), name).toBe(
-          canonicalJson(off.decodeDocument(source)),
-        );
-    }
-  });
-
+describe('legacy readers', () => {
   // Every contour of one to six notes over three pitches, under every kind
-  // whose stored tuple has that many notes, in every legacy version: the
-  // outcome is the same in both states, so no legacy record whose kind is
-  // not the figure of its notes, or whose notes form no figure, is
-  // accepted by enabling open groups.
+  // whose stored tuple has that many notes, in every legacy version: no
+  // legacy record whose kind is not the figure of its notes, or whose notes
+  // form no figure, is accepted with open groups. (Until CN-5B-8 each
+  // outcome was also compared with the disabled state's; the legacy
+  // readers' outputs are pinned in the persistence pins.)
   const kindsByLength: Record<number, readonly string[]> = {
     1: ['punctum'],
     2: ['bistropha', 'podatus', 'clivis'],
@@ -975,11 +872,8 @@ describe('legacy readers in both states', () => {
               clefChanges: [],
             },
           });
-          const disabled = outcome(() => off.decodeDocument(file));
           const enabled = outcome(() => on.decodeDocument(file));
-          if (disabled !== enabled)
-            differences.push(`${kind} ${positions.join(' ')}`);
-          if (disabled === 'ok') tally.accepted++;
+          if (enabled === 'ok') tally.accepted++;
           else tally.rejected++;
           // Accepted only when the stored kind is the figure its notes
           // form: never a six-note record or one whose notes form none.
@@ -1046,25 +940,23 @@ describe('the musical-passage clipboard', () => {
     restoredPlacementCount: 0,
   } as const;
 
-  it('a passage copied by the base build pastes in both states', () => {
+  it('a passage copied by the base build pastes', () => {
     const target = documentOf([group('c', [1])]);
-    for (const m of [off, on]) {
-      const clipboard = baseSnapshot as unknown as MusicalClipboard;
-      const ids = Array.from(
-        { length: m.pasteIdCount(clipboard) },
-        (_, i) => `n${i}`,
-      );
-      const pasted = m.pasteMusicalPassage(
-        target,
-        m.selectNeume('c'),
-        clipboard,
-        ids,
-      );
-      expect(pasted.rejection).toBeNull();
-      expect(pasted.document?.neumes.map((g) => g.notes.length)).toEqual([
-        1, 2, 3,
-      ]);
-    }
+    const clipboard = baseSnapshot as unknown as MusicalClipboard;
+    const ids = Array.from(
+      { length: on.pasteIdCount(clipboard) },
+      (_, i) => `n${i}`,
+    );
+    const pasted = on.pasteMusicalPassage(
+      target,
+      on.selectNeume('c'),
+      clipboard,
+      ids,
+    );
+    expect(pasted.rejection).toBeNull();
+    expect(pasted.document?.neumes.map((g) => g.notes.length)).toEqual([
+      1, 2, 3,
+    ]);
   });
 
   it('copy and paste of unnamed groups keeps marks, accidentals and effective pitches', () => {

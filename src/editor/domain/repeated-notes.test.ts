@@ -40,6 +40,7 @@ import {
   fixtureNeume,
   kindOf,
   uncheckedGroup,
+  v10Text,
   wireDocument,
   type WireNeume,
 } from './neume-test-support';
@@ -162,10 +163,12 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
         insertion: false,
       },
       {
+        // Four equal notes have no figure: a valid unnamed group since
+        // CN-5B-8, so insertion accepts the kind-less group (O11).
         change: (n) => {
           n.notes.push({ ...n.notes[0], id: 'extra' });
         },
-        insertion: kind === 'tristropha',
+        insertion: false,
       },
       {
         change: (n) => {
@@ -356,13 +359,16 @@ describe.each(kinds)('%s fixed written-unison group', (kind) => {
       effective(signed).map((n) => [n.degree, n.alteration]),
     );
   });
-  it('round trips the current version (v10) and rejects the kinds under every exact legacy reader, guarding original cache bytes', () => {
+  it('round trips the current version (v11) and rejects the kinds under every exact legacy reader, guarding original cache bytes', () => {
     const doc = fixture(kind),
       text = encodeDocument(doc);
-    expect(JSON.parse(text).version).toBe(10);
+    expect(JSON.parse(text).version).toBe(11);
     expect(decodeDocument(text)).toEqual(doc);
+    // The legacy inputs are the kind-bearing v10 text (CN-5B-8).
+    const legacy = v10Text(doc);
+    expect(decodeDocument(legacy)).toEqual(doc);
     for (const version of [1, 2, 3, 4, 5]) {
-      const payload = JSON.parse(text);
+      const payload = JSON.parse(legacy);
       payload.version = version;
       if (version < 5) delete payload.document.accidentals;
       if (version < 4)

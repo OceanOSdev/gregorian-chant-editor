@@ -18,8 +18,9 @@ import type { StructuralEditResult } from './structural-neume-edit';
 import {
   canonicalJson,
   documentOf,
-  persistsAtV10 as persists,
+  persistsNatively as persists,
   expectedGroup,
+  isUnnamedContour,
   notesAt,
   sequences,
   sign,
@@ -33,7 +34,7 @@ import {
 // T3 (CN-2 plan, section 10). C clef on line 3: G = 1, A = 2, B = 3, C = 4.
 const [G, B] = [1, 3];
 const signKinds = [null, 'flat', 'natural'] as const;
-type NotationRejection = 'unsupported-contour' | 'authored-notation';
+type NotationRejection = 'authored-notation';
 
 interface T3Input {
   label: string;
@@ -56,9 +57,9 @@ function t3Inputs(): T3Input[] {
       for (let length = 1; length <= 3; length++)
         for (const positions of sequences([2, 3, 4], length)) {
           const notes = notesAt(positions, 't');
+          // Named targets only, as before CN-5B-8: the input space is fixed.
           const kind = expectedGroup(notes);
-          if (kind === 'unsupported-contour' || kind === 'authored-notation')
-            continue;
+          if (kind === 'unnamed' || kind === 'authored-notation') continue;
           const owner = notes.find((note) => note.staffPosition === B);
           for (const targetSign of owner ? signKinds : [null])
             for (const placed of targetSign ? [false, true] : [false]) {
@@ -174,8 +175,7 @@ function regroup(
   const neumes: NoteGroup[] = [];
   for (const [id, notes] of groups) {
     const kind = expectedGroup(notes);
-    if (kind === 'unsupported-contour' || kind === 'authored-notation')
-      return kind;
+    if (kind === 'authored-notation') return kind;
     neumes.push(uncheckedGroup(id, notes));
   }
   return neumes;
@@ -220,6 +220,7 @@ describe('structural commands: T3 accidentals', () => {
     before: ChantDocument,
     result: StructuralEditResult,
     expected: Expected | NotationRejection,
+    persistence = true,
   ): string | null {
     const want =
       typeof expected === 'string' ? { rejection: expected } : expected;
@@ -242,7 +243,8 @@ describe('structural commands: T3 accidentals', () => {
       result.document.accidentals !== before.accidentals
     )
       return `${label}: unchanged accidentals array not reused`;
-    if (!persists(result.document)) return `${label}: not persistable at v10`;
+    if (persistence && !persists(result.document))
+      return `${label}: not persistable as v11`;
     return null;
   }
 
@@ -285,15 +287,32 @@ describe('structural commands: T3 accidentals', () => {
             { id: 'x', staffPosition: staffPosition(position) },
           );
           const caseLabel = `insert ${label} +${position}@${index}`;
-          const failure = compare(caseLabel, document, result, expected);
+          // The persistence check runs on the named results, the base's
+          // workload (the hosted per-test budget): every unnamed result of
+          // these commands round-trips as v11 in the command sweep.
+          const failure = compare(
+            caseLabel,
+            document,
+            result,
+            expected,
+            !isUnnamedContour(notes),
+          );
           if (failure) failures.push(failure);
-          count(outcomes, result.rejection ?? 'accepted');
+          // The cases refused for their contour before CN-5B-8 keep one key,
+          // so the accepted tallies stand; each is checked against the oracle.
+          count(
+            outcomes,
+            isUnnamedContour(notes)
+              ? 'unnamed contour'
+              : (result.rejection ?? 'accepted'),
+          );
           if (result.rejection) continue;
           // Inverse level 2: delete restores the input. The former X1 cases
           // (deletion rejected) are counted: ADR 0031 decision 5 (CN-5B-4,
           // gate G-B) made them restore too.
           const deleted = deleteNote(result.document, 'x');
           if (
+            !isUnnamedContour(notes) &&
             kindOf(target) === 'bistropha' &&
             index === 1 &&
             position !== target.notes[0].staffPosition
@@ -313,7 +332,7 @@ describe('structural commands: T3 accidentals', () => {
       outcomes: {
         accepted: 3756,
         'accidental-ownership-transfer': 330,
-        'unsupported-contour': 4752,
+        'unnamed contour': 4752,
       },
     });
   });
@@ -374,7 +393,8 @@ describe('structural commands: T3 accidentals', () => {
     for (const { label, document } of inputs) {
       const [prefix, target] = document.neumes.slice(-2);
       cases++;
-      const groups = regroup([['p', [...prefix.notes, ...target.notes]]]);
+      const merged = [...prefix.notes, ...target.notes];
+      const groups = regroup([['p', merged]]);
       const expected =
         typeof groups === 'string'
           ? groups
@@ -390,15 +410,20 @@ describe('structural commands: T3 accidentals', () => {
       const moved = result.document.accidentals.some(
         (a, i) => a !== document.accidentals[i],
       );
+      // As for insertion: the former contour refusals keep one key.
+      const unnamed = isUnnamedContour(merged);
       count(
         outcomes,
-        result.rejection ?? (moved ? 'accepted, owner moved' : 'accepted'),
+        unnamed
+          ? 'unnamed contour'
+          : (result.rejection ??
+              (moved ? 'accepted, owner moved' : 'accepted')),
       );
       if (result.rejection) continue;
       const back = splitNeume(result.document, 'p', target.notes[0].id, 't');
       if (moved) {
         // X2: everything is restored except the moved owners.
-        x2++;
+        if (!unnamed) x2++;
         const expectedBack = {
           ...document,
           accidentals: document.accidentals.map((a, i) =>
@@ -427,7 +452,7 @@ describe('structural commands: T3 accidentals', () => {
         'accidental-ownership-conflict': 108,
         'accidental-pitch': 27,
         'accidental-placement': 90,
-        'unsupported-contour': 294,
+        'unnamed contour': 294,
       },
     });
   });

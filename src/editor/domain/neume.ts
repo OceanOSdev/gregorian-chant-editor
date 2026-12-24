@@ -8,7 +8,6 @@ import {
   type MoraChoice,
   type MoraScope,
 } from './mora';
-import { openGroupsActive } from './open-groups';
 import {
   hasValidLiquescence,
   isLiquescenceFor,
@@ -376,33 +375,27 @@ export type GroupValidation =
  * merits, with its figure when it has one, or why it is not. It knows no
  * intended or stored kind (use `figureAs`) and checks no IDs.
  *
- * With the activation switch off (`openGroupsActive`), exactly the named
- * validity of CN-3: `unsupported-contour` when no current figure has the
- * contour (more than five notes included); `authored-notation` when the
- * appearance does not fit that figure or `isValidNeume` rejects it.
+ * `technical-limit` above `groupNoteLimit` notes, before any
+ * classification (CN-5B-4). A named figure keeps the named validity of
+ * CN-3: `authored-notation` when the appearance does not fit that figure or
+ * `isValidNeume` rejects it. Any other contour is a valid unnamed group when
+ * its authored appearance is allowed (CN-5A design, section 4), else
+ * `authored-notation` (ADR 0031; open since CN-5B-8).
  *
- * With it on (CN-5B-4): `technical-limit` above `groupNoteLimit` notes,
- * before any classification; a named figure is validated exactly as above;
- * any other contour is a valid unnamed group when its authored appearance
- * is allowed (CN-5A design, section 4), else `authored-notation`.
- * `unsupported-contour` is returned only for a group with no notes.
- *
- * In both states a group with no notes, which `GroupNotes` excludes and
- * only a cast can produce, has no contour and is `unsupported-contour`, so
- * it is never valid and never inside the domain (`hasAdmittedContour`).
+ * A group with no notes, which `GroupNotes` excludes and only a cast can
+ * produce, has no contour and is `unsupported-contour`, so it is never
+ * valid and never inside the domain (`hasAdmittedContour`).
  */
 export function validateGroup(group: NoteGroup): GroupValidation {
   if (!group.notes.length)
     return { figure: null, rejection: 'unsupported-contour' };
-  if (openGroupsActive && group.notes.length > groupNoteLimit)
+  if (group.notes.length > groupNoteLimit)
     return { figure: null, rejection: 'technical-limit' };
   const kind = classifyContour(group.notes);
   if (!kind)
-    return !openGroupsActive
-      ? { figure: null, rejection: 'unsupported-contour' }
-      : hasAllowedUnnamedAppearance(group)
-        ? { figure: null, rejection: null }
-        : { figure: null, rejection: 'authored-notation' };
+    return hasAllowedUnnamedAppearance(group)
+      ? { figure: null, rejection: null }
+      : { figure: null, rejection: 'authored-notation' };
   const figure = figureOfKind(group, kind);
   return figure && isValidNeume(figure)
     ? { figure, rejection: null }
@@ -448,8 +441,7 @@ function hasAllowedUnnamedAppearance(group: NoteGroup): boolean {
 
 /**
  * The kind a group is described and ruled by: its figure's, or `null` for a
- * group with no figure. For a valid group, `null` means an unnamed group
- * (with the activation switch off, no valid group has it).
+ * group with no figure. For a valid group, `null` means an unnamed group.
  */
 export function groupKind(group: NoteGroup): GroupKind {
   return neumeFigure(group)?.kind ?? null;
@@ -495,8 +487,7 @@ export function groupMoraChoices(group: NoteGroup): readonly MoraChoice[] {
 /**
  * The current mora scope of a group: its figure's (`getMoraScope`), or, for
  * a group that `validateGroup` accepts with no figure, the unnamed row's.
- * Null when the marks fit neither, so with the activation switch off a
- * group with no figure has none, exactly as before CN-5B-5.
+ * Null when the marks fit neither.
  */
 export function groupMoraScope(group: NoteGroup): MoraScope | null {
   const figure = neumeFigure(group);
@@ -528,9 +519,8 @@ export function figureAs(kind: Neume['kind'], group: NoteGroup): Neume | null {
  * reject it for `unsupported-contour` or `technical-limit`), without calling
  * `map` (so `map` never sees a missing slot), or when the mapped notes would
  * classify differently: it never reclassifies, and an unnamed group stays
- * unnamed. With the activation switch off every admitted group has a
- * figure, exactly as before CN-5B-4. Otherwise `map` is called once per
- * note, in order. The result is built
+ * unnamed. Otherwise `map` is called once per note, in order. The result
+ * is built
  * explicitly from the ID, the mapped tuple and an own `liquescence` (an own
  * `undefined` stays own, to be rejected by `validateGroup`), so no other
  * own property, a stray `kind` included, is carried over (O13). The result
@@ -552,9 +542,7 @@ export function mapGroupNotes(
 /**
  * Whether the group's notes and length are inside the domain, whatever its
  * marks: every slot present (array helpers skip holes, so each is indexed),
- * and a named figure, or, with the activation switch on, an unnamed group
- * within the technical limit. With the switch off this is exactly "has a
- * figure", as before CN-5B-4, since `classifyContour` rejects a missing slot.
+ * and a named figure or an unnamed group within the technical limit.
  */
 function hasAdmittedContour(group: NoteGroup): boolean {
   for (let index = 0; index < group.notes.length; index++)

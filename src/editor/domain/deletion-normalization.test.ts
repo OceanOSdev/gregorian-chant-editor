@@ -8,6 +8,7 @@ import {
 } from './chant-document';
 import {
   deepFreeze,
+  isUnnamedContour,
   signatureOf,
 } from '../commands/structural-neume-test-support';
 import { classifyContour } from './classify-contour';
@@ -260,6 +261,7 @@ type SubjectOutcome =
   | { outcome: 'unchanged' }
   | { outcome: 'removed' }
   | { outcome: 'normalized'; group: NoteGroup; figure: Neume }
+  | { outcome: 'unnamed'; group: NoteGroup }
   | { outcome: 'unclassifiable'; group: NoteGroup };
 
 const threw = Symbol('threw');
@@ -279,14 +281,48 @@ function runSubject(
   const figure = neumeFigure(result);
   return figure
     ? { outcome: 'normalized', group: result, figure }
-    : { outcome: 'unclassifiable', group: result };
+    : validateGroup(result).rejection === null
+      ? { outcome: 'unnamed', group: result }
+      : { outcome: 'unclassifiable', group: result };
 }
 
 function subjectOutcomeOf(result: SubjectOutcome | typeof threw): string {
   if (result === threw) return 'throws';
   if (result.outcome === 'normalized')
     return `${result.figure.kind}/${result.group.notes.length}`;
+  if (result.outcome === 'unnamed')
+    return `unnamed/${result.group.notes.length}`;
   return result.outcome;
+}
+
+/**
+ * CN-5B-8 (decision O11): a deletion from a named figure that was refused
+ * for its survivors' contour, and so returned the group unchanged, returns
+ * a valid unnamed group of the survivors since activation. The failures of
+ * such a result, empty when it is exactly that: a present ID, the group's
+ * ID, own keys `id` and `notes`, valid with no figure, every survivor in
+ * order, and survivors whose contour no figure has.
+ */
+function unnamedDeletionFailures(
+  neume: Neume,
+  noteId: string,
+  result: NoteGroup,
+): string[] {
+  const survivors = neume.notes.filter((note) => note.id !== noteId);
+  return [
+    noteId === 'absent' && 'an absent ID changed the neume',
+    result.id !== neume.id && 'neume ID',
+    Object.keys(result).sort().join() !== 'id,notes' && 'own keys',
+    (neumeFigure(result) !== null ||
+      validateGroup(result).rejection !== null) &&
+      'not a valid unnamed group',
+    (result.notes.length !== survivors.length ||
+      result.notes.some((note, index) => note !== survivors[index])) &&
+      'surviving note identity or order',
+    !isUnnamedContour(survivors) && 'the survivors form a figure',
+  ]
+    .filter((failure) => typeof failure === 'string')
+    .map((failure) => `${failure}: ${sourceOf(neume)} delete ${noteId}`);
 }
 
 function sourceOf(neume: Neume): string {
@@ -583,16 +619,28 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     // Through CN-3d each deletion was also compared with the frozen
     // reference (143,909 agreements, recorded in the verification README).
     // The transition table and the absent-ID set are the reference's
-    // outcomes, unchanged; the subject must reach exactly them.
+    // outcomes, unchanged; the subject must reach exactly them. Since CN-5B-8
+    // a refusal for the survivors' contour is an unnamed group: each is
+    // checked directly, then compared with the table as the refusal it was,
+    // so the table holds exactly when activation changed nothing else.
     const transitions = new Set<string>();
     const absent = new Set<string>();
     const mismatches: string[] = [];
     let deletions = 0;
+    let unnamed = 0;
     for (const { neume } of inventory) {
       // The stored form of the case, built once.
       const group = groupOfFigure(neume);
       for (const noteId of deletionIds(neume)) {
-        const outcome = subjectOutcomeOf(runSubject(group, noteId));
+        const subject = runSubject(group, noteId);
+        let outcome = subjectOutcomeOf(subject);
+        if (subject !== threw && subject.outcome === 'unnamed') {
+          mismatches.push(
+            ...unnamedDeletionFailures(neume, noteId, subject.group),
+          );
+          unnamed++;
+          outcome = 'unchanged';
+        }
         if (noteId === 'absent') {
           if (outcome === 'unchanged') absent.add(sourceOf(neume));
           else mismatches.push(`absent ID changed ${sourceOf(neume)}`);
@@ -603,6 +651,7 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     expect(mismatches.slice(0, 10)).toEqual([]);
     expect(mismatches).toHaveLength(0);
     expect(deletions).toBe(143_909);
+    expect(unnamed).toBeGreaterThan(0);
     expect([...transitions].sort()).toEqual([...expectedTransitions]);
     expect(absent).toEqual(new Set(expectedSources));
   });
@@ -618,7 +667,9 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     name: string;
     neume: Neume;
     noteId: string;
-    expected: 'unchanged' | 'removed' | { kind: Kind; ids: string[] };
+    /** `unnamed`: refused before CN-5B-8, a valid unnamed group since. */
+    expected:
+      'unchanged' | 'removed' | 'unnamed' | { kind: Kind; ids: string[] };
   }[] = [
     // ADR 0031 decision 5 (CN-5B-4, gate G-B): these two were rejections.
     {
@@ -759,34 +810,34 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
       expected: { kind: 'climacus', ids: ['b', 'c', 'd', 'e'] },
     },
     {
-      name: 'Pes subtripunctis apex deletion leaving a unison rejects',
+      name: 'Pes subtripunctis apex deletion leaving a unison forms an unnamed group',
       neume: {
         id: 'g',
         kind: 'pes-subpunctis',
         notes: [n('a', 1), n('b', 4), n('c', 1), n('d', 0), n('e', -1)],
       },
       noteId: 'b',
-      expected: 'unchanged',
+      expected: 'unnamed',
     },
     {
-      name: 'Torculus resupinus deletion leaving a unison rejects',
+      name: 'Torculus resupinus deletion leaving a unison forms an unnamed group',
       neume: {
         id: 'g',
         kind: 'torculus-resupinus',
         notes: [n('a', 0), n('b', 2), n('c', 0), n('d', 2)],
       },
       noteId: 'b',
-      expected: 'unchanged',
+      expected: 'unnamed',
     },
     {
-      name: 'Porrectus flexus deletion leaving a unison rejects',
+      name: 'Porrectus flexus deletion leaving a unison forms an unnamed group',
       neume: {
         id: 'g',
         kind: 'porrectus-flexus',
         notes: [n('a', 2), n('b', 0), n('c', 2), n('d', 0)],
       },
       noteId: 'c',
-      expected: 'unchanged',
+      expected: 'unnamed',
     },
     {
       name: 'Tristropha to Bistropha',
@@ -834,7 +885,11 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     const result = normalizeNeumeAfterNoteDeletion(group, noteId);
     if (expected === 'unchanged') expect(result).toBe(group);
     else if (expected === 'removed') expect(result).toBeNull();
-    else {
+    else if (expected === 'unnamed') {
+      expect(result).not.toBeNull();
+      if (result)
+        expect(unnamedDeletionFailures(neume, noteId, result)).toEqual([]);
+    } else {
       expect(result).toEqual({ id: neume.id, notes });
       expect(result && neumeFigure(result)?.kind).toBe(expected.kind);
       result?.notes.forEach((note, index) => expect(note).toBe(notes[index]));
@@ -888,17 +943,19 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
     expect(deletions).toBe(25);
   });
 
-  it('returns an unsupported contour with duplicate IDs unchanged, even when no note would survive', () => {
+  it('removes a duplicate-ID unison when no note would survive, as any admitted contour', () => {
     // CN-3d review, point 1 (plan 4.1): the contour guard runs before the
-    // empty-survivor return. A four-note unison has no recognised contour;
-    // with one ID on every note, deleting it would leave no survivor.
+    // empty-survivor return. A four-note unison has no named figure; before
+    // CN-5B-8 that guard returned it unchanged. With open groups it is an
+    // admitted contour, so it follows the recorded policy of a recognised
+    // contour with one ID on every note: no survivor removes it.
     const notes = notesAt([2, 2, 2, 2]).map((note) => ({ ...note, id: 'd' }));
     const group = deepFreeze(uncheckedGroup('u', notes));
     expect(classifyContour(group.notes)).toBeNull();
-    expect(normalizeNeumeAfterNoteDeletion(group, 'd')).toBe(group);
+    expect(normalizeNeumeAfterNoteDeletion(group, 'd')).toBeNull();
     expect(normalizeNeumeAfterNoteDeletion(group, 'absent')).toBe(group);
-    // A recognised contour with one ID on every note keeps the existing
-    // policy: no survivor removes it (the recorded N rows).
+    // A recognised contour with one ID on every note: the same policy (the
+    // recorded N rows).
     const bistropha = deepFreeze(
       uncheckedGroup(
         'b',
@@ -911,28 +968,43 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
   it('keeps K2 and authored-notation groups robust (48 deletions, reviewed outcomes)', () => {
     // Not a comparison: a statement about the group-based subject alone.
     // It does not throw, and returns the input group itself, null, or a
-    // group that passes `validateGroup`.
+    // group that passes `validateGroup`. Since CN-5B-8 a K2 group stored
+    // kind-less is a valid unnamed group, inside the domain, so its 34
+    // deletions are ordinary deletions: they keep the robustness checks,
+    // and only the authored-notation outcomes stay pinned.
     const outcomes: string[] = [];
+    let k2 = 0;
     for (const { name, neume } of malformedSample()) {
       const kind = malformedClass(name, neume);
       if (kind !== 'K2' && kind !== 'N authored') continue;
       const group = deepFreeze(malformedGroup(neume));
+      if (kind === 'K2')
+        expect(validateGroup(group).rejection, name).toBeNull();
       for (const noteId of deletionIds(neume)) {
         const actual = runSubject(group, noteId);
         expect(actual, name).not.toBe(threw);
-        if (actual !== threw && actual.outcome === 'normalized')
-          expect(validateGroup(actual.group).figure, name).not.toBeNull();
-        outcomes.push(`${name}, delete ${noteId}: ${subjectOutcomeOf(actual)}`);
+        if (actual === threw) continue;
+        expect(actual.outcome, name).not.toBe('unclassifiable');
+        if (actual.outcome === 'normalized' || actual.outcome === 'unnamed')
+          expect(validateGroup(actual.group).rejection, name).toBeNull();
+        if (kind === 'K2') k2++;
+        else
+          outcomes.push(
+            `${name}, delete ${noteId}: ${subjectOutcomeOf(actual)}`,
+          );
       }
     }
+    expect(k2).toBe(34);
     expect(outcomes).toEqual(expectedMalformedRobustness);
   });
 });
 
 /**
- * The group-based subject's outcome for each K2 and authored-notation
- * deletion, reviewed (7.2). A K2 group has no classification before the
- * deletion, so every deletion returns it unchanged (plan 4.1). Through CN-3c
+ * The group-based subject's outcome for each authored-notation deletion,
+ * reviewed (7.2). Until CN-5B-8 the 34 K2 deletions were pinned here too: a
+ * K2 group had no classification before the deletion, so every deletion
+ * returned it unchanged (plan 4.1); stored kind-less it is now a valid
+ * unnamed group (decision O11). Through CN-3c
  * the stored kind took part in the policy and 15 of these 34 deletions
  * normalized (13 as the reference did, and the 2 recorded `pes-subpunctis
  * contour 0,3,4,2,1` differences). The authored-notation outcomes equal the
@@ -940,40 +1012,6 @@ describe('CN-1b deletion normalization over the shared inventory', () => {
  * them); since CN-3e they are pinned here alone.
  */
 const expectedMalformedRobustness = [
-  'scandicus contour 0,1,1,2, delete n0: unchanged',
-  'scandicus contour 0,1,1,2, delete n1: unchanged',
-  'scandicus contour 0,1,1,2, delete n2: unchanged',
-  'scandicus contour 0,1,1,2, delete n3: unchanged',
-  'scandicus contour 0,1,1,2, delete absent: unchanged',
-  'climacus contour 4,3,2,2,1, delete n0: unchanged',
-  'climacus contour 4,3,2,2,1, delete n1: unchanged',
-  'climacus contour 4,3,2,2,1, delete n2: unchanged',
-  'climacus contour 4,3,2,2,1, delete n3: unchanged',
-  'climacus contour 4,3,2,2,1, delete n4: unchanged',
-  'climacus contour 4,3,2,2,1, delete absent: unchanged',
-  'pes-subpunctis contour 0,0,0,0, delete n0: unchanged',
-  'pes-subpunctis contour 0,0,0,0, delete n1: unchanged',
-  'pes-subpunctis contour 0,0,0,0, delete n2: unchanged',
-  'pes-subpunctis contour 0,0,0,0, delete n3: unchanged',
-  'pes-subpunctis contour 0,0,0,0, delete absent: unchanged',
-  'pes-subpunctis contour 0,3,4,2,1, delete n0: unchanged',
-  'pes-subpunctis contour 0,3,4,2,1, delete n1: unchanged',
-  'pes-subpunctis contour 0,3,4,2,1, delete n2: unchanged',
-  'pes-subpunctis contour 0,3,4,2,1, delete n3: unchanged',
-  'pes-subpunctis contour 0,3,4,2,1, delete n4: unchanged',
-  'pes-subpunctis contour 0,3,4,2,1, delete absent: unchanged',
-  'torculus-resupinus contour 0,0,0,0, delete n0: unchanged',
-  'torculus-resupinus contour 0,0,0,0, delete n1: unchanged',
-  'torculus-resupinus contour 0,0,0,0, delete n2: unchanged',
-  'torculus-resupinus contour 0,0,0,0, delete n3: unchanged',
-  'torculus-resupinus contour 0,0,0,0, delete absent: unchanged',
-  'scandicus with six notes, delete n0: unchanged',
-  'scandicus with six notes, delete n1: unchanged',
-  'scandicus with six notes, delete n2: unchanged',
-  'scandicus with six notes, delete n3: unchanged',
-  'scandicus with six notes, delete n4: unchanged',
-  'scandicus with six notes, delete n5: unchanged',
-  'scandicus with six notes, delete absent: unchanged',
   'clivis with a quilisma, delete n0: punctum/1',
   'clivis with a quilisma, delete n1: unchanged',
   'clivis with a quilisma, delete absent: unchanged',
@@ -1184,8 +1222,13 @@ describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
   const inventory = buildInventory();
 
   it('pins one digest per source variant', async () => {
+    // Since CN-5B-8 a deletion refused for its survivors' contour is an
+    // unnamed group: it is checked directly, then written as the refusal it
+    // was (the input group), so the pinned digests hold exactly when
+    // activation changed no other outcome.
     const lines: OutcomeLine[] = [];
     const failures: string[] = [];
+    let unnamed = 0;
     for (const { neume } of inventory) {
       // Immutability: any write by the subject throws.
       deepFreeze(neume);
@@ -1196,22 +1239,32 @@ describe('CN-3a.1 deletion outcome digest (CN-3 plan, 7.3)', () => {
         failures.push(`input kind differs: ${source}`);
       for (const noteId of deletionIds(neume)) {
         const actual = normalizeNeumeAfterNoteDeletion(group, noteId);
-        const line = subjectLine(
-          lines.length,
-          neume,
-          group,
-          source,
-          noteId,
-          actual,
+        const isUnnamed =
+          actual !== null && actual !== group && !neumeFigure(actual);
+        if (isUnnamed) {
+          unnamed++;
+          failures.push(...unnamedDeletionFailures(neume, noteId, actual));
+        } else
+          failures.push(
+            ...deletionPostconditions(neume, group, noteId, actual),
+          );
+        lines.push(
+          subjectLine(
+            lines.length,
+            neume,
+            group,
+            source,
+            noteId,
+            isUnnamed ? group : actual,
+          ),
         );
-        failures.push(...deletionPostconditions(neume, group, noteId, actual));
-        lines.push(line);
       }
     }
     dumpOutcomeLines(lines);
     expect(failures.slice(0, 10)).toEqual([]);
     expect(failures).toHaveLength(0);
     expect(lines).toHaveLength(143_909);
+    expect(unnamed).toBeGreaterThan(0);
     const pins = await pinsOf(lines);
     expect(Object.keys(pins).sort()).toEqual(
       [...expectedSources, 'total'].sort(),

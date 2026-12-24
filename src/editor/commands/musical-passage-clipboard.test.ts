@@ -393,7 +393,10 @@ describe('pasting a musical passage', () => {
     ];
     expect(new Set(ids).size).toBe(ids.length);
     expect(() =>
-      validateDocument(JSON.parse(encodeDocument(second.document)).document),
+      validateDocument(
+        JSON.parse(encodeDocument(second.document)).document,
+        11,
+      ),
     ).not.toThrow();
   });
 

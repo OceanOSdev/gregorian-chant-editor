@@ -16,14 +16,14 @@ import {
 } from './neume-geometry';
 import { compactNeumeInkGap, layoutChant } from './layout-chant';
 import type { MeasureLyricText } from './lyric-text-metrics';
-import { normalizeNeumeAfterNoteDeletion } from '../domain/neume';
+import { neumeFigure, normalizeNeumeAfterNoteDeletion } from '../domain/neume';
 import { buildPunctum } from './neumes/punctum';
 import { buildPorrectus } from './neumes/porrectus';
 import { buildPodatusOrClivis } from './neumes/podatus-clivis';
 import { buildClimacus } from './neumes/climacus';
 import { resolveGraphicalNeumePlacement } from '../interaction/resolve-graphical-neume-placement';
 import { insertEditorNeume } from '../interaction/insert-editor-neume';
-import { figureOf, fixtureNeume } from '../domain/neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 
 const kinds = [
   'torculus-resupinus',
@@ -532,9 +532,12 @@ describe.each(['compound', 'five-note Scandicus'])(
 
 describe('compound deletion never reaches the pre-existing sign exceptions', () => {
   // The 72 pre-existing exceptions (identical on master) are all five-note
-  // Scandicus staircases; compound deletion yields only three-note kinds.
+  // Scandicus staircases; compound deletion yields only three-note groups.
+  // Since CN-5B-8 a survivor contour no figure has is an unnamed group,
+  // drawn as layout draws it: with no figure kind, by the open resolver.
   it.each(kinds)('%s survivors render with every surviving mark', (kind) => {
     let normalized = 0;
+    let unnamed = 0;
     for (const pitches of contours(kind, 3))
       for (let v = 0; v < 16; v++) {
         const neume = fixtureNeume(
@@ -552,10 +555,12 @@ describe('compound deletion never reaches the pre-existing sign exceptions', () 
           const result = normalizeNeumeAfterNoteDeletion(neume, `n${index}`);
           if (!result || result === neume) continue;
           normalized++;
+          const figure = neumeFigure(result);
+          if (!figure) unnamed++;
           expect(result.notes).toHaveLength(3);
           expect(() =>
             buildNeumeGeometry(
-              figureOf(result).kind,
+              figure?.kind ?? null,
               result.notes.map((n) => n.staffPosition),
               50,
               140,
@@ -564,6 +569,6 @@ describe('compound deletion never reaches the pre-existing sign exceptions', () 
           ).not.toThrow();
         }
       }
-    expect(normalized).toBeGreaterThan(0);
+    expect(normalized).toBeGreaterThan(unnamed);
   });
 });

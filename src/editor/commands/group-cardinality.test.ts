@@ -37,6 +37,10 @@ import { updateMoraScope, updateNoteModifiers } from './update-note-modifiers';
 // clipboard rejection. Only figure input still converts with
 // `groupOfFigure`: the typed insertion wrappers (`insertFigure`) keep the
 // guard, covered with the figures themselves (class F).
+//
+// CN-5B-8: a kind-less stored group of six notes is a valid unnamed group,
+// inside the domain, so the stored cases are the empty lists only. The
+// figure cases keep both shapes.
 
 const note = (index: number, position: number): ChantNote => ({
   id: `n${index}`,
@@ -83,6 +87,8 @@ const malformed = (kind: string, shape: 'empty' | 'six'): NoteGroup =>
 const cases = Object.keys(sources).flatMap((kind) =>
   (['empty', 'six'] as const).map((shape) => ({ kind, shape })),
 );
+/** The stored cases: a kind-less group with no notes. */
+const storedCases = cases.filter(({ shape }) => shape === 'empty');
 
 const moraScopes: readonly MoraScope[] = [
   'none',
@@ -96,9 +102,21 @@ const moraScopes: readonly MoraScope[] = [
 
 describe('commands reject a figure outside the bounded tuple (corrective CN-3a.2)', () => {
   it.each(cases)(
-    '$kind, $shape: editing commands return the same document',
+    '$kind, $shape: the figure is outside the bounded tuple, and typed insertion rejects it',
     ({ kind, shape }) => {
       expect(hasGroupCardinality(malformedFigure(kind, shape))).toBe(false);
+      // Figure input keeps the guard: `groupOfFigure` would throw.
+      const document = documentOf([]);
+      const boundary = { beforeNeumeId: null, beforeDivisionId: null };
+      expect(
+        insertFigure(document, malformedFigure(kind, shape), boundary),
+      ).toBe(document);
+    },
+  );
+
+  it.each(storedCases)(
+    '$kind, $shape: editing commands return the same document',
+    ({ kind, shape }) => {
       const neume = malformed(kind, shape);
       const document = documentOf([neume]);
       const before = JSON.stringify(document);
@@ -125,7 +143,7 @@ describe('commands reject a figure outside the bounded tuple (corrective CN-3a.2
     },
   );
 
-  it.each(cases)(
+  it.each(storedCases)(
     '$kind, $shape: patch availability is false',
     ({ kind, shape }) => {
       const neume = malformed(kind, shape);
@@ -138,17 +156,15 @@ describe('commands reject a figure outside the bounded tuple (corrective CN-3a.2
     },
   );
 
-  it.each(cases)('$kind, $shape: insertion rejects it', ({ kind, shape }) => {
-    const document = documentOf([]);
-    expect(insertNeume(document, malformed(kind, shape), 0)).toBe(document);
-    // Figure input keeps the guard: `groupOfFigure` would throw.
-    const boundary = { beforeNeumeId: null, beforeDivisionId: null };
-    expect(insertFigure(document, malformedFigure(kind, shape), boundary)).toBe(
-      document,
-    );
-  });
+  it.each(storedCases)(
+    '$kind, $shape: insertion rejects it',
+    ({ kind, shape }) => {
+      const document = documentOf([]);
+      expect(insertNeume(document, malformed(kind, shape), 0)).toBe(document);
+    },
+  );
 
-  it.each(cases)(
+  it.each(storedCases)(
     '$kind, $shape: copy rejects the source',
     ({ kind, shape }) => {
       const document = documentOf([malformed(kind, shape)]);
@@ -158,7 +174,7 @@ describe('commands reject a figure outside the bounded tuple (corrective CN-3a.2
     },
   );
 
-  it.each(cases)(
+  it.each(storedCases)(
     '$kind, $shape: paste keeps unsafe-pitch before invalid-music',
     ({ kind, shape }) => {
       const neume = malformed(kind, shape);

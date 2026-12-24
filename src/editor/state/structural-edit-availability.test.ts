@@ -5,7 +5,6 @@ import {
   type ChantNote,
   type NoteGroup,
 } from '../domain/chant-document';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import {
   deepFreeze,
   documentOf,
@@ -15,8 +14,7 @@ import {
 // Structural editing controls, PR 1 (plan, sections 3.1, 4, 5 and 9.1):
 // split and merge from the selected note. Availability is the commands' own
 // verdict, memoized on the document and note; the session revalidates every
-// request against the latest document, selection and mode at commit. Both
-// switch states run the same cases; the controls read no switch.
+// request against the latest document, selection and mode at commit.
 
 async function modules() {
   return {
@@ -30,11 +28,9 @@ async function modules() {
 }
 type Modules = Awaited<ReturnType<typeof modules>>;
 type Session = ReturnType<Modules['createEditorSession']>;
-let off: Modules;
 let on: Modules;
 beforeAll(async () => {
-  off = await inSwitchState(false, modules);
-  on = await inSwitchState(true, modules);
+  on = await modules();
 });
 
 function n(id: string, position: number, marks: Partial<ChantNote> = {}) {
@@ -161,10 +157,8 @@ function expectAvailabilityIsTheCommand(m: Modules, document: ChantDocument) {
     }
 }
 
-describe.each([
-  ['inactive', () => off],
-  ['active', () => on],
-] as const)('availability with open groups %s', (_, get) => {
+describe('availability', () => {
+  const get = () => on;
   it('is exactly the commands’ verdict for every note of every fixture', () => {
     const m = get();
     for (const document of Object.values(fixtures))
@@ -240,19 +234,16 @@ describe.each([
   });
 });
 
-describe('availability, switch-dependent verdicts', () => {
-  it('the domain decides: two torculi merge only with open groups active', () => {
+describe('availability of unnamed results', () => {
+  it('the domain decides: two torculi merge into one unnamed group', () => {
     const document = fixtures['two torculi'];
-    expect(
-      off.computeStructuralEditAvailability(document, 'r-1')?.merge?.reason,
-    ).toBe('Together, these groups would not form a supported neume.');
     expect(
       on.computeStructuralEditAvailability(document, 'r-1')?.merge?.reason,
     ).toBeNull();
   });
 
   it.each([46, 128, 255])(
-    'a %i-note group: every note, against the commands (active)',
+    'a %i-note group: every note, against the commands',
     (length) => {
       const document = long(length);
       expect(domainValid(on, document)).toBe(true);
@@ -322,10 +313,8 @@ function edit(
   });
 }
 
-describe.each([
-  ['inactive', () => off],
-  ['active', () => on],
-] as const)('session actions with open groups %s', (_, get) => {
+describe('session actions', () => {
+  const get = () => on;
   it('a split is one history entry, keeps the note selected and focused', () => {
     const m = get();
     const document = deepFreeze(fixtures.torculus);
