@@ -27,6 +27,7 @@ import {
   undo,
 } from './helpers/preview-document.ts';
 import { frames, pageIsContained, revealCentered } from './helpers/score.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // M2.13: the Stage 8D B-accidental driver
 // (docs/verification/b-accidentals/browser-check.mjs, retired in M2.13),
@@ -219,12 +220,17 @@ const accidentals = async (page: Page) =>
   ).accidentals;
 
 // The saved file, parsed: hydration keeps the fixture's own bytes, and the
-// first commit rewrites them in the writer's key order at the current version.
-const savedFile = async (page: Page) =>
-  JSON.parse((await cachedText(page)) ?? 'null') as unknown;
+// first commit rewrites them in the writer's key order at the current version
+// (v11, read figure-shaped: helpers/saved-figures.ts).
+const savedFile = async (page: Page) => {
+  const file = JSON.parse((await cachedText(page)) ?? 'null') as {
+    document: unknown;
+  } | null;
+  return file && { ...file, document: comparableDocument(file) };
+};
 const asCurrent = (chant: Chant) => ({
   ...structuredClone(chant),
-  version: 10,
+  version: 11,
 });
 
 // Native keyboard selection of a note (overlapping compound pointer targets
@@ -304,7 +310,7 @@ test.describe('authoring and canonical ownership', () => {
     await expect(property(page, 'Written accidental')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(property(page, 'Written accidental')).toHaveValue('flat');
-    await expect.poll(async () => (await saved(page)).version).toBe(10);
+    await expect.poll(async () => (await saved(page)).version).toBe(11);
     const [sign] = await accidentals(page);
     expect(sign).toMatchObject({ kind: 'flat', ownerNoteId: 'ownerB' });
     expect(sign.placement).toBeUndefined();
@@ -595,9 +601,7 @@ test.describe('clef transactions', () => {
       .click();
     await expect.poll(async () => (await accidentals(page)).length).toBe(0);
     await undo(page).click();
-    await expect
-      .poll(async () => JSON.parse((await cachedText(page)) ?? 'null'))
-      .toEqual({ ...chant, version: 10 });
+    await expect.poll(() => savedFile(page)).toEqual({ ...chant, version: 11 });
   });
 
   test('Keep pitches preserves every sign identity and moves all notes by the clef shift', async ({
@@ -659,7 +663,7 @@ test.describe('persistence', () => {
     await hydrate(page, v4);
     await selectNote(page, 'ownerB');
     await property(page, 'Written accidental').selectOption('flat');
-    await expect.poll(async () => (await saved(page)).version).toBe(10);
+    await expect.poll(async () => (await saved(page)).version).toBe(11);
     const upgraded = await savedDocument(page);
     expect(upgraded.neumes).toEqual(v4.document.neumes);
     expect(upgraded.accidentals).toEqual([
@@ -675,8 +679,8 @@ test.describe('persistence', () => {
     await hydrate(page, cross);
     const { text } = await exportThroughDownload(page);
     const exported = JSON.parse(text) as Chant;
-    expect(exported.version).toBe(10);
-    expect(exported.document).toEqual(cross.document);
+    expect(exported.version).toBe(11);
+    expect(comparableDocument(exported)).toEqual(cross.document);
     await answerNextConfirm(page, true, () =>
       documentAction(page, 'New').click(),
     );

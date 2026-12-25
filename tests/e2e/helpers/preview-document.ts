@@ -9,7 +9,8 @@ export const storageKey = 'gregorian-chant-editor:active-document:v1';
 
 // Multi-system score with lyrics, manual alignment, divisions and C/F clef
 // changes, written in an older native version (8). Import re-saves and
-// export writes the current native version (10).
+// export writes the current native version (11, since CN-5B-8), whose group
+// records store no kind.
 export const fixture = {
   format: 'gregorian-chant-editor',
   version: 8,
@@ -58,7 +59,18 @@ export const fixture = {
     ],
   },
 };
-export const current = { ...fixture, version: 10 };
+export const current = {
+  ...fixture,
+  version: 11,
+  document: {
+    ...fixture.document,
+    neumes: fixture.document.neumes.map((group) => {
+      const record: Record<string, unknown> = { ...group };
+      delete record.kind;
+      return record;
+    }),
+  },
+};
 
 // Reading the cache is how these tests observe the persistence contract;
 // the page offers no user-facing view of the stored bytes.

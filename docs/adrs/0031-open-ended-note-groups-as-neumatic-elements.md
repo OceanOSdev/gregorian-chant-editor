@@ -5,9 +5,12 @@ Date: 2026-12-19
 ## Status
 
 Accepted design (CN-5A.3). The owner accepted it on 2026-12-19, after
-independent review of the second revision (PR #194 at `22e95e1`). Not
-implemented: nothing in production changes with this record, and CN-5B,
-which would implement it, is not started.
+independent review of the second revision (PR #194 at `22e95e1`).
+Implemented by CN-5B
+([plan](../plans/cn-5b-open-ended-note-groups.md)) behind a temporary
+activation switch from CN-5B-4 to CN-5B-7, and active in production since
+CN-5B-8 (gate G-E), which removed the switch and made native v11 the only
+version written. The CN-5B-9 closeout (gate G-F) is separate.
 
 It:
 

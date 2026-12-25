@@ -9,6 +9,7 @@ import {
 } from './chant-document';
 import {
   figureAs,
+  groupMoraScope,
   groupOfFigure,
   isValidNeume,
   mapGroupNotes,
@@ -63,7 +64,7 @@ import {
 } from '../interaction/palette-navigation';
 import { clearSelection, selectNote } from '../state/selection';
 import { getNoteAccessibleLabel } from '../rendering/note-accessible-label';
-import { figureOf, fixtureNeume, kindOf } from './neume-test-support';
+import { figureOf, fixtureNeume, kindOf, v10Text } from './neume-test-support';
 
 const kinds = [
   'torculus-resupinus',
@@ -271,7 +272,17 @@ describe('editing and normalization', () => {
           const expected = deletionOracle(survivors);
           const result = deleteNote(doc, `n${index}`);
           if (!expected) {
-            expect(result).toBe(doc);
+            // Adjacent unisons: refused before CN-5B-8; now an unnamed group
+            // of the survivors, with no kind invented (decision O11).
+            const [unnamed] = result.neumes;
+            expect(kindOf(unnamed)).toBeUndefined();
+            expect(unnamed.id).toBe('g');
+            expect(unnamed.notes).toEqual(
+              doc.neumes[0].notes.filter((_, i) => i !== index),
+            );
+            expect(groupMoraScope(unnamed)).toBe(
+              index === 3 ? 'none' : 'final',
+            );
             continue;
           }
           outcomes.add(`${index}:${expected}`);
@@ -327,11 +338,18 @@ describe('editing and normalization', () => {
     },
   );
 
-  it('rejects deletion that leaves adjacent unisons, without inventing a kind', () => {
+  it('a deletion that leaves adjacent unisons forms an unnamed group, without inventing a kind', () => {
+    // Refused before CN-5B-8 (decision O11).
     const doc = fixture('torculus-resupinus', [2, 4, 2, 3]);
-    expect(deleteNote(doc, 'n1')).toBe(doc);
-    expect(normalizeNeumeAfterNoteDeletion(doc.neumes[0], 'n1')).toBe(
-      doc.neumes[0],
+    const deleted = deleteNote(doc, 'n1');
+    expect(kindOf(deleted.neumes[0])).toBeUndefined();
+    expect(deleted.neumes[0].notes).toEqual([
+      doc.neumes[0].notes[0],
+      doc.neumes[0].notes[2],
+      doc.neumes[0].notes[3],
+    ]);
+    expect(normalizeNeumeAfterNoteDeletion(doc.neumes[0], 'n1')).toEqual(
+      deleted.neumes[0],
     );
     let session = createEditorSession(doc);
     session = reduceEditorSession(session, {
@@ -339,8 +357,8 @@ describe('editing and normalization', () => {
       formDeletionNoteId: 'n1',
       edit: (d) => deleteNote(d, 'n1'),
     });
-    expect(session.history.present).toBe(doc);
-    expect(session.announcement.text).toMatch(/two equal adjacent pitches/);
+    expect(session.history.present).toEqual(deleted);
+    expect(session.history.past).toEqual([doc]);
   });
 
   it.each(kinds)(
@@ -450,14 +468,17 @@ describe('editing and normalization', () => {
 
 describe('native v9 persistence', () => {
   it.each(kinds)(
-    '%s round trips in v9+ (written as v10) and is rejected by every exact v1–v8 reader without touching cache bytes',
+    '%s round trips in v9+ (written as v11) and is rejected by every exact v1–v8 reader without touching cache bytes',
     (kind) => {
       const doc = updateMoraScope(fixture(kind, defaults[kind]), 'g', 'final');
       const text = encodeDocument(doc);
-      expect(JSON.parse(text).version).toBe(10);
+      expect(JSON.parse(text).version).toBe(11);
       expect(decodeDocument(text)).toEqual(doc);
+      // The legacy inputs are the kind-bearing v10 text (CN-5B-8).
+      const legacy = v10Text(doc);
+      expect(decodeDocument(legacy)).toEqual(doc);
       for (const version of [1, 2, 3, 4, 5, 6, 7, 8]) {
-        const payload = JSON.parse(text);
+        const payload = JSON.parse(legacy);
         payload.version = version;
         if (version < 5) delete payload.document.accidentals;
         if (version < 2)
@@ -488,7 +509,7 @@ describe('native v9 persistence', () => {
   it.each(kinds)(
     '%s rejects malformed tuples, contours, forms, mora, extra fields and variant kinds',
     (kind) => {
-      const good = JSON.parse(encodeDocument(fixture(kind, defaults[kind])));
+      const good = JSON.parse(v10Text(fixture(kind, defaults[kind])));
       const mutations: ((p: typeof good) => void)[] = [
         (p) => p.document.neumes[0].notes.splice(3, 1),
         (p) => p.document.neumes[0].notes.push({ id: 'n4', staffPosition: 1 }),

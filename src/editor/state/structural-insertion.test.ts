@@ -5,7 +5,6 @@ import {
   type ChantNote,
   type NoteGroup,
 } from '../domain/chant-document';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import {
   deepFreeze,
   documentOf,
@@ -17,7 +16,7 @@ import type { NeumeGeometry } from '../layout/neume-geometry';
 // and 9.1): mid-group insertion through Note entry. The boundary is a group
 // and a right-hand anchor by identity (null is the end); availability is
 // only the command's pitch-independent rejections; every candidate is the
-// command itself, at commit too. Both switch states run the same cases.
+// command itself, at commit too.
 
 async function modules() {
   return {
@@ -32,16 +31,10 @@ async function modules() {
 }
 type Modules = Awaited<ReturnType<typeof modules>>;
 type Session = ReturnType<Modules['createEditorSession']>;
-let off: Modules;
 let on: Modules;
 beforeAll(async () => {
-  off = await inSwitchState(false, modules);
-  on = await inSwitchState(true, modules);
+  on = await modules();
 });
-const states = [
-  ['inactive', () => off],
-  ['active', () => on],
-] as const;
 
 function n(id: string, position: number, marks: Partial<ChantNote> = {}) {
   return { id, staffPosition: staffPosition(position), ...marks };
@@ -219,62 +212,59 @@ describe('pitch-independent insertion availability (plan, section 5.2)', () => {
     ['255 notes', long(255)],
   ];
 
-  it.each(states)(
-    'with open groups %s, reports only codes that every pitch and boundary share',
-    (_, get) => {
-      const m = get();
-      const reported = new Set<string>();
-      for (const [name, document] of cases()) {
-        for (const neume of document.neumes) {
-          const found = m.computeInsertionUnavailability(document, neume.id);
-          const all = outcomes(m, document, neume.id);
-          if (found) {
-            reported.add(found.rejection);
+  it('reports only codes that every pitch and boundary share', () => {
+    const m = on;
+    const reported = new Set<string>();
+    for (const [name, document] of cases()) {
+      for (const neume of document.neumes) {
+        const found = m.computeInsertionUnavailability(document, neume.id);
+        const all = outcomes(m, document, neume.id);
+        if (found) {
+          reported.add(found.rejection);
+          expect(
+            m.pitchIndependentInsertionRejections.has(found.rejection),
+            name,
+          ).toBe(true);
+          expect(new Set(all), `${name} ${neume.id}`).toEqual(
+            new Set([found.rejection]),
+          );
+          expect(found.message).toBe(
+            m.insertionRejectionMessage(found.rejection),
+          );
+        } else {
+          for (const rejection of all)
             expect(
-              m.pitchIndependentInsertionRejections.has(found.rejection),
-              name,
+              rejection === null ||
+                !m.pitchIndependentInsertionRejections.has(rejection),
+              `${name} ${neume.id}: ${rejection}`,
             ).toBe(true);
-            expect(new Set(all), `${name} ${neume.id}`).toEqual(
-              new Set([found.rejection]),
-            );
-            expect(found.message).toBe(
-              m.insertionRejectionMessage(found.rejection),
-            );
-          } else {
-            for (const rejection of all)
-              expect(
-                rejection === null ||
-                  !m.pitchIndependentInsertionRejections.has(rejection),
-                `${name} ${neume.id}: ${rejection}`,
-              ).toBe(true);
-          }
         }
       }
-      expect(reported.has('liquescence')).toBe(true);
-      if (m === on) expect(reported.has('technical-limit')).toBe(true);
-      expect(
-        m.computeInsertionUnavailability(fixtures.torculus, 'gone'),
-      ).toEqual({
+    }
+    expect(reported.has('liquescence')).toBe(true);
+    expect(reported.has('technical-limit')).toBe(true);
+    expect(m.computeInsertionUnavailability(fixtures.torculus, 'gone')).toEqual(
+      {
         rejection: 'missing-target',
         message: 'This note could not be inserted. Try again.',
-      });
-    },
-  );
+      },
+    );
+  });
 
-  it('keeps the buttons enabled when the starting pitch is rejected (inactive)', () => {
-    const m = off;
-    const document = fixtures.torculus;
-    // Before g-1 at g-1's own pitch: 0 1 1 0, no named figure.
+  it('keeps the buttons enabled when the starting pitch is rejected', () => {
+    const m = on;
+    const document = fixtures['accidental placement'];
+    // Before b at b's own pitch: a second B would take the flat from b.
     expect(
-      m.insertNoteInNeumeResult(document, 'g', 'g-1', {
+      m.insertNoteInNeumeResult(document, 'r', 'b', {
         id: 'x',
-        staffPosition: staffPosition(1),
+        staffPosition: staffPosition(3),
       }).rejection,
-    ).toBe('unsupported-contour');
-    expect(m.insertionUnavailability(document, 'g')).toBeNull();
-    const state = inserting(m, document, 'g-1', 'before');
+    ).toBe('accidental-ownership-transfer');
+    expect(m.insertionUnavailability(document, 'r')).toBeNull();
+    const state = inserting(m, document, 'b', 'before');
     expect(state.activeTool.kind).toBe('note-entry');
-    expect(entryOf(state).pitch).toBe(1);
+    expect(entryOf(state).pitch).toBe(3);
     const preview = m.previewNoteEntry(
       document,
       m.layoutChant(document),
@@ -283,9 +273,9 @@ describe('pitch-independent insertion availability (plan, section 5.2)', () => {
     );
     expect(preview?.geometry).toBeNull();
     expect(preview?.message).toBe(
-      'That pitch here would not form a supported neume. Try another pitch or position.',
+      'That pitch would change a written accidental or its meaning. Try another pitch.',
     );
-    const refused = insert(m, state, 1, 'x');
+    const refused = insert(m, state, 3, 'x');
     expect(refused.history).toBe(state.history);
     expect(entryOf(refused).feedback).toBe(preview?.message);
     expect(entryOf(refused).insertion).toEqual(entryOf(state).insertion);
@@ -293,16 +283,17 @@ describe('pitch-independent insertion availability (plan, section 5.2)', () => {
 
   it('memoizes on the document and group', () => {
     const document = fixtures.liquescent;
-    const first = off.insertionUnavailability(document, 'g');
+    const first = on.insertionUnavailability(document, 'g');
     expect(first?.message).toBe(
       'A note cannot be inserted into a liquescent neume.',
     );
-    expect(off.insertionUnavailability(document, 'g')).toBe(first);
-    expect(off.insertionUnavailability({ ...document }, 'g')).not.toBe(first);
+    expect(on.insertionUnavailability(document, 'g')).toBe(first);
+    expect(on.insertionUnavailability({ ...document }, 'g')).not.toBe(first);
   });
 });
 
-describe.each(states)('insertion with open groups %s', (_, get) => {
+describe('insertion', () => {
+  const get = () => on;
   it('arms Note entry at the boundary without an edit, and says where', () => {
     const m = get();
     const document = deepFreeze(fixtures.torculus);
@@ -794,10 +785,10 @@ function normalized(
   };
 }
 
-describe.each(states)('insertion preview with open groups %s', (_, get) => {
-  // Named figures, so both states admit them: before the first note of a
-  // Clivis (a Torculus), between the notes of a Podatus (a Scandicus) and
-  // after the last (a Torculus).
+describe('insertion preview', () => {
+  const get = () => on;
+  // Named results: before the first note of a Clivis (a Torculus), between
+  // the notes of a Podatus (a Scandicus) and after the last (a Torculus).
   it.each([
     ['first', documentOf([at('c', [2, 1])]), 'c-0', 'before', 0, 'torculus'],
     ['middle', documentOf([at('c', [0, 2])]), 'c-1', 'before', 1, 'scandicus'],
@@ -827,7 +818,7 @@ describe.each(states)('insertion preview with open groups %s', (_, get) => {
   );
 });
 
-describe('long groups (active)', () => {
+describe('long groups', () => {
   it.each([46, 128])(
     'inserts before the middle and after the last of %i notes, keeping identities',
     (length) => {
@@ -902,7 +893,7 @@ describe('long groups (active)', () => {
 
 describe('the pointer while inserting', () => {
   it('has no candidate outside the group’s system, and its click does nothing', () => {
-    const m = off;
+    const m = on;
     const document = documentOf(
       Array.from({ length: 60 }, (_, index) => at(`p${index}`, [index % 3])),
     );

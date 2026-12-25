@@ -1,0 +1,186 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "a449b098-0388-461c-983b-c444b609dd28",
+        "notes": [
+          {
+            "id": "41b3ab24-d7d3-4dd9-b157-073b10568176",
+            "staffPosition": 6
+          },
+          {
+            "id": "a23be0b7-3eaf-411d-b872-d5f10486aea7",
+            "staffPosition": 7
+          },
+          {
+            "id": "526b708e-c1cb-419d-a360-3682fcae8498",
+            "staffPosition": 6
+          },
+          {
+            "id": "fa1313f6-2eec-4262-99a0-1dea86c382e3",
+            "staffPosition": 5
+          },
+          {
+            "id": "eef818ac-ce61-4d3f-9d6e-4d00261286eb",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "5fea8d6f-d728-4fd7-931d-b71430ed2226",
+        "notes": [
+          {
+            "id": "d7a2e5b6-20c3-4bc3-a886-d1d3e22772ae",
+            "staffPosition": 4
+          },
+          {
+            "id": "ba0e3199-cc0b-44f7-881a-d64728347d1b",
+            "staffPosition": 2
+          },
+          {
+            "id": "3047a3aa-bad1-4731-86ab-cffee86a9ea5",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "9628f1e4-00c3-4406-b1af-9a01372a2324",
+        "notes": [
+          {
+            "id": "a96c069b-3352-4276-bf2b-e7b4025869c3",
+            "staffPosition": 3
+          },
+          {
+            "id": "01a09172-6503-4af0-8434-874251bd8f69",
+            "staffPosition": 4
+          },
+          {
+            "id": "db5ccba8-eb49-49b9-8b7b-0f5383860043",
+            "staffPosition": 3
+          },
+          {
+            "id": "4d536b4e-dcec-45e2-8704-468245ff88e5",
+            "staffPosition": 6
+          }
+        ]
+      },
+      {
+        "id": "6d5c8f5a-41c9-46c9-9c68-96b22f8e18fc",
+        "notes": [
+          {
+            "id": "016e354b-5afb-4512-9e9e-5ff21bd00892",
+            "staffPosition": 6
+          },
+          {
+            "id": "024691e2-6e50-412e-a864-70a58ef9bba2",
+            "staffPosition": 7
+          },
+          {
+            "id": "613794c6-1ab9-49ae-a2cd-999b641b41ef",
+            "staffPosition": 6
+          },
+          {
+            "id": "b1f10bb0-585b-4280-9ac7-79222d47524d",
+            "staffPosition": 5
+          },
+          {
+            "id": "06b428ca-411b-4cc5-a2d7-21e52600f035",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "868f5207-bf51-4d45-81a5-30bab3b9a1ea",
+        "notes": [
+          {
+            "id": "9ea532fe-f86c-4ee1-8930-c1822a3a79c5",
+            "staffPosition": 4
+          },
+          {
+            "id": "bdacde1f-8cd7-442f-b760-36b8569beab0",
+            "staffPosition": 2
+          },
+          {
+            "id": "c1b179e1-648b-4990-bdf0-5d232803de12",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "91f37451-aa98-4764-b832-eb4d98f9a0b0",
+        "notes": [
+          {
+            "id": "7e6818b8-db40-47d1-af1d-30ee0bd1f2cb",
+            "staffPosition": 3
+          },
+          {
+            "id": "ca996667-e3aa-497d-b430-dabbfe2d7d96",
+            "staffPosition": 1
+          }
+        ]
+      },
+      {
+        "id": "047646f1-603d-43b1-8433-0af280c0b25e",
+        "notes": [
+          {
+            "id": "bc10894a-65ba-4fa6-9696-40278d4ceb33",
+            "staffPosition": 2
+          },
+          {
+            "id": "08d120b5-93bb-4a45-946f-9f9f2cf1686f",
+            "staffPosition": 1
+          },
+          {
+            "id": "90ebf386-acc0-4a7c-80d7-0a13139590b9",
+            "staffPosition": 0
+          },
+          {
+            "id": "3dbfdf43-134f-4a16-9435-88349e4cc1e8",
+            "staffPosition": -1
+          }
+        ]
+      },
+      {
+        "id": "9b923a54-05ae-4eda-ab0f-5907b79df5e2",
+        "notes": [
+          {
+            "id": "9d028892-1426-4de8-9109-af3845ffe0c1",
+            "staffPosition": -1
+          },
+          {
+            "id": "d058d839-1a64-47cb-93fc-aaed6e603cd6",
+            "staffPosition": 0
+          },
+          {
+            "id": "fd87daa6-a623-42e9-a593-73476946f7ca",
+            "staffPosition": 1
+          },
+          {
+            "id": "0e2ec1df-b1a4-4747-82db-a1e489fd9f89",
+            "staffPosition": 2
+          },
+          {
+            "id": "5d94bea2-60ab-4a25-a22d-e7f2ce3a89c5",
+            "staffPosition": 1
+          },
+          {
+            "id": "466550ef-f915-4d88-93bb-32f3f4042968",
+            "staffPosition": -1
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}

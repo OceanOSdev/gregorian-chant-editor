@@ -692,6 +692,11 @@ for review, is [structural editing controls](structural-editing-controls.md).
   accepted; its technical decisions are O11, and the owner's visual
   approvals and the authorization of CN-5B-8 are O12 (section 9). Gate G-E
   is closed and CN-5B-8 is authorized.
+  CN-5B-8 is accepted (PR #210; the owner's manual testing and visual
+  transcription acceptance on 2026-12-24, question 4); its
+  [verification record](../verification/cn-5b-8-activation/README.md)
+  holds the changed-test ledger, the retired pins, the inventory
+  reconciliation, the gate reruns and the transcription acceptance.
 
 - The switch is set and removed, with every branch on it, the
   substituted module, the second optimized build and the fixture wiring.

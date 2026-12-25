@@ -295,10 +295,12 @@ node scripts/verification/long-group-timing/measure.mjs [<ref>] \
 ```
 
 - **Build.** The revision is checked out in a disposable worktree and
-  built with open groups enabled by a module substitution of this script
-  alone, as the Playwright launcher does, into a temporary directory,
-  never `dist/`. `optimized` (the default) or `development`, reported
-  apart.
+  built into a temporary directory, never `dist/`. A revision before
+  CN-5B-8 is built with open groups enabled by a module substitution of
+  this script alone (as the Playwright launcher did until then); from
+  CN-5B-8, which activated open groups and deleted the switch module, the
+  revision builds as it is, and the output records which. `optimized` (the
+  default) or `development`, reported apart.
 - **Documents** ([`long-group.mjs`](long-group-timing/long-group.mjs)).
   Dies Irae, the largest bundled example (457 groups, 613 notes), with
   one group of 8, 32, 46, 64, 128 or 255 notes after group 228, mid-score.
@@ -382,8 +384,9 @@ node scripts/verification/structural-availability-cost/measure.mjs \
   [--rounds 4] [--warmups 5] [--repetitions 30]
 ```
 
-It builds the working tree once, optimized, with open groups enabled by its
-own module substitution, into a temporary directory, never `dist/`. The one
+It builds the working tree once, optimized, into a temporary directory,
+never `dist/`; a tree before CN-5B-8 has open groups enabled by its own
+module substitution, and a later one builds as it is. The one
 quantity ([`quantity.mjs`](structural-availability-cost/quantity.mjs)) is an
 uncached `computeStructuralEditAvailability` (both dry runs) for the middle
 note of a long group of 46, 128 or 255 notes in the CN-5B-7 long-group
@@ -391,3 +394,39 @@ document ([`long-group.mjs`](long-group-timing/long-group.mjs)), in Node and
 in Chromium and Firefox, a fresh page per series, every length once per
 round, with the layout-timing protocol's series. It writes `samples.json`
 (every raw sample, with the environment) and `summary.md`.
+
+## `transcription-acceptance/`
+
+The practical transcription acceptance of the
+[CN-5B plan](../../docs/plans/cn-5b-open-ended-note-groups.md#4-practical-transcription-acceptance),
+section 4, performed at CN-5B-8. Not a test, and not part of any gate run by
+CI. Its record is
+[docs/verification/cn-5b-8-activation](../../docs/verification/cn-5b-8-activation/README.md).
+
+```sh
+# Structural half: questions 1 to 3 for the 22 CN-5A corpus examples, from
+# production resolution, and the elements the browser half enters.
+npx vitest run --config scripts/verification/transcription-acceptance/vitest.config.ts
+
+# Browser half, after the structural half.
+node scripts/verification/transcription-acceptance/enter.mjs [<ref>] \
+  [--baseline master] [--out <dir>] [--browser chromium|firefox]
+```
+
+- **Structural** (`acceptance.sheets.ts`) writes
+  `docs/verification/cn-5b-8-activation/transcription/structural.generated.md`
+  and `corpus-entry.generated.json`. Each element between two printed cuts
+  is one group, resolved by `resolveGroupEngraving`; a printed constituent
+  is reproduced when a part has its notes and shape. Withheld rules (G11a,
+  G12, G13) and CN-6 needs are read from the printed constituents.
+- **Browser** (`enter.mjs`) builds the revision and the baseline in
+  disposable worktrees, serves each with `vite preview`, and enters every
+  exercise into an empty document with the Note entry tool by keyboard (Up
+  and Down, Enter, Shift+Enter at each cut), checking the saved document
+  after every note. Each exercise records what was entered, a screenshot,
+  and the saved file, reloaded and compared byte for byte. It also splits
+  and merges BD-1 and the PN jubilus after uncut entry, tries to extend a
+  quilismatic and a liquescent Podatus with "Insert note after", and
+  compares every bundled example drawn by both builds pixel for pixel. An
+  example beyond Note entry's keyboard range (staff positions −1 to 7) is
+  entered transposed by the smallest shift that fits, and recorded as such.

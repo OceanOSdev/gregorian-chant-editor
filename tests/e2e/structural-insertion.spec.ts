@@ -19,8 +19,9 @@ import {
 
 // Structural editing controls, PR 2 (docs/plans/structural-editing-
 // controls.md, sections 3.2, 3.3, 4, 5.2, 5.3 and 9.2): mid-group insertion
-// through Note entry in the production build, where open groups are inactive
-// and every result is a named figure (owner decision D1). Contract:
+// through Note entry in the production build. Through CN-5B-7 open groups
+// were inactive there and every result was a named figure (owner decision
+// D1); since CN-5B-8 a result may be an unnamed group. Contract:
 // docs/editor-interactions.md, "Structural editing: mid-group insertion".
 test.use({ baseURL: previewOrigin });
 
@@ -175,23 +176,23 @@ test('by pointer the height chooses the pitch, after the last note; Left and Rig
   );
 });
 
-test('a rejected candidate has no ghost and says why; no route starts a group', async ({
+// Through CN-5B-7 the starting candidate here (2 before t-1, forming
+// 1 2 2 1) was refused: no ghost, the reason 'That pitch here would not form
+// a supported neume…', and Enter announced it. Since CN-5B-8 it forms an
+// unnamed group and is an ordinary candidate (split per decision G-E-5:
+// the no-new-group half is unchanged).
+test('a candidate forming an unnamed group shows its ghost; no route starts a group', async ({
   page,
 }) => {
   const before = await open(page);
   await clickNote(page, 't-1');
-  // Insertion is armed though its starting pitch (2) is refused.
   await expect(insertButton(page, 'before')).not.toHaveAttribute(
     'aria-disabled',
     'true',
   );
   await insertButton(page, 'before').click();
-  const reason =
-    'That pitch here would not form a supported neume. Try another pitch or position.';
-  await expect(feedback(page)).toHaveText(reason);
-  await expect(candidate(page)).toHaveCount(0);
-  await page.keyboard.press('Enter');
-  await expect(announcement(page)).toHaveText(reason);
+  await expect(candidate(page)).toHaveCount(1);
+  await expect(feedback(page)).toHaveText('');
   expect(await cachedText(page)).toBe(before);
 
   // At the end, 1 2 1 2 is a Torculus resupinus: a candidate.

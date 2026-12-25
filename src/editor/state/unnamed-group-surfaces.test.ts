@@ -6,13 +6,11 @@ import {
   type NoteGroup,
 } from '../domain/chant-document';
 import type { AccidentalLayout } from '../layout/layout-chant';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import { documentOf } from '../commands/structural-neume-test-support';
 
-// CN-5B-5: the editor surfaces of a group with no figure, in both switch
-// states. Enabled, an unnamed group is named by its note count, its notes by
-// number, and every control offers exactly what the shared domain rules
-// allow. Disabled, nothing changes: no valid group lacks a figure.
+// CN-5B-5: the editor surfaces of a group with no figure. An unnamed group
+// is named by its note count, its notes by number, and every control offers
+// exactly what the shared domain rules allow.
 
 async function modules() {
   return {
@@ -29,11 +27,9 @@ async function modules() {
   };
 }
 type Modules = Awaited<ReturnType<typeof modules>>;
-let off: Modules;
 let on: Modules;
 beforeAll(async () => {
-  off = await inSwitchState(false, modules);
-  on = await inSwitchState(true, modules);
+  on = await modules();
 });
 
 function group(
@@ -61,25 +57,24 @@ const long = (marks: Record<number, Partial<ChantNote>> = {}) =>
 
 describe('CN-5B-5 names and descriptions', () => {
   it('names an unnamed group by its note count and its notes by number', () => {
-    for (const domain of [off, on]) {
-      expect(domain.groupDisplayName(null, 12)).toBe('12-note group');
-      expect(domain.getNoteAccessibleLabel(null, 0, 12)).toBe(
-        'Select note 1 of 12-note group',
-      );
-      expect(domain.getNoteAccessibleLabel(null, 63, 64)).toBe(
-        'Select note 64 of 64-note group',
-      );
-      expect(domain.getSelectedNeumeDescription(null, true, 64)).toBe(
-        'Whole 64-note group selected. Arrow Up or Arrow Down moves it. Delete or Backspace removes it.',
-      );
-      expect(domain.getSelectedNeumeDescription(null, false, 64)).toBeNull();
-      // Named figures keep their names.
-      expect(domain.groupDisplayName('torculus', 3)).toBe('torculus');
-      expect(domain.getNoteAccessibleLabel('torculus', 1, 3)).toBe(
-        'Select second note of torculus',
-      );
-      expect(domain.groupDisplayName('climacus', 5)).toBe('five-note climacus');
-    }
+    expect(on.groupDisplayName(null, 12)).toBe('12-note group');
+    expect(on.getNoteAccessibleLabel(null, 0, 12)).toBe(
+      'Select note 1 of 12-note group',
+    );
+    expect(on.getNoteAccessibleLabel(null, 63, 64)).toBe(
+      'Select note 64 of 64-note group',
+    );
+    expect(on.getSelectedNeumeDescription(null, true, 64)).toBe(
+      'Whole 64-note group selected. Arrow Up or Arrow Down moves it. Delete or Backspace removes it.',
+    );
+    expect(on.getSelectedNeumeDescription(null, false, 64)).toBeNull();
+    // Named figures keep their names.
+    expect(on.groupDisplayName('torculus', 3)).toBe('torculus');
+    expect(on.getNoteAccessibleLabel('torculus', 1, 3)).toBe(
+      'Select second note of torculus',
+    );
+    expect(on.groupDisplayName('climacus', 5)).toBe('five-note climacus');
+
     expect(on.groupAppearanceName(long())).toBe('64-note group');
     expect(on.groupAppearanceName(group('t', [0, 1, 0]))).toBe('torculus');
   });
@@ -108,44 +103,35 @@ describe('CN-5B-5 names and descriptions', () => {
     );
   });
 
-  it('locates a lyric anchor on an unnamed group only when it is valid', () => {
+  it('locates a lyric anchor on an unnamed group', () => {
     const document = documentOf([group('t', [0, 1, 0]), long()]);
     expect(on.lyricAnchorLocation(document, 'g')).toBe(
       'Group 2, 64-note group',
     );
     expect(on.lyricAnchorLocation(document, 't')).toBe('Group 1, torculus');
-    expect(off.lyricAnchorLocation(document, 'g')).toBe(
-      'No lyric anchor selected',
-    );
-    expect(off.lyricAnchorLocation(document, 't')).toBe('Group 1, torculus');
   });
 });
 
 describe('CN-5B-5 control availability from the shared rules', () => {
   it('offers no form and a final-note mora only, on any note of an unnamed group', () => {
-    for (const domain of [off, on]) {
-      expect(domain.moraChoices(null, 64).map((c) => c.value)).toEqual([
-        'none',
-        'final',
-      ]);
-      for (let index = 0; index < 64; index++)
-        expect(domain.allowedNoteForms(null, index, 64)).toEqual([]);
-    }
+    expect(on.moraChoices(null, 64).map((c) => c.value)).toEqual([
+      'none',
+      'final',
+    ]);
+    for (let index = 0; index < 64; index++)
+      expect(on.allowedNoteForms(null, index, 64)).toEqual([]);
+
     expect(on.groupMoraChoices(long()).map((c) => c.value)).toEqual([
       'none',
       'final',
     ]);
-    // Disabled, an unnamed group is not valid and offers nothing.
-    expect(off.groupMoraChoices(long())).toEqual([]);
-    expect(off.groupMoraScope(long())).toBeNull();
-    // A named figure's row, in both states, exactly as the table has it.
-    for (const domain of [off, on])
-      expect(domain.groupMoraChoices(group('t', [0, 1, 0]))).toEqual(
-        domain.moraChoices('torculus', 3),
-      );
+    // A named figure's row, exactly as the table has it.
+    expect(on.groupMoraChoices(group('t', [0, 1, 0]))).toEqual(
+      on.moraChoices('torculus', 3),
+    );
   });
 
-  it('reads and sets the mora scope of an unnamed group only when enabled', () => {
+  it('reads and sets the mora scope of an unnamed group', () => {
     const document = documentOf([long()]);
     expect(on.groupMoraScope(long())).toBe('none');
     const final = on.updateMoraScope(document, 'g', 'final');
@@ -156,7 +142,6 @@ describe('CN-5B-5 control availability from the shared rules', () => {
     for (const scope of ['final-two', 'first', 'both', 'sole'] as const)
       expect(on.updateMoraScope(document, 'g', scope)).toBe(document);
     expect(on.updateMoraScope(final, 'g', 'none')).toEqual(document);
-    expect(off.updateMoraScope(document, 'g', 'final')).toBe(document);
   });
 
   it('applies note marks under the unnamed rules', () => {
@@ -182,9 +167,6 @@ describe('CN-5B-5 control availability from the shared rules', () => {
     ).toBe(1);
     expect(
       on.updateNoteModifiers(document, 'g62', { kind: 'mora', value: 1 }),
-    ).toBe(document);
-    expect(
-      off.updateNoteModifiers(document, 'g0', { kind: 'episema', value: true }),
     ).toBe(document);
   });
 });
@@ -212,10 +194,6 @@ describe('CN-5B-5 playback', () => {
         notes[i - 1].startSeconds + notes[i - 1].durationSeconds,
       );
     expect(result.performance.durationSeconds).toBeCloseTo((68 + 1) * base);
-    expect(off.interpretProofreadingPlayback(document)).toEqual({
-      ok: false,
-      reason: 'invalid-score',
-    });
   });
 
   it('plays a group at the technical limit, and refuses a non-final mora', () => {
@@ -232,16 +210,6 @@ describe('CN-5B-5 playback', () => {
       ok: false,
       reason: 'invalid-score',
     });
-  });
-
-  it('plays named documents identically in both states', () => {
-    const document = documentOf([
-      group('t', [0, 1, 0], { 2: { mora: 1 } }),
-      group('c', [3, 2]),
-    ]);
-    expect(on.interpretProofreadingPlayback(document)).toEqual(
-      off.interpretProofreadingPlayback(document),
-    );
   });
 });
 
@@ -283,14 +251,6 @@ describe('CN-5B-5 session edits and announcements', () => {
       focusedNoteId: null,
     });
     expect(undone.history.present).toBe(unnamed);
-    // Disabled: the group is not valid, so no unnamed-group reason is given.
-    const offRefused = edit(off, document, {
-      noteMoveId: 'g2',
-      noteMoveDelta: -1,
-      edit: (d: ChantDocument) => off.moveNoteVerticallyResult(d, 'g2', -1),
-    });
-    expect(offRefused.history.present).toBe(document);
-    expect(offRefused.announcement.text).toBe('');
   });
 
   it('deletes a note of an unnamed group, explains a refused deletion and undoes exactly', () => {
@@ -322,11 +282,6 @@ describe('CN-5B-5 session edits and announcements', () => {
     expect(refused.announcement.text).toBe(
       'Edit rejected: a mark on a remaining note is not available on the shorter group. Remove it before deleting this note, or delete the whole group.',
     );
-    const offRefused = edit(off, marked, {
-      formDeletionNoteId: 'm0',
-      edit: (d: ChantDocument) => off.deleteNoteResult(d, 'm0'),
-    });
-    expect(offRefused.announcement.text).toBe('');
   });
   it('names a staff-range refusal of an unnamed-group move, not a named figure', () => {
     // 0, 0, 1, max: raising the last note leaves the safe integers. The

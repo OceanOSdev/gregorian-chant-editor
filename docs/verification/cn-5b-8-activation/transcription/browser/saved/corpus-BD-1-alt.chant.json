@@ -1,0 +1,55 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "992825c8-4816-4652-bdfe-6d4a4cd8c86a",
+        "notes": [
+          {
+            "id": "233f169b-31ae-4d7b-a256-98806b3240be",
+            "staffPosition": 6
+          },
+          {
+            "id": "b1589521-ec24-459c-ab03-b564d5467e32",
+            "staffPosition": 7
+          },
+          {
+            "id": "1dfbc154-da0c-4db8-bbd1-a47875ab9eee",
+            "staffPosition": 6
+          },
+          {
+            "id": "2d97458d-914e-4c1f-ad7d-67bd2eafbcab",
+            "staffPosition": 5
+          },
+          {
+            "id": "1d5dbca8-9b2b-4899-87b0-eb43eb9bf1ec",
+            "staffPosition": 3
+          },
+          {
+            "id": "6a6d04e9-1f3e-4d50-977a-3042f84d1855",
+            "staffPosition": 4
+          },
+          {
+            "id": "cf5160f3-1970-4caa-902a-a08f8e121ccc",
+            "staffPosition": 2
+          },
+          {
+            "id": "03e75f71-1d0c-4ca1-9eaf-2dfc97323b2b",
+            "staffPosition": 3
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}

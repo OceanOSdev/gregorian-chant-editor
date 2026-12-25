@@ -5,7 +5,6 @@ import {
   type ChantNote,
   type NoteGroup,
 } from '../domain/chant-document';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import { deepFreeze, documentOf, sign } from './structural-neume-test-support';
 
 // CN-5B-7, owner decision 2 of the CN-5B-6 closeout (option B): split,
@@ -36,7 +35,7 @@ async function modules() {
 type Modules = Awaited<ReturnType<typeof modules>>;
 let on: Modules;
 beforeAll(async () => {
-  on = await inSwitchState(true, modules);
+  on = await modules();
 });
 
 const lengths = [46, 128, 255] as const;

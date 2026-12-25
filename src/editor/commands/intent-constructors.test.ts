@@ -24,13 +24,9 @@ const note = (id: string, position: number, extra?: Partial<ChantNote>) => ({
   ...extra,
 });
 
-const outOfRange = [
-  { name: 'no notes', notes: [] },
-  {
-    name: 'six notes',
-    notes: [0, 1, 2, 3, 4, 5].map((p) => note(`n${p}`, p)),
-  },
-];
+// A kind-less group of six notes is a valid unnamed group since CN-5B-8
+// (decision O11), so the empty list alone is out of range.
+const outOfRange = [{ name: 'no notes', notes: [] }];
 
 describe('insertNeume (CN-3a.3)', () => {
   // Class X (CN-3d, was class M with a stated Scandicus): a kind-less group

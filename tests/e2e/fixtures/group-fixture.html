@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Note-group verification fixture — development only</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // Dev-only fixture (CN-5B-5; the ordinary dev server's since CN-5B-8).
+      // It mounts the real StrictMode ChantEditor with an in-memory document
+      // of kind-less groups, named or unnamed. It is served by the
+      // Playwright dev server only and is never part of `npm run build`; the
+      // production preview loads the same documents through the application
+      // (helpers/group-fixture.ts).
+      //
+      // A fixture is checked by the domain, not by persistence: every group
+      // with `validateGroup`, IDs for uniqueness, and the document with the
+      // domain's division, lyric-anchor and accidental checks. Anything
+      // invalid throws, so the test that mounts it fails.
+      //
+      // CN-5B-7 (owner decision O7): `window.groupFixtureCommands` exposes the
+      // real split, merge and insertion commands of the loaded source, so a
+      // spec mounts the documents those commands actually produce rather
+      // than hand-written approximations. No editor control is involved.
+      import React from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { ChantEditor } from '../../../src/editor/components/ChantEditor.tsx';
+      import '../../../src/index.css';
+      import '../../../src/App.css';
+      import { validateGroup } from '../../../src/editor/domain/neume.ts';
+      import {
+        hasValidAccidentals,
+        resolveEffectivePitches,
+      } from '../../../src/editor/domain/accidentals.ts';
+      import {
+        deriveScoreOrder,
+        hasValidDivisions,
+        semanticIds,
+      } from '../../../src/editor/domain/divisions.ts';
+      import { hasValidLyricAnchors } from '../../../src/editor/domain/lyrics.ts';
+      import { splitNeumeResult } from '../../../src/editor/commands/split-neume.ts';
+      import { mergeNeumesResult } from '../../../src/editor/commands/merge-neumes.ts';
+      import { insertNoteInNeumeResult } from '../../../src/editor/commands/insert-note-in-neume.ts';
+
+      window.groupFixtureCommands = {
+        splitNeumeResult,
+        mergeNeumesResult,
+        insertNoteInNeumeResult,
+      };
+
+      const root = createRoot(document.getElementById('root'));
+      let fixtureKey = 0;
+      window.mountGroupFixture = (fixture) => {
+        const chant = {
+          title: 'Note groups',
+          lyricLanguage: 'la',
+          clef: { type: 'c', staffLine: 3 },
+          syllables: [],
+          divisions: [],
+          clefChanges: [],
+          accidentals: [],
+          ...fixture,
+        };
+        for (const group of chant.neumes) {
+          if (Object.hasOwn(group, 'kind'))
+            throw Error(`Group ${group.id} stores a kind`);
+          const { rejection } = validateGroup(group);
+          if (rejection) throw Error(`Group ${group.id}: ${rejection}`);
+        }
+        const ids = [
+          ...semanticIds(chant),
+          ...chant.divisions.map((d) => d.id),
+        ];
+        if (new Set(ids).size !== ids.length) throw Error('Duplicate IDs');
+        if (
+          !hasValidDivisions(chant) ||
+          !hasValidLyricAnchors(chant) ||
+          !hasValidAccidentals(chant) ||
+          !deriveScoreOrder(chant) ||
+          !resolveEffectivePitches(chant)
+        )
+          throw Error('Invalid fixture document');
+        localStorage.removeItem('gregorian-chant-editor:active-document:v1');
+        root.render(
+          React.createElement(
+            React.StrictMode,
+            null,
+            React.createElement(ChantEditor, {
+              document: chant,
+              key: ++fixtureKey,
+            }),
+          ),
+        );
+      };
+    </script>
+  </body>
+</html>

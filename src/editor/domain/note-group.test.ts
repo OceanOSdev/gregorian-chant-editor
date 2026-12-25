@@ -243,12 +243,14 @@ describe('CN-3a.1 named seam cases', () => {
     expect(clivis?.notes[1]).toBe(notes[1]);
   });
 
-  it('an unsupported contour and an authored-notation failure are distinguished', () => {
+  it('an unnamed contour and an authored-notation failure are distinguished', () => {
+    // The unison contour was unsupported before CN-5B-8; it is a valid
+    // unnamed group now (decision O11).
     const unison = groupNotes([n('a', 0), n('b', 0), n('c', 1)]);
     const virga = groupNotes([n('a', 0, { form: 'virga' }), n('b', 1)]);
     expect(unison && validateGroup({ id: 'g', notes: unison })).toEqual({
       figure: null,
-      rejection: 'unsupported-contour',
+      rejection: null,
     });
     expect(virga && validateGroup({ id: 'g', notes: virga })).toEqual({
       figure: null,
@@ -374,13 +376,6 @@ describe('CN-3a.1 named seam cases', () => {
         index === 1 ? { ...note, staffPosition: staffPosition(0) } : note,
       ),
     ).toBeNull();
-    // A group with no figure has nothing to keep.
-    expect(
-      mapGroupNotes(
-        { id: 'g', notes: [n('a', 0), n('b', 0), n('c', 1)] },
-        (x) => x,
-      ),
-    ).toBeNull();
     // A candidate, not a validated group: a virga on the first note keeps
     // the figure, and validateGroup then rejects the result.
     const candidate = mapGroupNotes({ id: 'g', notes }, (note, index) =>
@@ -392,19 +387,12 @@ describe('CN-3a.1 named seam cases', () => {
     );
   });
 
-  it('mapGroupNotes rejects a source with no figure before calling the mapper', () => {
+  it('mapGroupNotes rejects a sparse source before calling the mapper', () => {
     const calls: number[] = [];
     const mapper = (note: ChantNote, index: number) => {
       calls.push(index);
       return note;
     };
-    // An unsupported original contour: no figure to preserve.
-    expect(
-      mapGroupNotes(
-        { id: 'g', notes: [n('a', 0), n('b', 0), n('c', 1)] },
-        mapper,
-      ),
-    ).toBeNull();
     // A sparse original: its group has a missing slot, which the mapper
     // must never receive.
     const sparse = new Array<ChantNote>(2);
@@ -563,7 +551,9 @@ describe('CN-3a.1 sparse arrays (outside the dense agreement claim, issue #163)'
           figureThrew++;
         }
         const group = groupOfFigure(figure);
-        if (validateGroup(group).rejection !== 'unsupported-contour')
+        // Never valid. Refused for its contour before CN-5B-8; with open
+        // groups a missing slot fails the unnamed appearance rule instead.
+        if (validateGroup(group).rejection === null)
           failures.push(`validateGroup ${kind} ${notes.length}`);
         if (figureAs(kind, group) !== null) failures.push(`figureAs ${kind}`);
         if (neumeFigure(group) !== null) failures.push(`neumeFigure ${kind}`);

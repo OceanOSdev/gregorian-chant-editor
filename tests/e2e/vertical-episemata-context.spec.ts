@@ -297,7 +297,7 @@ for (const width of [1440, 320])
       const expectSaved = (label: string) =>
         expect
           .poll(() => saved(page), { message: label })
-          .toEqual({ format: file.format, version: 10, document: expected });
+          .toEqual({ format: file.format, version: 11, document: expected });
       const history = async (key: string, document: SavedDocument) => {
         await page.keyboard.press(key);
         await expect

@@ -72,31 +72,13 @@ function outcome(run: () => unknown): string {
   }
 }
 
-/** SHA-256 of `encodeDocument(decodeDocument(source))`. */
-const encodedPins: Record<string, string> = {
-  '../examples/Canticle-of-Simeon.chant.json':
-    'a98e77e6a92a8155e80b0d040c843d8b381e567d9a186d6e6730642289020b1d',
-  '../examples/Dies-Irae.chant.json':
-    'c33c515b7aacc79e466d447e4a562efd581a43a91671cae4618b1c22d27776fb',
-  '../examples/In-manus-tuas.chant.json':
-    '7b47b47e6460482b95b70cdefaaa937b624c428f44fec38419469a8a2fc40703',
-  '../examples/Kyrie-XI.chant.json':
-    '500dfd604588047ed863a1af26172fff10f5f08b4369633defdc5d7ad9e39dbe',
-  '../examples/Requiem-Aeternam-Graduale.chant.json':
-    'fb2141ff9c70faaeccba8ae0711f247ba6dc503bf571f06955340c0e41c4334c',
-  '../examples/Salve-Regina-Dominican.chant.json':
-    'bc1c7d27e7b235ddec3cb9333d0e1a6f8c37caeb622f136542bc5d6c47bfed9b',
-  '../examples/Te-lucis-ante-terminum.chant.json':
-    '59f50e36887484db1cd471c1404acd3ad5827bde2c7406cd81af645c15fbc505',
-  '../examples/blessing-at-the-end-of-Compline.chant.json':
-    'd1df07d30afe4d907d4484ec0f9fef266066bcf174024944c20accd3a54c07f9',
-  '../examples/de-profundis-antiphon.chant.json':
-    '81e54c000e055a22a0bba00a1ef8ce6e412a5de0e2828e17dac5c41020178bd5',
-  '../examples/pater-noster.chant.json':
-    '25d8a49998b85c272732aac8aac340b15e8089732e3dac6a855d07d10980581d',
-  '../examples/salva-nos.chant.json':
-    '582861acc346d8c021acb42008df91f5e574e1c287e3bea04ef22d2fb3a4634a',
-};
+// CN-5B-8 (gate G-E, decision G-E-4): the eleven SHA-256 pins of the v10
+// bytes `encodeDocument` wrote are retired with the v10 writer; the writer
+// is now v11. Before retirement each was reproduced exactly by the v10
+// projection of the decoded example (`v10Text`), so the v10 wire they
+// pinned was unchanged at activation. Each is listed in the CN-5B-8
+// verification record. What stays: the layout pins, and an exact v11
+// round trip.
 
 /** SHA-256 of `JSON.stringify(layoutChant(document, measure))`, for CN-3d. */
 const layoutPins: Record<string, string> = {
@@ -127,16 +109,17 @@ const layoutPins: Record<string, string> = {
 describe('bundled examples: encoded round trip and layout (CN-3b baseline)', () => {
   it('pins the eleven bundled examples', async () => {
     expect(exampleNames).toHaveLength(11);
-    const encoded: Record<string, string> = {};
     const layouts: Record<string, string> = {};
     for (const name of exampleNames) {
       const document = decodeDocument(exampleSources[name]);
-      encoded[name] = await sha256(encodeDocument(document));
+      const text = encodeDocument(document);
+      expect(JSON.parse(text).version, name).toBe(11);
+      expect(decodeDocument(text), name).toEqual(document);
+      expect(encodeDocument(decodeDocument(text)), name).toBe(text);
       layouts[name] = await sha256(
         JSON.stringify(layoutChant(document, measure)),
       );
     }
-    expect(encoded).toEqual(encodedPins);
     expect(layouts).toEqual(layoutPins);
   });
 });
@@ -184,37 +167,45 @@ const versionFixtures: [number, string, string][] = [
 ];
 
 /**
- * version|fixture|neumes|SHA-256 of the decoded JSON|SHA-256 of its v10 encoding
+ * version|fixture|neumes|SHA-256 of the decoded JSON
+ *
+ * CN-5B-8 (decision G-E-4): the fifth field, the SHA-256 of each fixture's
+ * v10 encoding, is retired with the v10 writer; each was reproduced exactly
+ * by the v10 projection (`v10Text`) before retirement, and each is listed in
+ * the CN-5B-8 verification record. The four remaining fields are unchanged;
+ * an exact v11 round trip replaces the fifth.
  *
  * The decoded JSON hashes are of the kind-bearing in-memory figures of
  * CN-3b. From CN-3d they are compared through the explicit compatibility
  * projection `figureShapedDocument` (CN-3c requirement 1), which writes each
  * decoded group in that figure-shaped form (`{ id, kind, notes,
  * liquescence? }`) with the kind from the test oracle, not from the encoder
- * under test. None of these values was regenerated. The encoded-byte hashes
- * stay directly comparable.
+ * under test. None of these values was regenerated.
  */
 const versionPins = [
-  '1|note-modifiers/baseline-v1|2|fd087dca56e8e8c79a1f0e48373dc9ca9cf9c4e1e0991bf807fa51783182a5da|d4e919e9d91f313fa6b4a1ed30b1ed3d029aee1ee5dffeaea704aced9bf4d4cc',
-  '2|note-modifiers/conventional/editor-cases|14|eff5d7947e21d856ad758f36d8618d1a831ed529f45ab530cbf859e54bcf8de3|902dbf69989dd517b41dc9bc0fe789b6e431b67914aba1a527aa4c75cc9b0963',
-  '3|note-shapes/editor-cases-v3|9|3efde7f177308b2db47feab616bfb38bc67fbd6bc47213a830374a73146aace7|91e407810d367bbd2ace5fe23df45f2a61aa805c680585fcba03efafc1807b5d',
-  '4|vertical-episemata/cases-v4|25|c0092f01f3831c5a5bf70f47df13325f74604fc72c6bba716c1c180d38df3ae4|c844010799a4ec8bfba7aff8927d72c255244ef982c9fb0da53c917d489ff009',
-  '5|b-accidentals/laetatus-torculus|1|bb1264aa115693ea6b7705916a310ff68bde557a89e300a450a42e84299777fe|0171a0b161e6b0e4af3f94cb26ef95c3807b970533dd91412b7df178761b7cfe',
-  '6|laetatus-torculus + bistropha, tristropha|3|57e583434d64e93eecc7323dcec29a2cb124268668a71c8d8afcd0382f5e9c92|7c8c00d48c7894847aca42b63029444c628e04e1f13135ae2d68e6d06781db38',
-  '7|… + pes subpunctis|4|6f3dfbf2662b4a5e8b26c6f6c538429eeff8b7a75752cbd9cd75ae5373e07529|44599988e72d44e6783a08f4673f10ed42650f56ece21456dfa7160d4b23c04f',
-  '8|… + four-note scandicus, five-note climacus|6|13783f981edcc311b404d3c2b9ef3de13f203710ecb64a0bccd28f7b15b7b459|19179a243dee6834858019e496bb77b0dd75cdc24814645c9ff36a70ecce04e8',
-  '9|liquescent-notation/fixtures/salve-regina-dominican-wip|35|c029d60c97909207b1fa29c9726b2edba8b878920a4d1421cdf3396d09aaf05c|d3ae04989971b73968d652c5f8f75f7acc8a7b5351211a1c7c61678f0c88fcde',
-  '10|liquescent-notation/fixtures/salve-regina-liquescent-acceptance|14|1c4ffbc7d6a9571cd5eaa721ded5c76dee1d733be6926fb9d68ad815b6a0edd2|2159df8677b2c2d97b7ac3291abbebe28e2859208453c4a9523b22823d8ad68c',
+  '1|note-modifiers/baseline-v1|2|fd087dca56e8e8c79a1f0e48373dc9ca9cf9c4e1e0991bf807fa51783182a5da',
+  '2|note-modifiers/conventional/editor-cases|14|eff5d7947e21d856ad758f36d8618d1a831ed529f45ab530cbf859e54bcf8de3',
+  '3|note-shapes/editor-cases-v3|9|3efde7f177308b2db47feab616bfb38bc67fbd6bc47213a830374a73146aace7',
+  '4|vertical-episemata/cases-v4|25|c0092f01f3831c5a5bf70f47df13325f74604fc72c6bba716c1c180d38df3ae4',
+  '5|b-accidentals/laetatus-torculus|1|bb1264aa115693ea6b7705916a310ff68bde557a89e300a450a42e84299777fe',
+  '6|laetatus-torculus + bistropha, tristropha|3|57e583434d64e93eecc7323dcec29a2cb124268668a71c8d8afcd0382f5e9c92',
+  '7|… + pes subpunctis|4|6f3dfbf2662b4a5e8b26c6f6c538429eeff8b7a75752cbd9cd75ae5373e07529',
+  '8|… + four-note scandicus, five-note climacus|6|13783f981edcc311b404d3c2b9ef3de13f203710ecb64a0bccd28f7b15b7b459',
+  '9|liquescent-notation/fixtures/salve-regina-dominican-wip|35|c029d60c97909207b1fa29c9726b2edba8b878920a4d1421cdf3396d09aaf05c',
+  '10|liquescent-notation/fixtures/salve-regina-liquescent-acceptance|14|1c4ffbc7d6a9571cd5eaa721ded5c76dee1d733be6926fb9d68ad815b6a0edd2',
 ];
 
 describe('one accepted fixture per schema version (CN-3b baseline)', () => {
-  it('pins the decoded JSON and the upgraded v10 bytes of each', async () => {
+  it('pins the decoded JSON of each and round trips it as v11', async () => {
     const rows: string[] = [];
     for (const [version, name, source] of versionFixtures) {
       expect(JSON.parse(source).version).toBe(version);
       const document = decodeDocument(source);
+      const text = encodeDocument(document);
+      expect(JSON.parse(text).version, name).toBe(11);
+      expect(decodeDocument(text), name).toEqual(document);
       rows.push(
-        `${version}|${name}|${document.neumes.length}|${await sha256(JSON.stringify(figureShapedDocument(document)))}|${await sha256(encodeDocument(document))}`,
+        `${version}|${name}|${document.neumes.length}|${await sha256(JSON.stringify(figureShapedDocument(document)))}`,
       );
     }
     expect(rows).toEqual(versionPins);
@@ -270,7 +261,11 @@ const wireCounts: Record<string, number> = {
 };
 
 describe('bounded wire inventory (CN-3b baseline)', () => {
-  it('pins the encoded bytes and per-kind counts', async () => {
+  // CN-5B-8 (decision G-E-4): the SHA-256 of the 2,523 v10 encodings is
+  // retired with the v10 writer; it was reproduced exactly by the v10
+  // projection (`v10Text`) before retirement. The v10 reads, the counts and
+  // an exact v11 round trip of each stay.
+  it('pins the v10 reads and per-kind counts, and round trips each as v11', () => {
     const counts: Record<string, number> = {};
     const texts: string[] = [];
     const rejected: string[] = [];
@@ -281,8 +276,10 @@ describe('bounded wire inventory (CN-3b baseline)', () => {
         document: { ...documentOf([]), neumes: [neume] },
       });
       let text: string;
+      let read: ChantDocument;
       try {
-        text = encodeDocument(decodeDocument(wire));
+        read = decodeDocument(wire);
+        text = encodeDocument(read);
       } catch (error) {
         rejected.push(
           `${neume.kind}: ${outcome(() => {
@@ -294,13 +291,11 @@ describe('bounded wire inventory (CN-3b baseline)', () => {
       const key = `${neume.kind}${'liquescence' in neume ? `+${neume.liquescence}` : ''}`;
       counts[key] = (counts[key] ?? 0) + 1;
       texts.push(text);
+      expect(decodeDocument(text), key).toEqual(read);
     }
     expect(rejected).toEqual([]);
     expect(texts).toHaveLength(2523);
     expect(counts).toEqual(wireCounts);
-    expect(await sha256(texts.join('\n'))).toBe(
-      '3d2c2c4dcf1081ba4c4c6ff835ec96e31bc735f468affec2eac280ee251b32f5',
-    );
   });
 });
 
@@ -1040,7 +1035,7 @@ describe('reader error matrix (CN-3b baseline)', () => {
 
 const p = staffPosition;
 const memoryBase = (): ChantDocument =>
-  validateDocument(base().document) as ChantDocument;
+  validateDocument(base().document, 10) as ChantDocument;
 
 /** The first neume's notes over an unsupported contour, with no kind. */
 const unsupportedTorculus = (d: ChantDocument) => ({
@@ -1052,6 +1047,21 @@ const unsupportedTorculus = (d: ChantDocument) => ({
   ],
 });
 
+/** The first neume with a virga on its second note: authored notation. */
+const virgaTorculus = (d: ChantDocument) => ({
+  ...d.neumes[0],
+  notes: d.neumes[0].notes.map((n, i) =>
+    i === 1 ? { ...n, form: 'virga' } : n,
+  ),
+});
+
+// CN-5B-8 (decision G-E-4): the encoder writes v11, so the matrix is
+// restated for the v11 reader, row by row in the CN-5B-8 verification
+// record. Own-kind rows keep failing, with the v11 field message; the
+// six-note and unsupported-contour rows are valid unnamed groups and
+// encode; the empty group and the liquescence rows take the v11 reader's
+// messages.
+//
 // CN-3d (plan 5.2): a group stores no kind, and the encoder's strict shape
 // rejects any own `kind`, `undefined` included, as an unknown field. Rows
 // that state or override a kind (own kind undefined, unknown kind, the four
@@ -1263,6 +1273,26 @@ const encoderCases: [string, (d: ChantDocument) => unknown][] = [
       divisions: [{ ...d.divisions[0], id: 'tor' }],
     }),
   ],
+  // CN-5B-8: an unsupported contour is now a valid unnamed group, so the
+  // two rows above reach the later fault. These rows keep a kind-less neume
+  // fault (authored notation: a virga a Torculus does not allow) beside the
+  // same faults, so the precedence stays pinned.
+  [
+    'authored notation and syllable error',
+    (d) => ({
+      ...d,
+      neumes: [virgaTorculus(d), d.neumes[1]],
+      syllables: [{ ...d.syllables[0], boundaryBefore: 'space' }],
+    }),
+  ],
+  [
+    'authored notation and duplicate IDs',
+    (d) => ({
+      ...d,
+      neumes: [virgaTorculus(d), d.neumes[1]],
+      divisions: [{ ...d.divisions[0], id: 'tor' }],
+    }),
+  ],
   [
     'duplicate IDs',
     (d) => ({ ...d, divisions: [{ ...d.divisions[0], id: 'tor' }] }),
@@ -1272,26 +1302,28 @@ const encoderCases: [string, (d: ChantDocument) => unknown][] = [
 
 const encoderPins = [
   'valid base → ok',
-  'unknown neume field → Error: Expected fields: id, kind, notes.',
-  'own kind undefined → Error: Expected fields: id, kind, notes.',
-  'unknown kind → Error: Expected fields: id, kind, notes.',
-  'mismatch: podatus stored as clivis → Error: Expected fields: id, kind, notes.',
-  'mismatch: unison stored as podatus → Error: Expected fields: id, kind, notes.',
-  'mismatch: torculus notes stored as porrectus → Error: Expected fields: id, kind, notes.',
-  'mismatch: three notes stored as podatus → Error: Expected fields: id, kind, notes.',
-  'six-note scandicus → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'empty punctum → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'unsupported contour stored as torculus → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'liquescence on a torculus → Error: Only a Podatus or Clivis may be liquescent.',
-  'own liquescence undefined → Error: Unknown liquescent appearance for this neume.',
+  'unknown neume field → Error: Expected fields: id, notes.',
+  'own kind undefined → Error: Expected fields: id, notes.',
+  'unknown kind → Error: Expected fields: id, notes.',
+  'mismatch: podatus stored as clivis → Error: Expected fields: id, notes.',
+  'mismatch: unison stored as podatus → Error: Expected fields: id, notes.',
+  'mismatch: torculus notes stored as porrectus → Error: Expected fields: id, notes.',
+  'mismatch: three notes stored as podatus → Error: Expected fields: id, notes.',
+  'six-note scandicus → ok',
+  'empty punctum → Error: A note group requires at least one note.',
+  'unsupported contour stored as torculus → ok',
+  'liquescence on a torculus → Error: Invalid neume contour, note form or rhythmic pattern.',
+  'own liquescence undefined → Error: Unknown liquescent appearance.',
   'virga in a torculus → Error: Invalid neume contour, note form or rhythmic pattern.',
   'unknown note field → Error: Expected fields: id, staffPosition.',
   'clef error and mismatch → Error: Clefs require C/F and staff line 1–4.',
-  'mismatch and syllable error → Error: Expected fields: id, kind, notes.',
-  'mismatch and duplicate IDs → Error: Expected fields: id, kind, notes.',
+  'mismatch and syllable error → Error: Expected fields: id, notes.',
+  'mismatch and duplicate IDs → Error: Expected fields: id, notes.',
   'clef error and unsupported contour → Error: Clefs require C/F and staff line 1–4.',
-  'unsupported contour and syllable error → Error: Invalid neume contour, note form or rhythmic pattern.',
-  'unsupported contour and duplicate IDs → Error: Invalid neume contour, note form or rhythmic pattern.',
+  'unsupported contour and syllable error → Error: Invalid lyric boundary.',
+  'unsupported contour and duplicate IDs → Error: Duplicate IDs or invalid division/clef slot anchors.',
+  'authored notation and syllable error → Error: Invalid neume contour, note form or rhythmic pattern.',
+  'authored notation and duplicate IDs → Error: Invalid neume contour, note form or rhythmic pattern.',
   'duplicate IDs → Error: Duplicate IDs or invalid division/clef slot anchors.',
   'unknown document field → Error: Expected fields: title, lyricLanguage, clef, neumes, syllables, divisions, clefChanges, accidentals.',
 ];

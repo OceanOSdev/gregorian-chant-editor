@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openGroupsBuildOrigin } from '../helpers/origins.ts';
+import { previewOrigin } from '../helpers/origins.ts';
 import {
-  mountGroups,
-  openOpenGroupsFixture,
+  loadGroupsInApplication,
+  openGroupFixture,
   type StructuralResult,
-} from '../helpers/open-groups.ts';
+} from '../helpers/group-fixture.ts';
 import { clickNote, note, property } from '../helpers/palette.ts';
 import {
   cachedText,
@@ -22,14 +22,17 @@ import {
 } from '../helpers/audio.ts';
 
 // CN-5B-7 long-group usability (CN-5B plan, CN-5B-7 "Evaluation"), on the
-// enabled optimized build only, at 1440, 390 and 320 CSS pixels wide, for
+// production preview (through CN-5B-7 the isolated enabled optimized build,
+// CN-5B-8), at 1440, 390 and 320 CSS pixels wide, for
 // groups of 46, 128 and 255 notes, in the real application page (see
 // `cases` below).
 //
-// Split and merge are verified twice. The real commands of the loaded build
-// run on the O7 fixture of src/editor/commands/long-group-structural-
-// edits.test.ts in the fixture page, and the documents they produce are
-// checked for equality, mounted, rendered, reached and selected (CN-5B-7).
+// Split and merge are verified twice. The real commands run on the O7
+// fixture of src/editor/commands/long-group-structural-edits.test.ts in the
+// dev fixture page (a second page of the test's browser context), and the
+// documents they produce are checked for equality, then loaded, rendered,
+// reached and selected in the production preview (CN-5B-7; through CN-5B-7
+// the enabled build's fixture page did both, CN-5B-8).
 // Since structural editing controls PR 1, the user interaction itself is
 // also exercised in the real application: the Group row's Split and Merge
 // buttons and the S and J shortcuts. Mid-group insertion is verified the
@@ -44,7 +47,7 @@ import {
 // scripts/verification/long-group-usability/ (docs/verification/
 // cn-5b-7-long-groups/README.md).
 
-test.use({ baseURL: openGroupsBuildOrigin });
+test.use({ baseURL: previewOrigin });
 
 /** No B under the C clef on line 4, so no accidental rule applies. */
 const walk = [2, 3, 4, 6, 4, 3, 2, 1, 0, 1, 2, 4, 3, 1, 2, 3];
@@ -150,11 +153,18 @@ function structural(length: number): StructuralDocument {
   };
 }
 
-/** The loaded build's own commands, in the fixture page. */
+/** The dev fixture page, beside the test's page, for the real commands. */
+async function commandPage(page: Page): Promise<Page> {
+  const commands = await page.context().newPage();
+  await openGroupFixture(commands);
+  return commands;
+}
+
+/** The source's own commands, in the dev fixture page. */
 const splitResult = (page: Page, document: StructuralDocument, at: number) =>
   page.evaluate(
     ([doc, index]) => {
-      const commands = window.openGroupsCommands;
+      const commands = window.groupFixtureCommands;
       if (!commands) throw new Error('The fixture exposes no commands.');
       return commands.splitNeumeResult(doc, 'g', `g${index}`, 'h');
     },
@@ -162,14 +172,14 @@ const splitResult = (page: Page, document: StructuralDocument, at: number) =>
   ) as Promise<StructuralResult<StructuralDocument>>;
 const mergeResult = (page: Page, document: StructuralDocument) =>
   page.evaluate((doc) => {
-    const commands = window.openGroupsCommands;
+    const commands = window.groupFixtureCommands;
     if (!commands) throw new Error('The fixture exposes no commands.');
     return commands.mergeNeumesResult(doc, 'g', 'h');
   }, document) as Promise<StructuralResult<StructuralDocument>>;
 const insertResult = (page: Page, document: StructuralDocument, at: number) =>
   page.evaluate(
     ([doc, index]) => {
-      const commands = window.openGroupsCommands;
+      const commands = window.groupFixtureCommands;
       if (!commands) throw new Error('The fixture exposes no commands.');
       return commands.insertNoteInNeumeResult(doc, 'g', `g${index}`, {
         id: 'new',
@@ -487,9 +497,9 @@ for (const { viewport, length } of cases)
       test(`the split command's result at ${at}: drawn, reached, selected`, async ({
         page,
       }) => {
-        await openOpenGroupsFixture(page);
+        const commands = await commandPage(page);
         const before = structural(length);
-        const { document, rejection } = await splitResult(page, before, at);
+        const { document, rejection } = await splitResult(commands, before, at);
         expect(rejection).toBeNull();
         // The command's result, exactly: the notes (IDs and marks) divided
         // at the join, the right part unanchored, so belonging to the
@@ -503,7 +513,7 @@ for (const { viewport, length } of cases)
         ]);
         expect(document.syllables).toEqual(before.syllables);
         expect(document.accidentals).toEqual(before.accidentals);
-        await mountGroups(page, document);
+        await loadGroupsInApplication(page, document);
         expect(await auditInPage(page, 'g', at)).toEqual([]);
         expect(await auditInPage(page, 'h', length - at)).toEqual([]);
         await clickNote(page, `g${at - 1}`);
@@ -514,17 +524,17 @@ for (const { viewport, length } of cases)
     test("the merge command's result: the original document, drawn and reached", async ({
       page,
     }) => {
-      await openOpenGroupsFixture(page);
+      const commands = await commandPage(page);
       const before = structural(length);
       for (const at of [1, middle, length - 1]) {
-        const parts = await splitResult(page, before, at);
+        const parts = await splitResult(commands, before, at);
         expect(parts.rejection).toBeNull();
-        const merged = await mergeResult(page, parts.document);
+        const merged = await mergeResult(commands, parts.document);
         expect(merged.rejection).toBeNull();
         expect(merged.document).toEqual(before);
       }
       // Every join merges back to the same document: mounted once.
-      await mountGroups(page, before);
+      await loadGroupsInApplication(page, before);
       expect(await auditInPage(page, 'g', length)).toEqual([]);
       await expectAnchorsAndSign(page);
     });
@@ -532,11 +542,15 @@ for (const { viewport, length } of cases)
     test("the insertion command's result before the first, middle and last notes", async ({
       page,
     }) => {
-      await openOpenGroupsFixture(page);
+      const commands = await commandPage(page);
       const before = structural(length);
       const [pre, g, owner] = before.neumes;
       for (const at of positions) {
-        const { document, rejection } = await insertResult(page, before, at);
+        const { document, rejection } = await insertResult(
+          commands,
+          before,
+          at,
+        );
         if (length === 255) {
           // Refused unchanged at the technical limit.
           expect(rejection).toBe('technical-limit');
@@ -558,7 +572,7 @@ for (const { viewport, length } of cases)
         ]);
         expect(document.syllables).toEqual(before.syllables);
         expect(document.accidentals).toEqual(before.accidentals);
-        await mountGroups(page, document);
+        await loadGroupsInApplication(page, document);
         expect(await auditInPage(page, 'g', length + 1)).toEqual([]);
         await expect(noteButton(page, 'new')).toHaveAccessibleName(
           `Select note ${at + 1} of ${length + 1}-note group`,

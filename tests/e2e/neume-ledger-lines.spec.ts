@@ -30,6 +30,7 @@ import {
   undo,
 } from './helpers/preview-document.ts';
 import { pageIsContained, revealCentered } from './helpers/score.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // M2.14A: the Stage 11A neume ledger-line driver
 // (docs/verification/neume-ledger-lines/browser-check.mjs, retired in
@@ -194,7 +195,7 @@ for (const width of [1440, 320]) {
       expect(text, 'derived ink is never persisted').not.toMatch(
         /"ledger\w*"\s*:/i,
       );
-      expect(JSON.parse(text).document).toEqual(source.document);
+      expect(comparableDocument(JSON.parse(text))).toEqual(source.document);
       await answerNextConfirm(page, true, () =>
         documentAction(page, 'New').click(),
       );

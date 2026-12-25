@@ -327,7 +327,7 @@ describe('incremental note entry', () => {
     '+---',
   ];
   it.each(supported)(
-    'commits each prefix of "%s" and round-trips v10',
+    'commits each prefix of "%s" and round-trips v11',
     (signature) => {
       let state = arm();
       let pitch = 3;
@@ -356,12 +356,16 @@ describe('incremental note entry', () => {
           pitches.slice(0, index + 1).map((_, i) => String(i)),
         );
       });
+      // Restated for v11 at CN-5B-8: no stored kind; the group read back
+      // is the named figure it was entered as.
       const encoded = encodeDocument(state.history.present);
-      expect(JSON.parse(encoded).version).toBe(10);
-      expect(JSON.parse(encoded).document.neumes[0].kind).toBe(
-        classifyContour(state.history.present.neumes[0].notes),
-      );
-      expect(decodeDocument(encoded)).toEqual(state.history.present);
+      expect(JSON.parse(encoded).version).toBe(11);
+      expect(JSON.parse(encoded).document.neumes[0]).not.toHaveProperty('kind');
+      const decoded = decodeDocument(encoded);
+      expect(decoded).toEqual(state.history.present);
+      const kind = classifyContour(state.history.present.neumes[0].notes);
+      expect(kind).not.toBeNull();
+      expect(classifyContour(decoded.neumes[0].notes)).toBe(kind);
     },
   );
 
@@ -393,14 +397,13 @@ describe('incremental note entry', () => {
     ).toBe('retry');
   });
 
-  it('keeps a rejected append, consumes New group once and leaves Undo/Redo ready', () => {
+  it('consumes New group once and leaves Undo/Redo ready', () => {
+    // Until CN-5B-8 this began with a refused append (2 4 + 4, refused for
+    // its contour), which the open domain accepts.
     const active = accept(accept(arm(), 2, 'a'), 4, 'b');
-    const rejected = accept(active, 4, 'invalid');
-    expect(rejected.history).toBe(active.history);
-    expect(entry(rejected).feedback).toContain('cannot extend');
-    const armed = reduceEditorSession(rejected, {
+    const armed = reduceEditorSession(active, {
       type: 'entry-next',
-      authority: entry(rejected).authority,
+      authority: entry(active).authority,
     });
     const first = place(armed, 4, 'c');
     const alreadyQueued = place(armed, 4, 'd');
@@ -471,16 +474,18 @@ describe('incremental note entry', () => {
     ).toEqual(['group-first', 'group-second', 'clef', 'division', 'following']);
   });
 
-  it('refuses the sixth pitch and starts another group only on explicit placement', () => {
+  it('extends past five pitches and starts another group only on explicit placement', () => {
     let state = arm();
     for (let pitch = 2; pitch <= 6; pitch++)
       state = accept(state, pitch, String(pitch));
-    const blocked = accept(state, 7, 'sixth');
-    expect(blocked.history).toBe(state.history);
-    expect(entry(blocked).feedback).toContain('up to five');
+    const sixth = accept(state, 7, 'sixth');
+    expect(sixth.history.present.neumes).toHaveLength(1);
+    expect(sixth.history.present.neumes[0].notes).toHaveLength(6);
     expect(
-      accept(blocked, 7, 'next', true).history.present.neumes,
-    ).toHaveLength(2);
+      accept(sixth, 7, 'next', true).history.present.neumes.map(
+        (g) => g.notes.length,
+      ),
+    ).toEqual([6, 1]);
   });
 });
 

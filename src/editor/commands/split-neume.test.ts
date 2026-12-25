@@ -342,9 +342,11 @@ describe('splitNeume: bounded inventories', () => {
     const expectedLeft = expectedGroup(leftNotes);
     const expectedRight = expectedGroup(rightNotes);
     const label = `${kindOf(source)} ${source.notes.map((x) => x.staffPosition).join(',')} /${boundary}`;
-    const rejection =
-      [expectedLeft, expectedRight].find((x) => x === 'unsupported-contour') ??
-      [expectedLeft, expectedRight].find((x) => x === 'authored-notation');
+    // A part of a named figure is always named (no contour refusal before
+    // CN-5B-8 either); an unnamed part fails the kind comparison below.
+    const rejection = [expectedLeft, expectedRight].find(
+      (x) => x === 'authored-notation',
+    );
     if (rejection) {
       if (result.rejection !== rejection || result.document !== document)
         failures.push(

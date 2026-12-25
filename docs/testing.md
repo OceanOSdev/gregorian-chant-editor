@@ -219,35 +219,36 @@ The job:
    which tests are tagged.
 5. Runs `npm run test:e2e:smoke` (`playwright test --grep @smoke
 --project=chromium --project=firefox --retries=0`). Every configured web
-   server starts, as in local runs: the dev fixture, a fresh production build
-   served by `vite preview`, and the two enabled servers below.
-6. Lists the enabled test projects (CN-5B-5) and fails if either
-   `chromium-open-groups` or `firefox-open-groups` has fewer than its full
-   inventory of 210 enabled tests (the complete long-group matrix included,
+   server starts, as in local runs: the dev fixture and a fresh production
+   build served by `vite preview`.
+6. Lists the open-groups specs, selected by path
+   (`tests/e2e/open-groups/`) in the ordinary `chromium` and `firefox`
+   projects, and fails if either project has fewer than the 210 meaningful
+   cases of their inventory (the complete long-group matrix included,
    CN-5B-7, with the split and merge controls on every case, structural
-   editing controls PR 1), or if the selection reaches an ordinary project.
-   It runs unless the smoke step was skipped.
-7. Runs every enabled spec: `npx playwright test
---project=chromium-open-groups --project=firefox-open-groups --retries=0`,
-   with its own report (`.playwright/report-enabled/`) and results
-   (`.playwright/test-results-enabled/`) directories, so a smoke failure's
-   artifacts are kept. The workflow only selects these isolated projects:
-   `playwright.config.ts` alone starts the enabled servers and builds into
-   `.playwright/open-groups-dist/`. No workflow passes the `--open-groups`
-   flag, builds the application enabled, or deploys anything enabled, and
-   `pages.yml` has no Playwright step (`open-groups.test.ts`). The
+   editing controls PR 1), or if the selection reaches any other spec. It
+   runs unless the smoke step was skipped. Through CN-5B-7 these specs ran
+   in isolated `chromium-open-groups` and `firefox-open-groups` projects
+   against a second build with the open-groups switch substituted; CN-5B-8
+   removed the switch, those projects and their servers (gate G-E, decision
+   G-E-6).
+7. Runs every open-groups spec: `npx playwright test tests/e2e/open-groups/
+--project=chromium --project=firefox --retries=0`, with its own report
+   (`.playwright/report-open-groups/`) and results
+   (`.playwright/test-results-open-groups/`) directories, so a smoke
+   failure's artifacts are kept. `pages.yml` has no Playwright step, and the
    `package.json` smoke script is unchanged.
 8. Runs whether the tests passed or failed, and fails if any process still
    matches the expected Playwright command patterns: the web servers' private
-   `.playwright/` paths (the dev caches, the preview output and the enabled
-   build output) or a browser from the `ms-playwright` cache. This is an
+   `.playwright/` paths (the dev cache and the preview output) or a browser
+   from the `ms-playwright` cache. This is an
    additional safeguard that relies on those command lines, not an
    exhaustive guarantee that no test process survives. Playwright's own
    `webServer` teardown is what stops the servers.
 9. On failure, uploads the HTML reports (`.playwright/report/`,
-   `.playwright/report-enabled/`) and the failing tests' traces and
+   `.playwright/report-open-groups/`) and the failing tests' traces and
    screenshots (`.playwright/test-results/`,
-   `.playwright/test-results-enabled/`) as the `e2e-smoke-report` artifact,
+   `.playwright/test-results-open-groups/`) as the `e2e-smoke-report` artifact,
    kept for 14 days. Open a report with
    `npx playwright show-report <dir>` and a trace with
    `npx playwright show-trace <trace.zip>`.
@@ -562,8 +563,9 @@ launcher and the dev fixture into `tests/e2e/` (see the
 [audio record](verification/audio-playback/README.md#m217-runner-retirement)).
 The legacy `audio-playback` smoke preset was intentionally retired with it;
 the hosted `@smoke` selection still does not exercise audio. Since PR #202
-the hosted enabled-browser step runs one playback spec (the enabled
-`unnamed-groups.spec.ts`), on the virtual audio device; the ordinary audio
+the hosted open-groups step runs one playback spec
+(`open-groups/unnamed-groups.spec.ts`, and the playback cases of
+`long-groups.spec.ts`), on the virtual audio device; the ordinary audio
 specs stay out of hosted CI until that device has a record of reliability.
 After M2.6 the legacy runner's `smoke` preset had no Firefox dev-fixture
 job: cross-browser interaction smoke coverage is the hosted
@@ -668,55 +670,59 @@ strict: an occupied port fails the start instead of being retried; moved from
 - a fresh `vite build` into `.playwright/preview-dist/` served by
   **`vite preview`** at `http://127.0.0.1:4180`, so preview specs exercise
   built assets, never the dev server or `dist/`;
-- the two **enabled** configurations of the
-  [CN-5B plan, section 2](plans/cn-5b-open-ended-note-groups.md#2-sequencing-rule-and-the-activation-switch)
-  (CN-5B-5, owner decision O1). The launcher's `--open-groups` flag adds, in
-  the launcher alone, a plugin that serves
-  `src/editor/domain/open-groups.ts` with its constant true. A second dev
-  server at `http://127.0.0.1:5181` (its own dependency cache) and a second
-  optimized build into `.playwright/open-groups-dist/`, served at
-  `http://127.0.0.1:4181`. The launcher refuses an enabled build outside
-  `.playwright/`, and fails a build that never loads the module. The enabled
-  build also builds the test-only
-  [`tests/e2e/fixtures/open-groups-fixture.html`](../tests/e2e/fixtures/open-groups-fixture.html),
-  which mounts documents that may hold unnamed groups directly, without a
-  native file. It checks each one with the domain (`validateGroup`,
-  ID uniqueness, divisions, lyric anchors, accidentals) instead of the native
-  reader. It also reports `window.openGroupsProbe`, the loaded domain's own
-  answer on an unnamed group.
+- the dev server also serves
+  [`tests/e2e/fixtures/group-fixture.html`](../tests/e2e/fixtures/group-fixture.html)
+  (CN-5B-5; the ordinary dev server's since CN-5B-8), which mounts an
+  in-memory document of kind-less groups, named or unnamed, without a
+  native file. It checks each one with the domain (`validateGroup`, ID
+  uniqueness, divisions, lyric anchors, accidentals) instead of the native
+  reader, and exposes the source's split, merge and insertion commands
+  (`window.groupFixtureCommands`, owner decision O7). It is never part of
+  `npm run build`: on the production preview, a spec loads the same
+  document through the application as its cached v11 file
+  (`helpers/group-fixture.ts`). Through CN-5B-7 the launcher's
+  `--open-groups` flag built a second dev server (5181) and optimized build
+  (4181) with the open-groups switch substituted; CN-5B-8 removed them.
 
-The enabled specs live in `tests/e2e/open-groups/` and run only in the
-`chromium-open-groups` and `firefox-open-groups` projects. The ordinary
-`chromium` and `firefox` projects ignore that directory.
-`activation.spec.ts` checks each enabled configuration by its probe, not by
-its name. `open-groups-isolation.spec.ts` (ordinary projects, `@smoke`)
-checks two things: the production preview still refuses an unsupported
-contour, and the ordinary dev server's domain answers "disabled" and refuses
-an unnamed fixture. `npm run build`, `vite.config.ts`, `package.json` and the
-workflows have no path to the substitution (`open-groups.test.ts`); since
-CN-5B-6 the native writer's version selection is the only other production
-reader of the switch. With the domain enabled the application saves native
-v11 (CN-5B-6): `unnamed-groups.spec.ts` asserts the autosaved v11 bytes of
-an edit, and `persistence.spec.ts` drives the real application at `/` in
-both enabled configurations through hydration and recovery, autosave across
-reload, export and import, cross-tab protection and the clipboard.
-`structural-editing.spec.ts` (ordinary projects) drives split and merge on
-named figures in the production preview: the Group row's presence and tab
+The open-groups specs live in `tests/e2e/open-groups/` and run in the
+ordinary `chromium` and `firefox` projects, on the dev server and the
+production preview. `activation.spec.ts` (`@smoke`) checks, by behaviour,
+that both surfaces admit an unnamed group: the dev fixture and the
+production preview mount and draw one, and Note entry in both application
+pages joins a contour no figure has to the same group. It replaces the
+CN-5B-7 activation probes and `open-groups-isolation.spec.ts`, which
+checked the disabled state (the CN-5B-8 verification record reconciles the
+inventory). The application saves native v11 (CN-5B-6; the only version
+written since CN-5B-8): `unnamed-groups.spec.ts` asserts the autosaved v11
+bytes of an edit, and `persistence.spec.ts` drives the real application at
+`/` on both servers through hydration and recovery, autosave across reload,
+export and import, cross-tab protection and the clipboard.
+`activated-editing.spec.ts` (CN-5B-8) covers, on the production preview,
+continuous Note entry past five notes (one group of twelve, one Undo and
+Redo per note, save and reload), split and merge of an unnamed group with S
+and J (the left part keeps the group's ID; each undone and redone), the
+relaxed deletion (a Torculus resupinus whose survivors form no figure stays
+one unnamed group; undone and redone), and history depth (an 80-note entry
+session undone to the empty score and redone to its end).
+`structural-editing.spec.ts` (ordinary projects) drives split and merge in
+the production preview, on named figures and, since CN-5B-8, a merge whose
+result is an unnamed group: the Group row's presence and tab
 order, pointer, panel keyboard and S and J operation with one Undo each,
 focus on the selected note, save and reload, the S and J scope (an
 unselected focused note, Shift, autorepeat, the panel and a text input),
 refusals explained once in the panel alert or the status region, and the row
 at 320 and 390 pixels by touch and keyboard.
-`structural-insertion.spec.ts` (ordinary projects) drives insertion on named
-figures: arming from the Group row, a run before one anchor, the pointer's
+`structural-insertion.spec.ts` (ordinary projects) drives insertion:
+arming from the Group row, a run before one anchor, the pointer's
 height choosing the pitch after the last note, Left and Right clamped, a
-refused candidate (no ghost, its reason, the buttons still enabled),
+candidate whose result is an unnamed group (through CN-5B-7 refused),
 Shift+Enter, Shift+click and New group refused, undo and redo keeping the
 boundary, the Lyrics handoff and return, one Escape, save and reload, and the
 row at 320 and 390 pixels. `native-v11-reader.spec.ts`
-(ordinary projects) checks that the production
-preview reads a v11 file of named figures, saves it as v10, and refuses one
-with an unnamed group. `long-groups.spec.ts` (CN-5B-7, optimized build only)
+(ordinary projects) checks that the production preview imports and recovers
+v11 files of named figures and of an unnamed group, saving each as v11, and
+one that fits the 1 MiB limit only as v11 (through CN-5B-7 refused by the
+v10-size check that decision G-E-3 removed). `long-groups.spec.ts` (CN-5B-7, optimized build only)
 exercises groups of 46, 128 and 255 notes at 1440, 390 and 320 CSS pixels
 wide in the real application, the full matrix in every run, hosted CI
 included (owner decision 5 at G-D); `CHANT_LONG_GROUP_MATRIX=reduced` takes
@@ -752,8 +758,8 @@ Each spec selects its origin with `test.use({ baseURL })` from
 already listens on any of these ports, the run fails instead of testing it. Every
 test gets a new browser context, so storage starts empty and owner data is
 never touched. Playwright stops both servers after the run, including after
-failures. Reports, traces, failure screenshots, the preview and enabled
-builds and the Vite caches all go to the ignored `.playwright/` directory;
+failures. Reports, traces, failure screenshots, the preview build and the
+Vite cache all go to the ignored `.playwright/` directory;
 nothing generated is committed.
 
 ### Limits
@@ -763,8 +769,8 @@ M2.9, M2.10A, M2.10B, M2.11A, M2.11B, M2.12A, M2.12B, M2.13, M2.14A and
 M2.14B, and the audio drivers (M2.15A and M2.15B crosswalks; removed in
 M2.17).
 Playwright is not part of the standard local gate. Hosted CI runs only the
-non-required [`@smoke` selection](#e2e-smoke-playwright) and the enabled
-projects' specs. Like the retired
+non-required [`@smoke` selection](#e2e-smoke-playwright) and the
+open-groups specs. Like the retired
 drivers, it is headless: it does not establish foreground window focus, OS zoom, native
 popups such as the select list, an OS IME (Chromium's input-method
 composition is exercised through CDP) or spoken screen-reader output. WebKit,
@@ -976,18 +982,27 @@ and consult the owning record for feature-specific assertions and manual checks.
     diagnostic audit `scripts/verification/sign-placement/`
     ([record](verification/cn-5b-4-rhythmic-signs/README.md)), not part of
     `npm test`.
-  - **Open domain behind the switch** (CN-5B-4,
-    [record](verification/cn-5b-4-open-domain/README.md)). Suites whose
-    behaviour depends on the activation switch load their modules in both
-    states with `inSwitchState` (`domain/open-groups-test-support.ts`),
-    which replaces the switch module, then checks the loaded graph: its
-    switch value, and its own `validateGroup` on a probe.
-    - `open-groups.test.ts` checks that the switch is false in source,
-      that only the domain reads it, and that no build input reaches it.
-    - `open-group-validity.test.ts` covers the validity rules in both
-      states.
-    - `open-domain-differential.test.ts` compares the command outcomes
-      with the switch off and on.
+  - **Open domain** (CN-5B-4, behind the activation switch until CN-5B-8;
+    [record](verification/cn-5b-4-open-domain/README.md)). CN-5B-8 removed
+    the switch, its test substitution (`inSwitchState`), `open-groups.test.ts`
+    and `state/disabled-ingress.test.ts`, and restated every assertion that
+    depended on the disabled state case by case (gate G-E, decision G-E-5;
+    the [CN-5B-8 record](verification/cn-5b-8-activation/README.md) lists
+    each change).
+    - Where activation changed what a sweep reaches, its admitted unnamed
+      results are pinned against an inventory recorded from the
+      preactivation implementation (`master` at `4856f73`, switch on).
+      The legacy readers' exact outcomes are pinned the same way, against
+      that implementation's production reader (switch off). This covers
+      the deletion sweeps, the legacy-reader sweep, the insert-inverse and
+      class-persistence contracts, and the T3 insert. These pins are never
+      regenerated from the current code. `keyInventory` in
+      `structural-neume-test-support.ts` hashes their keys.
+    - `open-group-validity.test.ts` covers the validity rules.
+    - `open-domain-differential.test.ts`, the CN-5B-4 command sweep: every
+      command over the bounded sources, tallied by outcome, with each case
+      the disabled domain refused for its contour or length checked against
+      an independent open oracle; its pins are the accepted ones, as sums.
     - `relaxed-deletion.test.ts` covers the deletion change exhaustively.
     - `open-structural-edits.test.ts` covers the 255-note boundary and
       runs the generated-edit property test.
@@ -996,23 +1011,12 @@ and consult the owning record for feature-specific assertions and manual checks.
       movement, marks, split and merge, with identity, a placed flat
       spanning the group, effective pitches, history and the limit.
     - `state/continuous-note-entry.test.ts` (CN-5B-7) runs the Note entry
-      tool in both states: the CN-5A restriction with the switch off;
-      continuous entry, preview and commit agreement, marks, accidentals,
-      history and the 254, 255 and 256-note boundary with it on.
-    - `state/disabled-ingress.test.ts` checks that every ingress path is
-      closed with the switch off. It also pins the production files that
-      write groups or decode a document, so a new path fails until it is
-      reviewed.
+      tool: continuous entry, preview and commit agreement, marks,
+      accidentals, history and the 254, 255 and 256-note boundary.
 
     `scripts/verification/deletion-outcome-diff.mjs` classifies the
     deletion outcome changes of gate G-B between two revisions
     ([tools](../scripts/verification/README.md)).
-
-    The disabled state is also held by the unchanged pins. The production
-    preview check that an unsupported contour is still refused is the
-    “pitch cannot extend this figure” step of
-    `tests/e2e/incremental-note-entry.spec.ts`, which runs on the
-    production build.
 
 - [Musical passage clipboard](verification/musical-passage-clipboard/README.md):
   copy/paste commands, session guards and
@@ -1023,7 +1027,7 @@ and consult the owning record for feature-specific assertions and manual checks.
   `extended-scandicus-climacus.test.ts`,
   `extended-scandicus-climacus-geometry.test.ts`, `liquescence.test.ts`
   (domain/commands/clipboard/session), `persistence/liquescence.test.ts` (v10
-  and the owner's v9 WIP) and `liquescent-geometry.test.ts`, plus
+  reading, v11 writing and the owner's v9 WIP) and `liquescent-geometry.test.ts`, plus
   `tests/e2e/extended-scandicus-climacus.spec.ts` (including the issue #123
   tall-score placement) and `liquescent-notation.spec.ts` (family menus,
   placement ghosts, contextual editing, the Ad te continuation and
@@ -1207,7 +1211,7 @@ and consult the owning record for feature-specific assertions and manual checks.
 
 ## Incremental Note entry
 
-`incremental-note-entry.test.ts` verifies bounded prefixes, native v10,
+`incremental-note-entry.test.ts` verifies prefixes, native v11,
 identity, per-pitch history and queued placement authority. The corresponding
 Playwright spec checks keyboard and pointer placement, an unrelated same-staff
 neume, wrapping, status and focus in both projects. The
@@ -1217,7 +1221,7 @@ describes the separate owner transcription and interaction acceptance.
 Handoff cases in the same unit and Playwright specs exercise an earlier
 anchor with a later music return slot, chooser cancellation and stale targets,
 occupied and invalid drafts, explicit word boundaries, scoped save shortcuts,
-separate lyric history and v10 reload. The unit spec also drops stale lyric
+separate lyric history and reload. The unit spec also drops stale lyric
 move actions while choosing. The Playwright spec checks that Lyrics activation
 closes note properties and that they stay closed on exit. Review spoken focus, pitch, rejection
 and return feedback with an actual screen reader during manual acceptance.

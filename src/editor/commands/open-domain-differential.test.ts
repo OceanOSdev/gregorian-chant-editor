@@ -7,7 +7,6 @@ import {
   type NoteGroup,
 } from '../domain/chant-document';
 import type { MoraScope } from '../domain/mora';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import { fixtureNeume } from '../domain/neume-test-support';
 import { selectNeume } from '../state/selection';
 import {
@@ -24,32 +23,32 @@ import {
   supportedSequences,
 } from './structural-neume-test-support';
 
-// CN-5B-4 enabled-versus-disabled command differential (CN-5B plan, CN-5B-4
-// verification gate). Every case runs through the disabled and the enabled
-// command modules, each loaded with its own copy of the domain. Rules:
+// CN-5B-4 command sweep over the open domain (CN-5B plan, CN-5B-4
+// verification gate). Until CN-5B-8 this was the enabled-versus-disabled
+// differential: every case ran through both states, an off success had to
+// be identical when on, and an off rejection could change only where it was
+// for contour or length. With the switch removed (CN-5B-8, decision O11,
+// G-E-5) every case runs once, in the only domain, and the differential's
+// tallies are restated from its accepted pins:
 //
-// - an edit that succeeds with the switch off has the identical result
-//   with it on;
-// - an edit rejected with it off is rejected identically with it on, or,
-//   only where the off rejection was for contour or length, succeeds; every
-//   such new success is counted per command;
-// - every enabled result is valid in the enabled domain;
-// - a new success keeps identity and appearance: no group or note ID is
-//   introduced except the inserted note, none is lost except the deleted
-//   note and the group a merge absorbs, the notes keep their order, every
-//   surviving note is unchanged field by field, the accidentals stay valid,
-//   and every surviving note keeps its effective pitch.
+// - every source is a named figure, so an off rejection for contour or
+//   length was exactly an outcome whose result has a group with no figure.
+//   A success with an unnamed group was a "contour refusal -> success,
+//   unnamed" transition, counted by the length of its longest unnamed group;
+//   every other success was an "identical success" (no "contour refusal ->
+//   success, named" case occurred);
+// - a refusal was an "identical refusal" or a contour refusal that a later
+//   rule still refuses (`reasons`): the two are counted together;
+// - every result is valid; a success with an unnamed group keeps identity
+//   and appearance: no group or note ID is introduced except the inserted
+//   note, none is lost except the deleted note and the group a merge
+//   absorbs, the notes keep their order, every surviving note is unchanged
+//   field by field, the accidentals stay valid, and every surviving note
+//   keeps its effective pitch.
 //
-// Each tally counts the cases by transition, from the disabled to the
-// enabled outcome. A new success is named by the length of the group it
-// creates: an unnamed contour of up to five notes, or more than five
-// (which only the length bound refused). The signed sources run insert and
-// delete again over every unmarked source with a B, with a flat or a
-// natural owned by its canonical owner, before a one-note B group.
-//
-// The disabled outcomes themselves equal the base outcomes: the command
-// family, supplemental, structural and deletion pins are unchanged with the
-// switch off, apart from the reviewed deletion cases (gate G-B).
+// The signed sources run insert and delete again over every unmarked source
+// with a B, with a flat or a natural owned by its canonical owner, before a
+// one-note B group.
 
 async function commands() {
   const [
@@ -95,21 +94,16 @@ async function commands() {
   };
 }
 type Commands = Awaited<ReturnType<typeof commands>>;
-let off: Commands;
 let on: Commands;
-/** The enabled native codec (CN-5B-6), in its own enabled graph. */
+/** The native codec (CN-5B-6). */
 let codec: typeof import('../persistence/native-document');
 beforeAll(async () => {
-  off = await inSwitchState(false, commands);
-  on = await inSwitchState(true, commands);
-  codec = await inSwitchState(
-    true,
-    () => import('../persistence/native-document'),
-  );
+  on = await commands();
+  codec = await import('../persistence/native-document');
 });
 
 /**
- * CN-5B-6: every enabled success of the families below, kept for the v11
+ * CN-5B-6: every success of the families below, kept for the v11
  * round trip at the end of this file. Groups are collected once per object
  * (an unchanged group is shared with its source); a document with
  * accidentals is kept whole, since its signs refer to its notes.
@@ -141,13 +135,7 @@ interface Case {
   label: string;
   document: ChantDocument;
   run: (c: Commands) => Outcome;
-  /** Off-state rejections that may become successes: contour or length. */
-  opens: (offOutcome: Outcome) => boolean;
 }
-
-const structuralOpens = (outcome: Outcome) =>
-  outcome.rejection === 'unsupported-contour';
-const neverOpens = () => false;
 
 /** The T1 unmarked and the T2 marked single-group sources (CN-2). */
 const unmarkedSources = () =>
@@ -182,8 +170,8 @@ const signedSources = (
         ],
         { accidentals: [sign(`s-${kind}`, kind, owner.id)] },
       );
-      return off.hasValidAccidentals(document) &&
-        off.resolveEffectivePitches(document)
+      return on.hasValidAccidentals(document) &&
+        on.resolveEffectivePitches(document)
         ? [deepFreeze(document)]
         : [];
     });
@@ -193,8 +181,6 @@ const fresh = (position: number) => ({
   id: 'x',
   staffPosition: staffPosition(position),
 });
-const bare = (notes: readonly ChantNote[]) =>
-  notes.map(({ id, staffPosition }) => ({ id, staffPosition }));
 
 const modifierEdits = [
   { kind: 'mora', value: 1 },
@@ -245,7 +231,6 @@ const families: Record<
               notes[index]?.id ?? null,
               fresh(pitch),
             ),
-          opens: structuralOpens,
         };
   },
   *delete(document, notes) {
@@ -255,10 +240,6 @@ const families: Record<
         label: note.id,
         document,
         run: (c) => c.deleteNoteResult(document, note.id),
-        // The off deletion was refused for the survivors' contour.
-        opens: () =>
-          notes.length > 1 &&
-          oracleKind(bare(notes.filter((n) => n.id !== note.id))) === null,
       };
   },
   *split(document, notes) {
@@ -268,7 +249,6 @@ const families: Record<
         label: `${index}`,
         document,
         run: (c) => c.splitNeumeResult(document, 'g', notes[index].id, 'r'),
-        opens: structuralOpens,
       };
   },
   *'move-note'(document, notes) {
@@ -279,7 +259,6 @@ const families: Record<
           label: `${note.id}${delta}`,
           document,
           run: (c) => c.moveNoteVerticallyResult(document, note.id, delta),
-          opens: neverOpens,
         };
   },
   *'move-neume'(document) {
@@ -289,7 +268,6 @@ const families: Record<
         label: `${delta}`,
         document,
         run: (c) => c.moveNeumeVerticallyResult(document, 'g', delta),
-        opens: neverOpens,
       };
   },
   *modifiers(document, notes) {
@@ -302,7 +280,6 @@ const families: Record<
           run: (c) => ({
             document: c.updateNoteModifiers(document, note.id, edit),
           }),
-          opens: neverOpens,
         };
   },
   *form(document, notes) {
@@ -315,7 +292,6 @@ const families: Record<
           run: (c) => ({
             document: c.updateNoteForm(document, note.id, value),
           }),
-          opens: neverOpens,
         };
   },
   *'mora-scope'(document) {
@@ -325,7 +301,6 @@ const families: Record<
         label: scope,
         document,
         run: (c) => ({ document: c.updateMoraScope(document, 'g', scope) }),
-        opens: neverOpens,
       };
   },
   *liquescence(document) {
@@ -337,7 +312,6 @@ const families: Record<
         run: (c) => ({
           document: c.updateNeumeLiquescence(document, 'g', value),
         }),
-        opens: neverOpens,
       };
   },
   *paste(document) {
@@ -360,7 +334,6 @@ const families: Record<
         );
         return { document: pasted.document ?? document };
       },
-      opens: neverOpens,
     };
   },
 };
@@ -383,7 +356,6 @@ function* mergeCases(): Generator<Case> {
         label: `${l.join(',')}+${r.join(',')}`,
         document,
         run: (c) => c.mergeNeumesResult(document, 'l', 'r'),
-        opens: structuralOpens,
       };
     }
 }
@@ -401,11 +373,22 @@ function* cases(
     yield* each(document, document.neumes[0].notes);
 }
 
+/**
+ * The sweep's counts. Restated at CN-5B-8 from the differential's accepted
+ * transitions; each pinned value below is written as the sum it restates.
+ */
 interface Tally {
   cases: number;
-  opened: number;
-  reasons: number;
-  transitions: Record<string, number>;
+  /** "identical success". */
+  named: number;
+  /** "contour refusal -> success, unnamed <= 5 notes". */
+  unnamedUpToFive: number;
+  /** "contour refusal -> success, unnamed > 5 notes". */
+  unnamedOverFive: number;
+  /** "identical refusal" + `reasons` ("contour refusal -> <rule>"). */
+  refusals: number;
+  /** "of which a note followed a sign deleted with its owner". */
+  followsDeletedSign: number;
 }
 
 const noteIds = (document: ChantDocument) =>
@@ -417,7 +400,8 @@ const sourcePitches = new WeakMap<
 >();
 
 /**
- * The failures of a new success to keep identity, appearance and pitch,
+ * The failures of a success with an unnamed group (a new success of the
+ * differential) to keep identity, appearance and pitch,
  * and whether a surviving note followed a sign deleted with its owner (a
  * deliberate deletion, counted apart).
  */
@@ -473,68 +457,50 @@ function newSuccessFailures(
   return { failures, followsDeletedSign };
 }
 
-/** Runs one family's cases in both states; failures and the tally. */
-function differential(family: string, documents: readonly ChantDocument[]) {
+/** Runs one family's cases; failures and the tally. */
+function sweep(family: string, documents: readonly ChantDocument[]) {
   const failures: string[] = [];
-  const tally: Tally = { cases: 0, opened: 0, reasons: 0, transitions: {} };
-  const count = (transition: string) => {
-    tally.transitions[transition] = (tally.transitions[transition] ?? 0) + 1;
+  const tally: Tally = {
+    cases: 0,
+    named: 0,
+    unnamedUpToFive: 0,
+    unnamedOverFive: 0,
+    refusals: 0,
+    followsDeletedSign: 0,
   };
   for (const c of cases(family, documents)) {
     const label = `${family} ${canonicalJson(c.document.neumes)} ${c.label}`;
     tally.cases++;
-    const disabled = c.run(off);
     const enabled = c.run(on);
-    const offChanged = disabled.document !== c.document;
-    const onChanged = enabled.document !== c.document;
-    if (onChanged) collectEnabled(enabled.document);
-    const same =
-      offChanged === onChanged &&
-      disabled.rejection === enabled.rejection &&
-      (!offChanged ||
-        canonicalJson(disabled.document) === canonicalJson(enabled.document));
-    if (same) {
-      count(offChanged ? 'identical success' : 'identical refusal');
+    if (enabled.document === c.document) {
+      tally.refusals++;
       continue;
     }
-    // A different outcome only where the off rejection was for contour or
-    // length: a success, or another rule's rejection (an unnamed group's
-    // marks, the accidental guards).
-    if (offChanged || !c.opens(disabled)) {
-      failures.push(`differs: ${label}`);
-      continue;
-    }
-    if (!onChanged) {
-      tally.reasons++;
-      count(`contour refusal -> ${enabled.rejection ?? 'refusal'}`);
-      continue;
-    }
-    tally.opened++;
+    collectEnabled(enabled.document);
+    if (enabled.rejection) failures.push(`success with a rejection: ${label}`);
+    for (const group of enabled.document.neumes)
+      if (!on.isValidGroup(group)) failures.push(`invalid group: ${label}`);
     const longest = Math.max(
+      0,
       ...enabled.document.neumes
         .filter((g) => !on.neumeFigure(g))
         .map((g) => g.notes.length),
     );
-    count(
-      longest > 5
-        ? 'contour refusal -> success, unnamed > 5 notes'
-        : longest > 0
-          ? 'contour refusal -> success, unnamed <= 5 notes'
-          : 'contour refusal -> success, named',
-    );
-    if (enabled.rejection) failures.push(`success with a rejection: ${label}`);
-    for (const group of enabled.document.neumes)
-      if (!on.isValidGroup(group)) failures.push(`invalid group: ${label}`);
+    if (!longest) {
+      tally.named++;
+      continue;
+    }
+    if (longest > 5) tally.unnamedOverFive++;
+    else tally.unnamedUpToFive++;
     const checked = newSuccessFailures(c, enabled.document);
     for (const failure of checked.failures)
       failures.push(`${failure}: ${label}`);
-    if (checked.followsDeletedSign)
-      count('of which a note followed a sign deleted with its owner');
+    if (checked.followsDeletedSign) tally.followsDeletedSign++;
   }
   return { failures, tally };
 }
 
-describe('CN-5B-4 command differential, switch off versus on', () => {
+describe('CN-5B-4 command sweep', () => {
   let unmarked: ChantDocument[];
   let marked: ChantDocument[];
   let flats: ChantDocument[];
@@ -552,12 +518,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'unmarked short',
       {
         cases: 55_174,
-        opened: 48_300,
-        reasons: 0,
-        transitions: {
-          'identical success': 6_874,
-          'contour refusal -> success, unnamed <= 5 notes': 48_300,
-        },
+        named: 6_874,
+        unnamedUpToFive: 48_300,
+        unnamedOverFive: 0,
+        refusals: 0,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -565,9 +530,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'unmarked five-note',
       {
         cases: 9_702,
-        opened: 9_702,
-        reasons: 0,
-        transitions: { 'contour refusal -> success, unnamed > 5 notes': 9_702 },
+        named: 0,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 9_702,
+        refusals: 0,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -575,15 +542,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'marked',
       {
         cases: 19_099,
-        opened: 11_502,
-        reasons: 2_134,
-        transitions: {
-          'identical success': 2_639,
-          'identical refusal': 2_824,
-          'contour refusal -> success, unnamed <= 5 notes': 6_926,
-          'contour refusal -> success, unnamed > 5 notes': 4_576,
-          'contour refusal -> authored-notation': 2_134,
-        },
+        named: 2_639,
+        unnamedUpToFive: 6_926,
+        unnamedOverFive: 4_576,
+        refusals: 2_824 + 2_134,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -591,13 +554,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 9_279,
-        opened: 718,
-        reasons: 0,
-        transitions: {
-          'identical success': 8_463,
-          'identical refusal': 98,
-          'contour refusal -> success, unnamed <= 5 notes': 718,
-        },
+        named: 8_463,
+        unnamedUpToFive: 718,
+        unnamedOverFive: 0,
+        refusals: 98,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -605,9 +566,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 6_843,
-        opened: 0,
-        reasons: 0,
-        transitions: { 'identical success': 6_785, 'identical refusal': 58 },
+        named: 6_785,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 58,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -615,13 +578,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'pairs',
       {
         cases: 13_225,
-        opened: 12_133,
-        reasons: 0,
-        transitions: {
-          'identical success': 1_092,
-          'contour refusal -> success, unnamed <= 5 notes': 4_908,
-          'contour refusal -> success, unnamed > 5 notes': 7_225,
-        },
+        named: 1_092,
+        unnamedUpToFive: 4_908,
+        unnamedOverFive: 7_225,
+        refusals: 0,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -629,12 +590,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 18_558,
-        opened: 0,
-        reasons: 0,
-        transitions: {
-          'identical success': 14_972,
-          'identical refusal': 3_586,
-        },
+        named: 14_972,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 3_586,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -642,9 +602,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 7_308,
-        opened: 0,
-        reasons: 0,
-        transitions: { 'identical success': 7_308 },
+        named: 7_308,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 0,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -652,12 +614,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 55_674,
-        opened: 0,
-        reasons: 0,
-        transitions: {
-          'identical success': 21_139,
-          'identical refusal': 34_535,
-        },
+        named: 21_139,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 34_535,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -665,9 +626,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 37_116,
-        opened: 0,
-        reasons: 0,
-        transitions: { 'identical success': 234, 'identical refusal': 36_882 },
+        named: 234,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 36_882,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -675,12 +638,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 17_052,
-        opened: 0,
-        reasons: 0,
-        transitions: {
-          'identical success': 3_059,
-          'identical refusal': 13_993,
-        },
+        named: 3_059,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 13_993,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -688,9 +650,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 4_872,
-        opened: 0,
-        reasons: 0,
-        transitions: { 'identical success': 58, 'identical refusal': 4_814 },
+        named: 58,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 4_814,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -698,9 +662,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'both',
       {
         cases: 2_436,
-        opened: 0,
-        reasons: 0,
-        transitions: { 'identical success': 2_436 },
+        named: 2_436,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 0,
+        refusals: 0,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -708,14 +674,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'flat-signed 1-3',
       {
         cases: 6_867,
-        opened: 1_843,
-        reasons: 264,
-        transitions: {
-          'identical success': 4_613,
-          'identical refusal': 147,
-          'contour refusal -> success, unnamed <= 5 notes': 1_843,
-          'contour refusal -> accidental-ownership-transfer': 264,
-        },
+        named: 4_613,
+        unnamedUpToFive: 1_843,
+        unnamedOverFive: 0,
+        refusals: 147 + 264,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -723,14 +686,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'flat-signed 4a',
       {
         cases: 21_700,
-        opened: 20_012,
-        reasons: 1_132,
-        transitions: {
-          'identical success': 549,
-          'identical refusal': 7,
-          'contour refusal -> success, unnamed <= 5 notes': 20_012,
-          'contour refusal -> accidental-ownership-transfer': 1_132,
-        },
+        named: 549,
+        unnamedUpToFive: 20_012,
+        unnamedOverFive: 0,
+        refusals: 7 + 1_132,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -738,14 +698,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'flat-signed 4b',
       {
         cases: 21_700,
-        opened: 20_057,
-        reasons: 1_135,
-        transitions: {
-          'identical success': 505,
-          'identical refusal': 3,
-          'contour refusal -> success, unnamed <= 5 notes': 20_057,
-          'contour refusal -> accidental-ownership-transfer': 1_135,
-        },
+        named: 505,
+        unnamedUpToFive: 20_057,
+        unnamedOverFive: 0,
+        refusals: 3 + 1_135,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -753,12 +710,11 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'flat-signed 5',
       {
         cases: 9_576,
-        opened: 9_152,
-        reasons: 424,
-        transitions: {
-          'contour refusal -> success, unnamed > 5 notes': 9_152,
-          'contour refusal -> accidental-ownership-transfer': 424,
-        },
+        named: 0,
+        unnamedUpToFive: 0,
+        unnamedOverFive: 9_152,
+        refusals: 424,
+        followsDeletedSign: 0,
       },
     ],
     [
@@ -766,27 +722,25 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
       'signed',
       {
         cases: 13_652,
-        opened: 870,
-        reasons: 0,
-        transitions: {
-          'identical success': 12_782,
-          'contour refusal -> success, unnamed <= 5 notes': 870,
-          'of which a note followed a sign deleted with its owner': 47,
-        },
+        named: 12_782,
+        unnamedUpToFive: 870,
+        unnamedOverFive: 0,
+        refusals: 0,
+        followsDeletedSign: 47,
       },
     ],
-    // `opened`: off refused for contour or length (`unsupported-contour`),
-    // on succeeds, with an unnamed group of up to five notes (refused for
-    // its contour) or of more (refused for its length). `reasons`: off
-    // refused for contour, on refused by a later rule that still applies:
-    // a form on an unnamed group (`authored-notation`), or the inserted note
-    // becoming the canonical owner of a sign (`accidental-ownership-
-    // transfer`). Every other case is identical in both states. Split, the
-    // mark and pitch edits and paste never open: a part, or a moved or
-    // copied named group, is always a named group. The last transition of
-    // the signed deletions is a subset of the new successes: a deliberate
-    // deletion of a sign's owner, after which a note it governed follows
-    // the next sign.
+    // `unnamedUpToFive` and `unnamedOverFive`: a success with an unnamed
+    // group of up to five notes or of more (the differential's `opened`:
+    // refused for its contour or its length with the switch off).
+    // `refusals` includes the later rules that still refuse what the
+    // disabled domain refused for contour: a form on an unnamed group
+    // (`authored-notation`), or the inserted note becoming the canonical
+    // owner of a sign (`accidental-ownership-transfer`). Split, the mark and
+    // pitch edits and paste never produce an unnamed group: a part, or a
+    // moved or copied named group, is always a named group.
+    // `followsDeletedSign` is a subset of the unnamed successes: a
+    // deliberate deletion of a sign's owner, after which a note it governed
+    // follows the next sign.
   ] as const)('%s over %s sources', (family, set, expected) => {
     // Flat-signed sources by length: 1-3, 4 (in alternate halves, a and b)
     // or 5.
@@ -822,16 +776,16 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
               : set === 'signed'
                 ? signed
                 : [...unmarked, ...marked];
-    const { failures, tally } = differential(family, documents);
+    const { failures, tally } = sweep(family, documents);
     expect(failures.slice(0, 10)).toEqual([]);
     expect(failures).toHaveLength(0);
     expect(tally).toEqual(expected);
   });
 });
 
-// CN-5B-6 (CN-5B plan, CN-5B-6 verification gate): every distinct enabled
-// result of the command inventories above round-trips through the enabled
-// native writer and reader as v11, equal after write and read. Distinct
+// CN-5B-6 (CN-5B plan, CN-5B-6 verification gate): every distinct result
+// of the command inventories above round-trips through the native writer
+// and reader as v11, equal after write and read. Distinct
 // groups without accidentals are written together, a batch per document,
 // each renamed with a batch prefix so its IDs stay unique (IDs are opaque to
 // the codec; their preservation is shown in `native-v11.test.ts`). A
@@ -839,7 +793,7 @@ describe('CN-5B-4 command differential, switch off versus on', () => {
 // chunks for the hosted per-test budget. This runs after the families
 // above, in file order, and needs all of them: the pinned counts fail a
 // filtered run instead of passing on a partial inventory.
-describe('CN-5B-6 enabled command results round-trip as v11', () => {
+describe('CN-5B-6 command results round-trip as v11', () => {
   const chunks = 12;
   let groups: NoteGroup[] = [];
   let signedDocuments: ChantDocument[] = [];
@@ -854,7 +808,7 @@ describe('CN-5B-6 enabled command results round-trip as v11', () => {
     signedDocuments = [...distinctDocuments.values()];
   });
 
-  it('collects the distinct enabled results of every family', () => {
+  it('collects the distinct results of every family', () => {
     expect({
       groups: groups.length,
       unnamed: groups.filter((g) => !on.neumeFigure(g)).length,

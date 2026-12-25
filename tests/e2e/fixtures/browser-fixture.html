@@ -22,7 +22,9 @@
       const root = createRoot(document.getElementById('root'));
       let fixtureKey = 0;
       window.mountChantFixture = (fixture) => {
-        const document = validateDocument({ accidentals: [], ...fixture });
+        // The fixtures are kind-bearing v10 wire data, read by the v10 reader
+        // (explicitly since CN-5B-8, when the native version became 11).
+        const document = validateDocument({ accidentals: [], ...fixture }, 10);
         // Each requested fixture is a fresh session, independent of earlier test saves.
         localStorage.removeItem('gregorian-chant-editor:active-document:v1');
         root.render(

@@ -128,6 +128,9 @@ const launch = (name) =>
 /** Open groups enabled: the activation module, served with true. */
 function openGroups(tree) {
   const target = resolve(tree, 'src/editor/domain/open-groups.ts');
+  // CN-5B-8 activated open groups and deleted this module: a revision
+  // without it builds as it is. Only an earlier revision is substituted.
+  if (!existsSync(target)) return null;
   let loaded = false;
   return {
     name: 'cn-5b-7-timing-open-groups',
@@ -819,7 +822,9 @@ try {
     build: development
       ? 'development (Vite dev server, unbundled source; Node through its SSR transform)'
       : 'optimized (vite build, minified)',
-    openGroups: 'enabled by this script’s module substitution',
+    openGroups: existsSync(join(tree, 'src/editor/domain/open-groups.ts'))
+      ? 'enabled by this script’s module substitution'
+      : 'active in the measured revision (CN-5B-8 and later)',
     resumed: options.resume
       ? {
           from: options.resume,

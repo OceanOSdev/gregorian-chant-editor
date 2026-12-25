@@ -193,7 +193,7 @@ before the deletion stays valid after it.
 ## 2. The domain behind the switch
 
 What changed (domain model,
-[open groups](../../domain-model.md#open-groups-behind-the-activation-switch-cn-5b-4)):
+[open groups](../../domain-model.md#open-groups-cn-5b-4-active-since-cn-5b-8)):
 
 - `GroupNotes` is a non-empty readonly array. The figure views and their
   per-kind tuples are unchanged. `groupOfFigure` still requires a figure of

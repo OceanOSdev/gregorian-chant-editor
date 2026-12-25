@@ -20,6 +20,7 @@ import {
   signatureRealizations,
   supportedSequences,
   fixtureAt,
+  isUnnamedContour,
 } from './structural-neume-test-support';
 import { fixtureNeume, kindOf } from '../domain/neume-test-support';
 
@@ -93,22 +94,29 @@ describe('insertNoteInNeume (CN-2): plan examples', () => {
     );
   });
 
-  it('E6 and E7: a unison after a Podatus, or a sixth note, is unsupported', () => {
+  it('E6 and E7: a unison after a Podatus, or a sixth note, forms an unnamed group', () => {
+    // Unsupported before CN-5B-8; open groups admit both (decision O11).
     const podatus = documentOf([group('g', [n('a', 0), n('b', 2)])]);
-    expectRejected(
-      podatus,
-      insertNoteInNeumeResult(podatus, 'g', null, fresh(2)),
-      'unsupported-contour',
-    );
+    const unison = insertNoteInNeumeResult(podatus, 'g', null, fresh(2));
+    expect(unison.rejection).toBeNull();
+    expect(kindOf(unison.document.neumes[0])).toBeUndefined();
+    expect(
+      unison.document.neumes[0].notes.map((note) => note.staffPosition),
+    ).toEqual([0, 2, 2]);
     const notes = [0, 1, 2, 3, 4].map((p, i) => n(`s${i}`, p));
     const five = documentOf([group('g', notes)]);
     for (const before of [...notes.map((note) => note.id), null])
-      for (const position of [-1, 2, 5])
-        expectRejected(
+      for (const position of [-1, 2, 5]) {
+        const sixth = insertNoteInNeumeResult(
           five,
-          insertNoteInNeumeResult(five, 'g', before, fresh(position)),
-          'unsupported-contour',
+          'g',
+          before,
+          fresh(position),
         );
+        expect(sixth.rejection).toBeNull();
+        expect(kindOf(sixth.document.neumes[0])).toBeUndefined();
+        expect(sixth.document.neumes[0].notes).toHaveLength(6);
+      }
   });
 
   it('E22 and E24: explicit repeated-note results are allowed (D1)', () => {
@@ -226,7 +234,6 @@ describe('insertNoteInNeume: targets, IDs, precedence and identity', () => {
       ),
       ['g', null, fresh(2 ** 53, 'a'), 'invalid-id'],
       ['g', null, fresh(2 ** 53), 'unsafe-pitch'],
-      ['g', null, fresh(4), 'unsupported-contour'],
     ];
     for (const [neumeId, before, note, rejection] of cases)
       expectRejected(
@@ -417,20 +424,21 @@ describe('insertNoteInNeume: bounded inventories', () => {
     });
     const expected = expectedGroup(notes);
     const label = `${kindOf(source)} ${source.notes.map((x) => x.staffPosition).join(',')} +${position}@${index}`;
-    if (
-      expected === 'unsupported-contour' ||
-      expected === 'authored-notation'
-    ) {
+    // The cases refused for their contour before CN-5B-8 keep one key, so
+    // the accepted tallies stand; each is checked against the open oracle.
+    // An unnamed success must have no figure.
+    const outcome = isUnnamedContour(notes) ? 'unnamed contour' : expected;
+    if (expected === 'authored-notation') {
       if (result.rejection !== expected || result.document !== document)
         failures.push(
           `${label}: expected ${expected}, got ${result.rejection}`,
         );
-      return expected;
+      return outcome;
     }
     const [regrouped] = result.document.neumes;
     if (
       result.rejection !== null ||
-      kindOf(regrouped) !== expected ||
+      kindOf(regrouped) !== (expected === 'unnamed' ? undefined : expected) ||
       regrouped.id !== source.id ||
       Object.keys(regrouped).join() !== 'id,notes' ||
       regrouped.notes.length !== notes.length ||
@@ -443,7 +451,9 @@ describe('insertNoteInNeume: bounded inventories', () => {
       failures.push(
         `${label}: expected ${expected}, got ${result.rejection ?? kindOf(regrouped)}`,
       );
-    return signatureOf(notes.map((note) => note.staffPosition));
+    return expected === 'unnamed'
+      ? outcome
+      : signatureOf(notes.map((note) => note.staffPosition));
   }
 
   it('T1: every unmarked source over the CN-1b window, every position and pitch', () => {
@@ -459,14 +469,18 @@ describe('insertNoteInNeume: bounded inventories', () => {
           cases++;
           const outcome = check(source, index, position, failures);
           outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
-          if (positions.length === 5 && outcome !== 'unsupported-contour')
-            failures.push(`six notes accepted: ${outcome}`);
+          if (positions.length === 5 && outcome !== 'unnamed contour')
+            failures.push(`six notes named: ${outcome}`);
         }
     }
     expect(failures).toEqual([]);
     expect(cases).toBe(64_876);
+    // The differential's "unmarked" insert transitions over the same 64,876
+    // cases (open-domain-differential.test.ts): 48,300 of up to five notes
+    // and 9,702 of six.
+    expect(outcomes.get('unnamed contour')).toBe(48_300 + 9_702);
     const accepted = [...outcomes.keys()].filter(
-      (k) => k !== 'unsupported-contour',
+      (k) => k !== 'unnamed contour',
     );
     // Every supported signature of two to five notes is reachable by insertion.
     expect(accepted.sort()).toEqual(
@@ -498,8 +512,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
             cases++;
             const outcome = check(source, index, position, failures);
             const key =
-              outcome === 'unsupported-contour' ||
-              outcome === 'authored-notation'
+              outcome === 'unnamed contour' || outcome === 'authored-notation'
                 ? outcome
                 : 'accepted';
             outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
@@ -515,7 +528,7 @@ describe('insertNoteInNeume: bounded inventories', () => {
       outcomes: {
         accepted: 923,
         'authored-notation': 988,
-        'unsupported-contour': 6744,
+        'unnamed contour': 6744,
       },
     });
   });

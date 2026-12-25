@@ -40,6 +40,7 @@ import {
   redo,
   undo,
 } from './helpers/preview-document.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // Torculus resupinus, Porrectus flexus, Scandicus flexus and Climacus
 // resupinus (Stage 9B-3, ADR 0025): six family split controls, placement,
@@ -362,18 +363,33 @@ for (const width of [1440, 320]) {
         .toBe('torculus');
       await undo(page).click();
       await expectMarked();
-      // Equal adjacent survivors reject with an announcement.
+      // Through CN-5B-7 equal adjacent survivors were rejected with an
+      // announcement ('two equal adjacent pitches'). Since CN-5B-8 the
+      // relaxed deletion keeps them as one unnamed group, and one Undo
+      // restores the figure.
       await clickNote(page, 'tz-1');
       await page.keyboard.press('Delete');
-      await expect(announcement(page)).toContainText(
-        'two equal adjacent pitches',
-      );
-      expect(await savedDocument(page)).toEqual(marked);
+      await expect
+        .poll(async () => {
+          const group = (await savedDocument(page)).neumes.find(
+            (n) => n.id === 'tz',
+          );
+          return (
+            group && {
+              kind: group.kind,
+              notes: group.notes.map((n) => n.staffPosition),
+            }
+          );
+        })
+        .toEqual({ kind: null, notes: [2, 2, 3] });
+      await expect(announcement(page)).not.toContainText('Edit rejected');
+      await undo(page).click();
+      await expect.poll(() => savedDocument(page)).toEqual(marked);
 
       // Current-version refresh, Export and Import; a v8 file is rejected.
       const bytes = await cachedText(page);
       if (bytes === null) throw Error('Nothing saved');
-      expect(JSON.parse(bytes).version).toBe(10);
+      expect(JSON.parse(bytes).version).toBe(11);
       await page.reload();
       await expect(tools(page)).toBeVisible();
       await expect(note(page, 'tz-3')).toBeVisible();
@@ -385,7 +401,7 @@ for (const width of [1440, 320]) {
       );
       await expect
         .poll(() => savedDocument(page))
-        .toEqual(JSON.parse(bytes).document);
+        .toEqual(comparableDocument(JSON.parse(bytes)));
       const imported = await cachedText(page);
       await importThroughFileInput(
         page,

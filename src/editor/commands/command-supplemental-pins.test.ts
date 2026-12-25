@@ -32,7 +32,7 @@ import {
 import {
   deepFreeze,
   documentOf,
-  persistsAtV10,
+  persistsNatively,
 } from './structural-neume-test-support';
 import { updateNoteForm } from './update-note-form';
 import { updateMoraScope, updateNoteModifiers } from './update-note-modifiers';
@@ -526,7 +526,7 @@ const cases: NamedCase[] = [
 describe('CN-3a.1 supplemental named baseline (PR #169 review, point 3)', () => {
   it('starts from valid documents that persist at v10', () => {
     for (const document of [liquescent, signed, base])
-      expect(persistsAtV10(document)).toBe(true);
+      expect(persistsNatively(document)).toBe(true);
   });
 
   it.each(cases)('$name', ({ document, run, expected }) => {
@@ -545,7 +545,7 @@ describe('CN-3a.1 supplemental named baseline (PR #169 review, point 3)', () => 
         ).not.toBeNull();
         expect(Object.hasOwn(neume, 'kind'), groupText(neume)).toBe(false);
       }
-      expect(persistsAtV10(result)).toBe(true);
+      expect(persistsNatively(result)).toBe(true);
     }
   });
 

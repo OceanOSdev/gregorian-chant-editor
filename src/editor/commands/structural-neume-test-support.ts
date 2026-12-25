@@ -18,7 +18,7 @@ import {
 } from '../domain/chant-document';
 import { moraChoices, moraIndexes } from '../domain/mora';
 import { isValidNeume } from '../domain/neume';
-import { fixtureNeume, wireDocument } from '../domain/neume-test-support';
+import { fixtureNeume } from '../domain/neume-test-support';
 import { allowedNoteForms } from '../domain/note-forms';
 import {
   decodeDocument,
@@ -90,22 +90,41 @@ export function oracleKind(notes: readonly ChantNote[]): Kind | null {
   return kind;
 }
 
-/** Expected result of regrouping these notes under the CN-2 policy. */
+/**
+ * Expected result of regrouping these notes under the CN-2 policy, in the
+ * open domain (restated at CN-5B-8): the named figure; `authored-notation`
+ * when the bare notes form one but the appearance does not fit it; for a
+ * contour no figure has (`isUnnamedContour`, refused for its contour before
+ * CN-5B-8), `unnamed` when the CN-5A unnamed-group rule allows the
+ * appearance, else `authored-notation`.
+ */
 export function expectedGroup(
   notes: readonly ChantNote[],
-):
-  | Kind
-  | Extract<
-      StructuralEditRejection,
-      'unsupported-contour' | 'authored-notation'
-    > {
+): Kind | 'unnamed' | Extract<StructuralEditRejection, 'authored-notation'> {
+  if (notes.length > 255) throw new Error('beyond the technical limit');
   const kind = oracleKind(notes);
   if (kind) return kind;
-  return oracleKind(
-    notes.map(({ id, staffPosition }) => ({ id, staffPosition })),
-  )
-    ? 'authored-notation'
-    : 'unsupported-contour';
+  if (!isUnnamedContour(notes)) return 'authored-notation';
+  return unnamedAllows(notes) ? 'unnamed' : 'authored-notation';
+}
+
+/** Whether no named figure has the notes' contour, whatever their marks. */
+export function isUnnamedContour(notes: readonly ChantNote[]): boolean {
+  return (
+    oracleKind(
+      notes.map(({ id, staffPosition }) => ({ id, staffPosition })),
+    ) === null
+  );
+}
+
+/**
+ * The CN-5A design's unnamed-group appearance rule, restated independently
+ * of the code (section 4): no note form, and a mora on the final note only.
+ */
+export function unnamedAllows(notes: readonly ChantNote[]): boolean {
+  return notes.every(
+    (n, i) => !('form' in n) && (!('mora' in n) || i === notes.length - 1),
+  );
 }
 
 /** Adjacent-direction signature (`+`, `-`, `=`) of a position sequence. */
@@ -300,6 +319,28 @@ export function sign(
 }
 
 /**
+ * A pinned key inventory: the number of keys and the SHA-256 of the keys in
+ * code-unit order, each followed by a line feed. Used where a sweep's cases
+ * are pinned against an inventory recorded from another implementation.
+ */
+export async function keyInventory(
+  keys: readonly string[],
+): Promise<{ count: number; digest: string }> {
+  const text = [...keys]
+    .sort()
+    .map((key) => `${key}\n`)
+    .join('');
+  const bytes = new TextEncoder().encode(text);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return {
+    count: keys.length,
+    digest: [...hash]
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join(''),
+  };
+}
+
+/**
  * JSON with object keys sorted, so that structural equality can be checked
  * in tight loops without `toEqual` and independent of key order.
  */
@@ -314,12 +355,13 @@ export function canonicalJson(value: unknown): string {
 }
 
 /**
- * Test-only persistence property (CN-2 plan, section 3): the document's wire
- * form (`wireDocument`, CN-3d) passes `validateDocument` back to the
- * document unchanged, the document encodes at schema version 10, and decodes
- * to an equal document. Production commands never call the parser.
+ * Test-only persistence property (CN-2 plan, section 3; restated for native
+ * v11 at CN-5B-8): the document's wire form, its own kind-less records,
+ * passes `validateDocument` at v11 back to the document unchanged, the
+ * document encodes at schema version 11, and decodes to an equal document.
+ * Production commands never call the parser.
  */
-export function persistsAtV10(document: ChantDocument): boolean {
+export function persistsNatively(document: ChantDocument): boolean {
   const encoded = encodeDocument(document);
   const parsed: unknown = JSON.parse(encoded);
   const version =
@@ -327,9 +369,9 @@ export function persistsAtV10(document: ChantDocument): boolean {
       ? parsed.version
       : undefined;
   return (
-    version === 10 &&
+    version === 11 &&
     canonicalJson(
-      validateDocument(JSON.parse(JSON.stringify(wireDocument(document)))),
+      validateDocument(JSON.parse(JSON.stringify(document)), 11),
     ) === canonicalJson(document) &&
     canonicalJson(decodeDocument(encoded)) === canonicalJson(document)
   );

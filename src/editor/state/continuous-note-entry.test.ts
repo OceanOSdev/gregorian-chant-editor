@@ -5,14 +5,12 @@ import {
   type ChantNote,
   type NoteGroup,
 } from '../domain/chant-document';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import { documentOf, sign } from '../commands/structural-neume-test-support';
 import type { NeumeGeometry } from '../layout/neume-geometry';
 
 // CN-5B-7: continuous note entry. The Note entry tool admits exactly what
-// the domain admits, so the same code appends past five notes and through
-// unnamed contours with open groups active, and keeps the CN-5A behaviour
-// with them inactive. The tool reads no switch of its own.
+// the domain admits, so it appends past five notes and through unnamed
+// contours.
 
 async function modules() {
   return {
@@ -27,11 +25,9 @@ async function modules() {
 }
 type Modules = Awaited<ReturnType<typeof modules>>;
 type Session = ReturnType<Modules['createEditorSession']>;
-let off: Modules;
 let on: Modules;
 beforeAll(async () => {
-  off = await inSwitchState(false, modules);
-  on = await inSwitchState(true, modules);
+  on = await modules();
 });
 
 function group(
@@ -159,35 +155,7 @@ function expectPreviewMatchesCommit(
   return after;
 }
 
-describe('continuous note entry, open groups inactive', () => {
-  it('keeps the five-note restriction and its message', () => {
-    let state = arm(off, documentOf([]));
-    for (let pitch = 2; pitch <= 6; pitch++)
-      state = accept(off, state, pitch, `n${pitch}`);
-    const blocked = accept(off, state, 7, 'sixth');
-    expect(blocked.history).toBe(state.history);
-    expect(entryOf(blocked).feedback).toBe(
-      'A group can hold up to five notes. Choose New group to continue.',
-    );
-    expect(previewOf(off, state, 7)?.geometry).toBeNull();
-  });
-
-  it('keeps refusing an unsupported contour with the figure message', () => {
-    const state = accept(
-      off,
-      accept(off, arm(off, documentOf([])), 2, 'a'),
-      4,
-      'b',
-    );
-    const rejected = accept(off, state, 4, 'c');
-    expect(rejected.history).toBe(state.history);
-    expect(entryOf(rejected).feedback).toBe(
-      'That pitch cannot extend this figure. Try another pitch or choose New group.',
-    );
-  });
-});
-
-describe('continuous note entry, open groups active', () => {
+describe('continuous note entry', () => {
   it('extends one group past five notes and through unnamed contours', () => {
     let state = arm(on, documentOf([]));
     const pitches = [2, 4, 4, 3, 5, 1, 1, 6, 0, 2, 2, 3];
@@ -382,12 +350,12 @@ describe('accidental placement on append', () => {
     });
 
   it.each([
-    ['inactive', false, [3]],
-    ['active', true, [3, 1, 2, 0, 1, 2]],
+    ['a one-note group', [3]],
+    ['an unnamed group', [3, 1, 2, 0, 1, 2]],
   ] as const)(
     'refuses an input whose flat is anchored on its own owner (%s)',
-    (_, active, positions) => {
-      const m = active ? on : off;
+    (_, positions) => {
+      const m = on;
       const document = selfAnchored(positions);
       expect(m.hasValidAccidentals(document)).toBe(false);
       const result = m.insertNoteInNeumeResult(document, 'g', null, {

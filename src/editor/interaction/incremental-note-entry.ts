@@ -481,12 +481,11 @@ export function resolveEntryActivation(
 /**
  * The Note entry tool's single admission path: it appends through
  * `insertNoteInNeumeResult` (or starts a group through `insertNeume`) and
- * accepts exactly what the domain accepts, so the activation switch reaches
- * the tool only through `validateGroup` (CN-5B-7). The result is the group
- * with its figure, or null for a valid unnamed group. A rejection leaves the
- * document unchanged; the five-note message answers only the domain's
- * `unsupported-contour`, which a non-empty group receives only with open
- * groups inactive.
+ * accepts exactly what the domain accepts (CN-5B-7). The result is the
+ * group with its figure, or null for a valid unnamed group. A rejection
+ * leaves the document unchanged. Neither contour nor length below the
+ * technical limit is a reason: since activation (CN-5B-8) no message advises
+ * starting a new group for them.
  */
 export function evaluateNoteEntry(
   document: ChantDocument,
@@ -515,27 +514,20 @@ export function evaluateNoteEntry(
     !group ||
     validation?.rejection !== null
   ) {
-    const before = findNeume(document, groupId)?.neume;
     if (target.kind === 'insert')
       return {
         ok: false as const,
         message: insertionRejectionMessage(result.rejection),
       };
     const message =
-      result.rejection === 'unsupported-contour' &&
-      before &&
-      before.notes.length >= 5
-        ? 'A group can hold up to five notes. Choose New group to continue.'
-        : result.rejection === 'unsupported-contour'
-          ? 'That pitch cannot extend this figure. Try another pitch or choose New group.'
-          : result.rejection === 'technical-limit'
-            ? `This group has reached the editor's technical limit of ${groupNoteLimit} notes.`
-            : result.rejection?.startsWith('accidental')
-              ? 'That pitch would change the written accidental or its meaning. Try another pitch or choose New group.'
-              : result.rejection === 'authored-notation' ||
-                  result.rejection === 'liquescence'
-                ? 'The existing notation prevents that extension. Try another pitch or choose New group.'
-                : 'This pitch could not be placed. Check the entry target and try again.';
+      result.rejection === 'technical-limit'
+        ? `This group has reached the editor's technical limit of ${groupNoteLimit} notes.`
+        : result.rejection?.startsWith('accidental')
+          ? 'That pitch would change the written accidental or its meaning. Try another pitch or choose New group.'
+          : result.rejection === 'authored-notation' ||
+              result.rejection === 'liquescence'
+            ? 'The existing notation prevents that extension. Try another pitch or choose New group.'
+            : 'This pitch could not be placed. Check the entry target and try again.';
     return { ok: false as const, message };
   }
   return {
@@ -556,8 +548,6 @@ export function insertionRejectionMessage(rejection: string | null): string {
     return `This group has reached the editor's technical limit of ${groupNoteLimit} notes.`;
   if (rejection === 'liquescence')
     return 'A note cannot be inserted into a liquescent neume.';
-  if (rejection === 'unsupported-contour')
-    return 'That pitch here would not form a supported neume. Try another pitch or position.';
   if (rejection === 'authored-notation')
     return 'The existing notation does not allow a note here. Try another pitch or position.';
   if (rejection?.startsWith('accidental'))

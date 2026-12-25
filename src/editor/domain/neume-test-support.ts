@@ -10,7 +10,8 @@
  *   decides the outcome.
  * - `wireDocument`: the kind-bearing wire form of a valid in-memory document
  *   (class W), for historical-version inputs that `encodeDocument` cannot
- *   produce.
+ *   produce; `v10Text` serializes it as a version 10 file, as the v10 writer
+ *   wrote it until CN-5B-8.
  *
  * Figure-level subjects (class F: `isValidNeume`, the rule tables, geometry
  * builders, classification oracles) keep their figures, malformed or not,
@@ -129,6 +130,25 @@ export function wireDocument(document: ChantDocument): WireDocument {
         : { id: figure.id, kind: figure.kind, notes };
     }),
   };
+}
+
+/**
+ * The canonical version 10 text of a valid in-memory document of named
+ * figures (class W): the envelope and indentation of the native writer, over
+ * `wireDocument`. The writer has written v11 alone since CN-5B-8, so legacy
+ * reader inputs are built here. The caller may set another legacy version
+ * and remove what that version lacks.
+ */
+export function v10Text(document: ChantDocument): string {
+  return JSON.stringify(
+    {
+      format: 'gregorian-chant-editor',
+      version: 10,
+      document: wireDocument(document),
+    },
+    null,
+    2,
+  );
 }
 
 /**

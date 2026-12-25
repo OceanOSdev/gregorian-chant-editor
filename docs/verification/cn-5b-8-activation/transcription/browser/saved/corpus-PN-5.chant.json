@@ -1,0 +1,95 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "1d9d548d-0796-4ca3-8e26-b88185379280",
+        "notes": [
+          {
+            "id": "2159c2f9-55f2-4c9a-8867-3435a2ccde4c",
+            "staffPosition": 5
+          }
+        ]
+      },
+      {
+        "id": "016b6de5-b7ff-4d4f-9f2c-c8c211f57117",
+        "notes": [
+          {
+            "id": "1e8053f6-aa44-4975-9a77-4cc07c959f67",
+            "staffPosition": 1
+          },
+          {
+            "id": "f0c96f80-d6af-4ad1-a315-4a34cce67f03",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "a94f9a65-8daf-4e7a-ab15-1c8efb60a43c",
+        "notes": [
+          {
+            "id": "7ddbc198-48b8-4dc2-bf0a-97bd0d0b8579",
+            "staffPosition": 1
+          },
+          {
+            "id": "3dcd25d7-eaae-4596-985a-32fe5e071107",
+            "staffPosition": 2
+          },
+          {
+            "id": "96a5055a-61f0-4b7f-b663-e8082aa497cb",
+            "staffPosition": 0
+          }
+        ]
+      },
+      {
+        "id": "f8ff9186-19df-41d3-887b-b90e4cab3b5a",
+        "notes": [
+          {
+            "id": "93a6d217-062f-4502-ba65-8f4c6d754f2f",
+            "staffPosition": 2
+          },
+          {
+            "id": "9babb179-9dfc-4ca9-a8bd-f88207e9c003",
+            "staffPosition": 4
+          },
+          {
+            "id": "4cf5ccc7-3da3-49ab-9d5e-423d9a681738",
+            "staffPosition": 2
+          }
+        ]
+      },
+      {
+        "id": "9fb19cbc-a193-4123-a25c-78f4160fa9b0",
+        "notes": [
+          {
+            "id": "037f13c0-a5e2-4f66-bdf5-9497d2ffc03d",
+            "staffPosition": 3
+          },
+          {
+            "id": "d8bfddb6-48ba-4633-ac37-a004cfedbe23",
+            "staffPosition": 2
+          },
+          {
+            "id": "85ca3ee6-2789-41c3-9361-8f50199934ed",
+            "staffPosition": 2
+          },
+          {
+            "id": "fa445ad4-ebce-4f6c-b16b-78601c1c18fa",
+            "staffPosition": 1
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}

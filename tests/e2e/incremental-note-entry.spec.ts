@@ -8,6 +8,7 @@ import {
 } from './helpers/preview-document.ts';
 import { punctumScore } from './helpers/punctum-score.ts';
 import { centre, revealCentered } from './helpers/score.ts';
+import { figureKinds } from './helpers/saved-figures.ts';
 
 test.use({ baseURL: previewOrigin });
 
@@ -112,7 +113,7 @@ test('keyboard handoff anchors an earlier group and returns after the last enter
   ];
   await expect
     .poll(() => cached(page))
-    .toMatchObject({ version: 10, document: { syllables: expectedSyllables } });
+    .toMatchObject({ version: 11, document: { syllables: expectedSyllables } });
   await undo(page).click();
   await expect(groups(page)).toHaveCount(4);
   await expect
@@ -123,7 +124,7 @@ test('keyboard handoff anchors an earlier group and returns after the last enter
   await expect(noteEntry(page)).toHaveAttribute('aria-pressed', 'false');
   await expect
     .poll(() => cached(page))
-    .toMatchObject({ version: 10, document: { syllables: expectedSyllables } });
+    .toMatchObject({ version: 11, document: { syllables: expectedSyllables } });
   await expect(saveAndReturn(page)).toHaveCount(0);
 });
 
@@ -171,7 +172,10 @@ test('pointer chooser cancels cleanly and opens occupied lyrics without overwrit
     .toMatchObject({ document: { syllables: [{ text: 'Ky' }] } });
 });
 
-test('keyboard pitch entry, explicit boundaries, rejection, history and v10 reload', async ({
+// CN-5B-8 split this test (decision G-E-5): its refused step, a third Enter
+// at the Podatus's upper pitch, is the next test, since open groups accept
+// it. The sequence here enters the same Torculus and Bistropha as before.
+test('keyboard pitch entry, explicit boundaries, history and reload', async ({
   page,
 }) => {
   await openWithCache(page, fixture(0));
@@ -201,11 +205,6 @@ test('keyboard pitch entry, explicit boundaries, rejection, history and v10 relo
       .locator('.note-entry-controls')
       .getByText(/Shift\+click or Shift\+Enter/),
   ).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(
-    page.getByText(/pitch cannot extend this figure/).first(),
-  ).toBeVisible();
-  await expect(target(page).locator('[data-note-id]')).toHaveCount(2);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(target(page)).toHaveAttribute('data-neume-kind', 'torculus');
@@ -228,11 +227,17 @@ test('keyboard pitch entry, explicit boundaries, rejection, history and v10 relo
   );
   await expect(target(page)).toHaveCount(0);
   await expect
-    .poll(() => cached(page))
-    .toMatchObject({
-      version: 10,
-      document: { neumes: [{ kind: 'torculus' }, { kind: 'bistropha' }] },
-    });
+    .poll(async () => {
+      const file = (await cached(page)) as {
+        version: number;
+        document: { neumes: Parameters<typeof figureKinds>[0] };
+      };
+      return {
+        version: file.version,
+        kinds: figureKinds(file.document.neumes),
+      };
+    })
+    .toEqual({ version: 11, kinds: ['torculus', 'bistropha'] });
   await page.reload();
   await expect(noteEntry(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(groups(page).first()).toHaveAttribute(
@@ -246,6 +251,34 @@ test('keyboard pitch entry, explicit boundaries, rejection, history and v10 relo
       notes.map((note) => note.getAttribute('data-note-id')),
     );
   expect(restored.slice(0, 2)).toEqual(savedNotes);
+});
+
+test('a repeated pitch joins the active group, with no refusal', async ({
+  page,
+}) => {
+  // Through CN-5B-7 the production domain refused this entry ("That pitch
+  // cannot extend this figure") and kept two notes. Since CN-5B-8 the note
+  // joins the same group, which has no named figure.
+  await openWithCache(page, fixture(0));
+  await noteEntry(page).click();
+  await expect(entryScore(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(target(page)).toHaveAttribute('data-neume-kind', 'podatus');
+  const groupId = await target(page).getAttribute('data-neume-id');
+  await page.keyboard.press('Enter');
+  await expect(target(page).locator('[data-note-id]')).toHaveCount(3);
+  await expect(target(page)).toHaveAttribute('data-neume-id', groupId ?? '');
+  await expect(target(page)).not.toHaveAttribute('data-neume-kind', /./);
+  await expect(page.getByText(/cannot extend/)).toHaveCount(0);
+  await expect(groups(page)).toHaveCount(1);
+  await undo(page).click();
+  await expect(groups(page).first().locator('[data-note-id]')).toHaveCount(2);
+  await expect(groups(page).first()).toHaveAttribute(
+    'data-neume-kind',
+    'podatus',
+  );
 });
 
 test('pointer over another group stays on the active group, with explicit next-group placement', async ({
@@ -492,7 +525,11 @@ test('the full right-edge append ghost stays inside the staff before the group w
   await expect(preview(page)).toHaveAttribute('data-system-index', '1');
 });
 
-test('Porrectus entry keeps the staff still at the rejected-to-valid pitch boundary', async ({
+// Through CN-5B-7 the second candidate here, the Clivis's lower pitch again,
+// was refused ("cannot extend"), so this test crossed a rejected-to-valid
+// boundary. Since CN-5B-8 that candidate is a valid unnamed group: the test
+// now crosses from one valid candidate to another (decision G-E-5).
+test('Porrectus entry keeps the staff still between candidates', async ({
   page,
 }) => {
   await openWithCache(page, fixture(0));
@@ -521,9 +558,9 @@ test('Porrectus entry keeps the staff still at the rejected-to-valid pitch bound
   await page.mouse.click(second.x, second.y);
   const groupId = await target(page).getAttribute('data-neume-id');
   await expect(target(page)).toHaveAttribute('data-neume-kind', 'clivis');
-  await expect(controls.locator('.note-entry-feedback')).toContainText(
-    'cannot extend',
-  );
+  // The candidate at the same pitch: a ghost, and no refusal.
+  await expect(preview(page).locator('.score__placement-ghost')).toBeVisible();
+  await expect(controls.locator('.note-entry-feedback')).toBeEmpty();
   const third = await point(3, 3);
   await page.mouse.move(third.x, third.y);
   await expect(preview(page).locator('.score__placement-ghost')).toBeVisible();

@@ -26,14 +26,12 @@ import {
 } from '../domain/divisions';
 import { hasValidLyricAnchors } from '../domain/lyrics';
 import { resolveMoraScope } from '../domain/mora';
-import { classifyContour } from '../domain/classify-contour';
 import {
   figureAs,
   groupOfFigure,
   isValidNeume,
   validateGroup,
 } from '../domain/neume';
-import { openGroupsActive } from '../domain/open-groups';
 
 /**
  * A document as the wire stage reads it: kind-bearing figures (5.1) in v1 to
@@ -45,19 +43,12 @@ export const maximumDocumentBytes = 1024 * 1024;
 const format = 'gregorian-chant-editor';
 type LegacySchemaVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 type SchemaVersion = LegacySchemaVersion | 11;
-/** The last kind-bearing version, written while open groups are disabled. */
+/** The last kind-bearing version; read, no longer written (CN-5B-8). */
 export const legacySchemaVersion = 10;
 /** Native v11: kind-less group records (CN-5B-6, ADR 0016). */
 export const nativeSchemaVersion = 11;
-/**
- * The version the writer writes. It depends only on the activation state,
- * never on the document (CN-5B plan, owner decision O4): v10 while open
- * groups are disabled, as deployed production writes until CN-5B-8, and v11
- * while they are enabled, even for a document of named figures only.
- */
-export const currentSchemaVersion: 10 | 11 = openGroupsActive
-  ? nativeSchemaVersion
-  : legacySchemaVersion;
+/** The version the writer writes: native v11 for every document (CN-5B-8). */
+export const currentSchemaVersion = nativeSchemaVersion;
 function fail(message: string): never {
   throw new Error(message);
 }
@@ -409,7 +400,7 @@ function nativeEntry(entry: unknown) {
 /** A raw wire value of this schema version, validated, as a document. */
 export function validateDocument(
   value: unknown,
-  version: SchemaVersion = currentSchemaVersion,
+  version: SchemaVersion,
 ): ChantDocument {
   return version === 11
     ? readDocument(value, version, nativeEntry).document
@@ -502,75 +493,16 @@ export function decodeDocument(text: string): ChantDocument {
       'Unsupported schema version. This editor reads versions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11.',
     );
   if (envelope.version === 2) checkDraftModifiers(envelope.document);
-  const document = validateDocument(envelope.document, envelope.version);
-  // With open groups disabled a v11 file is accepted only if the v10 writer
-  // can save it (owner decision O5): its named figures are guaranteed by
-  // `validateGroup`, its size is checked here, on the canonical v10 text in
-  // UTF-8 bytes. The text is built without being decoded again.
-  if (
-    envelope.version === nativeSchemaVersion &&
-    currentSchemaVersion === legacySchemaVersion &&
-    utf8Bytes(legacyText(document)) > maximumDocumentBytes
-  )
-    fail(
-      'Document exceeds the 1 MiB limit when saved as version 10, the version this editor writes.',
-    );
-  return document;
+  return validateDocument(envelope.document, envelope.version);
 }
 const storedGroupFields = ['id', 'notes', 'liquescence'];
 
-/** A note's position for classification, or undefined if it has none. */
-function classifiedPosition(value: unknown) {
-  return isRecord(value) && Number.isInteger(value.staffPosition)
-    ? { staffPosition: staffPosition(Number(value.staffPosition)) }
-    : undefined;
-}
-
 /**
- * The wire entry of one in-memory group, for the encoder (CN-3 plan, 5.2).
- * The shape is strict over every own key (`Reflect.ownKeys`: non-enumerable
- * and symbol keys included): any key other than `id`, `notes` and
- * `liquescence`, a stray `kind` included (an own `undefined` too), fails
- * with the wire reader's message for an unexpected neume field. The kind is
- * then derived by classification alone, inside the neume position of the
- * document reader, so error precedence is unchanged; every other check is
- * the verbatim wire reader applied to the derived entry. The entry is built
- * explicitly from the allowed keys, so an own `liquescence` is passed on
- * even when it is not enumerable. Notes with no current figure follow the
- * reader's order: note-level faults, then the group ID, then the contour.
- * Without a kind, the reader's kind-dependent appearance pre-check cannot
- * run for them (see the CN-3d record).
- */
-function storedEntry(entry: unknown): unknown {
-  const group = record(entry);
-  if (
-    !Object.hasOwn(group, 'id') ||
-    !Object.hasOwn(group, 'notes') ||
-    Reflect.ownKeys(group).some(
-      (key) => typeof key !== 'string' || !storedGroupFields.includes(key),
-    )
-  )
-    fail('Expected fields: id, kind, notes.');
-  const notes = array(group.notes);
-  // A hole or a note without an integer position has no contour.
-  const positions = notes.flatMap((value) => classifiedPosition(value) ?? []);
-  const kind =
-    positions.length === notes.length ? classifyContour(positions) : null;
-  if (kind)
-    return Object.hasOwn(group, 'liquescence')
-      ? { id: group.id, kind, notes, liquescence: group.liquescence }
-      : { id: group.id, kind, notes };
-  // As the reader: notes (holes skipped, as by its `map`), then the ID, then
-  // the contour.
-  notes.forEach((value) => note(value, legacySchemaVersion));
-  id(group.id);
-  return fail('Invalid neume contour, note form or rhythmic pattern.');
-}
-
-/**
- * The v11 entry of one in-memory group: as `storedEntry`, strict over every
- * own key, with the field message of the v11 reader, then the v11 reader
- * itself. The record is rebuilt from the allowed keys only.
+ * The v11 entry of one in-memory group, for the encoder: strict over every
+ * own key (`Reflect.ownKeys`: non-enumerable and symbol keys included), so a
+ * stray `kind`, even an own `undefined`, fails with the v11 reader's field
+ * message; then the v11 reader itself. The record is rebuilt from the
+ * allowed keys only.
  */
 function nativeStoredEntry(entry: unknown) {
   const group = record(entry);
@@ -589,35 +521,23 @@ function nativeStoredEntry(entry: unknown) {
   );
 }
 
-function serialize(version: 10 | 11, wire: unknown): string {
-  return JSON.stringify({ format, version, document: wire }, null, 2);
-}
-
-/** The canonical v10 text of a document, not yet decoded again. */
-function legacyText(document: ChantDocument): string {
-  return serialize(
-    legacySchemaVersion,
-    readDocument(document, legacySchemaVersion, (entry) =>
-      legacyEntry(storedEntry(entry), legacySchemaVersion),
-    ).wire,
+function serialize(wire: unknown): string {
+  return JSON.stringify(
+    { format, version: nativeSchemaVersion, document: wire },
+    null,
+    2,
   );
 }
 
 /**
- * The document as native text in `currentSchemaVersion`: v10 while open
- * groups are disabled, byte for byte as before CN-5B-6, and v11 while they
- * are enabled. The choice reads the activation state alone. The text is
- * decoded again before it is returned, so the writer never produces bytes
- * its own reader rejects.
+ * The document as native v11 text, the only version written since CN-5B-8.
+ * The text is decoded again before it is returned, so the writer never
+ * produces bytes its own reader rejects.
  */
 export function encodeDocument(document: ChantDocument): string {
-  const text =
-    currentSchemaVersion === nativeSchemaVersion
-      ? serialize(
-          nativeSchemaVersion,
-          readDocument(document, nativeSchemaVersion, nativeStoredEntry).wire,
-        )
-      : legacyText(document);
+  const text = serialize(
+    readDocument(document, nativeSchemaVersion, nativeStoredEntry).wire,
+  );
   decodeDocument(text);
   return text;
 }

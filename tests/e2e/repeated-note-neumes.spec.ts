@@ -36,6 +36,7 @@ import {
   undo,
   redo,
 } from './helpers/preview-document.ts';
+import { comparableDocument } from './helpers/saved-figures.ts';
 
 // Bistropha and Tristropha (Stage 9A, ADR 0022): the Punctum family split
 // control, placement of whole repeated-note groups, recall, contextual
@@ -179,7 +180,7 @@ for (const width of [1440, 320]) {
           Array(count).fill(3),
         ]);
         await expectActiveVariant(page, Punctum, variant);
-        expect((await saved(page)).version).toBe(10);
+        expect((await saved(page)).version).toBe(11);
 
         // Select exits placement; T focuses the chevron without re-arming
         // the variant; I inserts the remembered variant.
@@ -243,7 +244,7 @@ for (const width of [1440, 320]) {
       );
       await expect
         .poll(async () => savedDocument(page))
-        .toEqual(JSON.parse(bytes).document);
+        .toEqual(comparableDocument(JSON.parse(bytes)));
 
       // A version-5 file cannot contain the kinds: rejected, cache intact.
       const imported = await cachedText(page);

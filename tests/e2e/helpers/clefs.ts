@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { cachedText } from './preview-document.ts';
+import { comparableDocument } from './saved-figures.ts';
 import { revealCentered } from './score.ts';
 
 // Initial and authored clefs, clef placement and custodes on the development
@@ -115,11 +116,12 @@ export function semanticOrder(document: {
 // The editor persists every committed edit; mounting clears the cache, so
 // null means nothing was committed. Reading it is how these tests observe
 // the saved document and history results; there is no user-facing view.
+// A v11 cache is read figure-shaped (helpers/saved-figures.ts).
 export async function savedScore(page: Page): Promise<ClefScore | null> {
   const text = await cachedText(page);
   return text === null
     ? null
-    : (JSON.parse(text) as { document: ClefScore }).document;
+    : (comparableDocument(JSON.parse(text)) as ClefScore);
 }
 export async function committedScore(page: Page): Promise<ClefScore> {
   const score = await savedScore(page);

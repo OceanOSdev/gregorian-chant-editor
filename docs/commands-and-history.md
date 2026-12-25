@@ -474,9 +474,9 @@ accidental validation, and `resolveEffectivePitches` must match the captured
 degree and alteration of every pasted note and the prior degree and alteration
 of every existing note (by stable ID). Otherwise it returns a typed rejection
 that the session turns into a short message; the session keeps state identity.
-With the activation switch on (CN-5B-4), a pasted group over the technical
-limit is `technical-limit`, after `unsafe-pitch` and before `invalid-music`;
-paste derives it from `validateGroup` and does not read the switch.
+A pasted group over the technical limit is `technical-limit` (CN-5B-4;
+in production since CN-5B-8), after `unsafe-pitch` and before
+`invalid-music`; paste derives it from `validateGroup`.
 Success is one `applyDocumentEdit`. The clipboard is session state outside
 `DocumentHistory`; `usePersistedSession` passes it to the new session on
 document replacement and reload, so it never enters history, the native
@@ -532,11 +532,10 @@ contract, its examples and the accepted decisions D1–D8.
 
 Each command regroups through `validateGroup` (CN-3a.4; formerly
 `neumeOfContour` and `isValidNeume`) and requires every resulting group to
-be valid. With the activation switch off, that means a valid named figure,
-as before. With it on (CN-5B-4, not in production), an unnamed group within
-the technical limit also qualifies, and a result over 255 notes is rejected
-with `technical-limit`
-([domain model](domain-model.md#open-groups-behind-the-activation-switch-cn-5b-4)).
+be valid: a valid named figure, or, since CN-5B-8 in production (CN-5B-4
+behind the activation switch), an unnamed group within the technical
+limit. A result over 255 notes is rejected with `technical-limit`
+([domain model](domain-model.md#open-groups-cn-5b-4-active-since-cn-5b-8)).
 Explicit repeated-note results are allowed (D1)
 and existing forms, mora and episemata are never altered. Liquescent
 participants reject (D4). Merge rejects when a syllable, division or clef
@@ -553,8 +552,10 @@ invalid reject (D5).
 
 Rejections, in precedence order: `invalid-document`, `missing-target`,
 `invalid-position`, `invalid-id`, `unsafe-pitch`, `not-adjacent`,
-`structural-boundary`, `liquescence`, `technical-limit` (switch on only),
-`unsupported-contour` (switch off only), `authored-notation`, `accidental-ownership-transfer`,
+`structural-boundary`, `liquescence`, `technical-limit`,
+`unsupported-contour` (no contour: an empty part or a missing slot; until
+CN-5B-8 also a group with no named figure), `authored-notation`,
+`accidental-ownership-transfer`,
 `accidental-ownership-conflict`, `accidental-placement`, `accidental-pitch`.
 
 Undo and redo restore exact snapshots through `applyDocumentEdit`.

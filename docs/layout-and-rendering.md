@@ -121,8 +121,8 @@ The engraving layer keeps three responsibilities apart:
 Open resolution (CN-5B-1;
 [ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md)) is
 part of resolution. Since CN-5B-3 geometry resolves every group through its
-single entry point (see figure-optional layout below), but no production
-document holds a group with no figure until activation (CN-5B-8).
+single entry point (see figure-optional layout below); since activation
+(CN-5B-8) a production document may hold a group with no figure.
 `resolve-open-engraving.ts` implements the procedure of
 [CN-5A.3 design section 2.3](research/cn-5a/design.md#23-the-resolution-procedure)
 for a group that is not a named figure, with G11a, G12 and G13 withheld,

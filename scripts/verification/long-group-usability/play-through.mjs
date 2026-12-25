@@ -95,6 +95,9 @@ function file(length) {
 
 function openGroups(tree) {
   const target = resolve(tree, 'src/editor/domain/open-groups.ts');
+  // CN-5B-8 activated open groups and deleted this module: a revision
+  // without it builds as it is. Only an earlier revision is substituted.
+  if (!existsSync(target)) return null;
   let loaded = false;
   return {
     name: 'cn-5b-7-usability-open-groups',

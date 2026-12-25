@@ -54,7 +54,7 @@ import {
   getNoteAccessibleLabel,
   getSelectedNeumeDescription,
 } from '../rendering/note-accessible-label';
-import { figureOf, fixtureNeume, kindOf } from './neume-test-support';
+import { figureOf, fixtureNeume, kindOf, v10Text } from './neume-test-support';
 
 const kinds = ['scandicus', 'climacus'] as const;
 type Kind = (typeof kinds)[number];
@@ -517,9 +517,12 @@ describe('extended group editing', () => {
     expect(kindOf(deleteNote(pes([3, 5, 4, 2, 1]), 'n1').neumes[0])).toBe(
       'pes-subpunctis',
     );
-    // Equal adjacent survivors remain rejected.
+    // Equal adjacent survivors: refused before CN-5B-8, now an unnamed
+    // group of the survivors, with no kind (decision O11).
     const equal = pes([4, 5, 4, 3, 2]);
-    expect(deleteNote(equal, 'n1')).toBe(equal);
+    const unnamed = deleteNote(equal, 'n1').neumes[0];
+    expect(kindOf(unnamed)).toBeUndefined();
+    expect(unnamed.notes.map((n) => n.staffPosition)).toEqual([4, 4, 3, 2]);
     // Marked: final mora, episemata and B ownership stay on their notes.
     // C clef on line 4: staff position 5 is B.
     let marked = updateMoraScope(pes([4, 6, 5, 3, 2]), 'g', 'final');
@@ -557,13 +560,14 @@ describe('extended group editing', () => {
     const firstSurvivor = forged.neumes[0].notes.at(1);
     if (firstSurvivor) firstSurvivor.form = 'quilisma';
     expect(deleteNote(forged, 'n0')).toBe(forged);
-    // Native v8 round trip of the normalized group; v7 rejects it.
+    // Native round trip of the normalized group; its v8 form (the
+    // kind-bearing v10 text, CN-5B-8) is rejected by v7.
     const text = encodeDocument(normalized);
     expect(decodeDocument(text)).toEqual(normalized);
-    const v7 = JSON.parse(text);
+    const v7 = JSON.parse(v10Text(normalized));
     v7.version = 7;
     expect(() => decodeDocument(JSON.stringify(v7))).toThrow(/three notes/);
-    // History: one entry, exact undo/redo; rejected equal case announced.
+    // History: one entry, exact undo/redo.
     const session = createEditorSession(marked);
     const accepted = reduceEditorSession(session, {
       type: 'edit',
@@ -584,14 +588,6 @@ describe('extended group editing', () => {
         focusedNoteId: null,
       }).history.present,
     ).toBe(accepted.history.present);
-    const equalSession = createEditorSession(equal);
-    const rejected = reduceEditorSession(equalSession, {
-      type: 'edit',
-      formDeletionNoteId: 'n1',
-      edit: (d) => deleteNote(d, 'n1'),
-    });
-    expect(rejected.history).toBe(equalSession.history);
-    expect(rejected.announcement.text).toContain('two equal adjacent pitches');
   });
 
   it('preserves ADR 0021 B ownership on later constituents, owner deletion and clef changes', () => {
@@ -626,10 +622,13 @@ describe('native v8 persistence', () => {
       for (const pitches of representative[kind]) {
         const doc = fixture(kind, pitches);
         const text = encodeDocument(doc);
-        expect(JSON.parse(text).version).toBe(10);
+        expect(JSON.parse(text).version).toBe(11);
         expect(decodeDocument(text)).toEqual(doc);
+        // The legacy inputs are the kind-bearing v10 text (CN-5B-8).
+        const legacyText = v10Text(doc);
+        expect(decodeDocument(legacyText)).toEqual(doc);
         for (const version of [1, 2, 3, 4, 5, 6, 7]) {
-          const payload = JSON.parse(text);
+          const payload = JSON.parse(legacyText);
           payload.version = version;
           if (version < 5) delete payload.document.accidentals;
           const original = JSON.stringify(payload);
@@ -664,7 +663,7 @@ describe('native v8 persistence', () => {
     '%s rejects malformed tuples, contours, forms, mora, extra fields, variant kinds and unknown versions',
     (kind) => {
       const doc = fixture(kind, representative[kind][3]);
-      const good = JSON.parse(encodeDocument(doc));
+      const good = JSON.parse(v10Text(doc));
       const mutations: ((p: typeof good) => void)[] = [
         (p) => p.document.neumes[0].notes.splice(1, 3),
         (p) =>

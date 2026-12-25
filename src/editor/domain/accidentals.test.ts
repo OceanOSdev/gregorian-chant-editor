@@ -44,7 +44,7 @@ import {
   reduceEditorSession,
 } from '../state/editor-session';
 import { layoutChant } from '../layout/layout-chant';
-import { fixtureNeume } from './neume-test-support';
+import { fixtureNeume, v10Text } from './neume-test-support';
 const referenceSources = import.meta.glob<string>(
   '../../../docs/verification/b-accidentals/*.chant.json',
   { query: '?raw', import: 'default', eager: true },
@@ -360,7 +360,7 @@ describe('earlier-note placement and mutation', () => {
   });
   it('supports default and anchored strict v5 round trips', () => {
     for (const d of [flat(), anchored()]) {
-      expect(JSON.parse(encodeDocument(d)).version).toBe(10);
+      expect(JSON.parse(encodeDocument(d)).version).toBe(11);
       expect(decodeDocument(encodeDocument(d))).toEqual(d);
     }
   });
@@ -392,7 +392,9 @@ describe('earlier-note placement and mutation', () => {
   it.each([1, 2, 3, 4])(
     'keeps v%i exact and migrates only in memory',
     (version) => {
-      const p = JSON.parse(encodeDocument(specimen()));
+      // The legacy wire is kind-bearing: the input is the v10 projection,
+      // relabelled (since CN-5B-8 the encoder writes kind-less v11).
+      const p = JSON.parse(v10Text(specimen()));
       p.version = version;
       expect(() => decodeDocument(JSON.stringify(p))).toThrow();
       delete p.document.accidentals;

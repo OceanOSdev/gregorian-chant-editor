@@ -91,8 +91,8 @@ Delete or Backspace removes the selected note or the selected complete neume.
 Individual-note deletion follows the normalization rules in the
 [domain model](domain-model.md#deletion-and-normalization).
 
-**Groups with no figure** (CN-5B-5; with the activation switch on, not in
-production). An unnamed group is named by its note count, “7-note group”,
+**Groups with no figure** (CN-5B-5; in production since CN-5B-8). An
+unnamed group is named by its note count, “7-note group”,
 and its notes by number: “Select note 3 of 7-note group”, “Whole 7-note group
 selected”, an accidental “owned by note 3 of group 2” and a lyric anchor at
 “Group 2, 7-note group” ([CN-5A design, section 1.3](research/cn-5a/design.md#13-the-role-of-named-figures)).
@@ -310,11 +310,11 @@ following the active one, before any following division or clef change. The
 **New group** button arms the same start for the next pitch and can be pressed
 again to cancel that intent. While it is armed, Left/Right can move to a
 different slot. The full candidate figure appears at the target and the
-start caret identifies the boundary. Unsupported extensions and a sixth note
-leave the active group available for another pitch or an explicit start.
+start caret identifies the boundary. A refused extension leaves the active
+group available for another pitch or an explicit start.
 
-With open groups active (behind the activation switch until CN-5B-8; CN-5B
-plan, CN-5B-7), Note entry admits exactly what the group domain admits: an
+With open groups (CN-5B-7; behind the activation switch until CN-5B-8,
+which activated them), Note entry admits exactly what the group domain admits: an
 append succeeds whenever the group stays valid, named or unnamed, so a group
 grows past five notes and through contours no figure has, and the preview
 draws the candidate as the layout will. The remaining refusals are authored
@@ -323,9 +323,9 @@ notation, the accidental rules, an unsafe pitch and the technical limit of
 ("This group has reached the editor's technical limit of 255 notes." at the
 limit) and shows no candidate. Shift and **New group** remain the only ways
 to start another group; nothing starts one, drops a mark or moves an
-accidental to make an append succeed. The tool reads no switch of its own:
-the five-note and unsupported-contour messages answer the domain's own
-rejection, which a non-empty group receives only with open groups inactive.
+accidental to make an append succeed. Until CN-5B-8 the disabled domain
+also refused a sixth note and a contour no figure has, with their own
+messages; CN-5B-8 removed both with the disabled state.
 
 The preview names its input source. Moving the pointer shows its slot and
 pitch. Pressing a cursor arrow returns the preview to the keyboard cursor,
@@ -1275,9 +1275,9 @@ immutable document object and the selected note, so hover, focus and
 unrelated renders reuse it. A refused operation's button stays present and
 focusable with `aria-disabled`, its reason as its description and a help
 line; activating it changes nothing and shows the reason in the panel's
-`role="alert"`. The controls read no activation switch: in production they
-act wherever every resulting group is a named figure, and with open groups
-enabled, on unnamed groups within the technical limit.
+`role="alert"`. They act wherever every resulting group is valid, named or
+unnamed within the technical limit (until CN-5B-8, in production, only
+where every resulting group was a named figure).
 
 **Commit.** Every activation dispatches the operands it was shown (note,
 group, previous group, a fresh right-group ID). The reducer acts only in

@@ -1,0 +1,112 @@
+{
+  "format": "gregorian-chant-editor",
+  "version": 11,
+  "document": {
+    "accidentals": [],
+    "title": "Transcription acceptance",
+    "lyricLanguage": "la",
+    "clef": {
+      "type": "c",
+      "staffLine": 4
+    },
+    "neumes": [
+      {
+        "id": "1b531cca-0295-47c0-8845-4cd80eece703",
+        "notes": [
+          {
+            "id": "b38ec771-b66b-4579-a9a7-94df384df42f",
+            "staffPosition": 5
+          },
+          {
+            "id": "8edd8aeb-6dd9-4d5d-82b1-4048aa564c54",
+            "staffPosition": 6
+          },
+          {
+            "id": "1a0828d4-eb26-48bb-a335-7c7fc0819f7c",
+            "staffPosition": 5
+          }
+        ]
+      },
+      {
+        "id": "4f000e2f-dd73-47c0-96ed-1366a2be2376",
+        "notes": [
+          {
+            "id": "173c06ca-dcd9-4120-87d9-6e9146f313d4",
+            "staffPosition": 6
+          },
+          {
+            "id": "2d74cd2c-06a3-4b2e-89e9-c9dafe274cb3",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "2a7c5d45-4479-49e5-8148-f0f9b25e77ed",
+        "notes": [
+          {
+            "id": "15bd3fdc-bcc0-411d-9f8b-707bb235b7b8",
+            "staffPosition": 4
+          },
+          {
+            "id": "56d955ad-0760-41fc-838e-85345ac93b46",
+            "staffPosition": 5
+          }
+        ]
+      },
+      {
+        "id": "e4507111-2ed1-4d83-90da-d35739c6d30f",
+        "notes": [
+          {
+            "id": "ce524053-7e05-47fc-8825-fb6d924a1406",
+            "staffPosition": 6
+          },
+          {
+            "id": "2be13b5a-a44d-4998-8f49-b5f25d1df3e7",
+            "staffPosition": 5
+          }
+        ]
+      },
+      {
+        "id": "9a97c8f3-87ff-43f1-aa92-23d939b3867e",
+        "notes": [
+          {
+            "id": "694487e2-51c2-4442-b8b8-8a89be299868",
+            "staffPosition": 6
+          },
+          {
+            "id": "b40d7cd4-bd39-4107-82e0-857d730348bc",
+            "staffPosition": 3
+          }
+        ]
+      },
+      {
+        "id": "4d4ed055-1031-4274-b3e5-306d06a724ee",
+        "notes": [
+          {
+            "id": "a2c57224-da38-42dd-85c9-9fb3f89129b4",
+            "staffPosition": 4
+          },
+          {
+            "id": "d8da0e23-2c0b-42e8-9843-67ca27c14a62",
+            "staffPosition": 5
+          },
+          {
+            "id": "1614a2b0-01e5-4a53-b44c-f4d7caab2cb5",
+            "staffPosition": 4
+          },
+          {
+            "id": "67950aef-4d84-45f5-aba7-ff2ae19e71f7",
+            "staffPosition": 4
+          },
+          {
+            "id": "c20be821-d63c-424f-93ae-a1659f69e9bb",
+            "staffPosition": 3
+          }
+        ]
+      }
+    ],
+    "syllables": [],
+    "divisions": [],
+    "clefChanges": []
+  }
+}

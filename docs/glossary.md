@@ -28,8 +28,25 @@ and individual controls remain distinct from painted contours.
 
 ### Neume
 
-An ordered semantic group of one or more notes. The current kinds are
-Punctum, Podatus, Clivis, Scandicus, Torculus, Climacus, and Porrectus.
+An ordered semantic group of one or more notes (a note group). Since CN-5B-8
+a group holds one to 255 notes and is valid whatever its contour, except for
+the [authored notation](#authored-note-form) a contour cannot carry. Its
+kind is derived from its notes, never stored: one of the 14 named figures
+of the [domain model](domain-model.md), such as Punctum, Podatus or
+Torculus, or none.
+
+### Named figure
+
+A group whose contour is one of the 14 kinds of the domain model, such as a
+Torculus. Its engraving and its name in labels follow the figure.
+
+### Unnamed group
+
+A valid group whose contour is no named figure, such as six ascending notes
+or 2 2 3. It is drawn by the general constructions of
+[ADR 0031](adrs/0031-open-ended-note-groups-as-neumatic-elements.md) and
+named by its note count ("7-note group"). Active in production since CN-5B-8
+([open groups](domain-model.md#open-groups-cn-5b-4-active-since-cn-5b-8)).
 
 ### Syllable
 

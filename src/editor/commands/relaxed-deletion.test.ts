@@ -7,12 +7,11 @@ import {
 } from '../domain/chant-document';
 import { isValidNeume } from '../domain/neume';
 import { kindOf } from '../domain/neume-test-support';
-import { inSwitchState } from '../domain/open-groups-test-support';
 import {
   canonicalJson,
   deepFreeze,
   documentOf,
-  persistsAtV10,
+  persistsNatively,
   pitchWindow,
   sign,
   uncheckedNeume,
@@ -25,8 +24,7 @@ import {
 // oracle restates the decision: the middle-note deletion succeeds exactly
 // when the two survivors are a valid Bistropha, which carries no form and
 // no mora (ADR 0022); the group and survivors keep their IDs, order and
-// marks; otherwise the document is returned unchanged. Both switch states
-// give the same outcome.
+// marks; otherwise the document is returned unchanged.
 
 type Deletion = typeof import('./delete-note') &
   typeof import('../state/document-history') &
@@ -36,11 +34,9 @@ const load = async () => ({
   ...(await import('../state/document-history')),
   ...(await import('../domain/accidentals')),
 });
-let off: Deletion;
 let on: Deletion;
 beforeAll(async () => {
-  off = await inSwitchState(false, load);
-  on = await inSwitchState(true, load);
+  on = await load();
 });
 
 /** Every subset of the three marks, crossed with no form or each form. */
@@ -89,15 +85,7 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
                 const expected = survivors.every(
                   (n) => !('mora' in n) && !('form' in n),
                 );
-                const disabled = off.deleteNoteResult(document, 'b');
-                const enabled = on.deleteNoteResult(document, 'b');
-                if (
-                  canonicalJson(disabled) !== canonicalJson(enabled) ||
-                  (disabled.document === document) !==
-                    (enabled.document === document)
-                )
-                  failures.push(`states differ: ${label}`);
-                const result = disabled.document;
+                const result = on.deleteNoteResult(document, 'b').document;
                 if (!expected) {
                   counts.rejected++;
                   if (result !== document) failures.push(`accepted: ${label}`);
@@ -121,13 +109,14 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
                   failures.push(`result: ${label}`);
                   continue;
                 }
-                const history = off.applyDocumentEdit(
-                  off.createDocumentHistory(document),
-                  (d) => off.deleteNoteResult(d, 'b').document,
+                const history = on.applyDocumentEdit(
+                  on.createDocumentHistory(document),
+                  (d) => on.deleteNoteResult(d, 'b').document,
                 );
-                if (off.undoDocumentEdit(history).present !== document)
+                if (on.undoDocumentEdit(history).present !== document)
                   failures.push(`undo: ${label}`);
-                if (!persistsAtV10(result)) failures.push(`not v10: ${label}`);
+                if (!persistsNatively(result))
+                  failures.push(`not persisted: ${label}`);
               }
         }
     expect(failures.slice(0, 10)).toEqual([]);
@@ -164,40 +153,38 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
           { accidentals },
         ),
       );
-    for (const domain of [off, on]) {
-      // The outer B owns the flat: it survives, owned and placed as before,
-      // and every survivor's effective pitch is unchanged.
-      const outer = at([3, 5, 3], [sign('s', 'flat', 'a')]);
-      const before = domain.resolveEffectivePitches(outer);
-      const kept = domain.deleteNoteResult(outer, 'b');
-      expect(kept.rejection).toBeNull();
-      expect(kindOf(kept.document.neumes[0])).toBe('bistropha');
-      expect(kept.document.accidentals).toBe(outer.accidentals);
-      const after = domain.resolveEffectivePitches(kept.document);
-      for (const id of ['a', 'c', 'h0'])
-        expect(after?.get(id)?.alteration).toBe(before?.get(id)?.alteration);
-      // The deleted middle B owns the flat: deliberate deletion removes it,
-      // and undo restores it.
-      const middle = at([1, 3, 1], [sign('s', 'flat', 'b')]);
-      const removed = domain.deleteNoteResult(middle, 'b');
-      expect(removed.rejection).toBeNull();
-      expect(removed.document.neumes[0].notes.map((n) => n.id)).toEqual([
-        'a',
-        'c',
-      ]);
-      expect(removed.document.accidentals).toEqual([]);
-      const history = domain.applyDocumentEdit(
-        domain.createDocumentHistory(middle),
-        (d) => domain.deleteNoteResult(d, 'b').document,
-      );
-      expect(domain.undoDocumentEdit(history).present).toBe(middle);
-      // A Porrectus whose outer B notes are flattened by the sign on the
-      // first: the same.
-      const porrectus = at([3, 1, 3], [sign('s', 'flat', 'a')]);
-      const porrectusKept = domain.deleteNoteResult(porrectus, 'b');
-      expect(kindOf(porrectusKept.document.neumes[0])).toBe('bistropha');
-      expect(porrectusKept.document.accidentals).toBe(porrectus.accidentals);
-    }
+    // The outer B owns the flat: it survives, owned and placed as before,
+    // and every survivor's effective pitch is unchanged.
+    const outer = at([3, 5, 3], [sign('s', 'flat', 'a')]);
+    const before = on.resolveEffectivePitches(outer);
+    const kept = on.deleteNoteResult(outer, 'b');
+    expect(kept.rejection).toBeNull();
+    expect(kindOf(kept.document.neumes[0])).toBe('bistropha');
+    expect(kept.document.accidentals).toBe(outer.accidentals);
+    const after = on.resolveEffectivePitches(kept.document);
+    for (const id of ['a', 'c', 'h0'])
+      expect(after?.get(id)?.alteration).toBe(before?.get(id)?.alteration);
+    // The deleted middle B owns the flat: deliberate deletion removes it,
+    // and undo restores it.
+    const middle = at([1, 3, 1], [sign('s', 'flat', 'b')]);
+    const removed = on.deleteNoteResult(middle, 'b');
+    expect(removed.rejection).toBeNull();
+    expect(removed.document.neumes[0].notes.map((n) => n.id)).toEqual([
+      'a',
+      'c',
+    ]);
+    expect(removed.document.accidentals).toEqual([]);
+    const history = on.applyDocumentEdit(
+      on.createDocumentHistory(middle),
+      (d) => on.deleteNoteResult(d, 'b').document,
+    );
+    expect(on.undoDocumentEdit(history).present).toBe(middle);
+    // A Porrectus whose outer B notes are flattened by the sign on the
+    // first: the same.
+    const porrectus = at([3, 1, 3], [sign('s', 'flat', 'a')]);
+    const porrectusKept = on.deleteNoteResult(porrectus, 'b');
+    expect(kindOf(porrectusKept.document.neumes[0])).toBe('bistropha');
+    expect(porrectusKept.document.accidentals).toBe(porrectus.accidentals);
   });
 
   it('every equal-outer middle deletion × every valid one- or two-sign configuration', () => {
@@ -206,7 +193,7 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
     // flat or a natural, owned by any of the four notes and placed by
     // default or above any note; every valid configuration of none, one or
     // two signs. A source must be valid (`hasValidAccidentals` and
-    // resolvable pitches). Both states agree. An accepted deletion leaves
+    // resolvable pitches). An accepted deletion leaves
     // the Bistropha with the survivors' identity and marks. It keeps every
     // sign whose owner survives, with its ID, kind and owner, exactly as it
     // was, except that a sign placed above the deleted note returns to
@@ -271,20 +258,12 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
                 ],
                 { accidentals },
               );
-              const before = off.resolveEffectivePitches(document);
-              if (!off.hasValidAccidentals(document) || !before) continue;
+              const before = on.resolveEffectivePitches(document);
+              if (!on.hasValidAccidentals(document) || !before) continue;
               deepFreeze(document);
               counts.sources++;
               const label = `${kind} ${outer},${middle},${outer}${finalMora ? ' mora' : ''} ${canonicalJson(accidentals)}`;
-              const disabled = off.deleteNoteResult(document, 'b');
-              const enabled = on.deleteNoteResult(document, 'b');
-              if (
-                canonicalJson(disabled) !== canonicalJson(enabled) ||
-                (disabled.document === document) !==
-                  (enabled.document === document)
-              )
-                failures.push(`states differ: ${label}`);
-              const result = disabled.document;
+              const result = on.deleteNoteResult(document, 'b').document;
               // Refused exactly when a mora would be left on the Bistropha.
               if ((result === document) !== finalMora)
                 failures.push(`outcome: ${label}`);
@@ -320,10 +299,11 @@ describe('CN-5B-4 relaxed deletion (ADR 0031 decision 5)', () => {
                   counts.placementsRestoredToDefault++;
                 else failures.push(`sign ${sign.id}: ${label}`);
               });
-              if (!off.hasValidAccidentals(result))
+              if (!on.hasValidAccidentals(result))
                 failures.push(`invalid accidentals: ${label}`);
-              if (!persistsAtV10(result)) failures.push(`not v10: ${label}`);
-              const after = off.resolveEffectivePitches(result);
+              if (!persistsNatively(result))
+                failures.push(`not persisted: ${label}`);
+              const after = on.resolveEffectivePitches(result);
               for (const id of ['a', 'c', 'h0']) {
                 const was = before.get(id);
                 const now = after?.get(id);
