@@ -1,0 +1,27 @@
+{
+  "current": {
+    "worstInkBoundsDelta": 0,
+    "worstRegionBoundsDelta": 0,
+    "casesOverTolerance": []
+  },
+  "A": {
+    "worstInkBoundsDelta": 0,
+    "worstRegionBoundsDelta": 0,
+    "casesOverTolerance": []
+  },
+  "B": {
+    "worstInkBoundsDelta": 0,
+    "worstRegionBoundsDelta": 0,
+    "casesOverTolerance": []
+  },
+  "C": {
+    "worstInkBoundsDelta": 0,
+    "worstRegionBoundsDelta": 0,
+    "casesOverTolerance": []
+  },
+  "B-eye-3.7": {
+    "worstInkBoundsDelta": 0,
+    "worstRegionBoundsDelta": 0,
+    "casesOverTolerance": []
+  }
+}
