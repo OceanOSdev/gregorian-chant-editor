@@ -120,6 +120,33 @@ build, so the PNGs are not expected to be byte-identical between machines.
 The tool imports the research corpus (`scripts/research/cn-5a/corpus.ts`)
 read-only.
 
+## `porrectus-refinement/`
+
+The Porrectus refinement review and its production evidence; see
+[`docs/verification/porrectus-refinement/README.md`](../../docs/verification/porrectus-refinement/README.md).
+None of this is a test, and no production code imports it.
+
+```sh
+# After npm ci, from the repository root.
+npx tsc -p scripts/verification/porrectus-refinement/tsconfig.json
+# Specimens, metrics and parity checks (vi.mock substitutes the candidates):
+npx vitest run --config scripts/verification/porrectus-refinement/vitest.config.ts
+# Attribution: every pinned case under the superseded and the refined recipe;
+# differences must be Porrectus path pairs of one recipe call.
+npx vitest run --config scripts/verification/porrectus-refinement/attribution/vitest.config.ts
+scripts/verification/porrectus-refinement/attribution/master-pins.sh 4bf6624
+# Unit suite with production redirected to a candidate:
+PORRECTUS_VARIANT=B-eye-3.7 npx vitest run \
+  --config scripts/verification/porrectus-refinement/impact/vitest.config.ts
+```
+
+The first Vitest run rewrites the specimen sheets and metrics under
+`docs/verification/porrectus-refinement/specimens/`.
+`approved-record.sheets.ts` writes the refined approved Porrectus record
+(`approved-recipes.json`). Rerunning it is a design change, not a refresh.
+`master-pins.sh` temporarily writes `*.master-pins.ts` copies of master's four
+pin suites beside the originals and removes them on exit.
+
 ## `sign-placement/`
 
 The CN-5B-4 rhythmic-sign audit: whether every requested horizontal

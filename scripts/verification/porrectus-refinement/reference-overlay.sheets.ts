@@ -24,6 +24,7 @@ const colours: [VariantName, string][] = [
 it('writes the reference overlay', () => {
   const png = execFileSync('convert', [
     join(dir, 'porrectus_ideal_2.webp'),
+    '-strip',
     'png:-',
   ]);
   const href = `data:image/png;base64,${png.toString('base64')}`;

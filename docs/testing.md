@@ -355,6 +355,13 @@ preview/commit parity across reflow. Tool mapping and accessibility matrices
 include both kinds. Verify their toolbar and graphical entry, keyboard editing,
 placement cancellation, and actual focus behavior in the browser.
 
+The refined Porrectus (porrectus-refinement) is pinned by its own approved
+record (`docs/verification/porrectus-refinement/approved-recipes.json`).
+The superseded Porrectus entries still pin every non-paint value.
+`layout/porrectus-contours.test.ts` asserts that the declared ink and
+selection bounds equal analytical path extrema over wide intervals and
+lengthened stems.
+
 ## Extension checklists
 
 ### Add a semantic neume kind

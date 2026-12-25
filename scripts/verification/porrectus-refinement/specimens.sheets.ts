@@ -6,6 +6,7 @@
  * ledgers, signs, accidentals) draws every candidate. Writes SVG sheets and
  * metrics to docs/verification/porrectus-refinement/specimens/.
  */
+import historicalJson from '../../../docs/verification/climacus-porrectus/specimen-recipes.json?raw';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -609,7 +610,57 @@ const line: readonly Specimen[] = [
 
 // ----------------------------------------------------------------- tests
 
-it('the `current` variant reproduces the approved recipe exactly', async () => {
+// The replica was checked equal (toEqual, 1,024 cases) to master's
+// production recipe at 4bf6624 before production changed (commit 5cc1a1f).
+// It is now checked against the historical approved record instead.
+it('the `current` variant reproduces the historical approved Porrectus record', () => {
+  const approved = (
+    JSON.parse(historicalJson) as {
+      kind: string;
+      intervals: [number, number];
+      ink: string[];
+      selections: string[];
+    }[]
+  ).filter((r) => r.kind === 'Porrectus');
+  expect(approved).toHaveLength(10);
+  for (const r of approved) {
+    const [a, b] = r.intervals;
+    const g = buildPorrectusVariant(
+      'current',
+      [0, -a, -a + b].map(staffPosition),
+      0,
+      0,
+    );
+    const paths = [...g.ink, ...g.notes.map((n) => n.head)].map((shape) =>
+      shape.kind === 'path' ? shape.d : '',
+    );
+    paths.forEach((d, i) =>
+      expectClose(d, [...r.ink, ...r.selections][i] ?? '', 1e-10),
+    );
+  }
+});
+
+/** Same commands; every number within `tolerance`. */
+function expectClose(actual: string, expected: string, tolerance: number) {
+  const tokens = (d: string) =>
+    d.match(/[A-Za-z]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) ?? [];
+  const x = tokens(actual);
+  const y = tokens(expected);
+  expect(x).toHaveLength(y.length);
+  x.forEach((token, i) => {
+    if (/^[A-Za-z]$/.test(token)) expect(token).toBe(y[i]);
+    else
+      expect(Math.abs(Number(token) - Number(y[i]))).toBeLessThanOrEqual(
+        tolerance,
+      );
+  });
+}
+
+// Preflight 4: production uses exact expressions; the specimen writer rounds
+// to three decimals. Every coordinate agrees within half a thousandth, so
+// every point of every curve does too (Bézier points are convex
+// combinations of their controls).
+it('production equals the selected specimen (B-eye-3.7) within rounding', async () => {
   const actual = await vi.importActual<typeof Production>(
     '../../../src/editor/layout/neumes/porrectus',
   );
@@ -619,9 +670,19 @@ it('the `current` variant reproduces the approved recipe exactly', async () => {
       for (const first of [-3, 0, 4, 9])
         for (const stem of [undefined, 18, 30, 66]) {
           const p = [first, first - a, first - a + b].map(staffPosition);
-          expect(buildPorrectusVariant('current', p, 37, 140, stem)).toEqual(
-            actual.buildPorrectus(p, 37, 140, stem),
+          const specimen = buildPorrectusVariant('B-eye-3.7', p, 37, 140, stem);
+          const production = actual.buildPorrectus(p, 37, 140, stem);
+          const paths = (g: NeumeGeometry) =>
+            [...g.ink, ...g.notes.map((n) => n.head)].map((shape) =>
+              shape.kind === 'path' ? shape.d : '',
+            );
+          const expected = paths(specimen);
+          paths(production).forEach((d, i) =>
+            expectClose(d, expected[i] ?? '', 0.0005 + 1e-9),
           );
+          const strip = (g: NeumeGeometry) =>
+            JSON.stringify(g, (key, value) => (key === 'd' ? '' : value));
+          expect(strip(production)).toBe(strip(specimen));
           compared++;
         }
   expect(compared).toBe(1024);

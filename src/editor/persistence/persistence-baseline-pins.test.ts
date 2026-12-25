@@ -37,6 +37,14 @@ import { figureShapedDocument } from './figure-projection-test-support';
 // 8, CN-3b first commit). Established against the unchanged production reader
 // and encoder before the persistence boundary changes. Every value here is
 // what that production code produced; none may be redefined afterwards.
+//
+// porrectus-refinement: the layout digests of Dies Irae, Requiem Aeternam
+// (Graduale) and Salve Regina (Dominican), the bundled examples containing a
+// Porrectus (tagged `porrectus-refinement`), were deliberately re-pinned for
+// the owner-approved refined Porrectus silhouette. An attribution run showed
+// each refined layout differs from the superseded one only in Porrectus path
+// strings of one recipe call (docs/verification/porrectus-refinement/README.md,
+// section 10).
 
 async function sha256(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -85,15 +93,15 @@ const layoutPins: Record<string, string> = {
   '../examples/Canticle-of-Simeon.chant.json':
     '8598bf144ab1ce57c4f0c2bbe4559818d8bd895457bead5089e29013e7f7d008',
   '../examples/Dies-Irae.chant.json':
-    'd51d400b66deb8a3b07a8865baeae7a744283cc0b603c35b6dddf4956decb73b',
+    '95afe269a8b306115250f7e748a56cd33583d6e0ef1a0ae3ae0f76ae53342f4e', // porrectus-refinement
   '../examples/In-manus-tuas.chant.json':
     '4b4bdc0bcd126aa3d21f33d18ea72b90ddc045770bb6108091ef83ac8d25608b',
   '../examples/Kyrie-XI.chant.json':
     '6cc30077fb79491650b6f705c627434314b4fd44c941257bb7e8dd3ed35ae522',
   '../examples/Requiem-Aeternam-Graduale.chant.json':
-    'be5926e42e643cbd730812bb6af4d2909ddfd9a224c5cc55b0e09d3efcee02ef',
+    '4232c3471cbd3efac8499a91704faa026f43beaac9a0e6bde49c1b5b097ce658', // porrectus-refinement
   '../examples/Salve-Regina-Dominican.chant.json':
-    '0c7906a010a80c5f2519749a74d2fe1022fd6634eda74551e4e7425371426a75',
+    'bd567cf79db21d910adb4eff54560a509416eee9e74de6a327ef07094a17d4cb', // porrectus-refinement
   '../examples/Te-lucis-ante-terminum.chant.json':
     'f3f7ce3615886bddab06510a3ebd206812dc65b67cca4f78e49113551b3e3de0',
   '../examples/blessing-at-the-end-of-Compline.chant.json':

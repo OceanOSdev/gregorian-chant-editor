@@ -9,6 +9,13 @@
  * exact `JSON.stringify` of its geometry, so values, order and property
  * order are all pinned. A mismatch is a regression to explain, never a pin
  * to regenerate.
+ *
+ * porrectus-refinement: digests tagged `porrectus-refinement` were
+ * deliberately re-pinned for the refined Porrectus silhouette and selection
+ * contours (owner-approved design B-eye-3.7). An attribution run built every case with the superseded and the
+ * refined recipe: the superseded lines reproduced the previous digests, and
+ * each changed line differed only in Porrectus path strings of one recipe
+ * call (docs/verification/porrectus-refinement/README.md, section 10).
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -330,27 +337,27 @@ const PINS: Record<
   accidentals: {
     cases: 312,
     throws: 0,
-    digest: 'ee25efae697d627b022f536f3530bed7e77706e7993d82f1ef1f7c136aba85d0',
+    digest: '96fd06e2dca41051f2f9251f33dbd320086da203b08c58824b08e3ce306c54fe', // porrectus-refinement
   },
   ledgers: {
     cases: 564,
     throws: 0,
-    digest: 'f8c720f2234d1fc3cbc7b893bd9fe687dbcf8cc4bc2b650e2c6354f9b435b018',
+    digest: '8556987bb9d8c9ba626a8d34843821afff9619b61ac50f0c7973a267337d8553', // porrectus-refinement
   },
   icons: {
     cases: 452,
     throws: 0,
-    digest: 'a1514ab8fce01fa37eb1805c50eee3d179da0b14010d10f5ff6614a12e0e0d64',
+    digest: '5143c45c04a268f8bb319bbbf5f2f467bace29d27181f0d2bae873811b5f0145', // porrectus-refinement
   },
   origins: {
     cases: 156,
     throws: 0,
-    digest: '2cbba3ccc9d19e5ae2ded07527b0c30f2069dde954713ab94b8886c61ccc6b35',
+    digest: '7895e0c8b0ec37fe90e6c6de57d279b5bd9fafd7ef5c2634778e8500a4f3c724', // porrectus-refinement
   },
   intervals: {
     cases: 498,
     throws: 0,
-    digest: 'a57a32b1bc5ac3fdcf18bf1cef536234abe49bcb52a8287ec9e19b3c2f9e5456',
+    digest: '6eaa922ed20c11e6f16b91864196e8f0b5bc8b61e397f42007b3d7f6910b05e4', // porrectus-refinement
   },
   marks: {
     'scandicus/4/1': {
@@ -465,25 +472,25 @@ const PINS: Record<
       cases: 512,
       throws: 0,
       digest:
-        'f2c2f954d164a0ab50945386d67cd16ef0f0b3e6ed35d49ae39323815ef88bef',
+        '4eb6409a7cdcfbc06e817d70327a4447ae21bcad749aa7e091ed13120c9ab131', // porrectus-refinement
     },
     'torculus-resupinus/4/2': {
       cases: 512,
       throws: 0,
       digest:
-        '9eeba44e31c169d2a608b3d4b725badf0c5d110a9eadf0a6af1fff216a1e367c',
+        '7ef1f83e7241f042f0ab9be9f69db7af746ec3130d8da5f0f236c9570ff4ae5e', // porrectus-refinement
     },
     'porrectus-flexus/4/1': {
       cases: 512,
       throws: 0,
       digest:
-        '104140049cb8ae502410b8e0c7dd3fdc20848308c1e067ba93a9c0ddff118096',
+        '59958a48cc1d38bf2d1496f60d7b2bc2a907bff0b51701848595234e73c2eb6b', // porrectus-refinement
     },
     'porrectus-flexus/4/2': {
       cases: 512,
       throws: 0,
       digest:
-        'a3c7f92bd21810e1d0014310a290b637eb875da487683d3e51f8dbff0ebe825a',
+        'ad0d87c3ce46bed58e88b4eb4353cbb761477666c1fdcb8d20ea327307fe06e2', // porrectus-refinement
     },
     'scandicus-flexus/4/1': {
       cases: 512,

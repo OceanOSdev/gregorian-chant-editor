@@ -7,6 +7,13 @@
  * and the exact `JSON.stringify` of its body, so values, order and property
  * order are pinned. Not to be regenerated in CN-5B without an owner
  * decision: a mismatch is a change to explain.
+ *
+ * porrectus-refinement: digests tagged `porrectus-refinement` were
+ * deliberately re-pinned for the refined Porrectus silhouette and selection
+ * contours (owner-approved design B-eye-3.7). An attribution run built every case with the superseded and the
+ * refined recipe: the superseded lines reproduced the previous digests, and
+ * each changed line differed only in Porrectus path strings of one recipe
+ * call (docs/verification/porrectus-refinement/README.md, section 10).
  */
 import { describe, expect, it } from 'vitest';
 import { staffPosition } from '../../domain/chant-document';
@@ -207,26 +214,26 @@ const PINS = {
   short: {
     cases: 654,
     throws: 0,
-    digest: '55c2a315230b9d7e9cb5c00b9cb3449b28dd2f50e248c1bcde3fd82b605b0d84',
+    digest: 'f58450cc5ef6c3769a19c88a3e8d9252f6991495f21168939c2d7a4d3532b015', // porrectus-refinement
   },
   combinations: {
     cases: 222,
     throws: 0,
-    digest: '03a40036925e8ebbfd1b2430aea04c2f930a94c594686b9ae70cc576e84da604',
+    digest: '42cfee98f52e4a71962b7cd8d683169060bd1c6adf84fcedbcff8c44b2b226b2', // porrectus-refinement
   },
   wide: {
     cases: 498,
     throws: 0,
-    digest: 'e8f0f2c880075d1368e2560bf06934d44b9fcdcafd00ce3cd8f4be22e4ab6583',
+    digest: '76416602bf691e2ec5cb9c23567f07c4a8b93b6e7e7a8e20af12235e05363bd7', // porrectus-refinement
   },
   long: {
     cases: 30,
     throws: 0,
-    digest: '8886da0cf4c0a573a3abb6ccc93d80efdd0af88cd8a15a7495dd495468255600',
+    digest: '2bb6066ffca1d027fea54bfb429b3a0ad1fffb7f485fbd3d66ee8b2eb504bea6', // porrectus-refinement
   },
   named: {
     cases: 7,
     throws: 0,
-    digest: '2272b71b4774e6812b0ed69b8c418f40614525a5eaf2439d2f186ec99afc54b5',
+    digest: '0bf7fbe59e3a2c1edde5c25fb30a2382bd7c889e322a0625e9e2ca62ebd0d9d8', // porrectus-refinement
   },
 } as const satisfies Record<string, Pin>;

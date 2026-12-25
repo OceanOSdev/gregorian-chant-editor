@@ -36,7 +36,7 @@ const withoutPaths = (layout: unknown) =>
     JSON.stringify(layout, (key, value) => (key === 'd' ? '·' : value)),
   );
 
-it.each(['A', 'B', 'C'] as const)(
+it.each(['A', 'B', 'C', 'B-eye-3.7'] as const)(
   'candidate %s changes only path strings in every bundled example',
   (variant) => {
     let changedPaths = 0;
