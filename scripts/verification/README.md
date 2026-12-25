@@ -238,9 +238,10 @@ node scripts/verification/layout-timing/measure.mjs <baseline-ref> [<candidate-r
   commits, build, protocol, Node, OS, CPU, Playwright and browser
   versions, the number of pages and whether every page was cross-origin
   isolated) and `summary.md`.
-- **Hosted.** `.github/workflows/layout-timing.yml` runs the same script on
-  a hosted runner when dispatched by hand, and uploads both files. It is
-  never triggered by pushes or pull requests.
+- **Hosted (retired).** `.github/workflows/layout-timing.yml` ran the same
+  script on a hosted runner when dispatched by hand (CN-5B-3 to CN-5B-8,
+  plan section 5.4). It was removed at CN-5B-9; the script runs locally
+  and the hosted results stay in their records.
 
 ### Diagnostics: `compare.mjs` and `profile-firefox.mjs`
 

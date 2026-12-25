@@ -971,7 +971,8 @@ and consult the owning record for feature-specific assertions and manual checks.
     layout of every bundled example and committed fixture (v1 to v10, with
     v6 to v8 derived as in the persistence pins), unmeasured and measured.
     `scripts/verification/layout-timing/` measures layout time by the
-    protocol of the CN-5B plan, section 5. Its diagnostic tools
+    protocol of the CN-5B plan, section 5 (locally; its manual hosted
+    workflow was retired at CN-5B-9). Its diagnostic tools
     (`compare.mjs`, `profile-firefox.mjs`) investigate a result; budgets
     are judged only by `measure.mjs`. `scripts/verification/long-group-timing/`
     (CN-5B-7) measures layout, candidate preview, pointer interaction and
