@@ -388,12 +388,15 @@ C(z−0.35r),(u+7−0.35r·sL1) (1.5+0.3r),(8.3+0.3r·sL0) 1.5,8.3
 Vq H0 Z
 ```
 
-The edges are steep at the stem and ease into the terminal, so the ink weight
-falls from about 14 units (vertical) at the shoulder to about 11 at the
-terminal column. Wide descents keep a broad pen's natural thinning. The upper
-edge continues tangentially into a flat lens-shaped eye about 3.7 units high,
-whose ends round into the right return. The lower edge sweeps tangentially
-into a rounded toe whose lowest point is u+9.
+The edges are steep at the stem and ease into the terminal. For a≤2 the
+vertical ink weight falls from about 14.4 units near the shoulder to about 11.5
+near the terminal column, and the perpendicular weight stays about 10–11.
+Wider descents keep a broad pen's natural thinning: perpendicular weight about
+8 at a=8. Measurements are in the review's
+[`ribbon-weights.tsv`](verification/porrectus-refinement/specimens/ribbon-weights.tsv).
+The upper edge continues tangentially into a flat lens-shaped eye about 3.7
+units high, whose ends round into the right return. The lower edge sweeps
+tangentially into a rounded toe whose lowest point is u+9.
 
 The terminal selection path closes that same crown/right edge with the fitted
 underside `V(v+6) H(W−1.5) C(W−1.5),(v+4.35) (z+1.5),(v+4.35) z,(v+5.6) Z`.

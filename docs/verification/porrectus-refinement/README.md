@@ -1,8 +1,10 @@
-# Porrectus engraving refinement: design review (stage 1)
+# Porrectus engraving refinement
 
-**Status: experimental, for owner review.** This is not a production change.
-`src/` is unchanged. The semantic model, the engraving resolver, the approved
-recipe JSON and the geometry pins have not been touched. This stage is
+**Status: implemented in production, pending the owner's final visual
+acceptance.** Sections 1–8 are the stage-1 design review, kept as it was
+reviewed; they describe the code before the production change. The owner
+approved candidate **B-eye-3.7** for production (sections 9–12). The
+semantic model and the engraving resolver are unchanged. This effort is
 independent of CN-6.
 
 The goal is a more calligraphic Porrectus, closer to
@@ -276,6 +278,8 @@ Questions for the owner:
 
 ## 8. Proposed narrowly scoped implementation (after approval)
 
+Implemented as described in sections 10–11, except as noted there.
+
 1. Replace the ribbon, hook, underside, toe and lower-edge commands in
    `buildPorrectus` with B's, using exact expressions and named constants.
    Make no other production change.
@@ -293,13 +297,199 @@ Questions for the owner:
    and a manual browser check, including selection, focus and placement
    preview.
 
+## 9. Production decision
+
+The owner accepted the review package (5cc1a1f) and approved B-eye-3.7: B's
+reference sweep with the ≈3.7-unit eye of section 6a. The decision:
+
+- Keep natural stroke thinning on wide descents. Do not fit constant weight.
+- Preserve the width formula, stem-length rules, terminal dimensions, nominal
+  note and lyric anchors, pointer targets and compound attachment points.
+- Update the selection contours to follow the refined ink.
+- Preserve semantic, structural-editing, persistence and engraving-resolution
+  behavior.
+
+This refinement supersedes the Porrectus silhouette approved at the
+Climacus/Porrectus stage. That recipe, its specimens and its
+[recipe record](../climacus-porrectus/specimen-recipes.json) are kept
+unchanged as history. The refined record is
+[`approved-recipes.json`](approved-recipes.json). It covers the same ten
+intervals, and its non-paint values are identical to the historical record's.
+The drawing contract is in
+[engraving metrics](../../engraving-metrics.md#refined-ribbon-porrectus-refinement).
+No ADR changes: ADR 0007 already makes the metrics guide the owner of the
+silhouette and separates it from the nominal anchors this change preserves.
+
+## 10. Preflight findings
+
+1. **First nominal anchor above the painted ribbon.** For descents a≥3 (and
+   (2,2) only just), the ribbon's upper edge at x=6 lies below the first
+   anchor (y=0) by 0.1–2.9 units. Before the refinement it lay 0.7–3.3 units
+   above. Measurements are in
+   [`specimens/first-anchor.tsv`](specimens/first-anchor.tsv)
+   (`preflight.sheets.ts`). The ink still meets the stem at y=−8, as before,
+   so the first pitch reads from the ribbon's top at the stem, as in the
+   ideal. The ideal shows the same relation at (2,1). The inked part of note
+   1's nominal 12×12 cell at x=3 stays 8.6–11.4 units high.
+
+   No consumer assumes the anchor is inked:
+   - The pointer uses `hitBounds` (unchanged, top fixed at −14).
+   - The highlight and selection paint `notes[].head`, the refined contour.
+   - Signs, ledgers, interval steps and graphical placement read only the
+     anchors, which are unchanged.
+
+   The difference is optical. It is consistent with ADR 0007, where anchors
+   are nominal and not painted, so it is **not material** and anchors and
+   targets were not moved.
+
+2. **Enforceable bounds.** New
+   [`porrectus-contours.test.ts`](../../../src/editor/layout/porrectus-contours.test.ts)
+   parses each production path. It solves every cubic and quadratic for its
+   interior extrema, and asserts that the declared ink bounds and each
+   selection contour's bounds equal the analytical extent within 1e−9
+   (floating-point slack only, nothing sampled). It covers 1,536 cases:
+   - a, b = 1…8;
+   - three first positions and two origins;
+   - the own stem and lengthened stems of 18, 30 and 66 units.
+
+   It also asserts that the shoulder stays above the shortest lengthened stem.
+   Removing the toe-handle cap makes it fail by 3.4e−5, so it is effective.
+
+3. **Exact candidate.** Layout equivalence (`layout-equivalence.sheets.ts`)
+   and the regression-impact run (`impact/`) were rerun for B-eye-3.7 itself
+   before any baseline changed:
+   - All 11 bundled examples differ only in paths.
+   - The impact run gave 25 expected failures in 4 files, the same set as B:
+     the 10 Porrectus recipe records, 5 open-group digests, 9 supplemental
+     digests and 1 bundled-layout pin.
+4. **Rounded specimen and exact production.** `specimens.sheets.ts` compares
+   production with the 3-decimal specimen for a, b = 1…8 at 16 contexts
+   (1,024 cases):
+   - The command sequences are identical.
+   - Every coordinate agrees within 0.0005.
+   - Every non-paint value is equal.
+
+   The `current` specimen column reproduces the historical record exactly. It
+   was also checked equal to master production over the same matrix before
+   production changed.
+
+## 11. Implementation
+
+- [`neumes/porrectus.ts`](../../../src/editor/layout/neumes/porrectus.ts)
+  holds the recipe:
+  - named `ribbon` and `eye` constants;
+  - a small `sweep` helper (a cubic from end slopes and handle fractions);
+  - one set of segment commands (`upper`, `hook`, `underside`, `crown`, `toe`,
+    `lower`), which the silhouette and all three selection contours are
+    traced from.
+- Nothing else in `src/` changed. Porrectus flexus, Torculus resupinus,
+  rising-Porrectus junctions and open-group Porrectus parts call
+  `buildPorrectus` and inherit the refinement unchanged.
+- No candidate framework is in production. The variants stay in
+  `scripts/verification/porrectus-refinement/candidates.ts`.
+
+## 12. Verification and intentional baseline changes
+
+All runs compare HEAD (90354c5, the implementation commit) with master 4bf6624.
+
+**Attribution before re-pinning**
+([`attribution/`](../../../scripts/verification/porrectus-refinement/attribution/vitest.config.ts)).
+A redirected `buildPorrectus` computes the superseded recipe (a replica of
+master's) and the refined recipe on every call. It records each
+(superseded, refined) path pair it produces. Every pinned case of the four pin
+suites, and every layout below, is then built under both recipes. The two JSON
+trees must be equal except where a value is a recorded pair from **one** call.
+Run with master's pin suites (`master-pins.sh`), the superseded lines
+reproduce every master digest. Run with the branch's pin suites, the refined
+lines reproduce every new digest.
+
+| Evidence                          | Cases  | Changed | Attributed |
+| --------------------------------- | ------ | ------- | ---------- |
+| Open-group pin lines              | 1,411  | 349     | all        |
+| Supplemental pin lines            | 21,828 | 2,312   | all        |
+| Bundled examples, both measurers  | 22     | 6       | all        |
+| All bundled and fixture documents | 322    | 70      | all        |
+
+**`geometry-baseline.mjs 4bf6624 HEAD`.** 295,090 cases, 0 throws on either
+side.
+
+- Unchanged kinds: all 259,990 cases of the other 14 kinds, including
+  Climacus, Climacus resupinus, Pes subpunctis, Scandicus flexus and Torculus.
+- Changed kinds: Porrectus (8,640), Porrectus flexus (13,230) and Torculus
+  resupinus (13,230).
+- Every change is in `ink` and `notes` only, with identical bounds. Anchors,
+  hit bounds, advance, lyric anchors and signs are unchanged.
+
+**`layout-baseline.mjs 4bf6624 HEAD`.** 330 documents and modes:
+
+- 260 identical, and the same 2 reader rejections on both sides;
+- 70 differ. The attribution run lays out the same documents and modes, and
+  each of the 70 differs only in Porrectus path pairs of one recipe call.
+
+Spacing, wrapping, lyric positions and every non-paint value are equal.
+
+**Re-pinned values** (17, each tagged `porrectus-refinement` in place):
+
+| File                                  | Values                                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `climacus-porrectus-geometry.test.ts` | Porrectus paths now read from `approved-recipes.json`. The historical Porrectus entries still pin every non-paint value (10 new parity assertions). |
+| `supplemental-geometry-pins.test.ts`  | 9 digests: accidentals, ledgers, icons, alternate origins, larger intervals, and the four Porrectus-flexus/Torculus-resupinus mark subsets          |
+| `unnamed-construction-pins.test.ts`   | 5 digests: short, combinations, wide, long and named groups                                                                                         |
+| `persistence-baseline-pins.test.ts`   | 3 bundled layouts: Dies Irae, Requiem Aeternam (Graduale), Salve Regina (Dominican)                                                                 |
+
+Case counts, throw counts and every other pin are unchanged.
+
+**Standard checks.**
+
+- `npm test`: 162 files, 3,643 tests.
+- `npm run lint`, `npm run format:check` and `npm run build` are clean.
+
+**Playwright.** The full suite (`npx playwright test --project=chromium
+--project=firefox`, 1,722 tests) gave 1,716 passed, 0 failed and 6 skipped.
+The skips are the suite's own browser-conditional `test.skip` guards. The
+suite covers compound directional neumes, ledgers, episemata, modifiers,
+accidentals, note entry, selection, focus, preview/commit, playback
+highlighting and reflow.
+
+**Browser specimens** (`browser/specimens.mjs`) show the production
+engraving in the real ChantEditor at normal scale (device scale factor 1),
+in Chromium and Firefox:
+
+- [`chromium-plain.png`](browser/chromium-plain.png) and
+  [`firefox-plain.png`](browser/firefox-plain.png) show the whole score:
+  - the Porrectus intervals (1,1), (2,1), (1,2), (2,2), (3,1), (4,2) and
+    (5,3), the last with a ledger line;
+  - two Porrectus flexus, the first just before the custos;
+  - two Torculus resupinus with lengthened stems.
+- `*-note-1-selected.png` and `*-terminal-selected.png` show the (6,3,1)
+  figure with note 1 and then its terminal selected. The red selection
+  contour (`notes[].head`) follows the refined ribbon and the terminal's new
+  underside.
+
+Reviewed by eye: the ribbons join stems, terminals and compound neighbours
+as before, and nothing collides with lyrics, ledgers or the custos.
+
+### Remaining limitations
+
+- The upper edge passes below the first nominal anchor on wide descents
+  (finding 1). This is accepted as optical, not material.
+- Beyond a, b = 5 the curvature, thinning and toe are project extrapolation,
+  as before. They are now bounds-tested up to a, b = 8.
+- The terminal stays 12 units wide (unchanged stylistic choice).
+- Final production visual acceptance remains with the owner.
+
 ## Reproducing
 
 ```sh
 npx vitest run --config scripts/verification/porrectus-refinement/vitest.config.ts
 (cd docs/verification/porrectus-refinement/specimens && \
   for f in *.svg; do convert -density 96 "$f" -strip -colors 64 "PNG8:${f%.svg}.png"; done)
-# Regression impact of a candidate (production files untouched):
-PORRECTUS_VARIANT=B npx vitest run \
+# Regression impact of a candidate (production redirected, files untouched):
+PORRECTUS_VARIANT=B-eye-3.7 npx vitest run \
   --config scripts/verification/porrectus-refinement/impact/vitest.config.ts
+# Attribution of every pin difference, against current and master's pins:
+npx vitest run --config scripts/verification/porrectus-refinement/attribution/vitest.config.ts
+scripts/verification/porrectus-refinement/attribution/master-pins.sh 4bf6624
+# Browser specimens of the production engraving:
+node scripts/verification/porrectus-refinement/browser/specimens.mjs
 ```
