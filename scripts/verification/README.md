@@ -142,8 +142,16 @@ PORRECTUS_VARIANT=B-eye-3.7 npx vitest run \
 
 The first Vitest run rewrites the specimen sheets and metrics under
 `docs/verification/porrectus-refinement/specimens/`.
-`approved-record.sheets.ts` writes the refined approved Porrectus record
-(`approved-recipes.json`). Rerunning it is a design change, not a refresh.
+None of these commands rewrites the approved record (`approved-recipes.json`).
+Regenerating that record changes approved geometry, so it is a separate,
+deliberate action with its own config and an explicit opt-in. The generator
+refuses to write otherwise and formats its output with Prettier:
+
+```sh
+APPROVE_PORRECTUS_RECORD=1 npx vitest run \
+  --config scripts/verification/porrectus-refinement/approved-record/vitest.config.ts
+```
+
 `master-pins.sh` temporarily writes `*.master-pins.ts` copies of master's four
 pin suites beside the originals and removes them on exit.
 

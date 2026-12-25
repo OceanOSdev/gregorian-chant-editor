@@ -6,18 +6,31 @@
  * docs/verification/climacus-porrectus/specimen-recipes.json, which stay as
  * historical evidence. Equivalence to the reviewed specimen is asserted in
  * specimens.sheets.ts; rerunning this is a design change, not a refresh.
+ *
+ * Deliberately separate from the specimen suite: it runs only through its own
+ * config and only with APPROVE_PORRECTUS_RECORD=1 (see the README). Output is
+ * formatted with the repository's Prettier configuration.
  */
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { format, resolveConfig } from 'prettier';
 import { it } from 'vitest';
-import historicalJson from '../../../docs/verification/climacus-porrectus/specimen-recipes.json?raw';
-import { staffPosition } from '../../../src/editor/domain/chant-document';
-import { buildNeumeBodyGeometry } from '../../../src/editor/layout/neume-geometry';
+import historicalJson from '../../../../docs/verification/climacus-porrectus/specimen-recipes.json?raw';
+import { staffPosition } from '../../../../src/editor/domain/chant-document';
+import { buildNeumeBodyGeometry } from '../../../../src/editor/layout/neume-geometry';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const root = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
+const target = join(
+  root,
+  'docs/verification/porrectus-refinement/approved-recipes.json',
+);
 
-it('writes the refined approved Porrectus record', () => {
+it('writes the refined approved Porrectus record', async () => {
+  if (process.env.APPROVE_PORRECTUS_RECORD !== '1')
+    throw new Error(
+      'Refusing to rewrite the approved Porrectus record: set APPROVE_PORRECTUS_RECORD=1 to change approved geometry deliberately.',
+    );
   const intervals = (
     JSON.parse(historicalJson) as {
       kind: string;
@@ -47,8 +60,12 @@ it('writes the refined approved Porrectus record', () => {
       advanceX: g.advanceX,
     };
   });
+  const options = await resolveConfig(target);
   writeFileSync(
-    join(root, 'docs/verification/porrectus-refinement/approved-recipes.json'),
-    `${JSON.stringify(records, null, 2)}\n`,
+    target,
+    await format(JSON.stringify(records, null, 2), {
+      ...options,
+      filepath: target,
+    }),
   );
 });

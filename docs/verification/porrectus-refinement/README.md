@@ -493,3 +493,26 @@ scripts/verification/porrectus-refinement/attribution/master-pins.sh 4bf6624
 # Browser specimens of the production engraving:
 node scripts/verification/porrectus-refinement/browser/specimens.mjs
 ```
+
+These commands reproduce specimens and evidence only. None of them rewrites
+the approved record [`approved-recipes.json`](approved-recipes.json); the
+unit suite's `climacus-porrectus-geometry.test.ts` checks production against
+it.
+
+### Changing the approved record (deliberate)
+
+Regenerating the approved record changes approved geometry. Do it only as
+part of an approved engraving decision, never as a refresh:
+
+```sh
+APPROVE_PORRECTUS_RECORD=1 npx vitest run \
+  --config scripts/verification/porrectus-refinement/approved-record/vitest.config.ts
+```
+
+The generator (`approved-record/generate.approved.ts`) has its own config and
+file pattern, so the specimen and unit suites never collect it. Without
+`APPROVE_PORRECTUS_RECORD=1` it refuses to write. It writes the record from
+production geometry, formatted with the repository's Prettier configuration.
+Run on unchanged production code, it reproduces the committed file byte for
+byte. Review the diff and record the decision like any other baseline
+change.
