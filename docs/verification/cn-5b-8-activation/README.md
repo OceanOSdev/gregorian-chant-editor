@@ -7,9 +7,11 @@ authorized at gate G-E (decision G-E-8; the
 holds decisions G-E-1 to G-E-8). Branch `feat/cn-5b-8-activation`, from
 `master` at `4856f73`.
 
-Status: **implemented; revised after the independent review of `0460dcc`
-(section 2, "Review findings"); in review.** Question 4 of the transcription
-acceptance (visual approval) is the owner's (section 7).
+Status: **accepted** (owner, 2026-12-24, PR #210 at `3bf3710`). The
+implementation was revised after the independent review of `0460dcc`
+(section 2, "Review findings"). The owner's manual testing passed, and the
+owner accepted the visual transcription results, which answers question 4
+(section 7).
 
 ## 1. What changed
 
@@ -333,7 +335,12 @@ was on `0460dcc` for the pull request. All five jobs passed:
 | Test      | 1 min 23 s (the Vitest step 1 min 10 s)                                                                                                                                            |
 | E2E smoke | 10 min 0 s. The smoke step ran 28 tests (14 per browser) in 32 s; the step for the open-groups tests, now selected by path (G-E-6), ran 430 tests (215 per browser) in 8 min 45 s. |
 
-The revised head's hosted run is reported in the pull request.
+All five jobs also passed on the revised head `ef28a42`
+([run 51532676387](https://github.com/OceanOSdev/gregorian-chant-editor/actions/runs/51532676387):
+28 smoke tests and 430 open-groups tests) and on `3bf3710`
+([run 51626702436](https://github.com/OceanOSdev/gregorian-chant-editor/actions/runs/51626702436)),
+both confirmed by the owner's review. The final head's run is reported in
+the pull request.
 
 ## 7. Practical transcription acceptance (plan section 4)
 
@@ -383,32 +390,35 @@ Questions 1 to 3 are answered by the structural half
 ([detail](transcription/structural.generated.md)); every example was also
 entered in the browser with its printed cuts and saved and reloaded.
 Question 4 is the owner's: the screenshots are
-`transcription/browser/screenshots/corpus-<id>.png`.
+`transcription/browser/screenshots/corpus-<id>.png`. **The owner accepted
+the visual results for this release (2026-12-24)** after manual testing,
+including the documented engraving limitations, PN-3 in particular. PN-8
+and PN-9 remain transposed contour acceptance only.
 
-| Example  | 1. Constituents match                     | 2. Withheld rules | 3. CN-6 capabilities                    | 4. Visual approval                         |
-| -------- | ----------------------------------------- | ----------------- | --------------------------------------- | ------------------------------------------ |
-| BD-1     | Yes                                       | None              | None                                    | owner                                      |
-| BD-1-alt | No: `tail:ji`, `pu:g`                     | None              | a square where the default is a diamond | owner                                      |
-| SL-1     | No: `cl:gf`, `q:g`, `por:hgh`, `tail:gfe` | G11a              | a quilisma inside a longer element      | owner                                      |
-| PN-1     | No: `pu:e`, `pes:fh`                      | None              | None                                    | owner                                      |
-| PN-3     | No: `pu:g`, `q:i`, `por:jij`              | None              | a quilisma inside a longer element      | owner                                      |
-| PN-4     | Yes                                       | None              | None                                    | owner                                      |
-| PN-5     | Yes                                       | None              | None                                    | owner                                      |
-| PN-6     | Yes                                       | None              | None                                    | owner                                      |
-| PN-7     | Yes                                       | None              | None                                    | owner                                      |
-| PN-8     | Yes                                       | None              | None                                    | owner (transposed contour acceptance only) |
-| PN-9     | Yes                                       | None              | None                                    | owner (transposed contour acceptance only) |
-| PN-10    | Yes                                       | None              | None                                    | owner                                      |
-| PN-11    | No: `pu:g`, `q:h`, `por:igi`              | None              | a quilisma inside a longer element      | owner                                      |
-| PN-12    | Yes                                       | None              | None                                    | owner                                      |
-| VA-1     | Yes                                       | None              | None                                    | owner                                      |
-| VA-2     | No: `pes:ef`, `tor:ghg`                   | G12               | None                                    | owner                                      |
-| VA-3     | Yes                                       | None              | None                                    | owner                                      |
-| VA-4     | Yes                                       | None              | None                                    | owner                                      |
-| VA-5     | No: `por:hfh`, `tail:ge`                  | G11a              | None                                    | owner                                      |
-| VA-6     | No: `por:hfg`                             | G13               | None                                    | owner                                      |
-| OP-1     | No: `por:hgh`, `tail:fe`                  | G11a              | None                                    | owner                                      |
-| OP-2     | No: `pu:h`, `pes:ij`, `tail:ih`           | None              | None                                    | owner                                      |
+| Example  | 1. Constituents match                     | 2. Withheld rules | 3. CN-6 capabilities                    | 4. Visual approval                       |
+| -------- | ----------------------------------------- | ----------------- | --------------------------------------- | ---------------------------------------- |
+| BD-1     | Yes                                       | None              | None                                    | Yes                                      |
+| BD-1-alt | No: `tail:ji`, `pu:g`                     | None              | a square where the default is a diamond | Yes                                      |
+| SL-1     | No: `cl:gf`, `q:g`, `por:hgh`, `tail:gfe` | G11a              | a quilisma inside a longer element      | Yes                                      |
+| PN-1     | No: `pu:e`, `pes:fh`                      | None              | None                                    | Yes                                      |
+| PN-3     | No: `pu:g`, `q:i`, `por:jij`              | None              | a quilisma inside a longer element      | Yes                                      |
+| PN-4     | Yes                                       | None              | None                                    | Yes                                      |
+| PN-5     | Yes                                       | None              | None                                    | Yes                                      |
+| PN-6     | Yes                                       | None              | None                                    | Yes                                      |
+| PN-7     | Yes                                       | None              | None                                    | Yes                                      |
+| PN-8     | Yes                                       | None              | None                                    | Yes (transposed contour acceptance only) |
+| PN-9     | Yes                                       | None              | None                                    | Yes (transposed contour acceptance only) |
+| PN-10    | Yes                                       | None              | None                                    | Yes                                      |
+| PN-11    | No: `pu:g`, `q:h`, `por:igi`              | None              | a quilisma inside a longer element      | Yes                                      |
+| PN-12    | Yes                                       | None              | None                                    | Yes                                      |
+| VA-1     | Yes                                       | None              | None                                    | Yes                                      |
+| VA-2     | No: `pes:ef`, `tor:ghg`                   | G12               | None                                    | Yes                                      |
+| VA-3     | Yes                                       | None              | None                                    | Yes                                      |
+| VA-4     | Yes                                       | None              | None                                    | Yes                                      |
+| VA-5     | No: `por:hfh`, `tail:ge`                  | G11a              | None                                    | Yes                                      |
+| VA-6     | No: `por:hfg`                             | G13               | None                                    | Yes                                      |
+| OP-1     | No: `por:hgh`, `tail:fe`                  | G11a              | None                                    | Yes                                      |
+| OP-2     | No: `pu:h`, `pes:ij`, `tail:ih`           | None              | None                                    | Yes                                      |
 
 Totals: 107 printed constituents, 83 reproduced; 12 of 22 examples exact.
 The withheld rules are as the plan expected (G11a for VA-5, OP-1 and SL-1;

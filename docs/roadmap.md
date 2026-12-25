@@ -549,7 +549,8 @@ CN-5B-4, the open domain behind a switch, is merged (PRs #200 and #201);
 CN-5B-5, editor surfaces, is merged (PR #202); CN-5B-6, native v11, is
 merged (PR #203); CN-5B-7, Note entry, is merged (PR #204), and so are the
 structural editing controls (PRs #206 to #208). Gate G-E is closed (PR
-#209). CN-5B-8, production activation, is implemented and in review: the
+#209). CN-5B-8, production activation, is accepted (PR #210; the owner's
+manual testing and visual transcription acceptance on 2026-12-24): the
 switch is removed, any valid group is accepted, and native v11 is the only
 version written (files saved by it do not load in older builds). Its
 [verification record](verification/cn-5b-8-activation/README.md) includes
