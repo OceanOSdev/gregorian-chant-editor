@@ -10,7 +10,7 @@ Implemented by CN-5B
 ([plan](../plans/cn-5b-open-ended-note-groups.md)) behind a temporary
 activation switch from CN-5B-4 to CN-5B-7, and active in production since
 CN-5B-8 (gate G-E), which removed the switch and made native v11 the only
-version written. The CN-5B-9 closeout is in review for gate G-F
+version written. The CN-5B-9 closeout was accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`)
 ([closeout record](../verification/cn-5b-closeout/README.md)), with
 the deferred CN-6 capabilities and open questions listed there.
 

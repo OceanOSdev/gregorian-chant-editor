@@ -24,7 +24,7 @@ accepted (PR #194). The
 (PR #196). CN-5B-2, general junction geometry, is merged (PR #197).
 CN-5B-3 to CN-5B-8 are merged (PRs #198 to #210): since CN-5B-8 open-ended
 note groups are active in production and native v11 is the only version
-written. CN-5B-9, the closeout, is in review for gate G-F
+written. CN-5B-9, the closeout, is accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`); CN-5B is complete
 ([closeout record](../verification/cn-5b-closeout/README.md)). CN-6 needs
 its own authorization.
 

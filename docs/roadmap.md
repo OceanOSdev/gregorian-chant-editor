@@ -554,10 +554,11 @@ manual testing and visual transcription acceptance on 2026-12-24): the
 switch is removed, any valid group is accepted, and native v11 is the only
 version written (files saved by it do not load in older builds). Its
 [verification record](verification/cn-5b-8-activation/README.md) includes
-the practical transcription acceptance. CN-5B-9, the closeout, is in
-review for gate G-F; its
+the practical transcription acceptance. CN-5B-9, the closeout, is
+accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`); CN-5B is complete. Its
 [record](verification/cn-5b-closeout/README.md) reconciles the plan's
-final acceptance criteria and lists what stays open.
+final acceptance criteria and lists what stays open. CN-6 needs its own
+authorization.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing

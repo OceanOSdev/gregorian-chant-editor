@@ -5,7 +5,8 @@ Milestone CN-5B-9 of the
 documentation only. Branch `docs/cn-5b-9-closeout`, from `master` at
 `deb268a` (the PR #210 merge).
 
-Status: **in review for gate G-F** (final acceptance). Nothing here
+Status: **accepted; gate G-F closed** (owner, 2026-12-25, independent
+review of PR #212 at `64524a0`). CN-5B is complete. Nothing here
 changes production code, tests, budgets, timeouts or coverage. No
 performance measurement was repeated.
 
@@ -38,13 +39,13 @@ merge commits are permanent references.
 |                                              | #208 | `18b2fd9`    | [structural editing controls](../structural-editing-controls/)                                                                                                                                   |
 | G-E review package (gate G-E)                | #209 | `4856f73`    | [G-E review](../cn-5b-g-e-review/README.md)                                                                                                                                                      |
 | CN-5B-8 activation, transcription acceptance | #210 | `deb268a`    | [activation](../cn-5b-8-activation/README.md); final head `987d41c`, hosted run [51695224309](https://github.com/OceanOSdev/gregorian-chant-editor/actions/runs/51695224309), all five jobs pass |
-| CN-5B-9 closeout (gate G-F)                  | this |              | this record                                                                                                                                                                                      |
+| CN-5B-9 closeout (gate G-F)                  | #212 |              | this record                                                                                                                                                                                      |
 
 The PR #210 merge deployed through GitHub Pages run
 [51696548449](https://github.com/OceanOSdev/gregorian-chant-editor/actions/runs/51696548449)
 (success). The post-merge `CI` run on `master`,
 [51696548457](https://github.com/OceanOSdev/gregorian-chant-editor/actions/runs/51696548457),
-passed all five jobs (section 9).
+passed all five jobs (section 10).
 
 ### Owner gates
 
@@ -55,7 +56,7 @@ passed all five jobs (section 9).
 | G-C  | The final v11 shape                                                        | [native v11, section 1](../cn-5b-6-native-v11/README.md#1-the-v11-schema-gate-g-c)                      |
 | G-D  | Whole-group wrapping, the 255-note limit, the performance exceptions (O10) | [long groups, owner decisions](../cn-5b-7-long-groups/README.md#owner-decisions-at-g-d)                 |
 | G-E  | Technical decisions (O11), visual approvals and authorization (O12)        | [G-E review, sections 6 and 7](../cn-5b-g-e-review/README.md#7-final-g-e-decisions)                     |
-| G-F  | Final acceptance                                                           | pending: this record                                                                                    |
+| G-F  | Final acceptance                                                           | accepted (2026-12-25, PR #212 at `64524a0`): this record                                                |
 
 CN-5B-8's own acceptance (owner, 2026-12-24) includes the owner's manual
 testing and visual approval of the transcription results, transcription
@@ -243,7 +244,8 @@ The plan's criterion 3 admits exactly three, each approved:
    notes now succeeds where it was rejected.
 2. **Native v11 as the only writer** (decision O6, G-E-3; CN-5B-8).
    A file saved since the PR #210 deployment does not load in an older
-   build. Every legacy file, v1 to v10, still loads, strictly.
+   build. Every valid legacy file, v1 to v10, still loads, strictly;
+   invalid legacy input keeps its rejection contract.
 3. **Admission of valid unnamed groups** (decision O11, G-E-5; CN-5B-8).
    Groups with no named figure are accepted where they were rejected for
    contour or length; every previously accepted named-figure outcome is
@@ -374,7 +376,27 @@ the history at `deb268a`
   [verification scripts guide](../../../scripts/verification/README.md):
   the hosted workflow is retired.
 
-## 9. Checks
+## 9. Gate G-F (owner, 2026-12-25)
+
+The independent review of PR #212 at `64524a0` approved gate G-F and the
+CN-5B-9 closeout. It accepted:
+
+- the reconciliation of all nine final acceptance criteria;
+- the permanent milestone evidence and owner decision references;
+- the documented compatibility and performance exceptions;
+- the bounded nature of the verification evidence;
+- the outstanding rhythmic-sign verification items;
+- the documented historical engraving limitations and deferred
+  capabilities;
+- the production smoke-check evidence;
+- the retirement of the manually dispatched layout-timing workflow under
+  section 5.4, with its scripts and historical results kept.
+
+It asked for one clarification, made in section 4: every _valid_ legacy
+file still loads; invalid legacy input keeps its rejection contract.
+CN-6 is not begun and needs its own authorization.
+
+## 10. Checks
 
 - Post-merge `master` at `deb268a`, run
   [51696548457](https://github.com/OceanOSdev/gregorian-chant-editor/actions/runs/51696548457):

@@ -5,7 +5,7 @@ Target: `master`, baseline `3623ba7` (ADR 0031 accepted, PR #194)
 Status: **accepted** (owner, 2026-12-19, PR #195 at `da526b4`; gate G-A).
 CN-5B-1 is authorized; each later milestone needs its own authorization.
 CN-5B-1 to CN-5B-8 are merged (PRs #196 to #210); CN-5B-9, the closeout,
-is in review for gate G-F
+is accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`). **CN-5B is complete**
 ([closeout record](../verification/cn-5b-closeout/README.md)).
 The decomposition and ordering were accepted in principle at the review of
 `3e7c0d1`; the second revision records decisions O1 to O4 and six
@@ -736,7 +736,7 @@ Documentation only: the verification record for CN-5B, the status of the
 plans and ADRs, the list of what was deferred to CN-6 with the evidence
 gathered, and the final acceptance criteria of section 7 checked off.
 
-- Status (2026-12-25): in review for gate G-F. The
+- Status (2026-12-25): accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`). The
   [closeout record](../verification/cn-5b-closeout/README.md) reconciles
   the nine criteria of section 7 one by one, documents the compatibility
   and performance exceptions, and consolidates the deferred capabilities
@@ -1136,8 +1136,11 @@ section 7):
     special-case resolver rule, no withheld rule and no CN-6 architecture
     commitment follow from it.
 
-Still open: gate G-F, at CN-5B-9 (in review; the
-[closeout record](../verification/cn-5b-closeout/README.md)).
+- **O13. Gate G-F closed** (owner, 2026-12-25, independent review of
+  PR #212 at `64524a0`). The CN-5B-9 closeout and final acceptance are
+  approved, as recorded in the
+  [closeout record](../verification/cn-5b-closeout/README.md#9-gate-g-f-owner-2026-12-25).
+  CN-5B is complete; CN-6 needs its own authorization.
 
 ## 10. Delivery
 
