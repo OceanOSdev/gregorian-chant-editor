@@ -4,6 +4,9 @@ Branch: `docs/cn-5b-implementation-plan` (this plan and status lines only)
 Target: `master`, baseline `3623ba7` (ADR 0031 accepted, PR #194)
 Status: **accepted** (owner, 2026-12-19, PR #195 at `da526b4`; gate G-A).
 CN-5B-1 is authorized; each later milestone needs its own authorization.
+CN-5B-1 to CN-5B-8 are merged (PRs #196 to #210); CN-5B-9, the closeout,
+is accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`). **CN-5B is complete**
+([closeout record](../verification/cn-5b-closeout/README.md)).
 The decomposition and ordering were accepted in principle at the review of
 `3e7c0d1`; the second revision records decisions O1 to O4 and six
 refinements, and acceptance adds decisions O5 and O6
@@ -733,6 +736,13 @@ Documentation only: the verification record for CN-5B, the status of the
 plans and ADRs, the list of what was deferred to CN-6 with the evidence
 gathered, and the final acceptance criteria of section 7 checked off.
 
+- Status (2026-12-25): accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`). The
+  [closeout record](../verification/cn-5b-closeout/README.md) reconciles
+  the nine criteria of section 7 one by one, documents the compatibility
+  and performance exceptions, and consolidates the deferred capabilities
+  and open questions. The manual layout-timing workflow of section 5.4 is
+  removed; its scripts and results stay.
+
 ## 4. Practical transcription acceptance
 
 Performed at CN-5B-8 in the running application, by entering notes with
@@ -855,7 +865,8 @@ heavy CI:
 - It builds baseline and candidate, runs the same measurement scripts
   with the protocol above, and uploads the samples and a summary.
 - It is added with the first measurements in CN-5B-3 and removed at the
-  closeout, CN-5B-9, unless the owner asks to keep it.
+  closeout, CN-5B-9, unless the owner asks to keep it. Added in PR #198;
+  removed at CN-5B-9 (the scripts and every result are kept).
 - Hosted results are reported for comparison between baseline and
   candidate on the same runner. Absolute budgets are local; a hosted
   ratio worse than the local one is reported to the owner.
@@ -1125,7 +1136,11 @@ section 7):
     special-case resolver rule, no withheld rule and no CN-6 architecture
     commitment follow from it.
 
-Still open: gate G-F, at CN-5B-9.
+- **O13. Gate G-F closed** (owner, 2026-12-25, independent review of
+  PR #212 at `64524a0`). The CN-5B-9 closeout and final acceptance are
+  approved, as recorded in the
+  [closeout record](../verification/cn-5b-closeout/README.md#9-gate-g-f-owner-2026-12-25).
+  CN-5B is complete; CN-6 needs its own authorization.
 
 ## 10. Delivery
 

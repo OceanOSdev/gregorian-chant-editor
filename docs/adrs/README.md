@@ -255,5 +255,7 @@ and resolution is total, by the approved constructions, a reviewed default
 grammar and a conservative fallback. It amends one clause of ADR 0022
 (deletion that leaves a repeated-note group). The owner accepted it on
 2026-12-19 (PR #194). CN-5B implements it; it is active in production
-since CN-5B-8. See the [CN-5A.3 design](../research/cn-5a/design.md) and the
+since CN-5B-8; the CN-5B-9 closeout was accepted at gate G-F
+(2026-12-25)
+([record](../verification/cn-5b-closeout/README.md)). See the [CN-5A.3 design](../research/cn-5a/design.md) and the
 [CN-5B plan](../plans/cn-5b-open-ended-note-groups.md).

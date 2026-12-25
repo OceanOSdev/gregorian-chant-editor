@@ -554,14 +554,20 @@ manual testing and visual transcription acceptance on 2026-12-24): the
 switch is removed, any valid group is accepted, and native v11 is the only
 version written (files saved by it do not load in older builds). Its
 [verification record](verification/cn-5b-8-activation/README.md) includes
-the practical transcription acceptance. CN-5B-9, the closeout, follows.
+the practical transcription acceptance. CN-5B-9, the closeout, is
+accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`); CN-5B is complete. Its
+[record](verification/cn-5b-closeout/README.md) reconciles the plan's
+final acceptance criteria and lists what stays open. CN-6 needs its own
+authorization.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
 engraving style. This is a requirement for that planning; nothing in TX-1
 implements it.
 
-Remaining limitations after CN-5B-8 (each needs its own decision):
+Remaining limitations after CN-5B (each needs its own decision; the
+[closeout record](verification/cn-5b-closeout/README.md), section 6,
+holds the consolidated list):
 
 - A group holds at most 255 notes (the technical limit).
 - Authored notation inside a longer element (a quilisma, an authored
@@ -571,7 +577,16 @@ Remaining limitations after CN-5B-8 (each needs its own decision):
   stands in is drawn by the general constructions.
 - A printed Porrectus inside a longer element is resolved as Podatus +
   Clivis + Punctum (PN-3, a known first-release limitation; no
-  special-case rule).
+  special-case rule). More generally, constituents are chosen by the
+  first-release grammar and cannot be chosen by the user, so no fidelity
+  to the print's constituent shapes is claimed (83 of 107 printed
+  constituents reproduced in the transcription corpus).
+- Vertical-episema exhaustion is not shown total (it would throw, not
+  omit), and prefix-accidental clearance at the −15 offset is not
+  guaranteed by construction; both stay verification items.
+- Performance: the Firefox append at 255 notes is an accepted exception to
+  its budget (issue #205), and the bundled-example layout comparison is
+  inconclusive.
 - Note entry's keyboard pitch range stops at staff position 7 (unchanged
   since TX-1). A passage that rises higher can be entered only transposed,
   so PN-8 and PN-9 have transposed contour acceptance, not exact-pitch

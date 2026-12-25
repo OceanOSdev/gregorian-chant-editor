@@ -1,0 +1,53 @@
+// CN-5B-9 closeout: the production check run against https://chantpad.com
+// after PR #210 deployed (Pages run 51696548449, master deb268a). Kept as
+// text, the record of what was run; not a browser driver (see
+// docs/verification/README.md). Run from the repository root with
+// node <this file as .mjs>. Output: result.json; screenshot: score.png.
+
+const { chromium } = await import('playwright');
+const origin = 'https://chantpad.com';
+const key = 'gregorian-chant-editor:active-document:v1';
+const legacy = JSON.stringify({ format: 'gregorian-chant-editor', version: 10, document: {
+  title: 'Deployment check', lyricLanguage: 'la', clef: { type: 'c', staffLine: 4 },
+  neumes: [], syllables: [], divisions: [], clefChanges: [], accidentals: [] } });
+const browser = await chromium.launch();
+const page = await browser.newPage();
+const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(origin + '/');
+await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, legacy]);
+await page.reload();
+await page.getByRole('region', { name: 'Document' }).waitFor();
+const read = async () => JSON.parse(await page.evaluate((k) => localStorage.getItem(k), key));
+const groups = async () => (await read()).document.neumes;
+const wait = async (test) => { const t = Date.now() + 10000; for (;;) { const g = await groups(); if (test(g)) return g; if (Date.now() > t) throw new Error(JSON.stringify(g)); await page.waitForTimeout(50); } };
+await page.getByRole('button', { name: 'Note entry', exact: true }).click();
+await page.getByRole('group', { name: 'Note entry score' }).waitFor();
+// one group: up, up, down, down, up, up, down, down, down (10 notes; no named neume)
+const moves = [null, 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown'];
+for (const [i, m] of moves.entries()) {
+  if (m) await page.keyboard.press(m);
+  await page.keyboard.press('Enter');
+  await wait((g) => g.length === 1 && g[0].notes.length === i + 1);
+}
+await page.keyboard.press('Escape');
+const entered = await read();
+const ids = entered.document.neumes[0].notes.map((n) => n.id);
+const gid = entered.document.neumes[0].id;
+const sel = async (id) => { const n = page.locator(`[data-note-id="${id}"]`).first(); await n.locator('.score__note-hit-target').first().click(); return n; };
+await (await sel(ids[6])).press('s');
+const split = await wait((g) => g.length === 2);
+await (await sel(ids[6])).press('j');
+const merged = await wait((g) => g.length === 1);
+const splitOk = split[0].id === gid && split[0].notes.length === 6 && split[1].notes.length === 4 && !('kind' in split[1]);
+const mergeOk = merged[0].id === gid && JSON.stringify(merged[0].notes.map((n) => n.id)) === JSON.stringify(ids);
+const saved = await read();
+await page.goto(origin + '/');
+await page.getByRole('region', { name: 'Document' }).waitFor();
+const reloaded = await read();
+const g = saved.document.neumes;
+console.log(JSON.stringify({
+  entryVersion: entered.version, splitOk, mergeOk, version: saved.version, groups: g.length, notes: g[0].notes.map((n) => n.staffPosition),
+  kindless: g.every((x) => !('kind' in x)), drawnGroups: await page.locator('[data-neume-id]').count(),
+  reloadedEqual: JSON.stringify(reloaded) === JSON.stringify(saved), errors }));
+await page.locator('.score-viewport').first().screenshot({ path: new URL('score.png', import.meta.url).pathname });
+await browser.close();
