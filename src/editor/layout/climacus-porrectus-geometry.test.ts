@@ -1,4 +1,5 @@
 import approvedJson from '../../../docs/verification/climacus-porrectus/specimen-recipes.json?raw';
+import refinedPorrectusJson from '../../../docs/verification/porrectus-refinement/approved-recipes.json?raw';
 import { describe, expect, it } from 'vitest';
 import {
   staffPosition,
@@ -41,7 +42,17 @@ interface ApprovedRecipe {
   lyricAnchorX: number;
   advanceX: number;
 }
-const approved = JSON.parse(approvedJson) as ApprovedRecipe[];
+const historical = JSON.parse(approvedJson) as ApprovedRecipe[];
+/**
+ * The approved records: the Climacus/Porrectus-stage Climacus recipes, and
+ * the refined Porrectus (porrectus-refinement), which supersedes that
+ * stage's Porrectus entries. Those stay in the historical record as evidence.
+ */
+const approved = [
+  ...historical.filter((r) => r.kind === 'Climacus'),
+  ...(JSON.parse(refinedPorrectusJson) as ApprovedRecipe[]),
+];
+const supersededPorrectus = historical.filter((r) => r.kind === 'Porrectus');
 const kinds = ['climacus', 'porrectus'] as const;
 
 function three(
@@ -144,6 +155,24 @@ describe('approved Climacus and Porrectus engraving', () => {
           expect(n.hitShape.bounds).toEqual(n.hitBounds);
         } else expect(n.hitShape).toBeUndefined();
       });
+    },
+  );
+
+  it.each(supersededPorrectus)(
+    'refined Porrectus ($intervals) keeps every non-paint value of the superseded recipe',
+    (r) => {
+      const candidate = three('porrectus', ...r.intervals);
+      const g = buildNeumeBodyGeometry(
+        'porrectus',
+        candidate.notes.map((n) => n.staffPosition),
+        0,
+        0,
+      );
+      expect(g.bounds).toEqual(r.bounds);
+      expect(g.advanceX).toBe(r.advanceX);
+      expect(g.lyricAnchorX).toBe(r.lyricAnchorX);
+      expect(g.notes.map((n) => [n.anchorX, n.anchorY])).toEqual(r.anchors);
+      expect(g.notes.map((n) => n.hitBounds)).toEqual(r.hitBounds);
     },
   );
 

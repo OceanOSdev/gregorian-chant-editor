@@ -340,38 +340,76 @@ Set queue tip `q=27` for a≤2, `39` for a=3, otherwise `45`.
 
 Note 2's pitch is indicated by the low right terminal area of the ribbon,
 independently of its toe's deepest point at u+9. Note 1's pitch is at the left
-ribbon section with top −8 and underside about +6. These anchors do not move
-when curvature or the adjacent terminal crown is optically adjusted.
+ribbon section: top −8 at the stem, with the lower edge meeting the stem at
++8.3. These anchors do not move when curvature or the adjacent terminal crown
+is optically adjusted. On descents of three or more steps the ribbon's upper
+edge passes below the nominal anchor at x=6 (by 0.1–2.9 units). This is an
+expected consequence of anchors being nominal, not painted, positions
+(ADR 0007): the pitch reads from the ribbon's top at the stem, and no anchor
+consumer (signs, ledgers, placement, interval steps) assumes the anchor is
+inked.
+
+### Refined ribbon (porrectus-refinement)
+
+The ribbon below supersedes the Climacus/Porrectus-stage sweep. It is the
+owner-approved design B-eye-3.7 from the
+[Porrectus refinement review](verification/porrectus-refinement/README.md).
+The superseded command list, its specimens and its
+[approved recipes](verification/climacus-porrectus/specimen-recipes.json)
+remain the historical record. Every dimension above is unchanged: W, z, T,
+q, the anchors, the targets, the bounds and the advance.
+
+Each ribbon edge is one cubic with fixed end points. Its end slopes are
+multiples of the edge's mean slope, and its handles are fractions of its run:
+
+- **Upper edge.** From (0,−8) to (z,u−4.5), with mean slope `mU=(u+3.5)/z`,
+  start slope `sU0=1.365·mU`, end slope `sU1=0.372·mU`, handles `0.2z` and
+  `0.5z`.
+- **Lower edge.** From the shoulder (1.5,8.3) to (z,u+7), with run `r=z−1.5`,
+  mean slope `mL=(u−1.3)/r`, start slope `sL0=1.887·mL`, end slope
+  `sL1=0.58·mL`, handles `0.3r` and `0.35r`.
+- **Toe handle.** `h=min(3, 2/sL1)`, so the toe never passes u+9.
 
 Trace the entire filled silhouette once, clockwise, with these commands:
 
 ```text
 M0,−8
-C(.27W),8 (.60W),(u−12) z,(u−5)
-C(W−7),(u−3) (W−3),(u−3) (W−1.5),(u−6)
+C(0.2z),(−8+0.2z·sU0) (0.5z),(u−4.5−0.5z·sU1) z,(u−4.5)
+C(z+2.5),(u−4.5+2.5·sU1) (W−1.5),(u−2.2) (W−1.5),(u−6)
 V(v+6)
-Q(W−7),(v+3) z,(v+4)
+C(W−1.5),(v+4.35) (z+1.5),(v+4.35) z,(v+5.6)
 V(T+2)
 Cz,(T+.6) (z+3),T (z+6),T
 C(z+9),T W,(T+.6) W,(T+2)
-V(u+6)
-QW,(u+9) (W−3),(u+9)
-Lz,(u+7)
-C(.60W),(u+4) (.25W),16 1.5,6
+V(u+6.2)
+CW,(u+8.2) (W−1),(u+9) (W−2.5),(u+9)
+C(W−5.5),(u+9) (z+h),(u+7+h·sL1) z,(u+7)
+C(z−0.35r),(u+7−0.35r·sL1) (1.5+0.3r),(8.3+0.3r·sL0) 1.5,8.3
 Vq H0 Z
 ```
 
+The edges are steep at the stem and ease into the terminal. For a≤2 the
+vertical ink weight falls from about 14.4 units near the shoulder to about 11.5
+near the terminal column, and the perpendicular weight stays about 10–11.
+Wider descents keep a broad pen's natural thinning: perpendicular weight about
+8 at a=8. Measurements are in the review's
+[`ribbon-weights.tsv`](verification/porrectus-refinement/specimens/ribbon-weights.tsv).
+The upper edge continues tangentially into a flat lens-shaped eye about 3.7
+units high, whose ends round into the right return. The lower edge sweeps
+tangentially into a rounded toe whose lowest point is u+9.
+
 The terminal selection path closes that same crown/right edge with the fitted
-underside `V(v+6) H(W−1.5) Q(W−7),(v+3) z,(v+4) Z`.
+underside `V(v+6) H(W−1.5) C(W−1.5),(v+4.35) (z+1.5),(v+4.35) z,(v+5.6) Z`.
 It is not the standalone Punctum path: it has a fitted lower return, protected
 right connection and a two-unit optical lift for adjacent ascent. Its nominal
 cell width remains 12, despite the reference's somewhat smaller terminal.
 This equal-width choice is stylistic, not an assertion about `PunctumSmall`.
 
-For note 1, take the first upper cubic, close at `(z,u+7)`, follow the same
-lower cubic to `(1.5,6)`, then `(0,6)` and close. For note 2, begin at
-`(z,u−5)`, follow the upper hook, go to `(W,u−6)`, descend to `(W,u+6)`, follow
-the toe quadratic, return through `(z,u+7)` and close. These closed interaction
+For note 1, take the upper cubic, close at `(z,u+7)`, follow the lower cubic
+to `(1.5,8.3)`, then `(0,8.3)` and close. For note 2, begin at `(z,u−4.5)`,
+follow the hook, go to `(W,u−6)`, follow the toe from `(W,u+6.2)` back to
+`(z,u+7)` and close. The silhouette and the three regions are traced from one
+set of segment commands in `neumes/porrectus.ts`. These closed interaction
 regions introduce only colored selection boundaries; normal black paint always
 comes from the single full silhouette. The initial queue is owned by note 1
 but excluded from its selection contour. The narrow rising join belongs to the
@@ -379,13 +417,15 @@ terminal's control; no fourth control is created.
 
 Complete bounds: x=0…W, y=`min(−8,T)`…`max(q,u+9)`.
 Advance W+33. Lyric anchor x=6. Individual selection bounds are actual extrema
-of their own paths, recorded by browser measurement in the [proposal measurements](verification/climacus-porrectus/specimen-browser-results.json).
-They are not substitute square cells at nominal pitches.
+of their own paths. This was first recorded by browser measurement in the [proposal measurements](verification/climacus-porrectus/specimen-browser-results.json).
+For the refined ribbon it is asserted analytically by
+`layout/porrectus-contours.test.ts`. They are not substitute square cells at
+nominal pitches.
 
 For b=1 the ribbon is four units wider and the upper crown is two units higher,
 protecting the small opening. For b>1 the right return lengthens while head
 width stays fixed. For a>1 the ribbon grows horizontally and vertically; its
-cubic controls change with u and W. The queue plateau matches our simplified
+cubic controls scale with u and z. The queue plateau matches our simplified
 Clivis-inspired profile, not the complete source stem schema. For a>5 or b>5,
 continuing these formulas is **project extrapolation**, including curvature,
 queue plateau and width growth. No font glyph cutoff or new semantic interval restriction is imposed.
