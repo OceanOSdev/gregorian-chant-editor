@@ -35,6 +35,9 @@ Export generated 2026-12-25T02:41:13Z; 20956 chants. Rows are in alphabetical or
 |                                                       | All sources | Graduale, Vatican 1908 | Liber Usualis, 1961 |
 | ----------------------------------------------------- | ----------- | ---------------------- | ------------------- |
 | Higher note follows, then more                        | 1149        | 133                    | 215                 |
+| Lower, then higher, then no fall                      | 3891        | 334                    | 375                 |
+| Lower, then higher, then one lower note               | 45          | 1                      | 2                   |
+| Lower, then higher, then two or more lower notes      | 399         | 33                     | 81                  |
 | Lower, then higher: no stem                           | 4334        | 368                    | 458                 |
 | Lower, then higher: stem on the next note             | 1           | 0                      | 0                   |
 | Nothing follows: no stem                              | 9712        | 978                    | 1312                |

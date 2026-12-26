@@ -128,12 +128,29 @@ function rows({ notes, accidentalInside }) {
         out.push(
           `C One last higher note follows: ${has(third, 'v') ? 'it is a virga' : 'it is plain'}`,
         );
-      else out.push('C Higher note follows, then more');
+      else {
+        out.push('C Higher note follows, then more');
+        if (has(fourth, 'w'))
+          out.push(
+            `C Of these, the next note is a quilisma: ${has(third, 'v') ? 'the higher note is a virga' : 'the higher note is plain'}`,
+          );
+      }
     } else if (!fourth || fourth.pitch === third.pitch)
       out.push(`C One lower note follows: ${stem}`);
-    else if (fourth.pitch > third.pitch)
+    else if (fourth.pitch > third.pitch) {
       out.push(`C Lower, then higher: ${stem}`);
-    else out.push(`C Two or more lower notes follow: ${stem}`);
+      const [fifth, sixth] = notes.slice(i + 4);
+      const falls = fifth && fifth.pitch < fourth.pitch;
+      out.push(
+        `C Lower, then higher, then ${
+          !falls
+            ? 'no fall'
+            : sixth && sixth.pitch < fifth.pitch
+              ? 'two or more lower notes'
+              : 'one lower note'
+        }`,
+      );
+    } else out.push(`C Two or more lower notes follow: ${stem}`);
   }
   notes.forEach((note, i) => {
     if (!note.separated || i === 0) return;

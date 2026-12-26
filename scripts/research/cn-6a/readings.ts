@@ -96,4 +96,16 @@ export const readings: readonly QuilismaReading[] = [
     reference: 'pu:e qpes:fh tail:gf pu:g',
     diamonds: [3, 4],
   },
+  {
+    id: 'QP-14',
+    source: `${vatican(121)}, Communion Jerusalem quae aedificatur, "(tu)-o"`,
+    gabc: 'f!gwhghg',
+    reference: 'pu:f q:g pf:hghg',
+  },
+  {
+    id: 'QP-15',
+    source: `${vatican(12)}, Gradual A summo coelo, verse, "(enár)-rant"`,
+    gabc: 'i!jwkjkvJIj',
+    reference: 'pu:i q:j cl:kj cli:kji pu:j',
+  },
 ];

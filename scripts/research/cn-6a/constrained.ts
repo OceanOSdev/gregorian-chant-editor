@@ -125,19 +125,26 @@ export function constrained(
     if (diamonds.includes(start))
       return [{ name: 'tail', start, count: run.length }];
     if (!quilismata.includes(start)) return procedure(run, start);
-    const [, next, third, fourth] = run;
+    const [, next, third] = run;
     const falls = third !== undefined && third < next;
-    // Q2 to Q4: the next note starts a falling shape; the quilisma is a
-    // head of its own before it.
+    // Rule H (outcomes Q2 to Q4): the melody falls from the next note, so the
+    // quilisma is a head of its own. The open procedure reads the rest and
+    // alone decides its shapes, with G11a, G12 and G13 withheld.
     if (falls)
       return [
         { name: 'q', start, count: 1 },
         ...procedure(run.slice(1), start + 1),
       ];
-    // Q1: the quilisma stands under the next note.
+    // Rule C (outcome Q1): the quilisma stands under the next note.
     const pair = { name: 'qpes', start, count: 2 };
-    // Q1a: a last single note above the pair is a virga.
-    if (third !== undefined && third > next && fourth === undefined)
+    // Rule V (outcome Q1a): the last note of the whole group, in this run and
+    // directly above the pair, is a virga. The end of a run is not enough.
+    if (
+      third !== undefined &&
+      third > next &&
+      run.length === 3 &&
+      start + 3 === positions.length
+    )
       return [pair, { name: 'vi', start: start + 2, count: 1 }];
     return [pair, ...procedure(run.slice(2), start + 2)];
   });

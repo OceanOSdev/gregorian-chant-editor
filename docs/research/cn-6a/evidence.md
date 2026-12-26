@@ -30,8 +30,15 @@ the next note, in one column.
 | QP-11 | p. 241                     | `d!ewf!gvFE`        | `pu:d qpes:ef cli:gfe`           | High       |
 | QP-12 | p. 241                     | `fwgfg`             | `q:f por:gfg`                    | High       |
 | QP-13 | Liber Usualis 1961, p. 758 | `e!fwhGF'g`         | `pu:e qpes:fh tail:gf pu:g`      | Medium     |
+| QP-14 | Graduale 1908, p. 121      | `f!gwhghg`          | `pu:f q:g pf:hghg`               | High       |
+| QP-15 | p. 12                      | `i!jwkjkvJIj`       | `pu:i q:j cl:kj cli:kji pu:j`    | High       |
 
 ![Crops of QP-1 to QP-12 from the 1908 Graduale](comparisons/quilisma-1908.png)
+
+![Crops of QP-14 and QP-15 from the 1908 Graduale](comparisons/quilisma-1908-falls.png)
+
+QP-14 and QP-15 were read after the rules were written, to test what follows a
+quilisma when the melody falls, rises and falls again.
 
 Limits of these readings:
 
@@ -56,6 +63,12 @@ Limits of these readings:
   (QP-7, QP-12; PN-3 and PN-11 in the CN-5A corpus).
 - **The Liber has a second form of Q3.** In QP-13 the quilisma stands under an
   unstemmed head, with diamonds after it.
+- **A further fall changes the shape.** With two or more notes down, the print
+  has a Clivis and then a stemmed head with diamonds (QP-15); ChantPad's existing
+  procedure gives the same. With one note down it has a Porrectus flexus
+  (QP-14); the procedure gives two Clivis. That is a known gap (D5). SL-1, a
+  low-confidence reading, has a Porrectus with diamonds instead of QP-15's
+  shapes, so practice varies.
 - **Two quilismata in one uncut element** are printed (QP-8).
 - **A quilisma can open an element** (QP-12) or follow diamonds (QP-5, QP-8).
 
@@ -73,6 +86,10 @@ From the [generated counts](results/transcription-counts.md).
 | Elements with two or more quilismata         | 46             | 106            |
 | Q1a: the last higher note is a virga         | 402 of 412     | 315 of 370     |
 | Q3: stemmed / unstemmed head before the fall | 626 / 0        | 641 / 163      |
+
+After a quilisma, a fall of one note and a rise are followed by no further fall
+in 334 Vatican and 375 Liber elements, by one lower note in 1 and 2, and by two
+or more in 33 and 81.
 
 So the first request, “forms in unnamed groups”, was too narrow. About a third
 of the missing Vatican quilismata, and of the Liber's, sit in contours that
@@ -104,6 +121,8 @@ sources.
 - **A break before a lower note is rare in the Vatican and Liber
   transcriptions**: 15 and 54, against 4,734 and 4,198 before a higher note.
   **None was read in print, so D7 has no supporting print evidence.**
+- **A quilisma below the note before it, in one element, does not occur** in the
+  Vatican or Liber transcriptions, and twice in all sources.
 - **`!` right after a quilisma is common** (667 Vatican, 721 Liber). It mostly
   marks the glyph boundary of Q3. A later GABC importer must not read it as an
   authored break (design, section 3.2).
@@ -113,25 +132,41 @@ sources.
 A [prototype](results/constraints.md) adds constraints around the production
 resolver.
 
-- **Corpus**: 12 of 22 examples are exact today, 19 with quilismata and
-  breaks, 22 with explicit diamonds too.
-- **Readings**: all 13 agree; QP-5 and QP-13 need explicit diamonds.
+- **Corpus**, the whole of it run once per stage and asserted: 12 of 22 examples
+  are exact with no new constraints, 19 with breaks and quilismata (CN-6B), and
+  22 with explicit diamonds as well (CN-6C). SL-1, VA-5 and OP-1 need diamonds.
+- **Readings**: 12 of 15 are exact with CN-6B constraints and 14 with explicit
+  diamonds. QP-14 is not expressible.
+- **Representative cases**: 20, with expected shapes written by hand.
 - **Sweep**: every contour of one to seven notes, with every valid set of
   breaks and quilismata (124,285 combinations), gives a flat cover of all
-  notes and starts a shape at every break. With no constraint the prototype
-  equals production.
+  notes and starts a shape at every break.
+
+**“Exact” means an equal partition**: the same shapes over the same notes. It is
+not fidelity to everything the print has authored:
+
+- A virga or liquescent Podatus that is a whole group is compared as a Punctum
+  or Podatus (PN-1, PN-4, PN-5 and PN-9). ChantPad can author both today, but
+  the research input carries no such mark. The run fails if one is found inside
+  a longer group.
+- Mora, episemata, accidentals, spacing and drawing are not compared.
 
 What this does **not** show:
 
-- The corpus constraints were chosen from the answer, and Q1 to Q4 were
-  written from the readings. Agreement is not independent validation.
+- **It does not show that unconstrained groups stay the same.** With nothing
+  authored the prototype calls production, so it cannot differ. A future
+  implementation needs its own comparison, with results recorded from `f93c2a7`.
+- The corpus constraints were chosen from the answer, and the quilisma rules were
+  written from QP-1 to QP-13. Agreement is not independent validation.
 - It compares shapes, not drawings. It is not visual acceptance.
 - 22 examples do not establish that the model covers chant notation. The
   design lists [what it cannot express](design.md#5-what-the-model-cannot-express).
 
 ## 5. Still missing
 
-- A print reading of a break before a lower note (D7).
+- A print reading of any boundary before a lower note, by a break or a quilisma
+  (D7).
+- A second print reading of the contour of QP-14 (D5).
 - A print reading of a quilisma followed by a longer descent inside a
   Dominican book, or of any quilisma outside Vatican and Solesmes books.
 - Print readings for liquescence in longer groups (CN-6E) and accidentals

@@ -23,6 +23,9 @@ fetch graduale-1908-p21.jpg \
 fetch graduale-1908-p49.jpg \
   5c3c974594ae4bd7c44fca18fd4f3a8c82a06067e3c10b535c250a47f47cae55 \
   "$graduale/n74_w2400.jpg"
+fetch graduale-1908-p121.jpg \
+  f331178ce2206250ee166537800636af6192097042e06d994276207d67cbed40 \
+  "$graduale/n146_w2400.jpg"
 fetch graduale-1908-p144.jpg \
   c00c30848c4553bef3f74241a2f0a009ae10e72f77e622038bc5d1a9d8f510e8 \
   "$graduale/n169_w2400.jpg"
