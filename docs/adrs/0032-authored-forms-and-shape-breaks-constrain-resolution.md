@@ -4,18 +4,14 @@ Date: 2026-12-24
 
 ## Status
 
-Proposed (CN-6A), for owner review. The owner agreed the direction in
-principle on 2026-12-24. Ten [decisions](../research/cn-6a/decisions.md) are open.
-Nothing is implemented, and acceptance would not
-authorize implementation or activation.
+Proposed (CN-6A). The owner accepted the direction in principle, and most of the
+ten [decisions](../research/cn-6a/decisions.md), on 2026-12-25. Final acceptance
+waits for review of the revised package. Nothing is implemented, and acceptance
+would not authorize implementation or activation.
 
-If accepted, it extends
-[ADR 0019](0019-authored-note-forms-and-neume-contours.md) (where a quilisma is
-valid), [ADR 0030](0030-resolve-neume-engraving-as-explicit-constructions.md)
-and [ADR 0031](0031-open-ended-note-groups-as-neumatic-elements.md) (what
-resolution reads), and takes up the unjoined construction that
-[ADR 0029](0029-derive-neume-figures-from-open-note-groups.md) deferred. All
-stay Accepted.
+It qualifies four Accepted records, listed under
+[Earlier decisions qualified](#earlier-decisions-qualified). They stay Accepted.
+Each gets a “Subsequent evolution” note only when this record is accepted.
 
 ## Context
 
@@ -24,7 +20,7 @@ of the 22 corpus examples are printed with shapes it does not choose. The
 missing facts are of two kinds: the form of a note, and where one shape ends
 and the next begins.
 
-The [CN-6A evidence](../research/cn-6a/evidence.md) adds thirteen print
+The [CN-6A evidence](../research/cn-6a/evidence.md) adds fifteen print
 readings. They show that a quilisma belongs to the rise towards its next note,
 in contours with and without a figure name.
 
@@ -48,23 +44,51 @@ in contours with and without a figure name.
 4. **No constraint is ignored or ranked.** Conflicting constraints are
    invalid. An edit that would create a conflict is refused with a reason and
    changes nothing. A redundant break stays stored.
-5. **One resolver.** Approved whole figures resolve as today when their exact
-   authored case is in the approved table. Otherwise the group is cut into runs
-   at the constraints, and each run is read by the open procedure of ADR 0031,
-   extended with the quilisma rules Q1 to Q4 of the
-   [design](../research/cn-6a/design.md#33-how-it-is-drawn-d5-d6).
+5. **One resolver.** An approved whole figure resolves as today when the notes
+   match an approved case exactly: no break, and only the forms that case has.
+   Otherwise the group is cut into runs at the constraints, and each run is read
+   by the open procedure of ADR 0031. Three rules are added for a quilisma: it
+   stands under the next note, or is a head of its own when the melody then
+   falls, and a last higher note that ends the **group** is a virga. The
+   procedure decides every other shape
+   ([design](../research/cn-6a/design.md#33-how-it-is-drawn-d5-d6)).
    Unconstrained groups resolve exactly as before.
-6. **ADR 0031 decision 6 is qualified.** Automatic resolution still never
-   starts a part below the one before it, except a diamond tail. An authored
-   constraint may. For a break before a lower note this depends on an approved
-   drawing that differs visibly from a cut; no print example is known.
-7. **Withheld rules stay withheld.** An author may produce the shapes of G11a,
-   G12 and G13 by constraints. That does not adopt those rules as defaults.
-8. **Old readers are isolated.** The v1 to v11 readers judge authored notation
-   by a frozen copy of the rules in force before CN-6. Later domain rules
-   cannot widen them.
-9. **Native v12** adds the shape break and the wider quilisma rule. The writer
-   writes v12 for every document.
+6. **The figure name does not decide the drawing of a constrained group.**
+   Classification stays derived from pitch. A supplied figure key cannot bypass
+   a constraint, and whatever depends on geometry follows the resolved shapes.
+   Names, mora choices, movement rules and playback keep their present basis
+   ([audit](../research/cn-6a/design.md#45-groups-that-keep-a-figure-name)).
+7. **A boundary may descend, if it does not look like a cut.** Automatic
+   resolution still never starts a part below the one before it, except a
+   diamond tail. A break, or a quilisma without a break, may. Every such
+   boundary needs an approved drawing that is visibly different from a cut. If
+   none is found, the alternatives return to the owner. A redundant break stays
+   invisible on purpose; that is a comparison with the unbroken group, not with
+   a cut.
+8. **Withheld rules stay withheld.** An author can produce the shapes of G12 and
+   G13 with breaks, and later those of G11a with explicit diamonds. That does
+   not adopt those rules as defaults.
+9. **Old readers are isolated.** The v1 to v11 readers judge documents by a
+   frozen copy of the rules in force before CN-6. This covers their whole
+   validation path, audited dependency by dependency, not only the form, mora
+   and liquescence tables. Later domain rules cannot widen them.
+10. **Native v12** adds the shape break and the wider quilisma rule. The writer
+    writes v12 for every document.
+
+## Earlier decisions qualified
+
+| Record and clause                                                                        | It says                                                                                                                     | Under this record                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR 0019](0019-authored-note-forms-and-neume-contours.md), decision 3                   | A quilisma is valid on the first note of a Podatus and the middle of a three-note Scandicus; other forms are not authorable | The quilisma row is replaced by decision 3 here. The virga and inclinatum rows stay. Its rule against dropping or moving a form stays                                                                                                                                                                                                                 |
+| [ADR 0029](0029-derive-neume-figures-from-open-note-groups.md), editing policy           | Authored marks are never silently transferred between notes                                                                 | Unchanged for forms and marks. A break is not a mark: moving its storage keeps the same boundary                                                                                                                                                                                                                                                      |
+| ADR 0029, deferred decisions                                                             | The representation of an unjoined construction is open                                                                      | The shape break is that representation                                                                                                                                                                                                                                                                                                                |
+| [ADR 0030](0030-resolve-neume-engraving-as-explicit-constructions.md), decisions 1 and 6 | The resolver maps a figure key, pitches and appearance; precedence is liquescence, form, contour                            | Authored constraints come before the figure key. For unconstrained figures the precedence is unchanged                                                                                                                                                                                                                                                |
+| [ADR 0031](0031-open-ended-note-groups-as-neumatic-elements.md), decision 6              | A valid current figure resolves exactly as in ADR 0030; no part starts below the one before, except a diamond tail          | The first holds for the exact approved cases. The second holds for automatic resolution                                                                                                                                                                                                                                                               |
+| ADR 0031, decision 10                                                                    | Forms stay limited to the figures that allow them today                                                                     | Widened for the quilisma only                                                                                                                                                                                                                                                                                                                         |
+| ADR 0031, decision 13                                                                    | “Constructions, profiles, rule names and breaks are never stored”                                                           | Still true of **derived** breaks: where a system wraps, or where a wide group might be divided. A **shape break** is an authored relationship between two notes. It is stored, says nothing about systems, and is not a place where a line may wrap (decision 12 and [ADR 0010](0010-derive-wrapping-from-music-and-lyric-geometry.md) are unchanged) |
+
+ADR 0031 decision 7 (withheld rules) and ADR 0027 (no quilisma on a liquescent
+pair) are not changed.
 
 ## Consequences
 
@@ -89,7 +113,8 @@ in contours with and without a figure name.
 
 ## Alternatives considered
 
-- **Forms only.** Cannot express five of the ten corpus examples.
+- **Forms only.** Cannot express five of the ten corpus examples that differ
+  today: those that need a break.
 - **A stored list of shapes per group.** Rejected again, as in ADR 0029: every
   note edit would have to repair it.
 - **A break that is an ordinary property of its note.** Rejected: deleting the

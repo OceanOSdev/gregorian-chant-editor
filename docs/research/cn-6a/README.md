@@ -10,10 +10,10 @@ or that a new shape starts at a note without a visible cut.
 
 ## The package
 
-- [Owner decisions](decisions.md): the ten open decisions, one by one.
+- [Owner decisions](decisions.md): the ten decisions, one by one.
 - [Design](design.md): the model, editing behaviour, constraint resolution,
   validity tables, limits and persistence.
-- [Evidence](evidence.md): thirteen new print readings, transcription counts
+- [Evidence](evidence.md): fifteen new print readings, transcription counts
   and what each does and does not show.
 - [Proposed ADR 0032](../../adrs/0032-authored-forms-and-shape-breaks-constrain-resolution.md):
   the decisions only.
@@ -33,23 +33,38 @@ or that a new shape starts at a note without a visible cut.
    would have drawn the commonest case wrongly.
 3. **A break where a shape already starts can still matter.** It makes the
    notes after it read afresh (VA-6), so breaks are never tidied away.
-4. **A break to a lower note has no print reading.** It is a real open
-   question, not a detail.
+4. **A boundary before a lower note has no print reading**, and today's joins
+   would make it look like a cut. This includes a quilisma below the note before
+   it, with no break.
+
+## What the first review changed
+
+- **Rules and outcomes are separated.** Only the quilisma's own drawing and the
+  last-note virga are prescribed; the existing procedure decides the rest.
+- **The virga needs the end of the group**, not of a run. The prototype was
+  wrong and is corrected.
+- **Two readings were added.** One agrees with the procedure. The other, QP-14,
+  shows a Porrectus flexus that the model cannot produce.
+- **Descending boundaries** have one test for explicit and implicit cases, and
+  no automatic outcome if it fails.
+- **Named contours** have an audit of the code that reads the figure name.
+- **Results are asserted** for each stage separately, and the reader audit covers
+  the whole validation path.
 
 ## Decisions for the owner
 
-All ten are open. The [decision record](decisions.md) gives the alternatives,
-evidence, limitations and recommendation for each.
+The [decision record](decisions.md) gives the alternatives, evidence,
+limitations and recommendation for each.
 
-| #   | Decision                                  | Recommendation                                                       | Owner's preliminary position         |
-| --- | ----------------------------------------- | -------------------------------------------------------------------- | ------------------------------------ |
-| D1  | Deleting the note that stores a break     | The boundary stays                                                   | –                                    |
-| D2  | Inserting at a break                      | The gesture chooses the side                                         | –                                    |
-| D3  | Splitting at a break, then merging        | The cut replaces the break; merging does not restore it; undo does   | Agrees                               |
-| D4  | When a quilisma is valid                  | Higher next note in the same group, no break between, not a quilisma | –                                    |
-| D5  | How a quilisma is drawn                   | Rules Q1 to Q4, Vatican form                                         | –                                    |
-| D6  | A last note above a quilisma column       | Derive a virga                                                       | Favors, with conditions              |
-| D7  | A break before a lower note               | Allow, if visibly distinct from a cut. **No print evidence**         | Allows in principle, with conditions |
-| D8  | Isolating old file readers                | A frozen copy of today's rules                                       | v12 accepted in principle            |
-| D9  | Keeping unfinished work out of production | One temporary switch                                                 | –                                    |
-| D10 | What acceptance means                     | The ADR only; CN-6B-1 separately                                     | Pending independent review           |
+| #   | Decision                                  | Recommendation                                                                   | Owner, 2026-12-25                       |
+| --- | ----------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
+| D1  | Deleting the note that stores a break     | The boundary stays                                                               | Approved                                |
+| D2  | Inserting at a break                      | The gesture chooses the side                                                     | Approved                                |
+| D3  | Splitting at a break, then merging        | The cut replaces the break; undo restores it                                     | Approved                                |
+| D4  | When a quilisma is valid                  | Higher next note in the same group, no break between, not a quilisma             | Approved as the application contract    |
+| D5  | How a quilisma is drawn                   | Column, or a head when the melody then falls; the rest by the existing procedure | **Open**, clarified                     |
+| D6  | A last note above a quilisma column       | A derived virga at the end of the group                                          | In principle; clarification and drawing |
+| D7  | A boundary before a lower note            | Allow, if visibly different from a cut. **No print evidence**                    | On condition of the drawing             |
+| D8  | Isolating old file readers                | A frozen copy of today's rules                                                   | Approved                                |
+| D9  | Keeping unfinished work out of production | One temporary switch                                                             | Approved                                |
+| D10 | What acceptance means                     | Design, implementation and activation separately                                 | Approved                                |
