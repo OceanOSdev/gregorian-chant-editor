@@ -259,3 +259,10 @@ since CN-5B-8; the CN-5B-9 closeout was accepted at gate G-F
 (2026-12-25)
 ([record](../verification/cn-5b-closeout/README.md)). See the [CN-5A.3 design](../research/cn-5a/design.md) and the
 [CN-5B plan](../plans/cn-5b-open-ended-note-groups.md).
+
+[Proposed ADR 0032: Authored forms and shape breaks constrain engraving resolution](0032-authored-forms-and-shape-breaks-constrain-resolution.md)
+is the CN-6A proposal, not accepted and not implemented. An author may mark a
+quilisma wherever its next note is higher, and may start a new shape inside a
+group without a cut. Resolution stays automatic between those constraints, old
+file readers keep today's rules, and native v12 would store the new facts. See
+the [CN-6A package](../research/cn-6a/README.md).

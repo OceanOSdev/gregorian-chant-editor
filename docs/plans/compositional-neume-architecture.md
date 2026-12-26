@@ -25,8 +25,11 @@ accepted (PR #194). The
 CN-5B-3 to CN-5B-8 are merged (PRs #198 to #210): since CN-5B-8 open-ended
 note groups are active in production and native v11 is the only version
 written. CN-5B-9, the closeout, is accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`); CN-5B is complete
-([closeout record](../verification/cn-5b-closeout/README.md)). CN-6 needs
-its own authorization.
+([closeout record](../verification/cn-5b-closeout/README.md)). CN-6A, the design
+milestone of CN-6, is authorized and proposed for review
+([package](../research/cn-6a/README.md),
+[plan](cn-6-authored-forms-and-shape-breaks.md)); every later CN-6 milestone
+needs its own authorization.
 
 Decision record:
 [ADR 0029](../adrs/0029-derive-neume-figures-from-open-note-groups.md),

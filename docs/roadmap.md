@@ -557,8 +557,11 @@ version written (files saved by it do not load in older builds). Its
 the practical transcription acceptance. CN-5B-9, the closeout, is
 accepted at gate G-F (owner, 2026-12-25, independent review of PR #212 at `64524a0`); CN-5B is complete. Its
 [record](verification/cn-5b-closeout/README.md) reconciles the plan's
-final acceptance criteria and lists what stays open. CN-6 needs its own
-authorization.
+final acceptance criteria and lists what stays open. CN-6A, the
+design of authored forms and shape breaks, is authorized and proposed for
+review ([package](research/cn-6a/README.md),
+[plan](plans/cn-6-authored-forms-and-shape-breaks.md)); nothing of CN-6 is
+implemented, and each later milestone needs its own authorization.
 
 Input for CN-4/CN-5 planning: transcription needs longer melodic groups and
 contours beyond the current hardcoded neume vocabulary, keeping the existing
